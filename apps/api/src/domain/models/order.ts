@@ -79,8 +79,16 @@ export class OrderRecord extends SaleOrder.extend<OrderRecord>("OrderRecord")({
 	shipments: Schema.Array(Shipment),
 }) {}
 
+export const OrderDetailItem = Schema.Struct({
+	...OrderItem.fields,
+	// Null when this item has no print cost, for the same reason as the order's margin.
+	marginYen: Schema.OptionFromNullOr(Schema.Int),
+})
+export type OrderDetailItem = typeof OrderDetailItem.Type
+
 // Postage and fees can exceed what the buyer paid, so a net may be negative. Here shipBy falls back to the listings' shipping time when none was set on the order.
 export class OrderDetail extends OrderRecord.extend<OrderDetail>("OrderDetail")({
+	items: Schema.Array(OrderDetailItem),
 	netYen: Schema.Int,
 	// Null when an item has no print cost, because nothing of it was printed in the 12 months before the order.
 	marginYen: Schema.OptionFromNullOr(Schema.Int),

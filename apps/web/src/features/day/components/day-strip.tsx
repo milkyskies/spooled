@@ -70,7 +70,7 @@ export function DayStrip() {
 							<div
 								key={block.entry.id}
 								className={cn(
-									"absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-4 px-2 shadow-[0_1px_0_rgb(0_0_0/0.15)]",
+									"@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-4 px-2 shadow-[0_1px_0_rgb(0_0_0/0.15)]",
 									block.entry.late
 										? "border-late bg-late text-white"
 										: "border-ticket-foreground/40 bg-ticket text-ticket-foreground",
@@ -79,7 +79,7 @@ export function DayStrip() {
 								title={`${block.number}. ${block.entry.title}, finish ${formatClock(block.entry.estimatedFinishAt, now)}`}
 							>
 								<span className="font-heading text-2xl font-bold leading-none">{block.number}</span>
-								<span className="truncate text-xs">{block.entry.title}</span>
+								<span className="truncate text-xs @max-[6rem]:hidden">{block.entry.title}</span>
 							</div>
 						))}
 					</div>

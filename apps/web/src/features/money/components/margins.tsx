@@ -23,6 +23,8 @@ export function Margins(props: MarginsProps) {
 				<MarginTable
 					rows={marginByPlatform(orders.data)}
 					keyHeading="Platform"
+					salesHeading="Net"
+					unknownNoun={{ one: "order", many: "orders" }}
 					label={(key) => key}
 				/>
 			</Panel>
@@ -30,10 +32,13 @@ export function Margins(props: MarginsProps) {
 				<MarginTable
 					rows={marginByProduct(orders.data)}
 					keyHeading="Product"
+					salesHeading="Sales"
+					unknownNoun={{ one: "item", many: "items" }}
 					label={(sku) => productsBySku.get(sku)?.title ?? sku}
 				/>
 				<p className="text-xs text-muted-foreground">
-					An order's margin is shared among its products by what each item sold for.
+					An item's margin is what it sold for, plus its share of shipping charged, minus its share
+					of fees and postage, its print cost and its packaging.
 				</p>
 			</Panel>
 		</div>

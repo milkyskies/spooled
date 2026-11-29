@@ -653,6 +653,7 @@ export type OrderDetailItemsItem = {
      */
   unitPriceYen: number;
   shipWithinDays: number | null;
+  marginYen: number | null;
 };
 
 export type ShipmentEncodedMethod = typeof ShipmentEncodedMethod[keyof typeof ShipmentEncodedMethod];
