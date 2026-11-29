@@ -15,7 +15,8 @@
 		"db:generate": "drizzle-kit generate",
 		"db:migrate": "bun scripts/migrate.ts",
 		"key:create": "bun scripts/create-api-key.ts",
-		"key:revoke": "bun scripts/revoke-api-key.ts"
+		"key:revoke": "bun scripts/revoke-api-key.ts",
+		"openapi:write": "bun scripts/write-openapi.ts"
 	},
 	"dependencies": {
 		"@effect/platform-bun": "^4.0.4",

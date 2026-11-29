@@ -1,0 +1,26 @@
+import { differenceInSeconds, format, isSameDay, parseISO } from "date-fns"
+
+export const todayIso = (now: Date = new Date()) => format(now, "yyyy-MM-dd")
+
+export const formatMinutes = (minutes: number) => {
+	const hours = Math.floor(minutes / 60)
+	const rest = minutes % 60
+
+	if (hours === 0) return `${rest} m`
+
+	return `${hours} h ${rest.toString().padStart(2, "0")} m`
+}
+
+export const formatDay = (isoDate: string) => format(parseISO(isoDate), "EEE d MMM")
+
+export const formatClock = (moment: Date, now: Date = new Date()) =>
+	isSameDay(moment, now) ? format(moment, "HH:mm") : format(moment, "EEE HH:mm")
+
+export const formatAge = (moment: Date, now: Date = new Date()) => {
+	const seconds = Math.max(0, differenceInSeconds(now, moment))
+
+	if (seconds < 60) return `${seconds} s ago`
+	if (seconds < 3600) return `${Math.floor(seconds / 60)} min ago`
+
+	return formatClock(moment, now)
+}

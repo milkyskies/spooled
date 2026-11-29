@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Format web app code"
+set -euo pipefail
+
+cd apps/web && pnpm lint:fix

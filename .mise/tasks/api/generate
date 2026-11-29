@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Write the API's OpenAPI document and regenerate the web app's TypeScript client from it"
+set -euo pipefail
+
+cd apps/web && pnpm api:generate

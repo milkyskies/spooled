@@ -1,0 +1,121 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "@fontsource/barlow-condensed/500.css";
+@import "@fontsource/barlow-condensed/600.css";
+@import "@fontsource/barlow-condensed/700.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-mono/600.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+	--font-heading: "Barlow Condensed", "Arial Narrow", sans-serif;
+	--font-sans: "IBM Plex Mono", ui-monospace, monospace;
+	--font-mono: "IBM Plex Mono", ui-monospace, monospace;
+	--color-ring: var(--ring);
+	--color-input: var(--input);
+	--color-border: var(--border);
+	--color-destructive: var(--destructive);
+	--color-accent-foreground: var(--accent-foreground);
+	--color-accent: var(--accent);
+	--color-muted-foreground: var(--muted-foreground);
+	--color-muted: var(--muted);
+	--color-secondary-foreground: var(--secondary-foreground);
+	--color-secondary: var(--secondary);
+	--color-primary-foreground: var(--primary-foreground);
+	--color-primary: var(--primary);
+	--color-popover-foreground: var(--popover-foreground);
+	--color-popover: var(--popover);
+	--color-card-foreground: var(--card-foreground);
+	--color-card: var(--card);
+	--color-foreground: var(--foreground);
+	--color-background: var(--background);
+	--color-ticket: var(--ticket);
+	--color-ticket-foreground: var(--ticket-foreground);
+	--color-rail: var(--rail);
+	--color-late: var(--late);
+	--color-live: var(--live);
+	--radius-sm: calc(var(--radius) * 0.6);
+	--radius-md: calc(var(--radius) * 0.8);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) * 1.4);
+}
+
+/* Workshop board: a warm grey wall, paper tickets, one signal red for late and one green for a live printer. */
+:root {
+	--background: oklch(0.9 0.008 85);
+	--foreground: oklch(0.2 0.01 70);
+	--card: oklch(0.955 0.006 85);
+	--card-foreground: oklch(0.2 0.01 70);
+	--popover: oklch(0.98 0.004 85);
+	--popover-foreground: oklch(0.2 0.01 70);
+	--primary: oklch(0.24 0.012 70);
+	--primary-foreground: oklch(0.97 0.005 85);
+	--secondary: oklch(0.86 0.01 85);
+	--secondary-foreground: oklch(0.22 0.01 70);
+	--muted: oklch(0.87 0.009 85);
+	--muted-foreground: oklch(0.45 0.012 70);
+	--accent: oklch(0.86 0.01 85);
+	--accent-foreground: oklch(0.2 0.01 70);
+	--destructive: oklch(0.52 0.19 30);
+	--border: oklch(0.78 0.012 80);
+	--input: oklch(0.72 0.012 80);
+	--ring: oklch(0.45 0.012 70);
+	--ticket: oklch(0.985 0.006 95);
+	--ticket-foreground: oklch(0.18 0.01 70);
+	--rail: oklch(0.55 0.008 250);
+	--late: oklch(0.53 0.2 29);
+	--live: oklch(0.52 0.13 150);
+	--radius: 0.25rem;
+}
+
+.dark {
+	--background: oklch(0.19 0.006 70);
+	--foreground: oklch(0.93 0.008 85);
+	--card: oklch(0.235 0.007 70);
+	--card-foreground: oklch(0.93 0.008 85);
+	--popover: oklch(0.25 0.007 70);
+	--popover-foreground: oklch(0.93 0.008 85);
+	--primary: oklch(0.92 0.01 85);
+	--primary-foreground: oklch(0.2 0.01 70);
+	--secondary: oklch(0.3 0.008 70);
+	--secondary-foreground: oklch(0.93 0.008 85);
+	--muted: oklch(0.29 0.008 70);
+	--muted-foreground: oklch(0.7 0.01 80);
+	--accent: oklch(0.3 0.008 70);
+	--accent-foreground: oklch(0.93 0.008 85);
+	--destructive: oklch(0.66 0.18 30);
+	--border: oklch(0.34 0.008 70);
+	--input: oklch(0.4 0.008 70);
+	--ring: oklch(0.7 0.01 80);
+	--ticket: oklch(0.28 0.008 80);
+	--ticket-foreground: oklch(0.95 0.008 85);
+	--rail: oklch(0.5 0.01 250);
+	--late: oklch(0.68 0.18 29);
+	--live: oklch(0.7 0.14 150);
+}
+
+/* Base UI portals popups to <body>. Isolating the app root stacks popups above the app, and a positioned body lets backdrops cover the screen on iOS 26 Safari. */
+#app {
+	isolation: isolate;
+}
+
+body {
+	position: relative;
+}
+
+@layer base {
+	* {
+		@apply border-border outline-ring/50;
+	}
+	body {
+		@apply bg-background text-foreground antialiased;
+		font-variant-numeric: tabular-nums;
+	}
+	html {
+		@apply font-sans;
+		color-scheme: light dark;
+	}
+}

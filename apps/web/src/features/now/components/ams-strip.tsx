@@ -1,0 +1,56 @@
+import { useSuspenseQueries } from "@tanstack/react-query"
+import { cn } from "@/lib/utils"
+import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
+import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
+import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
+
+const lowGrams = 150
+
+export function AmsStrip() {
+	const [slots, spools, filaments] = useSuspenseQueries({
+		queries: [getPrinterSlotsQueryOptions(), getSpoolsQueryOptions(), getFilamentsQueryOptions()],
+	})
+
+	if (slots.data.length === 0) {
+		return <p className="text-sm text-muted-foreground">No slots reported yet.</p>
+	}
+
+	const spoolsById = new Map(spools.data.map((spool) => [spool.id, spool]))
+	const filamentsByKey = new Map(filaments.data.map((filament) => [filament.key, filament]))
+
+	return (
+		<ul className="grid grid-cols-4 gap-2">
+			{slots.data.map((slot) => {
+				const spool = slot.spoolId ? spoolsById.get(slot.spoolId) : undefined
+				const filament = slot.filamentKey ? filamentsByKey.get(slot.filamentKey) : undefined
+				const colour = filament?.colourHex ?? slot.reportedColourHex
+				const low = spool !== undefined && spool.remainingGrams < lowGrams
+
+				return (
+					<li key={slot.slot} className="flex min-w-0 flex-col gap-1">
+						<div
+							className="h-10 rounded-sm border border-foreground/20"
+							style={{
+								background:
+									colour ??
+									"repeating-linear-gradient(45deg, transparent 0 6px, var(--muted) 6px 12px)",
+							}}
+							title={filament ? `${filament.brand} ${filament.name}` : "Empty"}
+						/>
+						<span className="text-xs text-muted-foreground">{slot.slot}</span>
+						<span className="truncate text-xs" title={filament?.name}>
+							{filament
+								? `${filament.material} ${filament.name.replace(filament.material, "").trim()}`
+								: slot.assignment === "asked"
+									? "Which spool?"
+									: "Empty"}
+						</span>
+						<span className={cn("text-sm font-medium", low && "text-late")}>
+							{spool ? `${Math.round(spool.remainingGrams)} g` : "—"}
+						</span>
+					</li>
+				)
+			})}
+		</ul>
+	)
+}

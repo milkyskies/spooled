@@ -1,0 +1,6089 @@
+{
+	"openapi": "3.1.0",
+	"info": {
+		"title": "Api",
+		"version": "0.0.1"
+	},
+	"paths": {
+		"/api/designs": {
+			"get": {
+				"tags": ["designs"],
+				"operationId": "designs.listDesigns",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/DesignEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["designs"],
+				"operationId": "designs.createDesign",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Design",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateDesignSlug",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateDesignSlugEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"slug": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The design's folder name under projects/ in the fab repository."
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"status": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": ["drafting", "modelled", "printed", "selling", "retired"],
+												"description": "Defaults to drafting."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["slug", "name"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/designs/{slug}": {
+			"get": {
+				"tags": ["designs"],
+				"operationId": "designs.getDesignBySlug",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Design",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"patch": {
+				"tags": ["designs"],
+				"operationId": "designs.updateDesign",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Design",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"status": {
+										"type": "string",
+										"enum": ["drafting", "modelled", "printed", "selling", "retired"]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/products": {
+			"get": {
+				"tags": ["products"],
+				"operationId": "products.listProducts",
+				"parameters": [
+					{
+						"name": "designSlug",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ProductEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["products"],
+				"operationId": "products.createProduct",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Product",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateProductSku",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateProductSkuEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"designSlug": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100
+									},
+									"sku": {
+										"type": "string",
+										"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+										"maxLength": 100
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"variant": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The colour, size or bundle, such as marble grey."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"status": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": ["active", "retired"],
+												"description": "Defaults to active."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"stockTarget": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "How many to keep in stock. Omit to keep none."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["designSlug", "sku", "name"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/products/{sku}/cost": {
+			"get": {
+				"tags": ["products"],
+				"operationId": "products.getProductCost",
+				"parameters": [
+					{
+						"name": "sku",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					},
+					{
+						"name": "startedFrom",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					},
+					{
+						"name": "startedBefore",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ProductCost",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductCostEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/products/{sku}/stock-target": {
+			"put": {
+				"tags": ["products"],
+				"operationId": "products.setStockTarget",
+				"parameters": [
+					{
+						"name": "sku",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Product",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"stockTarget": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "How many finished items to keep in stock. Pass null to keep none."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["stockTarget"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/filaments": {
+			"get": {
+				"tags": ["filaments"],
+				"operationId": "filaments.listFilaments",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/FilamentEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["filaments"],
+				"operationId": "filaments.createFilament",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Filament",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateFilamentKey",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateFilamentKeyEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"key": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The table key in tools/print/filaments.toml of the fab repository, such as elegoo-rapid-petg-white."
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"brand": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"material": {
+										"type": "string",
+										"enum": ["PETG", "TPU", "PLA", "PLA_SUPPORT", "OTHER"]
+									},
+									"colourHex": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^#[0-9a-fA-F]{6}$"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"diameterMm": {
+										"anyOf": [
+											{
+												"type": "number",
+												"exclusiveMinimum": 0,
+												"description": "Defaults to 1.75."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["key", "name", "brand", "material"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools": {
+			"get": {
+				"tags": ["spools"],
+				"operationId": "spools.listSpools",
+				"parameters": [
+					{
+						"name": "status",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["sealed", "open", "empty"]
+						},
+						"required": false
+					},
+					{
+						"name": "filamentKey",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ListedSpool"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["spools"],
+				"operationId": "spools.recordSpoolPurchase",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Spool",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"filamentKey": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100
+									},
+									"shop": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "Where the spool was bought, such as Amazon."
+									},
+									"purchasedOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "Purchase date, YYYY-MM-DD."
+									},
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "Price paid for this one spool, in whole yen."
+									},
+									"netGrams": {
+										"type": "number",
+										"minimum": 0.01,
+										"maximum": 99999999.99,
+										"description": "Filament weight of the new spool in grams, such as 1000."
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["filamentKey", "shop", "purchasedOn", "priceYen", "netGrams"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools/{id}": {
+			"patch": {
+				"tags": ["spools"],
+				"operationId": "spools.adjustSpool",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Spool",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"remainingGrams": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 99999999.99,
+										"description": "Filament left on the spool in grams, without the weight of the empty reel."
+									},
+									"status": {
+										"type": "string",
+										"enum": ["sealed", "open", "empty"]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/print-jobs": {
+			"get": {
+				"tags": ["printJobs"],
+				"operationId": "printJobs.listPrintJobs",
+				"parameters": [
+					{
+						"name": "designSlug",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					},
+					{
+						"name": "outcome",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["success", "failed", "cancelled"]
+						},
+						"required": false
+					},
+					{
+						"name": "purpose",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["stock", "personal", "test", "gift"]
+						},
+						"required": false
+					},
+					{
+						"name": "startedFrom",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					},
+					{
+						"name": "startedBefore",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					},
+					{
+						"name": "needsReview",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["true", "false"]
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PrintJobDetail"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["printJobs"],
+				"operationId": "printJobs.recordPrintJob",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "PrintJobDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound | ProductNotFound | SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "OutputsRequireSuccessfulJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OutputsRequireSuccessfulJobEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"startedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"finishedAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"minutes": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "How long the printer ran, in minutes."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"plate": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The plate name from the design's plates.toml. A recorded plate of this name takes its queue entry and gives a successful job its outputs."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"designSlug": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The slug of the design that was printed."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"outcome": {
+										"type": "string",
+										"enum": ["success", "failed", "cancelled"]
+									},
+									"purpose": {
+										"type": "string",
+										"enum": ["stock", "personal", "test", "gift"],
+										"description": "Why the job was printed."
+									},
+									"failureReason": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"source": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": ["manual", "printer"],
+												"description": "Defaults to manual. Use printer for a job the printer reported."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"printerJobId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The printer's own job id. Sending a stored id again returns the stored job and changes nothing."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"needsReview": {
+										"anyOf": [
+											{
+												"type": "boolean",
+												"description": "True when something about the job is unknown, such as which spool it used. Defaults to false."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"reviewNote": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "What is missing or estimated about the job."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"filaments": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"spoolId": {
+													"type": "string",
+													"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+													"format": "uuid",
+													"description": "The id of the physical spool, from the spool list."
+												},
+												"grams": {
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99,
+													"description": "Filament this job used from the spool, in grams, such as 12.34."
+												}
+											},
+											"required": ["spoolId", "grams"],
+											"additionalProperties": false
+										},
+										"description": "Grams used per spool, each spool once. Pass an empty list when no filament was used."
+									},
+									"outputs": {
+										"anyOf": [
+											{
+												"type": "array",
+												"items": {
+													"type": "object",
+													"properties": {
+														"productSku": {
+															"type": "string",
+															"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+															"maxLength": 100,
+															"description": "The SKU of the finished product, from the catalogue."
+														},
+														"quantity": {
+															"type": "integer",
+															"minimum": 1,
+															"maximum": 2147483647,
+															"description": "How many finished items of this product."
+														}
+													},
+													"required": ["productSku", "quantity"],
+													"additionalProperties": false
+												},
+												"description": "Finished items per product, each SKU once. Only for a successful job. Omit it for a successful job of a recorded plate, and the plate supplies the items."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["startedAt", "outcome", "purpose", "filaments"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/print-jobs/{id}": {
+			"get": {
+				"tags": ["printJobs"],
+				"operationId": "printJobs.getPrintJob",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintJobDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/settings": {
+			"get": {
+				"tags": ["settings"],
+				"operationId": "settings.getSettings",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Settings",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SettingsEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"patch": {
+				"tags": ["settings"],
+				"operationId": "settings.updateSettings",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Settings",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SettingsEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"printerWatts": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 10000,
+										"multipleOf": 0.01,
+										"description": "The average power the printer draws while printing, in watts, such as 150."
+									},
+									"electricityYenPerKwh": {
+										"type": "number",
+										"minimum": 0,
+										"maximum": 1000,
+										"multipleOf": 0.01,
+										"description": "The price of one kilowatt hour of electricity in yen, such as 31."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/platforms": {
+			"get": {
+				"tags": ["platforms"],
+				"operationId": "platforms.listPlatforms",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ListedPlatform"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/platforms/{platform}/fees": {
+			"put": {
+				"tags": ["platforms"],
+				"operationId": "platforms.setPlatformFee",
+				"parameters": [
+					{
+						"name": "platform",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"minne",
+								"creema",
+								"base",
+								"mercari",
+								"mercari_shops",
+								"booth",
+								"etsy",
+								"other"
+							]
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlatformFee",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlatformFeeEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"startsOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "The first order date the rule applies to, as YYYY-MM-DD in Japan."
+									},
+									"percentBasisPoints": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 10000,
+										"description": "The percentage fee in hundredths of a percent, so 1067 means 10.67%."
+									},
+									"fixedYen": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "A fixed fee per order in yen, added to the percentage."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"appliesTo": {
+										"type": "string",
+										"enum": ["items", "items_and_shipping"],
+										"description": "Whether the percentage is charged on the items alone or on items and shipping."
+									}
+								},
+								"required": ["startsOn", "percentBasisPoints", "appliesTo"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings": {
+			"get": {
+				"tags": ["listings"],
+				"operationId": "listings.listListings",
+				"parameters": [
+					{
+						"name": "platform",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"minne",
+								"creema",
+								"base",
+								"mercari",
+								"mercari_shops",
+								"booth",
+								"etsy",
+								"other"
+							]
+						},
+						"required": false
+					},
+					{
+						"name": "productSku",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					},
+					{
+						"name": "status",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["draft", "live", "paused", "ended"]
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ListingRecord"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["listings"],
+				"operationId": "listings.createListing",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "ListingRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"platform": {
+										"type": "string",
+										"enum": [
+											"minne",
+											"creema",
+											"base",
+											"mercari",
+											"mercari_shops",
+											"booth",
+											"etsy",
+											"other"
+										]
+									},
+									"productSku": {
+										"type": "string",
+										"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+										"maxLength": 100
+									},
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The listed price of one item in yen."
+									},
+									"status": {
+										"type": "string",
+										"enum": ["draft", "live", "paused", "ended"]
+									},
+									"url": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^https?:\\/\\/\\S+$",
+												"maxLength": 2000
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"startedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date",
+												"description": "The day the listing went on sale. The first price is dated this day, or today when omitted."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"endedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"shipWithinDays": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 3650,
+												"description": "How many days after an order the listing promises to ship, which sets the ship date of orders that name none."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["platform", "productSku", "priceYen", "status"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings/{id}": {
+			"patch": {
+				"tags": ["listings"],
+				"operationId": "listings.updateListing",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The new price, which is added to the price history as of today."
+									},
+									"status": {
+										"type": "string",
+										"enum": ["draft", "live", "paused", "ended"]
+									},
+									"url": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^https?:\\/\\/\\S+$",
+												"maxLength": 2000,
+												"description": "Omit to keep the current URL. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"startedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"endedOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"shipWithinDays": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 3650,
+												"description": "How many days after an order the listing promises to ship. Omit to keep it. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/orders": {
+			"get": {
+				"tags": ["orders"],
+				"operationId": "orders.listOrders",
+				"parameters": [
+					{
+						"name": "platform",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"minne",
+								"creema",
+								"base",
+								"mercari",
+								"mercari_shops",
+								"booth",
+								"etsy",
+								"other"
+							]
+						},
+						"required": false
+					},
+					{
+						"name": "status",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+						},
+						"required": false
+					},
+					{
+						"name": "orderedFrom",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					},
+					{
+						"name": "orderedBefore",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+							"format": "date-time"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/OrderDetail"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["orders"],
+				"operationId": "orders.recordOrder",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "OrderDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrderDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound | ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "ListingMismatch | FeeRuleNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingMismatchEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/FeeRuleNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"platform": {
+										"type": "string",
+										"enum": [
+											"minne",
+											"creema",
+											"base",
+											"mercari",
+											"mercari_shops",
+											"booth",
+											"etsy",
+											"other"
+										]
+									},
+									"platformOrderId": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "The platform's own order number. Sending a stored one again returns the stored order and changes nothing."
+									},
+									"orderedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"items": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"productSku": {
+													"type": "string",
+													"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+													"maxLength": 100,
+													"description": "The SKU of the sold product, from the catalogue."
+												},
+												"quantity": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2147483647,
+													"description": "How many of this product the buyer ordered."
+												},
+												"unitPriceYen": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2147483647,
+													"description": "The price of one item in yen."
+												},
+												"listingId": {
+													"anyOf": [
+														{
+															"type": "string",
+															"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+															"format": "uuid",
+															"description": "The listing the item sold through, from ListListings."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": ["productSku", "quantity", "unitPriceYen"],
+											"additionalProperties": false
+										},
+										"description": "The products ordered, each SKU once.",
+										"minItems": 1
+									},
+									"itemsTotalYen": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "What the buyer paid for the items in yen. Defaults to the sum of quantity times unit price, so pass it when a discount changed the total."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"shippingChargedYen": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "Shipping the buyer paid in yen. Defaults to 0."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"shipBy": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date",
+												"description": "The day the order must ship, from the order email. When omitted, it is the order date plus the shipping days of the listings sold through."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["platform", "platformOrderId", "orderedAt", "items"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/orders/{id}": {
+			"patch": {
+				"tags": ["orders"],
+				"operationId": "orders.updateOrder",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "OrderDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrderDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "OrderNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrderNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"status": {
+										"type": "string",
+										"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+									},
+									"actualFeeYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The fee the platform really charged, in yen. It replaces the fee estimated from the rule."
+									},
+									"shipBy": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date",
+												"description": "The day the order must ship. Omit to keep it. Pass null to go back to the listings' shipping days."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/orders/{orderId}/shipments": {
+			"post": {
+				"tags": ["orders"],
+				"operationId": "orders.recordShipment",
+				"parameters": [
+					{
+						"name": "orderId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "OrderDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrderDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "OrderNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/OrderNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"method": {
+										"type": "string",
+										"enum": ["yu_packet", "click_post", "nekopos", "yu_pack", "other"]
+									},
+									"postageYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "What the business paid to send the parcel, in yen."
+									},
+									"shippedOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date"
+									},
+									"trackingNumber": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["method", "postageYen", "shippedOn"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/stock": {
+			"get": {
+				"tags": ["stock"],
+				"operationId": "stock.listStock",
+				"parameters": [
+					{
+						"name": "productSku",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ProductStockEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/stock-movements": {
+			"get": {
+				"tags": ["stock"],
+				"operationId": "stock.listStockMovements",
+				"parameters": [
+					{
+						"name": "productSku",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					},
+					{
+						"name": "reason",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["printed", "sold", "returned", "defect", "adjust"]
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/StockMovementEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["stock"],
+				"operationId": "stock.recordStockMovement",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "StockMovement",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StockMovementEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "DefectMustRemoveStock",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DefectMustRemoveStockEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"productSku": {
+										"type": "string",
+										"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+										"maxLength": 100
+									},
+									"quantity": {
+										"type": "integer",
+										"minimum": -2147483647,
+										"maximum": 2147483647
+									},
+									"reason": {
+										"type": "string",
+										"enum": ["defect", "adjust"],
+										"description": "defect for broken or rejected items, which needs a negative quantity. adjust for any other correction, such as a count of the shelf or a gift."
+									},
+									"at": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["productSku", "quantity", "reason"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/packaging-items": {
+			"get": {
+				"tags": ["packaging"],
+				"operationId": "packaging.listPackagingItems",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PackagingItemEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["packaging"],
+				"operationId": "packaging.createPackagingItem",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "PackagingItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PackagingItemEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicatePackagingItemName",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicatePackagingItemNameEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "A unique name, such as A5 padded envelope."
+									},
+									"unitCostYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "What one piece costs in yen."
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["name", "unitCostYen"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/products/{sku}/packaging": {
+			"put": {
+				"tags": ["packaging"],
+				"operationId": "packaging.setProductPackaging",
+				"parameters": [
+					{
+						"name": "sku",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ProductPackaging",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductPackagingEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound | PackagingItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PackagingItemNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"items": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"packagingItem": {
+													"type": "string",
+													"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+													"minLength": 1,
+													"maxLength": 200,
+													"description": "The name of the packaging item, from ListPackagingItems."
+												},
+												"quantity": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2147483647,
+													"description": "How many pieces one item of the product uses."
+												}
+											},
+											"required": ["packagingItem", "quantity"],
+											"additionalProperties": false
+										},
+										"description": "Everything one item of the product ships with, each packaging item once. It replaces what was set before, and an empty list removes it all."
+									}
+								},
+								"required": ["items"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/expenses": {
+			"get": {
+				"tags": ["expenses"],
+				"operationId": "expenses.listExpenses",
+				"parameters": [
+					{
+						"name": "category",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"equipment",
+								"tools",
+								"packaging",
+								"filament_other",
+								"shipping_supplies",
+								"fees",
+								"other"
+							]
+						},
+						"required": false
+					},
+					{
+						"name": "spentFrom",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+							"format": "date"
+						},
+						"required": false
+					},
+					{
+						"name": "spentBefore",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+							"format": "date"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ExpenseEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["expenses"],
+				"operationId": "expenses.recordExpense",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Expense",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"spentOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "The day the money was spent, as YYYY-MM-DD in Japan."
+									},
+									"category": {
+										"type": "string",
+										"enum": [
+											"equipment",
+											"tools",
+											"packaging",
+											"filament_other",
+											"shipping_supplies",
+											"fees",
+											"other"
+										]
+									},
+									"description": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "What was bought or paid for."
+									},
+									"vendor": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"amountYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The amount paid in yen."
+									},
+									"depreciationYears": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100,
+												"description": "Set only for equipment costing over 100,000 yen: the years to spread the cost over, month by month from spentOn. Omit to count the whole amount in the year it was spent."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["spentOn", "category", "description", "amountYen"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/reports/year/{year}": {
+			"get": {
+				"tags": ["reports"],
+				"operationId": "reports.getYearReport",
+				"parameters": [
+					{
+						"name": "year",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?$"
+						},
+						"required": true
+					},
+					{
+						"name": "format",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": ["json", "csv"]
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "YearReport",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/YearReportEncoded"
+								}
+							},
+							"text/csv; charset=utf-8": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer-slots": {
+			"get": {
+				"tags": ["printerSlots"],
+				"operationId": "printerSlots.listSlots",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ListedPrinterSlot"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer-slots/{slot}": {
+			"put": {
+				"tags": ["printerSlots"],
+				"operationId": "printerSlots.loadSpool",
+				"parameters": [
+					{
+						"name": "slot",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterSlot",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterSlotEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"spoolId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The id of the spool now in the slot, from the spool list. Pass null to empty it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["spoolId"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/plates": {
+			"get": {
+				"tags": ["plates"],
+				"operationId": "plates.listPlates",
+				"parameters": [
+					{
+						"name": "designSlug",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PlateRecord"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["plates"],
+				"operationId": "plates.createPlate",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "PlateRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound | ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicatePlateName",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicatePlateNameEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "PlateSetQuantityMismatch",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateSetQuantityMismatchEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"designSlug": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "The plate name in fab/projects/<slug>/plates.toml, which is also the name the printer reports."
+									},
+									"minutes": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "The slicer's estimate for one run, in minutes."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"outputs": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"productSku": {
+													"type": "string",
+													"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+													"maxLength": 100,
+													"description": "The SKU of a product this plate prints."
+												},
+												"quantity": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2147483647,
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+												}
+											},
+											"required": ["productSku", "quantity"],
+											"additionalProperties": false
+										},
+										"description": "What one run prints, each SKU once. A product made from several plates is listed on every one of them."
+									}
+								},
+								"required": ["designSlug", "name", "outputs"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/queue": {
+			"get": {
+				"tags": ["queue"],
+				"operationId": "queue.listQueue",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/QueuedEntry"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": ["queue"],
+				"operationId": "queue.addQueueEntry",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "QueueEntryRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueEntryRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound | OrderNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/OrderNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "DueDateSetByOrder",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DueDateSetByOrderEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"plateId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The id of the plate to print, from ListPlates."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"label": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "What to print. Required without a plateId, such as for a print outside fab."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"minutes": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "How long the run takes, in minutes. Defaults to the plate's."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"purpose": {
+										"type": "string",
+										"enum": ["stock", "personal", "test", "gift"],
+										"description": "Why it is printed. Only stock entries count as covering a shortage when PlanQueue runs."
+									},
+									"orderId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The order the run is for, from ListOrders. The entry is due on its ship date."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"dueOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date",
+												"description": "The day it is needed. Leave it out for an entry with an orderId."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"priority": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": -2147483648,
+												"maximum": 2147483647,
+												"description": "Higher prints first among entries due the same day. Defaults to 0."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": ["purpose"],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/queue/plan": {
+			"post": {
+				"tags": ["queue"],
+				"operationId": "queue.planQueue",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"added": {
+											"type": "array",
+											"items": {
+												"$ref": "#/components/schemas/QueueEntryRecord"
+											}
+										},
+										"unplanned": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"productSku": {
+														"type": "string",
+														"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+														"maxLength": 100
+													},
+													"short": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 2147483647
+													}
+												},
+												"required": ["productSku", "short"],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": ["added", "unplanned"],
+									"additionalProperties": false
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/queue/{id}": {
+			"patch": {
+				"tags": ["queue"],
+				"operationId": "queue.updateQueueEntry",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "QueueEntryRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueEntryRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "QueueEntryNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueEntryNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "DueDateSetByOrder",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DueDateSetByOrderEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"priority": {
+										"type": "integer",
+										"minimum": -2147483648,
+										"maximum": 2147483647,
+										"description": "Higher prints first among entries due the same day."
+									},
+									"dueOn": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date",
+												"description": "Omit to keep the date. Pass null to clear it. An entry for an order takes its date from the order."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"status": {
+										"type": "string",
+										"enum": ["queued", "printing", "done", "cancelled"],
+										"description": "printing while it is on the printer, cancelled to drop it. Recording the print job marks it done, so set done only for a run that is not recorded."
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/printer/status": {
+			"get": {
+				"tags": ["printer"],
+				"operationId": "printer.getPrinterStatus",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "LivePrinterStatus",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LivePrinterStatus"
+								}
+							}
+						}
+					}
+				}
+			}
+		}
+	},
+	"components": {
+		"schemas": {
+			"LivePrinterStatus": {
+				"type": "object",
+				"properties": {
+					"connected": {
+						"type": "boolean"
+					},
+					"state": {
+						"type": "string",
+						"enum": ["offline", "idle", "printing", "paused", "finished", "failed"]
+					},
+					"plate": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"progressPercent": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"remainingMinutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"layer": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totalLayers": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"startedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"updatedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"queueEntryId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"connected",
+					"state",
+					"plate",
+					"progressPercent",
+					"remainingMinutes",
+					"layer",
+					"totalLayers",
+					"startedAt",
+					"updatedAt",
+					"queueEntryId"
+				],
+				"additionalProperties": false
+			},
+			"DueDateSetByOrderEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DueDateSetByOrder"]
+					},
+					"orderId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "orderId"],
+				"additionalProperties": false
+			},
+			"QueueEntryNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["QueueEntryNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"QueueEntryRecord": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"plateId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"label": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"purpose": {
+						"type": "string",
+						"enum": ["stock", "personal", "test", "gift"]
+					},
+					"orderId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"dueOn": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"priority": {
+						"type": "integer",
+						"minimum": -2147483648,
+						"maximum": 2147483647
+					},
+					"status": {
+						"type": "string",
+						"enum": ["queued", "printing", "done", "cancelled"]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"plateName": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"plateId",
+					"label",
+					"minutes",
+					"purpose",
+					"orderId",
+					"dueOn",
+					"priority",
+					"status",
+					"printJobId",
+					"notes",
+					"createdAt",
+					"updatedAt",
+					"plateName",
+					"designSlug"
+				],
+				"additionalProperties": false
+			},
+			"OrderNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["OrderNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"PlateNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["PlateNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"QueuedEntry": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"plateId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"label": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"purpose": {
+						"type": "string",
+						"enum": ["stock", "personal", "test", "gift"]
+					},
+					"orderId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"dueOn": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"priority": {
+						"type": "integer",
+						"minimum": -2147483648,
+						"maximum": 2147483647
+					},
+					"status": {
+						"type": "string",
+						"enum": ["queued", "printing", "done", "cancelled"]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"plateName": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"estimatedFinishAt": {
+						"type": "string"
+					},
+					"late": {
+						"type": "boolean"
+					},
+					"minutesUnknown": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"id",
+					"plateId",
+					"label",
+					"minutes",
+					"purpose",
+					"orderId",
+					"dueOn",
+					"priority",
+					"status",
+					"printJobId",
+					"notes",
+					"createdAt",
+					"updatedAt",
+					"plateName",
+					"designSlug",
+					"estimatedFinishAt",
+					"late",
+					"minutesUnknown"
+				],
+				"additionalProperties": false
+			},
+			"PlateSetQuantityMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["PlateSetQuantityMismatch"]
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2147483647
+					},
+					"plateName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"plateQuantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2147483647
+					}
+				},
+				"required": ["_tag", "sku", "quantity", "plateName", "plateQuantity"],
+				"additionalProperties": false
+			},
+			"DuplicatePlateNameEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DuplicatePlateName"]
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": ["_tag", "designSlug", "name"],
+				"additionalProperties": false
+			},
+			"ProductNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["ProductNotFound"]
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "sku"],
+				"additionalProperties": false
+			},
+			"DesignNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DesignNotFound"]
+					},
+					"slug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "slug"],
+				"additionalProperties": false
+			},
+			"PlateRecord": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"outputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": ["productId", "productSku", "quantity"],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"id",
+					"designId",
+					"name",
+					"minutes",
+					"notes",
+					"createdAt",
+					"updatedAt",
+					"designSlug",
+					"outputs"
+				],
+				"additionalProperties": false
+			},
+			"SpoolNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["SpoolNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"PrinterSlotEncoded": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"spoolId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedMaterial": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedColourHex": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^#[0-9a-fA-F]{6}$"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedPresetId": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"assignment": {
+						"type": "string",
+						"enum": ["manual", "auto", "asked"]
+					},
+					"candidateSpoolIds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						}
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"slot",
+					"spoolId",
+					"reportedMaterial",
+					"reportedColourHex",
+					"reportedPresetId",
+					"reportedAt",
+					"assignment",
+					"candidateSpoolIds",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ListedPrinterSlot": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"spoolId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedMaterial": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedColourHex": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^#[0-9a-fA-F]{6}$"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedPresetId": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"assignment": {
+						"type": "string",
+						"enum": ["manual", "auto", "asked"]
+					},
+					"candidateSpoolIds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						}
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"filamentKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"slot",
+					"spoolId",
+					"reportedMaterial",
+					"reportedColourHex",
+					"reportedPresetId",
+					"reportedAt",
+					"assignment",
+					"candidateSpoolIds",
+					"createdAt",
+					"updatedAt",
+					"filamentKey"
+				],
+				"additionalProperties": false
+			},
+			"YearReportEncoded": {
+				"type": "object",
+				"properties": {
+					"year": {
+						"type": "integer",
+						"minimum": 2000,
+						"maximum": 9999
+					},
+					"revenueYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"platformFeesYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"postageYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"spoolPurchasesYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"expensesYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"depreciationYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"profitYen": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"year",
+					"revenueYen",
+					"platformFeesYen",
+					"postageYen",
+					"spoolPurchasesYen",
+					"expensesYen",
+					"depreciationYen",
+					"profitYen"
+				],
+				"additionalProperties": false
+			},
+			"ExpenseEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"spentOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					},
+					"category": {
+						"type": "string",
+						"enum": [
+							"equipment",
+							"tools",
+							"packaging",
+							"filament_other",
+							"shipping_supplies",
+							"fees",
+							"other"
+						]
+					},
+					"description": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"vendor": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"amountYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"depreciationYears": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"spentOn",
+					"category",
+					"description",
+					"vendor",
+					"amountYen",
+					"depreciationYears",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"PackagingItemNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["PackagingItemNotFound"]
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": ["_tag", "name"],
+				"additionalProperties": false
+			},
+			"ProductPackagingEncoded": {
+				"type": "object",
+				"properties": {
+					"productId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"productSku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"packagingItemId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								},
+								"unitCostYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								}
+							},
+							"required": ["productId", "packagingItemId", "name", "quantity", "unitCostYen"],
+							"additionalProperties": false
+						}
+					},
+					"costYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					}
+				},
+				"required": ["productId", "productSku", "items", "costYen"],
+				"additionalProperties": false
+			},
+			"DuplicatePackagingItemNameEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DuplicatePackagingItemName"]
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": ["_tag", "name"],
+				"additionalProperties": false
+			},
+			"PackagingItemEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"unitCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": ["id", "name", "unitCostYen", "notes", "createdAt", "updatedAt"],
+				"additionalProperties": false
+			},
+			"DefectMustRemoveStockEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DefectMustRemoveStock"]
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": ["_tag", "quantity"],
+				"additionalProperties": false
+			},
+			"StockMovementEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"productId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"productSku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": -2147483647,
+						"maximum": 2147483647
+					},
+					"reason": {
+						"type": "string",
+						"enum": ["printed", "sold", "returned", "defect", "adjust"]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"orderId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"at": {
+						"type": "string"
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"productId",
+					"productSku",
+					"quantity",
+					"reason",
+					"printJobId",
+					"orderId",
+					"at",
+					"notes",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ProductStockEncoded": {
+				"type": "object",
+				"properties": {
+					"productId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"productSku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"productName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": ["productId", "productSku", "productName", "quantity"],
+				"additionalProperties": false
+			},
+			"OrderDetail": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"platformId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"platformOrderId": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"orderedAt": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+					},
+					"itemsTotalYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"shippingChargedYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"feeYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"feeSource": {
+						"type": "string",
+						"enum": ["rule", "actual"]
+					},
+					"shipBy": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"platformKey": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					},
+					"items": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"listingId": {
+									"anyOf": [
+										{
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								},
+								"unitPriceYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								},
+								"shipWithinDays": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 3650
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"productId",
+								"productSku",
+								"listingId",
+								"quantity",
+								"unitPriceYen",
+								"shipWithinDays"
+							],
+							"additionalProperties": false
+						}
+					},
+					"shipments": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ShipmentEncoded"
+						}
+					},
+					"netYen": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"marginYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"platformId",
+					"platformOrderId",
+					"orderedAt",
+					"status",
+					"itemsTotalYen",
+					"shippingChargedYen",
+					"feeYen",
+					"feeSource",
+					"shipBy",
+					"notes",
+					"createdAt",
+					"updatedAt",
+					"platformKey",
+					"items",
+					"shipments",
+					"netYen",
+					"marginYen"
+				],
+				"additionalProperties": false
+			},
+			"ShipmentEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"orderId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"method": {
+						"type": "string",
+						"enum": ["yu_packet", "click_post", "nekopos", "yu_pack", "other"]
+					},
+					"postageYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"trackingNumber": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"shippedOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"orderId",
+					"method",
+					"postageYen",
+					"trackingNumber",
+					"shippedOn",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"FeeRuleNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["FeeRuleNotFound"]
+					},
+					"platform": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					},
+					"orderedOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					}
+				},
+				"required": ["_tag", "platform", "orderedOn"],
+				"additionalProperties": false
+			},
+			"ListingMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["ListingMismatch"]
+					},
+					"listingId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"platform": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					}
+				},
+				"required": ["_tag", "listingId", "sku", "platform"],
+				"additionalProperties": false
+			},
+			"ListingNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["ListingNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"ListingRecord": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"productId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"platformId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"priceYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"url": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^https?:\\/\\/\\S+$",
+								"maxLength": 2000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"status": {
+						"type": "string",
+						"enum": ["draft", "live", "paused", "ended"]
+					},
+					"startedOn": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"endedOn": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"shipWithinDays": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 3650
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"productSku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"platformKey": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					},
+					"prices": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"priceYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								},
+								"changedOn": {
+									"type": "string",
+									"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+									"format": "date"
+								}
+							},
+							"required": ["priceYen", "changedOn"],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"id",
+					"productId",
+					"platformId",
+					"priceYen",
+					"url",
+					"status",
+					"startedOn",
+					"endedOn",
+					"shipWithinDays",
+					"createdAt",
+					"updatedAt",
+					"productSku",
+					"platformKey",
+					"prices"
+				],
+				"additionalProperties": false
+			},
+			"PlatformFeeEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"platformId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"startsOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					},
+					"percentBasisPoints": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 10000
+					},
+					"fixedYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"appliesTo": {
+						"type": "string",
+						"enum": ["items", "items_and_shipping"]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"platformId",
+					"startsOn",
+					"percentBasisPoints",
+					"fixedYen",
+					"appliesTo",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ListedPlatform": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"key": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"currentFee": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PlatformFeeEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": ["id", "key", "name", "createdAt", "updatedAt", "currentFee"],
+				"additionalProperties": false
+			},
+			"SettingsEncoded": {
+				"type": "object",
+				"properties": {
+					"printerWatts": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 10000,
+						"multipleOf": 0.01
+					},
+					"electricityYenPerKwh": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 1000,
+						"multipleOf": 0.01
+					}
+				},
+				"required": ["printerWatts", "electricityYenPerKwh"],
+				"additionalProperties": false
+			},
+			"OutputsRequireSuccessfulJobEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["OutputsRequireSuccessfulJob"]
+					},
+					"outcome": {
+						"type": "string",
+						"enum": ["success", "failed", "cancelled"]
+					}
+				},
+				"required": ["_tag", "outcome"],
+				"additionalProperties": false
+			},
+			"PrintJobDetail": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"startedAt": {
+						"type": "string"
+					},
+					"finishedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"plate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"outcome": {
+						"type": "string",
+						"enum": ["success", "failed", "cancelled"]
+					},
+					"purpose": {
+						"type": "string",
+						"enum": ["stock", "personal", "test", "gift"]
+					},
+					"failureReason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"source": {
+						"type": "string",
+						"enum": ["manual", "printer"]
+					},
+					"printerJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"needsReview": {
+						"type": "boolean"
+					},
+					"reviewNote": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"plateId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"spoolId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"grams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								},
+								"spoolPriceYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								},
+								"spoolNetGrams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								}
+							},
+							"required": ["spoolId", "filamentKey", "grams", "spoolPriceYen", "spoolNetGrams"],
+							"additionalProperties": false
+						}
+					},
+					"outputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": ["productId", "productSku", "quantity"],
+							"additionalProperties": false
+						}
+					},
+					"plateOutputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": ["productId", "productSku", "quantity"],
+							"additionalProperties": false
+						}
+					},
+					"filamentCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"electricityCostYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totalCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					}
+				},
+				"required": [
+					"id",
+					"startedAt",
+					"finishedAt",
+					"minutes",
+					"plate",
+					"designId",
+					"outcome",
+					"purpose",
+					"failureReason",
+					"notes",
+					"source",
+					"printerJobId",
+					"needsReview",
+					"reviewNote",
+					"plateId",
+					"createdAt",
+					"updatedAt",
+					"designSlug",
+					"filaments",
+					"outputs",
+					"plateOutputs",
+					"filamentCostYen",
+					"electricityCostYen",
+					"totalCostYen"
+				],
+				"additionalProperties": false
+			},
+			"PrintJobNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["PrintJobNotFound"]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": ["_tag", "id"],
+				"additionalProperties": false
+			},
+			"SpoolEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filamentId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"shop": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"purchasedOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					},
+					"priceYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"netGrams": {
+						"type": "number",
+						"minimum": 0.01,
+						"maximum": 99999999.99
+					},
+					"remainingGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99
+					},
+					"status": {
+						"type": "string",
+						"enum": ["sealed", "open", "empty"]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"filamentId",
+					"shop",
+					"purchasedOn",
+					"priceYen",
+					"netGrams",
+					"remainingGrams",
+					"status",
+					"notes",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"FilamentNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["FilamentNotFound"]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "key"],
+				"additionalProperties": false
+			},
+			"ListedSpool": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filamentId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"shop": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"purchasedOn": {
+						"type": "string",
+						"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+						"format": "date"
+					},
+					"priceYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"netGrams": {
+						"type": "number",
+						"minimum": 0.01,
+						"maximum": 99999999.99
+					},
+					"remainingGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99
+					},
+					"status": {
+						"type": "string",
+						"enum": ["sealed", "open", "empty"]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"id",
+					"filamentId",
+					"shop",
+					"purchasedOn",
+					"priceYen",
+					"netGrams",
+					"remainingGrams",
+					"status",
+					"notes",
+					"createdAt",
+					"updatedAt",
+					"filamentKey"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateFilamentKeyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DuplicateFilamentKey"]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "key"],
+				"additionalProperties": false
+			},
+			"FilamentEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"brand": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"material": {
+						"type": "string",
+						"enum": ["PETG", "TPU", "PLA", "PLA_SUPPORT", "OTHER"]
+					},
+					"colourHex": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^#[0-9a-fA-F]{6}$"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"diameterMm": {
+						"type": "number",
+						"exclusiveMinimum": 0
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"key",
+					"name",
+					"brand",
+					"material",
+					"colourHex",
+					"diameterMm",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ProductEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"variant": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"status": {
+						"type": "string",
+						"enum": ["active", "retired"]
+					},
+					"stockTarget": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"designId",
+					"sku",
+					"name",
+					"variant",
+					"status",
+					"stockTarget",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ProductCostEncoded": {
+				"type": "object",
+				"properties": {
+					"itemsProduced": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"directCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"failureShareYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"unitCostYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": ["itemsProduced", "directCostYen", "failureShareYen", "unitCostYen"],
+				"additionalProperties": false
+			},
+			"DuplicateProductSkuEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DuplicateProductSku"]
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "sku"],
+				"additionalProperties": false
+			},
+			"DesignEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"slug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"status": {
+						"type": "string",
+						"enum": ["drafting", "modelled", "printed", "selling", "retired"]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": ["id", "slug", "name", "status", "notes", "createdAt", "updatedAt"],
+				"additionalProperties": false
+			},
+			"DuplicateDesignSlugEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": ["DuplicateDesignSlug"]
+					},
+					"slug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": ["_tag", "slug"],
+				"additionalProperties": false
+			}
+		},
+		"securitySchemes": {}
+	},
+	"security": [],
+	"tags": [
+		{
+			"name": "designs"
+		},
+		{
+			"name": "products"
+		},
+		{
+			"name": "filaments"
+		},
+		{
+			"name": "spools"
+		},
+		{
+			"name": "printJobs"
+		},
+		{
+			"name": "settings"
+		},
+		{
+			"name": "platforms"
+		},
+		{
+			"name": "listings"
+		},
+		{
+			"name": "orders"
+		},
+		{
+			"name": "stock"
+		},
+		{
+			"name": "packaging"
+		},
+		{
+			"name": "expenses"
+		},
+		{
+			"name": "reports"
+		},
+		{
+			"name": "printerSlots"
+		},
+		{
+			"name": "plates"
+		},
+		{
+			"name": "queue"
+		},
+		{
+			"name": "printer"
+		}
+	]
+}
