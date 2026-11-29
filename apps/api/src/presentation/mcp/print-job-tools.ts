@@ -14,12 +14,13 @@ import type { PrintJobRepository } from "../../domain/repositories/print-job-rep
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { StockRepository } from "../../domain/repositories/stock-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 	description:
-		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. Returns the job with its filament, electricity and total cost in yen.",
+		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. The finished items go into stock, so do not also call RecordStockMovement for them. Returns the job with its filament, electricity and total cost in yen.",
 	parameters: RecordPrintJobInput,
 	success: PrintJobDetail,
 	failure: Schema.Union([
@@ -56,6 +57,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| ProductRepository
 			| SpoolRepository
 			| SettingRepository
+			| StockRepository
 			| Transactor
 			| IdGenerator
 		>()

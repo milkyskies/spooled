@@ -4,7 +4,11 @@ import { PlatformKey } from "../../domain/models/platform"
 import { Moment } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
-import { withNet } from "../../domain/services/order-net"
+import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import { priceOrders } from "./price-orders"
 
 export const ListOrdersInput = Schema.Struct({
 	platform: Schema.optionalKey(PlatformKey),
@@ -16,10 +20,14 @@ export type ListOrdersInput = typeof ListOrdersInput.Type
 
 export const listOrders = (
 	input: ListOrdersInput,
-): Effect.Effect<ReadonlyArray<OrderDetail>, DbError, OrderRepository> =>
+): Effect.Effect<
+	ReadonlyArray<OrderDetail>,
+	DbError,
+	OrderRepository | ProductRepository | PrintJobRepository | PackagingRepository | SettingRepository
+> =>
 	Effect.gen(function* () {
 		const orders = yield* OrderRepository
 		const found = yield* orders.findAll(input)
 
-		return found.map(withNet)
+		return yield* priceOrders(found)
 	}).pipe(Effect.withSpan("listOrders"))
