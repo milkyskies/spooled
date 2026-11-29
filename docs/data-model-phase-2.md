@@ -18,17 +18,20 @@ Rules:
 ## B. Settings and cost
 
 ### setting
-- `key` (primary key text), `value` (jsonb), `updatedAt`.
+- `key` (primary key text), `value` (jsonb), `createdAt`, `updatedAt`.
 - Known keys: `printerWatts` (number, default 150), `electricityYenPerKwh` (number, default 31). Reading a missing key returns its default.
+- A value has at most two decimals. Watts run from 0 to 10,000 and yen per kWh from 0 to 1,000.
+- `GET` and `PATCH /api/settings`, and the tools `GetSettings` and `UpdateSettings`.
 
 ### Derived values
 - Electricity cost of a job: `minutes / 60 × printerWatts / 1000 × electricityYenPerKwh`. A job with no `minutes` has electricity cost `null`.
-- Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen.
+- Costs are worked out when read, so changing a setting reprices every recorded job.
+- Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen. A job with no `minutes` totals its filament alone.
 - Unit cost of a product over a date range of `startedAt`:
   - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
   - Failed and cancelled jobs with purpose `stock` add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
   - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
-- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
+- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
 
 ## C. Platforms, listings, orders, shipping
 
@@ -38,6 +41,7 @@ Rules:
 ### platform_fee
 - `id`, `platformId`, `startsOn` (date), `percentBasisPoints` (int, 1067 means 10.67%), `fixedYen` (int, default 0), `appliesTo`: `items | items_and_shipping`.
 - The fee rule for an order is the one for its platform with the latest `startsOn` on or before the order date.
+- The order date is the day of `orderedAt` in Japan. `(platformId, startsOn)` is unique, and setting a fee for a stored pair replaces the rule.
 - Seed rows in the migration, starting 2026-01-01: minne 1066 bp on `items_and_shipping`, Creema 1067 bp on `items_and_shipping`. Other platforms get no seed fee; the agent records them when known.
 
 ### listing
@@ -45,11 +49,14 @@ Rules:
 
 ### listing_price
 - `listingId`, `priceYen`, `changedOn` (date). Primary key `(listingId, changedOn)`. Every price set on a listing, including the first, adds a row.
+- A new listing dates its first price `startedOn`, or today without one. A later price is dated today, and a second price on one day replaces the first.
 
 ### sale_order
 `order` is a reserved word, hence the name.
 - `id`, `platformId`, `platformOrderId` (unique together with `platformId`), `orderedAt`, `status`: `paid | shipped | delivered | cancelled | refunded`, `itemsTotalYen`, `shippingChargedYen` (default 0), `feeYen`, `feeSource`: `rule | actual`, `notes` (nullable).
 - On record, `feeYen` comes from the fee rule, rounded half up, with `feeSource: rule`. An agent can later set the platform's actual fee, which sets `feeSource: actual`. A stored fee never changes when a rule changes later.
+- The percentage is rounded to whole yen and `fixedYen` is added. With no rule in force on the order date, recording the order fails, because a fee of zero would overstate the net.
+- `itemsTotalYen` defaults to the sum of `quantity × unitPriceYen`; the agent passes it when a discount changed the total.
 - Recording an order with a `platformOrderId` that already exists returns the stored order unchanged.
 
 ### sale_order_item
@@ -101,3 +108,31 @@ Built after C is merged.
 ## Migrations
 
 Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When `origin/main` gained a migration after you branched, merge main, delete your own migration folder, and generate it again, so the migration chain stays linear.
+
+## F. Print queue
+
+Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.
+
+### plate
+- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable).
+
+### plate_output
+- `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
+- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet.
+
+### Demand
+- `product.stockTarget` (nullable int): how many to keep in stock.
+- `sale_order.shipBy` (nullable date): the date the order must ship. The agent sets it from the order email. When it is missing, it is `orderedAt` plus `listing.shipWithinDays` (new nullable int on listing).
+- Short of a product = items on open orders (`paid`) + `stockTarget` − stock, floored at 0.
+
+### queue_entry
+- `id`, `plateId` (nullable), `label` (nullable; required when `plateId` is null, for a personal print outside fab), `minutes` (nullable; defaults to the plate's), `purpose` (as on print_job), `orderId` (nullable), `dueOn` (nullable date), `priority` (int, default 0, higher first), `status`: `queued | printing | done | cancelled`, `printJobId` (nullable), `notes` (nullable).
+- One row per plate run. Five hotels to print are five rows.
+- `dueOn` is the order's `shipBy` when `orderId` is set.
+
+### Behaviour
+- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time.
+- `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
+- `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
+- When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
+- Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.

@@ -5,8 +5,10 @@ import { Moment, Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
-import { withFilamentCost } from "../../domain/services/filament-cost"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import { withCosts } from "../../domain/services/job-cost"
 import { getDesignBySlug } from "./get-design-by-slug"
+import { getSettings } from "./get-settings"
 
 export const ListPrintJobsInput = Schema.Struct({
 	designSlug: Schema.optionalKey(Slug),
@@ -23,20 +25,21 @@ export const listPrintJobs = (
 ): Effect.Effect<
 	ReadonlyArray<PrintJobDetail>,
 	DbError | DesignNotFound,
-	DesignRepository | PrintJobRepository
+	DesignRepository | PrintJobRepository | SettingRepository
 > =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
+		const settings = yield* getSettings({})
 		const { designSlug, ...filter } = input
 
 		if (designSlug === undefined) {
 			const found = yield* printJobs.findAll(filter)
 
-			return found.map(withFilamentCost)
+			return found.map((job) => withCosts(job, settings))
 		}
 
 		const design = yield* getDesignBySlug({ slug: designSlug })
 		const found = yield* printJobs.findAll({ ...filter, designId: design.id })
 
-		return found.map(withFilamentCost)
+		return found.map((job) => withCosts(job, settings))
 	}).pipe(Effect.withSpan("listPrintJobs"))

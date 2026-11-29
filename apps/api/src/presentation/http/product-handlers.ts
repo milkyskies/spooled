@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { createProduct } from "../../application/use-case/create-product"
+import { getProductCost } from "../../application/use-case/get-product-cost"
 import { listProducts } from "../../application/use-case/list-products"
 import { Api } from "./api"
 
@@ -11,5 +12,10 @@ export const ProductsHandlersLive = HttpApiBuilder.group(Api, "products", (handl
 		)
 		.handle("createProduct", ({ payload }) =>
 			createProduct(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("getProductCost", ({ params, query }) =>
+			getProductCost({ ...params, ...query }).pipe(
+				Effect.catchTag("DbError", (error) => Effect.die(error)),
+			),
 		),
 )

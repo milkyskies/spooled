@@ -1,0 +1,53 @@
+import { Effect, Option, Redacted } from "effect"
+import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
+import { authenticateApiKey } from "../../application/use-case/authenticate-api-key"
+import type { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
+import { CurrentActor } from "../../domain/services/current-actor"
+
+// Every other path needs a key, including ones added later. The raw path has to match exactly, so an unusual spelling of a path is refused.
+const openPaths: ReadonlySet<string> = new Set(["/api/health", "/api/openapi.json", "/api/docs"])
+
+const isOpen = (request: HttpServerRequest.HttpServerRequest) =>
+	request.method === "GET" && openPaths.has(request.url.replace(/\?.*$/su, ""))
+
+const bearerKey = (request: HttpServerRequest.HttpServerRequest) =>
+	Option.fromNullishOr(request.headers.authorization?.match(/^Bearer +(\S+)$/iu)?.[1]).pipe(
+		Option.map((key) => Redacted.make(key)),
+	)
+
+const unauthorized = HttpServerResponse.empty({
+	status: 401,
+	headers: { "www-authenticate": "Bearer" },
+})
+
+export const ApiKeyAuthLive = HttpRouter.middleware(
+	Effect.gen(function* () {
+		const services = yield* Effect.context<ApiKeyRepository>()
+
+		return (httpEffect) =>
+			Effect.gen(function* () {
+				const request = yield* HttpServerRequest.HttpServerRequest
+
+				if (isOpen(request)) return yield* httpEffect
+
+				const key = bearerKey(request)
+
+				if (Option.isNone(key)) return unauthorized
+
+				const apiKey = yield* authenticateApiKey(key.value).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				)
+
+				if (Option.isNone(apiKey)) return unauthorized
+
+				const { name } = apiKey.value
+
+				// Scoped to the whole request, so the server's access log line carries the name too.
+				yield* Effect.annotateLogsScoped({ actor: name })
+
+				return yield* Effect.provideService(httpEffect, CurrentActor, { name })
+			})
+	}),
+	{ global: true },
+)

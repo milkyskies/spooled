@@ -1,0 +1,177 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Effect, Layer, Option } from "effect"
+import { DesignId } from "../../domain/models/design"
+import {
+	PrintJobId,
+	PrintJobRecord,
+	type PrintOutcome,
+	type PrintPurpose,
+} from "../../domain/models/print-job"
+import { Product, ProductId } from "../../domain/models/product"
+import { SpoolId } from "../../domain/models/spool"
+import { FilamentKey, PositiveGrams, Sku, Yen } from "../../domain/models/values"
+import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { ProductRepository } from "../../domain/repositories/product-repository"
+import { SettingRepository } from "../../domain/repositories/setting-repository"
+import { getProductCost } from "./get-product-cost"
+
+const hotelId = DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
+const clipId = DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
+
+const product = (suffix: string, designId: DesignId, sku: string) =>
+	new Product({
+		id: ProductId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
+		designId,
+		sku: Sku.make(sku),
+		name: sku,
+		variant: Option.none(),
+		status: "active",
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+const white = product("a1", hotelId, "HOTEL-WHITE")
+const marble = product("a2", hotelId, "HOTEL-MARBLE")
+const clip = product("b1", clipId, "CLIP-WHITE")
+const catalogue = [white, marble, clip]
+
+// The spool costs 1 yen a gram and the job has no minutes, so a job costs as many yen as it used grams.
+const job = (fields: {
+	readonly yen: number
+	readonly designId?: DesignId
+	readonly outcome?: PrintOutcome
+	readonly purpose?: PrintPurpose
+	readonly made?: ReadonlyArray<readonly [Product, number]>
+}) =>
+	new PrintJobRecord({
+		id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
+		startedAt: new Date(0),
+		finishedAt: Option.none(),
+		minutes: Option.none(),
+		plate: Option.none(),
+		designId: Option.fromNullishOr(fields.designId),
+		designSlug: Option.none(),
+		outcome: fields.outcome ?? "success",
+		purpose: fields.purpose ?? "stock",
+		failureReason: Option.none(),
+		notes: Option.none(),
+		source: "manual",
+		printerJobId: Option.none(),
+		needsReview: false,
+		reviewNote: Option.none(),
+		filaments: [
+			{
+				spoolId: SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b13"),
+				filamentKey: FilamentKey.make("elegoo-rapid-petg-white"),
+				grams: PositiveGrams.make(fields.yen),
+				spoolPriceYen: Yen.make(1000),
+				spoolNetGrams: PositiveGrams.make(1000),
+			},
+		],
+		outputs: (fields.made ?? []).map(([made, quantity]) => ({
+			productId: made.id,
+			productSku: made.sku,
+			quantity,
+		})),
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+const unused = () => Effect.die("not used")
+
+const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
+	getProductCost({ sku: target.sku }).pipe(
+		Effect.provide(
+			Layer.mergeAll(
+				Layer.succeed(ProductRepository, {
+					findAll: (filter) =>
+						Effect.succeed(catalogue.filter((item) => item.designId === filter.designId)),
+					findBySku: (sku) =>
+						Effect.succeed(Option.fromNullishOr(catalogue.find((item) => item.sku === sku))),
+					insert: unused,
+				}),
+				Layer.succeed(PrintJobRepository, {
+					findAll: () => Effect.succeed(jobs),
+					findById: unused,
+					findByPrinterJobId: unused,
+					insert: unused,
+				}),
+				Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
+			),
+		),
+	)
+
+describe("getProductCost", () => {
+	it.effect("splits a job that made two products by quantity", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({
+					yen: 400,
+					made: [
+						[white, 3],
+						[marble, 1],
+					],
+				}),
+			]
+
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				itemsProduced: 3,
+				directCostYen: 300,
+				unitCostYen: Option.some(100),
+			})
+			expect(yield* costOf(marble, jobs)).toMatchObject({
+				itemsProduced: 1,
+				directCostYen: 100,
+				unitCostYen: Option.some(100),
+			})
+		}),
+	)
+
+	it.effect("spreads failed and cancelled stock jobs over every item of their design", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({ yen: 300, made: [[white, 3]] }),
+				job({ yen: 500, made: [[marble, 5]] }),
+				job({ yen: 70, designId: hotelId, outcome: "failed" }),
+				job({ yen: 30, designId: hotelId, outcome: "cancelled" }),
+				job({ yen: 999, designId: hotelId, outcome: "failed", purpose: "test" }),
+				job({ yen: 999, designId: clipId, outcome: "failed" }),
+				job({ yen: 999, made: [[clip, 9]] }),
+			]
+
+			// The design made 8 items, so 3 of them carry three eighths of the 100 yen lost.
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				directCostYen: 300,
+				failureShareYen: 38,
+				unitCostYen: Option.some(113),
+			})
+		}),
+	)
+
+	it.effect("adds exact costs and rounds half up once", () =>
+		Effect.gen(function* () {
+			const jobs = [0.5, 0.5, 0.5].map((yen) => job({ yen, made: [[white, 1]] }))
+
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				directCostYen: 2,
+				unitCostYen: Option.some(1),
+			})
+		}),
+	)
+
+	it.effect("has no unit cost when no items were produced", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({ yen: 100, designId: hotelId, outcome: "failed" }),
+				job({ yen: 200, made: [[marble, 2]] }),
+			]
+
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				itemsProduced: 0,
+				directCostYen: 0,
+				failureShareYen: 0,
+				unitCostYen: Option.none(),
+			})
+		}),
+	)
+})
