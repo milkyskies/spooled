@@ -5,10 +5,18 @@ import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
-import { PostsHandlersLive } from "./post-handlers"
+import { DesignsHandlersLive } from "./design-handlers"
+import { FilamentsHandlersLive } from "./filament-handlers"
+import { ProductsHandlersLive } from "./product-handlers"
+import { SpoolsHandlersLive } from "./spool-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
-	Layer.provide(PostsHandlersLive),
+	Layer.provide([
+		DesignsHandlersLive,
+		ProductsHandlersLive,
+		FilamentsHandlersLive,
+		SpoolsHandlersLive,
+	]),
 )
 
 const DocsRoutes = HttpApiScalar.layerCdn(Api, { path: "/api/docs" })

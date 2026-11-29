@@ -1,0 +1,15 @@
+import { Effect } from "effect"
+import { HttpApiBuilder } from "effect/http-api"
+import { createProduct } from "../../application/use-case/create-product"
+import { listProducts } from "../../application/use-case/list-products"
+import { Api } from "./api"
+
+export const ProductsHandlersLive = HttpApiBuilder.group(Api, "products", (handlers) =>
+	handlers
+		.handle("listProducts", ({ query }) =>
+			listProducts(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("createProduct", ({ payload }) =>
+			createProduct(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		),
+)
