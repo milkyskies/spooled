@@ -1,7 +1,11 @@
 import { Layer } from "effect"
 import { McpServer } from "effect/ai"
-import { PostsToolHandlersLive, PostsToolkit } from "./post-tools"
+import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
+import { DesignsToolHandlersLive, DesignsToolkit } from "./design-tools"
+import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
 
 export const McpToolkitsLive = Layer.mergeAll(
-	McpServer.toolkit(PostsToolkit).pipe(Layer.provide(PostsToolHandlersLive)),
+	McpServer.toolkit(DesignsToolkit).pipe(Layer.provide(DesignsToolHandlersLive)),
+	McpServer.toolkit(CatalogueToolkit).pipe(Layer.provide(CatalogueToolHandlersLive)),
+	McpServer.toolkit(SpoolsToolkit).pipe(Layer.provide(SpoolsToolHandlersLive)),
 )

@@ -8,7 +8,7 @@ Spooled records a one-person 3D print business in Japan. Phase 1 covers the cata
 - Money: integer yen (`priceYen`). Yen has no smaller unit, so never use floats for money.
 - Grams: `numeric(10, 2)` in Postgres, read and written as a JavaScript number with two decimals. Slicers report grams like 12.34.
 - Dates with no time (a purchase date): `date` column, `YYYY-MM-DD` string in the domain.
-- Moments: `timestamp with time zone`, `DateTime.Utc` or `Date` following the template's `Post` model.
+- Moments: `timestamp with time zone` in Postgres, `Date` (`Schema.Date`) in the domain.
 - Every table has `createdAt` and `updatedAt`.
 - Status fields are Postgres text with a check constraint, modelled as a `Schema.Literals` union in the domain.
 

@@ -1,0 +1,19 @@
+import { Context, type Effect, type Option } from "effect"
+import type { DesignId } from "../models/design"
+import type { Product } from "../models/product"
+import type { DbError } from "./db-error"
+
+export type NewProduct = Pick<Product, "id" | "designId" | "sku" | "name" | "variant" | "status">
+
+export type ProductFilter = {
+	readonly designId?: DesignId
+}
+
+export class ProductRepository extends Context.Service<
+	ProductRepository,
+	{
+		readonly findAll: (filter: ProductFilter) => Effect.Effect<ReadonlyArray<Product>, DbError>
+		// None means the SKU is already taken.
+		readonly insert: (product: NewProduct) => Effect.Effect<Option.Option<Product>, DbError>
+	}
+>()("ProductRepository") {}
