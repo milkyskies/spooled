@@ -28,6 +28,15 @@ const timestamps = () => ({
 	updatedAt: timestamp("updated_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
 })
 
+export const apiKeyTable = pgTable("api_key", {
+	id: uuid("id").primaryKey(),
+	name: text("name").notNull().unique(),
+	keyHash: text("key_hash").notNull().unique(),
+	revokedAt: timestamp("revoked_at", { withTimezone: true, mode: "date" }),
+	lastUsedAt: timestamp("last_used_at", { withTimezone: true, mode: "date" }),
+	...timestamps(),
+})
+
 export const designTable = pgTable(
 	"design",
 	{

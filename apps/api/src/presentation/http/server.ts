@@ -1,10 +1,11 @@
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
-import { HttpRouter } from "effect/http"
+import { HttpRouter, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
+import { ApiKeyAuthLive } from "./api-key-auth"
 import { DesignsHandlersLive } from "./design-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
@@ -23,8 +24,14 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 
 const DocsRoutes = HttpApiScalar.layerCdn(Api, { path: "/api/docs" })
 
+const HealthRoute = HttpRouter.add(
+	"GET",
+	"/api/health",
+	HttpServerResponse.jsonUnsafe({ status: "ok" }),
+)
+
 export const HttpServerLive = HttpRouter.serve(
-	Layer.mergeAll(ApiRoutes, DocsRoutes, McpServerHttpLive),
+	Layer.mergeAll(ApiRoutes, DocsRoutes, HealthRoute, McpServerHttpLive, ApiKeyAuthLive),
 ).pipe(
 	Layer.provide(
 		Layer.unwrap(
