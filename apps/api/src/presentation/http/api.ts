@@ -1,22 +1,26 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
+import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
 import { CreateListingInput } from "../../application/use-case/create-listing"
 import { CreatePackagingItemInput } from "../../application/use-case/create-packaging-item"
+import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
+import { ListPlatesInput } from "../../application/use-case/list-plates"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { ListStockInput } from "../../application/use-case/list-stock"
 import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
+import { PlanQueueResult } from "../../application/use-case/plan-queue"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
 import { RecordOrderInput } from "../../application/use-case/record-order"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
@@ -25,16 +29,20 @@ import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spoo
 import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
+import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
+import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
+import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
+import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
 import { Expense } from "../../domain/models/expense"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
@@ -48,6 +56,9 @@ import { OrderNotFound } from "../../domain/models/order-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
+import { PlateRecord } from "../../domain/models/plate"
+import { PlateNotFound } from "../../domain/models/plate-not-found"
+import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
@@ -55,6 +66,8 @@ import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/pr
 import { Product } from "../../domain/models/product"
 import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { QueuedEntry, QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
@@ -102,6 +115,12 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 		params: { sku: Sku },
 		query: ProductCostRange,
 		success: ProductCost,
+		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {
+		params: { sku: Sku },
+		payload: SetStockTargetDetails,
+		success: Product,
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
@@ -303,6 +322,51 @@ const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	}),
 )
 
+const PlatesGroup = HttpApiGroup.make("plates").add(
+	HttpApiEndpoint.get("listPlates", "/plates", {
+		query: ListPlatesInput,
+		success: Schema.Array(PlateRecord),
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("createPlate", "/plates", {
+		payload: CreatePlateInput,
+		success: PlateRecord.pipe(HttpApiSchema.status(201)),
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicatePlateName.pipe(HttpApiSchema.status(409)),
+			PlateSetQuantityMismatch.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+)
+
+const QueueGroup = HttpApiGroup.make("queue").add(
+	HttpApiEndpoint.get("listQueue", "/queue", {
+		success: Schema.Array(QueuedEntry),
+	}),
+	HttpApiEndpoint.post("planQueue", "/queue/plan", {
+		success: PlanQueueResult,
+	}),
+	HttpApiEndpoint.post("addQueueEntry", "/queue", {
+		payload: AddQueueEntryInput,
+		success: QueueEntryRecord.pipe(HttpApiSchema.status(201)),
+		error: [
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
+			OrderNotFound.pipe(HttpApiSchema.status(404)),
+			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateQueueEntry", "/queue/:id", {
+		params: { id: QueueEntryId },
+		payload: UpdateQueueEntryChanges,
+		success: QueueEntryRecord,
+		error: [
+			QueueEntryNotFound.pipe(HttpApiSchema.status(404)),
+			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -319,5 +383,7 @@ export class Api extends HttpApi.make("api")
 		ExpensesGroup,
 		ReportsGroup,
 		PrinterSlotsGroup,
+		PlatesGroup,
+		QueueGroup,
 	)
 	.prefix("/api") {}

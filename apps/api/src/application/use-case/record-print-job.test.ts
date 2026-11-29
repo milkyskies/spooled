@@ -2,8 +2,11 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
 import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
+import { PlateRecord } from "../../domain/models/plate"
+import { PlateId } from "../../domain/models/plate-id"
 import { PrintJobRecord } from "../../domain/models/print-job"
 import { Product, ProductId } from "../../domain/models/product"
+import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
 import {
 	CalendarDate,
@@ -11,11 +14,15 @@ import {
 	Grams,
 	PositiveGrams,
 	Sku,
+	Slug,
 	Yen,
 } from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
+import { OrderRepository } from "../../domain/repositories/order-repository"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
+import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
@@ -48,15 +55,59 @@ const clip = new Product({
 	name: "Cable clip",
 	variant: Option.none(),
 	status: "active",
+	stockTarget: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
 
-const makeStore = () => {
+const plate = (suffix: string, name: string, quantity: number) =>
+	new PlateRecord({
+		id: PlateId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
+		designId: clip.designId,
+		designSlug: Slug.make("cable-clip"),
+		name,
+		minutes: Option.none(),
+		notes: Option.none(),
+		outputs: [{ productId: clip.id, productSku: clip.sku, quantity }],
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+const queued = (
+	suffix: string,
+	of: PlateRecord,
+	fields: { readonly status?: QueueStatus; readonly priority?: number } = {},
+) =>
+	new QueueEntryRecord({
+		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
+		plateId: Option.some(of.id),
+		plateName: Option.some(of.name),
+		designSlug: Option.some(of.designSlug),
+		label: Option.none(),
+		minutes: Option.none(),
+		purpose: "stock",
+		orderId: Option.none(),
+		dueOn: Option.none(),
+		priority: fields.priority ?? 0,
+		status: fields.status ?? "queued",
+		printJobId: Option.none(),
+		notes: Option.none(),
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+const makeStore = (
+	books: {
+		readonly plates?: ReadonlyArray<PlateRecord>
+		readonly entries?: ReadonlyArray<QueueEntryRecord>
+	} = {},
+) => {
 	const jobs: Array<PrintJobRecord> = []
 	const movements: Array<NewStockMovement> = []
 
 	return {
+		plates: books.plates ?? [],
+		entries: new Map((books.entries ?? []).map((entry) => [entry.id, entry])),
 		spools: new Map([
 			[sealedId, spool(sealedId, 1000, "sealed")],
 			[nearlyEmptyId, spool(nearlyEmptyId, 5, "open")],
@@ -94,9 +145,46 @@ const makeTestLive = (
 			update: unused,
 		}),
 		Layer.succeed(ProductRepository, {
+			setStockTarget: unused,
 			findAll: unused,
 			findBySku: () => Effect.succeedSome(clip),
 			insert: unused,
+		}),
+		Layer.succeed(PlateRepository, {
+			findAll: ({ name }) =>
+				Effect.sync(() =>
+					store.plates.filter((stored) => name === undefined || stored.name === name),
+				),
+			findById: unused,
+			insert: unused,
+		}),
+		Layer.succeed(QueueRepository, {
+			lock: () => Effect.void,
+			findActive: () =>
+				Effect.sync(() =>
+					[...store.entries.values()].filter(
+						(entry) => entry.status === "queued" || entry.status === "printing",
+					),
+				),
+			findById: unused,
+			insert: unused,
+			update: (id, patch) =>
+				Effect.sync(() => {
+					const current = store.entries.get(id)
+
+					if (current === undefined) return
+
+					store.entries.set(id, new QueueEntryRecord({ ...current, ...patch }))
+				}),
+		}),
+		Layer.succeed(OrderRepository, {
+			findAll: () => Effect.succeed([]),
+			findById: unused,
+			findByPlatformOrderId: unused,
+			findForUpdate: unused,
+			insert: unused,
+			update: unused,
+			insertShipment: unused,
 		}),
 		Layer.succeed(StockRepository, {
 			findMovements: unused,
@@ -127,6 +215,19 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: ({ plateIds }) =>
+				Effect.sync(
+					() =>
+						new Map(
+							plateIds.map((plateId) => [
+								plateId,
+								store.jobs.filter(
+									(stored) =>
+										stored.outcome === "success" && Option.contains(stored.plateId, plateId),
+								).length,
+							]),
+						),
+				),
 			findAll: unused,
 			findById: (id) =>
 				Effect.sync(() => Option.fromNullishOr(store.jobs.find((job) => job.id === id))),
@@ -151,6 +252,7 @@ const makeTestLive = (
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
 							outputs: [],
+							plateOutputs: [],
 							createdAt: new Date(0),
 							updatedAt: new Date(0),
 						}),
@@ -239,6 +341,82 @@ describe("recordPrintJob", () => {
 			expect(error._tag).toBe("OutputsRequireSuccessfulJob")
 			expect(store.jobs).toHaveLength(0)
 			expect(store.spools.get(sealedId)?.remainingGrams).toBe(1000)
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("stocks what the plate prints and marks its first waiting entry done", () => {
+		const clips = plate("c1", "clips", 4)
+		const later = queued("d1", clips)
+		const first = queued("d2", clips, { priority: 5 })
+		const store = makeStore({ plates: [clips], entries: [later, first] })
+
+		return Effect.gen(function* () {
+			const stored = yield* recordPrintJob(yield* job({ plate: "clips" }))
+
+			expect(store.movements.map((movement) => movement.quantity)).toStrictEqual([4])
+			expect(store.entries.get(first.id)).toMatchObject({
+				status: "done",
+				printJobId: Option.some(stored.id),
+			})
+			expect(store.entries.get(later.id)?.status).toBe("queued")
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect(
+		"leaves the entry of a failed run waiting, back in the queue if it was printing",
+		() => {
+			const clips = plate("c1", "clips", 4)
+			const printing = queued("d1", clips, { status: "printing" })
+			const waiting = queued("d2", clips)
+			const store = makeStore({ plates: [clips], entries: [printing, waiting] })
+
+			return Effect.gen(function* () {
+				yield* recordPrintJob(yield* job({ plate: "clips", outcome: "failed" }))
+
+				expect(store.movements).toStrictEqual([])
+				expect([...store.entries.values()].map((entry) => entry.status)).toStrictEqual([
+					"queued",
+					"queued",
+				])
+				expect(store.entries.get(printing.id)?.printJobId).toStrictEqual(Option.none())
+			}).pipe(Effect.provide(makeTestLive(store)))
+		},
+	)
+
+	it.effect("stocks an item of two plates only on the run that completes it", () => {
+		const store = makeStore({ plates: [plate("c1", "body", 1), plate("c2", "roof", 1)] })
+		const stockedBy = (name: string) =>
+			Effect.gen(function* () {
+				const before = store.movements.length
+
+				yield* recordPrintJob(yield* job({ plate: name }))
+
+				return store.movements.slice(before).reduce((sum, movement) => sum + movement.quantity, 0)
+			})
+
+		return Effect.gen(function* () {
+			const stocked = yield* Effect.forEach(["body", "body", "roof", "roof", "roof"], stockedBy)
+
+			expect(stocked).toStrictEqual([0, 0, 1, 1, 0])
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("flags a run whose plate name two designs share, and matches neither", () => {
+		const clips = plate("c1", "clips", 4)
+		const other = new PlateRecord({
+			...plate("c2", "clips", 2),
+			designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b15"),
+			designSlug: Slug.make("hose-clip"),
+		})
+		const entry = queued("d1", clips)
+		const store = makeStore({ plates: [clips, other], entries: [entry] })
+
+		return Effect.gen(function* () {
+			const stored = yield* recordPrintJob(yield* job({ plate: "clips" }))
+
+			expect(stored.needsReview).toBe(true)
+			expect(store.movements).toStrictEqual([])
+			expect(store.entries.get(entry.id)?.status).toBe("queued")
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 })

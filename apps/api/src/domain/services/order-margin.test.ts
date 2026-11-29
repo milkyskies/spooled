@@ -19,6 +19,7 @@ const product = (id: string, sku: string) =>
 		name: sku,
 		variant: Option.none(),
 		status: "active",
+		stockTarget: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -54,6 +55,8 @@ const clipJob = (startedAt: string) =>
 			},
 		],
 		outputs: [{ productId: clip.id, productSku: clip.sku, quantity: 4 }],
+		plateId: Option.none(),
+		plateOutputs: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -87,6 +90,7 @@ const sold = (of: Product, quantity: number): OrderItem => ({
 	listingId: Option.none(),
 	quantity,
 	unitPriceYen: Yen.make(500),
+	shipWithinDays: Option.none(),
 })
 
 const order = (items: ReadonlyArray<OrderItem>) =>
@@ -104,6 +108,7 @@ const order = (items: ReadonlyArray<OrderItem>) =>
 		notes: Option.none(),
 		items,
 		shipments: [],
+		shipBy: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

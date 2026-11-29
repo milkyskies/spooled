@@ -4,6 +4,7 @@ import {
 	type ListingRecord,
 	ListingStatus,
 	ListingUrl,
+	ShipWithinDays,
 } from "../../domain/models/listing"
 import { PlatformKey } from "../../domain/models/platform"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
@@ -31,6 +32,12 @@ export const CreateListingInput = Schema.Struct({
 		}),
 	),
 	endedOn: Schema.OptionFromOptionalNullOr(CalendarDate),
+	shipWithinDays: Schema.OptionFromOptionalNullOr(
+		ShipWithinDays.annotate({
+			description:
+				"How many days after an order the listing promises to ship, which sets the ship date of orders that name none.",
+		}),
+	),
 })
 export type CreateListingInput = typeof CreateListingInput.Type
 
@@ -58,6 +65,7 @@ export const createListing = (
 			status: input.status,
 			startedOn: input.startedOn,
 			endedOn: input.endedOn,
+			shipWithinDays: input.shipWithinDays,
 		})
 		const recordPrice = listings.upsertPrice(id, {
 			priceYen: input.priceYen,

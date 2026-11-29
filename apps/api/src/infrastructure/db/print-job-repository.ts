@@ -1,6 +1,19 @@
-import { and, asc, desc, eq, getColumns, gte, inArray, lt, type SQL } from "drizzle-orm"
+import {
+	and,
+	asc,
+	count,
+	desc,
+	eq,
+	getColumns,
+	gte,
+	inArray,
+	isNotNull,
+	lt,
+	type SQL,
+} from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option, Schema, Struct } from "effect"
+import { PlateId } from "../../domain/models/plate-id"
 import {
 	type PrinterJobId,
 	PrintJob,
@@ -21,6 +34,7 @@ import { rowReaders, wrapDbError } from "./query"
 import {
 	designTable,
 	filamentTable,
+	plateOutputTable,
 	printJobFilamentTable,
 	printJobOutputTable,
 	printJobTable,
@@ -35,6 +49,8 @@ const jobFilaments = rowReaders(
 	Schema.Struct({ printJobId: PrintJobId, ...PrintJobFilament.fields }),
 )
 const jobOutputs = rowReaders(Schema.Struct({ printJobId: PrintJobId, ...PrintJobOutput.fields }))
+const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PrintJobOutput.fields }))
+const plateRuns = rowReaders(Schema.Struct({ plateId: PlateId, runs: Schema.Int }))
 
 export const PrintJobRepositoryLive = Layer.effect(
 	PrintJobRepository,
@@ -82,6 +98,24 @@ export const PrintJobRepositoryLive = Layer.effect(
 						.where(inArray(printJobOutputTable.printJobId, ids))
 						.orderBy(asc(productTable.sku)),
 				)
+				const listed = yield* plateOutputs.many(
+					db
+						.select({
+							plateId: plateOutputTable.plateId,
+							productId: plateOutputTable.productId,
+							productSku: productTable.sku,
+							quantity: plateOutputTable.quantity,
+						})
+						.from(plateOutputTable)
+						.innerJoin(productTable, eq(plateOutputTable.productId, productTable.id))
+						.where(
+							inArray(
+								plateOutputTable.plateId,
+								found.flatMap((job) => Option.toArray(job.plateId)),
+							),
+						)
+						.orderBy(asc(productTable.sku)),
+				)
 
 				return found.map(
 					(job) =>
@@ -93,6 +127,9 @@ export const PrintJobRepositoryLive = Layer.effect(
 							outputs: outputs
 								.filter((output) => output.printJobId === job.id)
 								.map(Struct.omit(["printJobId"])),
+							plateOutputs: listed
+								.filter((output) => Option.contains(job.plateId, output.plateId))
+								.map(Struct.omit(["plateId"])),
 						}),
 				)
 			})
@@ -140,6 +177,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 							notes: Option.getOrNull(job.notes),
 							printerJobId: Option.getOrNull(job.printerJobId),
 							reviewNote: Option.getOrNull(job.reviewNote),
+							plateId: Option.getOrNull(job.plateId),
 						})
 						.onConflictDoNothing({ target: printJobTable.printerJobId })
 						.returning({ id: printJobTable.id })
@@ -163,6 +201,36 @@ export const PrintJobRepositoryLive = Layer.effect(
 				}),
 			)
 
-		return PrintJobRepository.of({ findAll, findById, findByPrinterJobId, insert })
+		const countPlateRuns = ({
+			plateIds,
+			recordedFrom,
+		}: {
+			readonly plateIds: ReadonlyArray<PlateId>
+			readonly recordedFrom: Date
+		}) =>
+			plateRuns
+				.many(
+					db
+						.select({ plateId: printJobTable.plateId, runs: count() })
+						.from(printJobTable)
+						.where(
+							and(
+								isNotNull(printJobTable.plateId),
+								inArray(printJobTable.plateId, plateIds),
+								eq(printJobTable.outcome, "success"),
+								gte(printJobTable.createdAt, recordedFrom),
+							),
+						)
+						.groupBy(printJobTable.plateId),
+				)
+				.pipe(Effect.map((rows) => new Map(rows.map((row) => [row.plateId, row.runs]))))
+
+		return PrintJobRepository.of({
+			findAll,
+			findById,
+			findByPrinterJobId,
+			insert,
+			countPlateRuns,
+		})
 	}),
 )

@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
-import { type Product, ProductId, ProductStatus } from "../../domain/models/product"
+import { type Product, ProductId, ProductStatus, StockTarget } from "../../domain/models/product"
 import { Name, Sku, Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
@@ -18,6 +18,9 @@ export const CreateProductInput = Schema.Struct({
 	),
 	status: Schema.OptionFromOptionalNullOr(
 		ProductStatus.annotate({ description: "Defaults to active." }),
+	),
+	stockTarget: Schema.OptionFromOptionalNullOr(
+		StockTarget.annotate({ description: "How many to keep in stock. Omit to keep none." }),
 	),
 })
 export type CreateProductInput = typeof CreateProductInput.Type
@@ -42,6 +45,7 @@ export const createProduct = (
 			name: input.name,
 			variant: input.variant,
 			status: Option.getOrElse(input.status, () => "active" as const),
+			stockTarget: input.stockTarget,
 		})
 
 		if (Option.isNone(inserted)) {

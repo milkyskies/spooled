@@ -14,7 +14,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreateListingTool = Tool.make("CreateListing", {
 	description:
-		"Record that one product, found by its SKU, is listed on one marketplace: the price in yen, the status (draft, live, paused, ended), the URL and the dates.",
+		"Record that one product, found by its SKU, is listed on one marketplace: the price in yen, the status (draft, live, paused, ended), the URL, the dates and the days it promises to ship within.",
 	parameters: CreateListingInput,
 	success: ListingRecord,
 	failure: ProductNotFound,
@@ -22,7 +22,7 @@ const CreateListingTool = Tool.make("CreateListing", {
 
 const UpdateListingTool = Tool.make("UpdateListing", {
 	description:
-		"Record a change to a listing, found by its id from ListListings: a new price (kept in the price history), status, URL or dates. Only the fields you pass change.",
+		"Record a change to a listing, found by its id from ListListings: a new price (kept in the price history), status, URL, dates or days to ship within. Only the fields you pass change.",
 	parameters: UpdateListingInput,
 	success: ListingRecord,
 	failure: ListingNotFound,

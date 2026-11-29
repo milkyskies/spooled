@@ -83,6 +83,7 @@ export const ListingRepositoryLive = Layer.effect(
 						url: Option.getOrNull(listing.url),
 						startedOn: Option.getOrNull(listing.startedOn),
 						endedOn: Option.getOrNull(listing.endedOn),
+						shipWithinDays: Option.getOrNull(listing.shipWithinDays),
 					})
 					.pipe(Effect.asVoid),
 			)
@@ -98,6 +99,7 @@ export const ListingRepositoryLive = Layer.effect(
 						url: patch.url && Option.getOrNull(patch.url),
 						startedOn: patch.startedOn && Option.getOrNull(patch.startedOn),
 						endedOn: patch.endedOn && Option.getOrNull(patch.endedOn),
+						shipWithinDays: patch.shipWithinDays && Option.getOrNull(patch.shipWithinDays),
 						updatedAt: sql`now()`,
 					})
 					.where(eq(listingTable.id, id))

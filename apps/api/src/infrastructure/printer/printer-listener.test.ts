@@ -11,9 +11,12 @@ import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Spool, SpoolId } from "../../domain/models/spool"
 import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
+import { OrderRepository } from "../../domain/repositories/order-repository"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
+import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
@@ -139,7 +142,33 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 			insert: unused,
 			update: unused,
 		}),
-		Layer.succeed(ProductRepository, { findAll: unused, findBySku: unused, insert: unused }),
+		Layer.succeed(PlateRepository, {
+			findAll: () => Effect.succeed([]),
+			findById: unused,
+			insert: unused,
+		}),
+		Layer.succeed(QueueRepository, {
+			lock: () => Effect.void,
+			findActive: unused,
+			findById: unused,
+			insert: unused,
+			update: unused,
+		}),
+		Layer.succeed(OrderRepository, {
+			findAll: unused,
+			findById: unused,
+			findByPlatformOrderId: unused,
+			findForUpdate: unused,
+			insert: unused,
+			update: unused,
+			insertShipment: unused,
+		}),
+		Layer.succeed(ProductRepository, {
+			findAll: unused,
+			findBySku: unused,
+			insert: unused,
+			setStockTarget: unused,
+		}),
 		Layer.succeed(SpoolRepository, {
 			findAll: unused,
 			insert: unused,
@@ -160,6 +189,7 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: unused,
 			findAll: unused,
 			findById: (id) =>
 				Effect.sync(() => Option.fromNullishOr(store.jobs.find((job) => job.id === id))),
@@ -182,6 +212,7 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
 							outputs: [],
+							plateOutputs: [],
 							createdAt: new Date(0),
 							updatedAt: new Date(0),
 						}),

@@ -12,7 +12,15 @@ import type { DbError } from "./db-error"
 
 export type NewListing = Pick<
 	Listing,
-	"id" | "productId" | "platformId" | "priceYen" | "url" | "status" | "startedOn" | "endedOn"
+	| "id"
+	| "productId"
+	| "platformId"
+	| "priceYen"
+	| "url"
+	| "status"
+	| "startedOn"
+	| "endedOn"
+	| "shipWithinDays"
 >
 
 export type ListingFilter = {
@@ -23,7 +31,7 @@ export type ListingFilter = {
 
 // An absent key keeps the stored value.
 export type ListingPatch = Partial<
-	Pick<Listing, "priceYen" | "url" | "status" | "startedOn" | "endedOn">
+	Pick<Listing, "priceYen" | "url" | "status" | "startedOn" | "endedOn" | "shipWithinDays">
 >
 
 export class ListingRepository extends Context.Service<

@@ -1,0 +1,92 @@
+import { Effect, Schema } from "effect"
+import { Tool, Toolkit } from "effect/ai"
+import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { listQueue } from "../../application/use-case/list-queue"
+import { PlanQueueResult, planQueue } from "../../application/use-case/plan-queue"
+import {
+	UpdateQueueEntryInput,
+	updateQueueEntry,
+} from "../../application/use-case/update-queue-entry"
+import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
+import { OrderNotFound } from "../../domain/models/order-not-found"
+import { PlateNotFound } from "../../domain/models/plate-not-found"
+import { QueuedEntry, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
+import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { StockRepository } from "../../domain/repositories/stock-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
+import type { IdGenerator } from "../../domain/services/id-generator"
+
+const PlanQueueTool = Tool.make("PlanQueue", {
+	description:
+		"Add the print runs needed to cover every short product to the queue. A product is short by its stock target minus its stock, and stock is below zero for items owed to buyers. Runs already queued for stock are counted, so planning twice adds nothing. Runs for paid orders carry the order and its ship date. unplanned lists short products that no plate makes: record their plates with CreatePlate.",
+	success: PlanQueueResult,
+})
+
+const AddQueueEntryTool = Tool.make("AddQueueEntry", {
+	description:
+		"Add one print run to the queue by hand, such as a personal print or a test coupon: a plate by its id from ListPlates, or a label for something that is no recorded plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run, so call it once per run wanted.",
+	parameters: AddQueueEntryInput,
+	success: QueueEntryRecord,
+	failure: Schema.Union([PlateNotFound, OrderNotFound, DueDateSetByOrder]),
+})
+
+const UpdateQueueEntryTool = Tool.make("UpdateQueueEntry", {
+	description:
+		"Record a change to one queue entry, found by its id from ListQueue: its priority, due date, status or notes. Only the fields you pass change. RecordPrintJob with the plate name marks the first matching entry done by itself, so do not also set it done.",
+	parameters: UpdateQueueEntryInput,
+	success: QueueEntryRecord,
+	failure: Schema.Union([QueueEntryNotFound, DueDateSetByOrder]),
+})
+
+const ListQueueTool = Tool.make("ListQueue", {
+	description:
+		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. estimatedFinishAt assumes the printer starts now and runs the queue without a break. late is true when that finish falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates.",
+	success: Schema.Struct({ entries: Schema.Array(QueuedEntry) }),
+}).annotate(Tool.Readonly, true)
+
+export const QueueToolkit = Toolkit.make(
+	PlanQueueTool,
+	AddQueueEntryTool,
+	UpdateQueueEntryTool,
+	ListQueueTool,
+)
+
+export const QueueToolHandlersLive = QueueToolkit.toLayer(
+	Effect.gen(function* () {
+		const services = yield* Effect.context<
+			| QueueRepository
+			| ProductRepository
+			| StockRepository
+			| PlateRepository
+			| OrderRepository
+			| PrintJobRepository
+			| Transactor
+			| IdGenerator
+		>()
+
+		return {
+			PlanQueue: () => planQueue({}).pipe(Effect.provide(services), Effect.orDie),
+			AddQueueEntry: (input) =>
+				addQueueEntry(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			UpdateQueueEntry: (input) =>
+				updateQueueEntry(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			ListQueue: () =>
+				listQueue({}).pipe(
+					Effect.map((entries) => ({ entries })),
+					Effect.provide(services),
+					Effect.orDie,
+				),
+		}
+	}),
+)
