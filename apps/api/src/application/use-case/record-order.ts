@@ -8,7 +8,7 @@ import { type Platform, PlatformKey } from "../../domain/models/platform"
 import { Quantity } from "../../domain/models/print-job"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
 import { StockMovementId } from "../../domain/models/stock"
-import { Moment, Sku, Yen } from "../../domain/models/values"
+import { CalendarDate, Moment, Sku, Yen } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import type { ListingRepository } from "../../domain/repositories/listing-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
@@ -62,6 +62,12 @@ export const RecordOrderInput = Schema.Struct({
 	),
 	shippingChargedYen: Schema.OptionFromOptionalNullOr(
 		Yen.annotate({ description: "Shipping the buyer paid in yen. Defaults to 0." }),
+	),
+	shipBy: Schema.OptionFromOptionalNullOr(
+		CalendarDate.annotate({
+			description:
+				"The day the order must ship, from the order email. When omitted, it is the order date plus the shipping days of the listings sold through.",
+		}),
 	),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
 })
@@ -144,6 +150,7 @@ const storeOrder = (input: RecordOrderInput) =>
 				...totals,
 				feeYen: fee,
 				feeSource: "rule",
+				shipBy: input.shipBy,
 				notes: input.notes,
 			},
 			items,

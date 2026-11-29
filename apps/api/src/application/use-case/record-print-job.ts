@@ -18,17 +18,24 @@ import { StockMovementId } from "../../domain/models/stock"
 import { Moment, Name, PositiveGrams, Sku, Slug } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
+import { PlateMatch } from "../../domain/services/match-plate"
+import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
 import { getSettings } from "./get-settings"
+import { matchPrintedPlate } from "./match-printed-plate"
+import { readPlateOutputs } from "./read-plate-outputs"
 
 const FilamentUsage = Schema.Struct({
 	spoolId: SpoolId.annotate({ description: "The id of the physical spool, from the spool list." }),
@@ -55,7 +62,10 @@ export const RecordPrintJobInput = Schema.Struct({
 		PrintMinutes.annotate({ description: "How long the printer ran, in minutes." }),
 	),
 	plate: Schema.OptionFromOptionalNullOr(
-		Name.annotate({ description: "The plate name from the design's plates.toml." }),
+		Name.annotate({
+			description:
+				"The plate name from the design's plates.toml. A recorded plate of this name takes its queue entry and gives a successful job its outputs.",
+		}),
 	),
 	designSlug: Schema.OptionFromOptionalNullOr(
 		Slug.annotate({ description: "The slug of the design that was printed." }),
@@ -93,7 +103,8 @@ export const RecordPrintJobInput = Schema.Struct({
 	outputs: Schema.OptionFromOptionalNullOr(
 		Schema.Array(OutputItem)
 			.annotate({
-				description: "Finished items per product, each SKU once. Only for a successful job.",
+				description:
+					"Finished items per product, each SKU once. Only for a successful job. Omit it for a successful job of a recorded plate, and the plate supplies the items.",
 			})
 			.check(listsEachOnce((output) => output.productSku, "each product SKU listed once")),
 	),
@@ -121,7 +132,23 @@ const lockSpool = (id: SpoolId) =>
 		return found.value
 	})
 
-// Runs inside one transaction, so the job, its spool deductions and its stock commit together or not at all.
+const reviewOf = (input: RecordPrintJobInput, match: PlateMatch) => {
+	const asGiven = {
+		needsReview: Option.getOrElse(input.needsReview, () => false),
+		reviewNote: input.reviewNote,
+	}
+
+	if (input.outcome !== "success" || !PlateMatch.$is("Ambiguous")(match)) return asGiven
+
+	const note = `The plate name "${match.name}" is on the designs ${match.designSlugs.join(" and ")}, so no plate or queue entry was matched.`
+
+	return {
+		needsReview: true,
+		reviewNote: Option.some([...Option.toArray(input.reviewNote), note].join(" ")),
+	}
+}
+
+// Runs inside one transaction, so the job, its spool deductions, its stock and its queue entry commit together or not at all.
 const storePrintJob = (input: RecordPrintJobInput) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
@@ -136,13 +163,23 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 			onNone: () => Effect.succeedNone,
 			onSome: (slug) => getDesignBySlug({ slug }).pipe(Effect.map((d) => Option.some(d.id))),
 		})
-		const outputs = yield* Effect.forEach(
+		const listed = yield* Effect.forEach(
 			Option.getOrElse(input.outputs, () => []),
 			(output) =>
 				getProductBySku(output.productSku).pipe(
 					Effect.map((product) => ({ productId: product.id, quantity: output.quantity })),
 				),
 		)
+		const match = yield* matchPrintedPlate(input.plate, designId)
+		// A successful run that lists nothing prints what its plate lists.
+		const printedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
+			Option.map(({ plate }) => plate),
+			Option.filter(() => input.outcome === "success" && listed.length === 0),
+		)
+		const outputs = yield* Option.match(printedPlate, {
+			onNone: () => Effect.succeed(listed),
+			onSome: readPlateOutputs,
+		})
 		// Every job locks its spools in the same order, so two jobs cannot deadlock on each other.
 		const usages = yield* Effect.forEach(
 			input.filaments.toSorted((a, b) => a.spoolId.localeCompare(b.spoolId)),
@@ -165,8 +202,8 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 				notes: input.notes,
 				source: Option.getOrElse(input.source, () => "manual" as const),
 				printerJobId: input.printerJobId,
-				needsReview: Option.getOrElse(input.needsReview, () => false),
-				reviewNote: input.reviewNote,
+				...reviewOf(input, match),
+				plateId: Option.map(printedPlate, (plate) => plate.id),
 			},
 			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
 			outputs,
@@ -197,6 +234,7 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 			)
 
 			yield* stock.insert(printed)
+			yield* advanceQueue({ match, outcome: input.outcome, printJobId: id })
 		}
 
 		const stored = inserted
@@ -221,6 +259,9 @@ export const recordPrintJob = (
 	| SpoolRepository
 	| SettingRepository
 	| StockRepository
+	| PlateRepository
+	| QueueRepository
+	| OrderRepository
 	| Transactor
 	| IdGenerator
 > =>

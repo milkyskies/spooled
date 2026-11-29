@@ -6,6 +6,7 @@ import type { Product } from "../models/product"
 import type { Settings } from "../models/settings"
 import { netYen } from "./order-net"
 import { productCost } from "./product-cost"
+import { shipByOf } from "./ship-by"
 
 export type CostBooks = {
 	readonly products: ReadonlyArray<Product>
@@ -56,6 +57,7 @@ export const orderDetail = (record: OrderRecord, books: CostBooks): OrderDetail 
 
 	return new OrderDetail({
 		...record,
+		shipBy: shipByOf(record),
 		netYen: net,
 		marginYen: Option.map(itemCosts, (costs) => costs.reduce((margin, cost) => margin - cost, net)),
 	})

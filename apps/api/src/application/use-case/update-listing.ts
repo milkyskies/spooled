@@ -4,6 +4,7 @@ import {
 	type ListingRecord,
 	ListingStatus,
 	ListingUrl,
+	ShipWithinDays,
 } from "../../domain/models/listing"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
 import { CalendarDate, Yen } from "../../domain/models/values"
@@ -27,6 +28,14 @@ export const UpdateListingChanges = Schema.Struct({
 	),
 	startedOn: Schema.optionalKey(Schema.OptionFromNullOr(CalendarDate)),
 	endedOn: Schema.optionalKey(Schema.OptionFromNullOr(CalendarDate)),
+	shipWithinDays: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			ShipWithinDays.annotate({
+				description:
+					"How many days after an order the listing promises to ship. Omit to keep it. Pass null to clear it.",
+			}),
+		),
+	),
 })
 
 export const UpdateListingInput = Schema.Struct({

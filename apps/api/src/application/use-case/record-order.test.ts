@@ -32,6 +32,7 @@ const clip = new Product({
 	name: "Cable clip",
 	variant: Option.none(),
 	status: "active",
+	stockTarget: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -87,6 +88,7 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,
 			findByPrinterJobId: unused,
@@ -100,6 +102,7 @@ const makeTestLive = (
 		}),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(ProductRepository, {
+			setStockTarget: unused,
 			findAll: () => Effect.succeed([clip]),
 			findBySku: () => Effect.succeedSome(clip),
 			insert: unused,
@@ -131,7 +134,11 @@ const makeTestLive = (
 						new OrderRecord({
 							...order,
 							platformKey: minne.key,
-							items: items.map((item) => ({ ...item, productSku: clip.sku })),
+							items: items.map((item) => ({
+								...item,
+								productSku: clip.sku,
+								shipWithinDays: Option.none(),
+							})),
 							shipments: [],
 							createdAt: new Date(0),
 							updatedAt: new Date(0),

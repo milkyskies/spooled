@@ -22,6 +22,7 @@ export type NewOrder = Pick<
 	| "shippingChargedYen"
 	| "feeYen"
 	| "feeSource"
+	| "shipBy"
 	| "notes"
 >
 
@@ -40,7 +41,9 @@ export type OrderFilter = {
 }
 
 // An absent key keeps the stored value.
-export type OrderPatch = Partial<Pick<SaleOrder, "status" | "feeYen" | "feeSource" | "notes">>
+export type OrderPatch = Partial<
+	Pick<SaleOrder, "status" | "feeYen" | "feeSource" | "shipBy" | "notes">
+>
 
 export class OrderRepository extends Context.Service<
 	OrderRepository,

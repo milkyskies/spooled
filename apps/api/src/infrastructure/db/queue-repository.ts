@@ -1,0 +1,86 @@
+import { eq, getColumns, inArray, type SQL, sql } from "drizzle-orm"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
+import { Effect, Layer, Option } from "effect"
+import { type QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import {
+	type NewQueueEntry,
+	type QueueEntryPatch,
+	QueueRepository,
+} from "../../domain/repositories/queue-repository"
+import { rowReaders, wrapDbError } from "./query"
+import { designTable, plateTable, queueEntryTable } from "./schema"
+
+const entries = rowReaders(QueueEntryRecord)
+
+export const QueueRepositoryLive = Layer.effect(
+	QueueRepository,
+	Effect.gen(function* () {
+		const db = yield* makeWithDefaults()
+
+		// An advisory lock covers a queue with no rows yet, which row locks cannot.
+		const lock = () =>
+			wrapDbError(
+				db.execute(sql`select pg_advisory_xact_lock(hashtext('print_queue'))`).pipe(Effect.asVoid),
+			)
+
+		const findWhere = (condition: SQL | undefined) =>
+			entries.many(
+				db
+					.select({
+						...getColumns(queueEntryTable),
+						plateName: plateTable.name,
+						designSlug: designTable.slug,
+					})
+					.from(queueEntryTable)
+					.leftJoin(plateTable, eq(queueEntryTable.plateId, plateTable.id))
+					.leftJoin(designTable, eq(plateTable.designId, designTable.id))
+					.where(condition),
+			)
+
+		const findActive = () => findWhere(inArray(queueEntryTable.status, ["queued", "printing"]))
+
+		const findById = (id: QueueEntryId) =>
+			findWhere(eq(queueEntryTable.id, id)).pipe(
+				Effect.map((found) => Option.fromNullishOr(found[0])),
+			)
+
+		const insert = (added: ReadonlyArray<NewQueueEntry>) =>
+			Effect.gen(function* () {
+				// Drizzle rejects an insert with no rows.
+				if (added.length === 0) return
+
+				yield* wrapDbError(
+					db.insert(queueEntryTable).values(
+						added.map((entry) => ({
+							...entry,
+							plateId: Option.getOrNull(entry.plateId),
+							label: Option.getOrNull(entry.label),
+							minutes: Option.getOrNull(entry.minutes),
+							orderId: Option.getOrNull(entry.orderId),
+							dueOn: Option.getOrNull(entry.dueOn),
+							notes: Option.getOrNull(entry.notes),
+						})),
+					),
+				)
+			})
+
+		// Drizzle leaves a column untouched when its value is undefined.
+		const update = (id: QueueEntryId, patch: QueueEntryPatch) =>
+			wrapDbError(
+				db
+					.update(queueEntryTable)
+					.set({
+						priority: patch.priority,
+						status: patch.status,
+						dueOn: patch.dueOn && Option.getOrNull(patch.dueOn),
+						printJobId: patch.printJobId && Option.getOrNull(patch.printJobId),
+						notes: patch.notes && Option.getOrNull(patch.notes),
+						updatedAt: sql`now()`,
+					})
+					.where(eq(queueEntryTable.id, id))
+					.pipe(Effect.asVoid),
+			)
+
+		return QueueRepository.of({ lock, findActive, findById, insert, update })
+	}),
+)

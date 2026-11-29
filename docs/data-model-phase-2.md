@@ -127,25 +127,31 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 
 ### plate_output
 - `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
-- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet.
+- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet. `CreatePlate` refuses a quantity that differs from the set's. A plate cannot be changed or removed.
+- Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate of the set was created.
+
+### print_job
+- Gains `plateId` (nullable), set when the job took its outputs from a plate.
 
 ### Demand
-- `product.stockTarget` (nullable int): how many to keep in stock.
+- `product.stockTarget` (nullable int): how many to keep in stock. Set by `CreateProduct`, or later by `SetStockTarget` (`PUT /api/products/:sku/stock-target`).
 - `sale_order.shipBy` (nullable date): the date the order must ship. The agent sets it from the order email. When it is missing, it is `orderedAt` plus `listing.shipWithinDays` (new nullable int on listing).
+- An order read back carries the date in effect as `shipBy`: the stored date, or else the day of `orderedAt` in Japan plus the smallest `shipWithinDays` among the listings its items sold through, or null.
 - Short of a product = `stockTarget` (0 when unset) − stock, floored at 0. Recording an order already takes its items out of stock with `sold` movements, so stock goes negative for items owed to buyers and paid orders are not counted again.
 
 ### queue_entry
 - `id`, `plateId` (nullable), `label` (nullable; required when `plateId` is null, for a personal print outside fab), `minutes` (nullable; defaults to the plate's), `purpose` (as on print_job), `orderId` (nullable), `dueOn` (nullable date), `priority` (int, default 0, higher first), `status`: `queued | printing | done | cancelled`, `printJobId` (nullable), `notes` (nullable).
 - One row per plate run. Five hotels to print are five rows.
-- `dueOn` is the order's `shipBy` when `orderId` is set.
+- `dueOn` is the order's `shipBy` when `orderId` is set. It is read from the order each time and only while the order is `paid`, so a due date cannot be set on an order's entry.
 
 ### Behaviour
-- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time.
+- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time. Only entries with purpose `stock` count as supply. Parts of a set already printed count too. Items owed to buyers are assigned to the paid orders due last. It returns the added entries, and as `unplanned` the short products that no plate makes.
 - `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
-- When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
-- A successful print job recorded with no outputs and a `plate` name that matches a plate gets that plate's `plate_output` rows as its outputs, so printer-recorded jobs add `printed` stock movements. A name that matches plates on more than one design is not matched and the job gets `needsReview`.
-- Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.
+- When a successful print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed or cancelled job finishes no entry, and returns the first `printing` entry of the plate to `queued`. The printer listener therefore clears the queue without an agent.
+- A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
+- Unit cost splits the cost of a job that took its outputs from a plate across the plate's `plate_output` rows, so a run that completes no item still reaches the product's cost. A set that is partly printed raises the unit cost until the set is complete.
+- Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
 
 ## G. Slots from the AMS report
 

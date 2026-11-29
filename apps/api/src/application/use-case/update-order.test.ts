@@ -47,6 +47,7 @@ const movementsAfter = (initial: OrderStatus, statuses: ReadonlyArray<OrderStatu
 		notes: Option.none(),
 		items: [],
 		shipments: [],
+		shipBy: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -88,11 +89,13 @@ const movementsAfter = (initial: OrderStatus, statuses: ReadonlyArray<OrderStatu
 				}),
 		}),
 		Layer.succeed(ProductRepository, {
+			setStockTarget: unused,
 			findAll: () => Effect.succeed([]),
 			findBySku: unused,
 			insert: unused,
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,
 			findByPrinterJobId: unused,

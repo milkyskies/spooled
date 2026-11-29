@@ -20,6 +20,7 @@ import {
 } from "../../domain/repositories/order-repository"
 import { rowReaders, wrapDbError } from "./query"
 import {
+	listingTable,
 	platformTable,
 	productTable,
 	saleOrderItemTable,
@@ -58,9 +59,11 @@ export const OrderRepositoryLive = Layer.effect(
 							listingId: saleOrderItemTable.listingId,
 							quantity: saleOrderItemTable.quantity,
 							unitPriceYen: saleOrderItemTable.unitPriceYen,
+							shipWithinDays: listingTable.shipWithinDays,
 						})
 						.from(saleOrderItemTable)
 						.innerJoin(productTable, eq(saleOrderItemTable.productId, productTable.id))
+						.leftJoin(listingTable, eq(saleOrderItemTable.listingId, listingTable.id))
 						.where(inArray(saleOrderItemTable.orderId, ids))
 						.orderBy(asc(productTable.sku)),
 				)
@@ -117,7 +120,11 @@ export const OrderRepositoryLive = Layer.effect(
 				Effect.gen(function* () {
 					const inserted = yield* db
 						.insert(saleOrderTable)
-						.values({ ...order, notes: Option.getOrNull(order.notes) })
+						.values({
+							...order,
+							shipBy: Option.getOrNull(order.shipBy),
+							notes: Option.getOrNull(order.notes),
+						})
 						.onConflictDoNothing({
 							target: [saleOrderTable.platformId, saleOrderTable.platformOrderId],
 						})
@@ -146,6 +153,7 @@ export const OrderRepositoryLive = Layer.effect(
 						status: patch.status,
 						feeYen: patch.feeYen,
 						feeSource: patch.feeSource,
+						shipBy: patch.shipBy && Option.getOrNull(patch.shipBy),
 						notes: patch.notes && Option.getOrNull(patch.notes),
 						updatedAt: sql`now()`,
 					})

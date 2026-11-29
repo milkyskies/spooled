@@ -14,6 +14,9 @@ export const ListingUrl = Schema.String.check(
 	Schema.isMaxLength(2000),
 )
 
+// Ten years is far past any marketplace's limit and keeps the ship date a real calendar date.
+export const ShipWithinDays = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 3650 }))
+
 export class Listing extends Schema.Class<Listing>("Listing")({
 	id: ListingId,
 	productId: ProductId,
@@ -23,6 +26,8 @@ export class Listing extends Schema.Class<Listing>("Listing")({
 	status: ListingStatus,
 	startedOn: Schema.OptionFromNullOr(CalendarDate),
 	endedOn: Schema.OptionFromNullOr(CalendarDate),
+	// How many days after an order the listing promises to ship it.
+	shipWithinDays: Schema.OptionFromNullOr(ShipWithinDays),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

@@ -1,4 +1,4 @@
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { Product } from "../../domain/models/product"
@@ -34,11 +34,24 @@ export const ProductRepositoryLive = Layer.effect(
 			products.first(
 				db
 					.insert(productTable)
-					.values({ ...product, variant: Option.getOrNull(product.variant) })
+					.values({
+						...product,
+						variant: Option.getOrNull(product.variant),
+						stockTarget: Option.getOrNull(product.stockTarget),
+					})
 					.onConflictDoNothing({ target: productTable.sku })
 					.returning(),
 			)
 
-		return ProductRepository.of({ findAll, findBySku, insert })
+		const setStockTarget = (sku: Sku, stockTarget: Product["stockTarget"]) =>
+			products.first(
+				db
+					.update(productTable)
+					.set({ stockTarget: Option.getOrNull(stockTarget), updatedAt: sql`now()` })
+					.where(eq(productTable.sku, sku))
+					.returning(),
+			)
+
+		return ProductRepository.of({ findAll, findBySku, insert, setStockTarget })
 	}),
 )

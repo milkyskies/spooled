@@ -27,6 +27,8 @@ const fourHourJob = new PrintJobRecord({
 	reviewNote: Option.none(),
 	filaments: [],
 	outputs: [],
+	plateId: Option.none(),
+	plateOutputs: [],
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -45,6 +47,7 @@ const makeTestLive = () => {
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: unused,
 			findAll: unused,
 			findById: () => Effect.succeedSome(fourHourJob),
 			findByPrinterJobId: unused,
