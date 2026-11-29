@@ -39,6 +39,8 @@ export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
 	notes: Schema.OptionFromNullOr(Schema.String),
 	source: PrintSource,
 	printerJobId: Schema.OptionFromNullOr(PrinterJobId),
+	needsReview: Schema.Boolean,
+	reviewNote: Schema.OptionFromNullOr(Schema.String),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

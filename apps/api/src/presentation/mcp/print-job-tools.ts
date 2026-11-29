@@ -31,7 +31,7 @@ const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 
 const ListPrintJobsTool = Tool.make("ListPrintJobs", {
 	description:
-		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament cost in yen. Filter by design slug, outcome, purpose, or start time: startedFrom is included and startedBefore is excluded.",
+		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament cost in yen. Filter by design slug, outcome, purpose, needsReview, or start time: startedFrom is included and startedBefore is excluded. A job with needsReview true is one the printer listener could not fully attribute, and its reviewNote says what is missing.",
 	parameters: ListPrintJobsInput,
 	success: Schema.Struct({ printJobs: Schema.Array(PrintJobDetail) }),
 	failure: DesignNotFound,

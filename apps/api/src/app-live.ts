@@ -4,8 +4,9 @@ import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { LoggerLive } from "./infrastructure/logger"
 import { HttpServerLive } from "./presentation/http/server"
+import { PrinterListenerLive } from "./presentation/printer/server"
 
-export const AppLive = HttpServerLive.pipe(
+export const AppLive = Layer.mergeAll(HttpServerLive, PrinterListenerLive).pipe(
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),
 	Layer.provide(SqlLive),

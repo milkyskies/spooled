@@ -71,6 +71,15 @@ export const RecordPrintJobInput = Schema.Struct({
 				"The printer's own job id. Sending a stored id again returns the stored job and changes nothing.",
 		}),
 	),
+	needsReview: Schema.OptionFromOptionalNullOr(
+		Schema.Boolean.annotate({
+			description:
+				"True when something about the job is unknown, such as which spool it used. Defaults to false.",
+		}),
+	),
+	reviewNote: Schema.OptionFromOptionalNullOr(
+		Schema.String.annotate({ description: "What is missing or estimated about the job." }),
+	),
 	filaments: Schema.Array(FilamentUsage)
 		.annotate({
 			description:
@@ -151,6 +160,8 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 				notes: input.notes,
 				source: Option.getOrElse(input.source, () => "manual" as const),
 				printerJobId: input.printerJobId,
+				needsReview: Option.getOrElse(input.needsReview, () => false),
+				reviewNote: input.reviewNote,
 			},
 			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
 			outputs,

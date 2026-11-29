@@ -7,6 +7,7 @@ import { CreateProductInput } from "../../application/use-case/create-product"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
+import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
@@ -20,6 +21,7 @@ import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
@@ -117,6 +119,18 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	}),
 )
 
+const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
+	HttpApiEndpoint.get("listSlots", "/printer-slots", {
+		success: Schema.Array(ListedPrinterSlot),
+	}),
+	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
+		params: { slot: SlotName },
+		payload: LoadSpoolChanges,
+		success: PrinterSlot,
+		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
 export class Api extends HttpApi.make("api")
-	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup, PrintJobsGroup)
+	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup, PrintJobsGroup, PrinterSlotsGroup)
 	.prefix("/api") {}

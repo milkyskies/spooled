@@ -14,6 +14,7 @@ export const ListPrintJobsInput = Schema.Struct({
 	purpose: Schema.optionalKey(PrintPurpose),
 	startedFrom: Schema.optionalKey(Moment),
 	startedBefore: Schema.optionalKey(Moment),
+	needsReview: Schema.optionalKey(Schema.Boolean),
 })
 export type ListPrintJobsInput = typeof ListPrintJobsInput.Type
 

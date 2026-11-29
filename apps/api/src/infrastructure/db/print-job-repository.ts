@@ -105,6 +105,9 @@ export const PrintJobRepositoryLive = Layer.effect(
 					filter.purpose && eq(printJobTable.purpose, filter.purpose),
 					filter.startedFrom && gte(printJobTable.startedAt, filter.startedFrom),
 					filter.startedBefore && lt(printJobTable.startedAt, filter.startedBefore),
+					filter.needsReview === undefined
+						? undefined
+						: eq(printJobTable.needsReview, filter.needsReview),
 				),
 			)
 
@@ -136,6 +139,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 							failureReason: Option.getOrNull(job.failureReason),
 							notes: Option.getOrNull(job.notes),
 							printerJobId: Option.getOrNull(job.printerJobId),
+							reviewNote: Option.getOrNull(job.reviewNote),
 						})
 						.onConflictDoNothing({ target: printJobTable.printerJobId })
 						.returning({ id: printJobTable.id })

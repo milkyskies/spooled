@@ -26,6 +26,8 @@ export type NewPrintJob = Pick<
 	| "notes"
 	| "source"
 	| "printerJobId"
+	| "needsReview"
+	| "reviewNote"
 >
 
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
@@ -38,6 +40,7 @@ export type PrintJobFilter = {
 	readonly purpose?: PrintPurpose
 	readonly startedFrom?: Date
 	readonly startedBefore?: Date
+	readonly needsReview?: boolean
 }
 
 export class PrintJobRepository extends Context.Service<

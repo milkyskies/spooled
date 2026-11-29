@@ -1,0 +1,27 @@
+{
+	"print": {
+		"command": "push_status",
+		"msg": 0,
+		"sequence_id": "2021",
+		"gcode_state": "RUNNING",
+		"gcode_file": "/data/Metadata/plate_1.gcode",
+		"subtask_name": "cable-clips",
+		"task_id": "2906",
+		"subtask_id": "0",
+		"job_id": "0",
+		"project_id": "0",
+		"profile_id": "0",
+		"mc_percent": 2,
+		"mc_remaining_time": 372,
+		"print_error": 0,
+		"fail_reason": "0",
+		"mc_print_error_code": "0",
+		"print_type": "local",
+		"plate_idx": 1,
+		"mapping": [2, 32768],
+		"layer_num": 1,
+		"total_layer_num": 248,
+		"stg_cur": 0,
+		"nozzle_temper": 184.0
+	}
+}

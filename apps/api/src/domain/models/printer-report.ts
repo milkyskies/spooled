@@ -1,0 +1,27 @@
+import { Data } from "effect"
+
+// What one message from the printer carries. A field the message omits keeps its earlier value, because the printer sends only what changed.
+export type PrinterStatus = {
+	readonly gcodeState?: string
+	readonly subtaskName?: string
+	readonly gcodeFile?: string
+	readonly taskId?: string
+	readonly jobId?: string
+	readonly subtaskId?: string
+	readonly plateIndex?: number
+	readonly progress?: number
+	readonly printError?: number
+	readonly failReason?: number
+	readonly startTime?: Date
+	// One tray code per slicer filament, in filament id order.
+	readonly trayMapping?: ReadonlyArray<number>
+}
+
+export type PrinterEvent = Data.TaggedEnum<{
+	// The first event of every connection. Anything may have happened on the printer since the one before.
+	Connected: object
+	Reported: { readonly status: PrinterStatus }
+	// The printer repeating the command that starts a print, which names the file it prints.
+	PrintRequested: { readonly fileUrl: string }
+}>
+export const PrinterEvent = Data.taggedEnum<PrinterEvent>()
