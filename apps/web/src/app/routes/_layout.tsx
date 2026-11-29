@@ -1,0 +1,31 @@
+import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { AppNav } from "@/features/shared/components/app-nav"
+import { Button } from "@/features/shared/ui/button"
+import { apiKeyStore } from "@/services/api/api-key"
+
+export const Route = createFileRoute("/_layout")({
+	component: LayoutComponent,
+})
+
+function LayoutComponent() {
+	return (
+		<div className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
+			<header className="border-b bg-card pt-[env(safe-area-inset-top)]">
+				<div className="mx-auto flex max-w-[1680px] items-center gap-6 px-4 lg:px-6">
+					<span className="font-heading text-3xl font-bold leading-none">spooled</span>
+					<AppNav />
+					<Button
+						variant="ghost"
+						className="ml-auto shrink-0 text-muted-foreground"
+						onClick={() => apiKeyStore.forget()}
+					>
+						Forget key
+					</Button>
+				</div>
+			</header>
+			<main className="mx-auto w-full max-w-[1680px] flex-1 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:px-6">
+				<Outlet />
+			</main>
+		</div>
+	)
+}

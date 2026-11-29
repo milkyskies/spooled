@@ -4,13 +4,17 @@ ci.md	modules/ci/rules/ci.md
 comments.md	modules/core/rules/comments.md
 config-and-env.md	modules/core/rules/config-and-env.md
 design-docs.md	modules/core/rules/design-docs.md
+effect-api-consumption.md	templates/react-spa/rules/effect-api-consumption.md
 effect-http.md	modules/effect-http/rules/effect-http.md
 effect-mcp.md	modules/effect-mcp/rules/effect-mcp.md
 effect-sql.md	modules/effect-sql/rules/effect-sql.md
 effect.md	modules/effect/rules/effect.md
+frontend-implementation.md	templates/react-spa/rules/frontend-implementation.md
+frontend-structure.md	templates/react-spa/rules/frontend-structure.md
 general.md	modules/core/rules/general.md
 issues.md	modules/issues/rules/issues.md
 models.md	modules/ts/rules/models.md
+phone-pwa.md	templates/react-spa/rules/phone-pwa.md
 pnpm-security.md	modules/pnpm/rules/pnpm-security.md
 pnpm.md	modules/pnpm/rules/pnpm.md
 postgres.md	modules/postgres/rules/postgres.md
@@ -19,6 +23,7 @@ security.md	modules/security/rules/security.md
 talking-about-design.md	modules/core/rules/talking-about-design.md
 testing.md	modules/core/rules/testing.md
 ts-style.md	modules/ts/rules/ts-style.md
+ui-components.md	templates/react-spa/variants/ui/shadcn/rules/ui-components.md
 workflow.md	modules/core/rules/workflow.md
 working-habits.md	modules/core/rules/working-habits.md
 worktrees.md	modules/core/rules/worktrees.md
