@@ -6,9 +6,11 @@ import type { QueueRepository } from "../../domain/repositories/queue-repository
 import { estimateQueue } from "../../domain/services/queue-order"
 import { readQueue } from "./read-queue"
 
-export const listQueue = (
-	_input: Record<string, never>,
-): Effect.Effect<ReadonlyArray<QueuedEntry>, DbError, QueueRepository | OrderRepository> =>
+export const listQueue = (): Effect.Effect<
+	ReadonlyArray<QueuedEntry>,
+	DbError,
+	QueueRepository | OrderRepository
+> =>
 	Effect.gen(function* () {
 		const entries = yield* readQueue
 		const now = yield* DateTime.nowAsDate

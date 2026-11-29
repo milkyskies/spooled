@@ -74,9 +74,7 @@ const addPlannedRuns = Effect.gen(function* () {
 	}
 })
 
-export const planQueue = (
-	_input: Record<string, never>,
-): Effect.Effect<
+export const planQueue = (): Effect.Effect<
 	PlanQueueResult,
 	DbError,
 	| QueueRepository

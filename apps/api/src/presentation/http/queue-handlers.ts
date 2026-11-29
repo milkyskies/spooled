@@ -8,8 +8,8 @@ import { Api } from "./api"
 
 export const QueueHandlersLive = HttpApiBuilder.group(Api, "queue", (handlers) =>
 	handlers
-		.handle("listQueue", () => listQueue({}).pipe(Effect.orDie))
-		.handle("planQueue", () => planQueue({}).pipe(Effect.orDie))
+		.handle("listQueue", () => listQueue().pipe(Effect.orDie))
+		.handle("planQueue", () => planQueue().pipe(Effect.orDie))
 		.handle("addQueueEntry", ({ payload }) =>
 			addQueueEntry(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
 		)

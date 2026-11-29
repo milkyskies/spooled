@@ -70,7 +70,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 		>()
 
 		return {
-			PlanQueue: () => planQueue({}).pipe(Effect.provide(services), Effect.orDie),
+			PlanQueue: () => planQueue().pipe(Effect.provide(services), Effect.orDie),
 			AddQueueEntry: (input) =>
 				addQueueEntry(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
@@ -82,7 +82,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 					Effect.provide(services),
 				),
 			ListQueue: () =>
-				listQueue({}).pipe(
+				listQueue().pipe(
 					Effect.map((entries) => ({ entries })),
 					Effect.provide(services),
 					Effect.orDie,
