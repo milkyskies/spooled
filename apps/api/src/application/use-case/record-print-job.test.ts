@@ -7,6 +7,7 @@ import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../doma
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
+import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
@@ -62,6 +63,7 @@ const makeTestLive = (
 			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
+		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(DesignRepository, {
 			findAll: unused,
 			findBySlug: unused,
