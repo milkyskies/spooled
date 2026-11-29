@@ -4,7 +4,7 @@ import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord } from "../../domain/models/print-job"
+import { PrintJobRecord, type PrintOutcome } from "../../domain/models/print-job"
 import { Product, ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
@@ -382,6 +382,19 @@ describe("recordPrintJob", () => {
 			}).pipe(Effect.provide(makeTestLive(store)))
 		},
 	)
+
+	// A printer report names no design, and only a job with one adds to that design's failure share.
+	it.effect("gives a failed or cancelled run the design of the plate it matched", () => {
+		const store = makeStore({ plates: [plate("c1", "clips", 4)] })
+
+		return Effect.gen(function* () {
+			for (const outcome of ["failed", "cancelled"] satisfies Array<PrintOutcome>) {
+				const stored = yield* recordPrintJob(yield* job({ plate: "clips", outcome }))
+
+				expect(stored.designId).toStrictEqual(Option.some(clip.designId))
+			}
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
 
 	it.effect("stocks an item of two plates only on the run that completes it", () => {
 		const store = makeStore({ plates: [plate("c1", "body", 1), plate("c2", "roof", 1)] })
