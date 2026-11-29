@@ -108,3 +108,31 @@ Built after C is merged.
 ## Migrations
 
 Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When `origin/main` gained a migration after you branched, merge main, delete your own migration folder, and generate it again, so the migration chain stays linear.
+
+## F. Print queue
+
+Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.
+
+### plate
+- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable).
+
+### plate_output
+- `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
+- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet.
+
+### Demand
+- `product.stockTarget` (nullable int): how many to keep in stock.
+- `sale_order.shipBy` (nullable date): the date the order must ship. The agent sets it from the order email. When it is missing, it is `orderedAt` plus `listing.shipWithinDays` (new nullable int on listing).
+- Short of a product = items on open orders (`paid`) + `stockTarget` − stock, floored at 0.
+
+### queue_entry
+- `id`, `plateId` (nullable), `label` (nullable; required when `plateId` is null, for a personal print outside fab), `minutes` (nullable; defaults to the plate's), `purpose` (as on print_job), `orderId` (nullable), `dueOn` (nullable date), `priority` (int, default 0, higher first), `status`: `queued | printing | done | cancelled`, `printJobId` (nullable), `notes` (nullable).
+- One row per plate run. Five hotels to print are five rows.
+- `dueOn` is the order's `shipBy` when `orderId` is set.
+
+### Behaviour
+- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time.
+- `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
+- `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
+- When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
+- Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.
