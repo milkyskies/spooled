@@ -1,4 +1,5 @@
 import { Layer } from "effect"
+import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
 import { ListingRepositoryLive } from "./listing-repository"
@@ -11,6 +12,7 @@ import { SpoolRepositoryLive } from "./spool-repository"
 import { TransactorLive } from "./transactor"
 
 export const RepositoriesLive = Layer.mergeAll(
+	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,
