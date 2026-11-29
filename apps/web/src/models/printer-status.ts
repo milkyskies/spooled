@@ -1,19 +1,7 @@
 import { Data } from "effect"
+import type { LivePrinterStatus } from "@/services/api/_generated/spooled"
 
 export type PrinterState = "offline" | "idle" | "printing" | "paused" | "finished" | "failed"
-
-export interface PrinterStatusApi {
-	readonly connected: boolean
-	readonly state: PrinterState
-	readonly plate: string | null
-	readonly progressPercent: number | null
-	readonly remainingMinutes: number | null
-	readonly layer: number | null
-	readonly totalLayers: number | null
-	readonly startedAt: string | null
-	readonly updatedAt: string | null
-	readonly queueEntryId: string | null
-}
 
 export class PrinterStatus extends Data.Class<{
 	readonly connected: boolean
@@ -27,7 +15,7 @@ export class PrinterStatus extends Data.Class<{
 	readonly updatedAt: Date | undefined
 	readonly queueEntryId: string | undefined
 }> {
-	static fromApi(dto: PrinterStatusApi): PrinterStatus {
+	static fromApi(dto: LivePrinterStatus): PrinterStatus {
 		return new PrinterStatus({
 			connected: dto.connected,
 			state: dto.state,

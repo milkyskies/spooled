@@ -26,7 +26,7 @@ export function QueueDayRail(props: QueueDayRailProps) {
 	const overdue = props.day.dueOn !== undefined && props.day.dueOn < today
 
 	return (
-		<section className="flex flex-col gap-2">
+		<section className="flex min-w-0 flex-col gap-2">
 			<h3
 				className={cn(
 					"font-heading text-lg font-semibold uppercase tracking-wide",

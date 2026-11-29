@@ -11,12 +11,12 @@ function LayoutComponent() {
 	return (
 		<div className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
 			<header className="border-b bg-card pt-[env(safe-area-inset-top)]">
-				<div className="mx-auto flex max-w-[1680px] items-center gap-6 px-4 lg:px-6">
-					<span className="font-heading text-3xl font-bold leading-none">spooled</span>
+				<div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-6 px-4 lg:px-6">
+					<span className="order-first font-heading text-3xl font-bold leading-none">spooled</span>
 					<AppNav />
 					<Button
 						variant="ghost"
-						className="ml-auto shrink-0 text-muted-foreground"
+						className="order-2 ml-auto shrink-0 text-muted-foreground sm:order-3"
 						onClick={() => apiKeyStore.forget()}
 					>
 						Forget key

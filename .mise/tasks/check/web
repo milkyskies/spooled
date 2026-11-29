@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Lint and typecheck the web app"
+set -euo pipefail
+
+cd apps/web
+pnpm lint
+pnpm typecheck

@@ -27,7 +27,7 @@ export function QueueBoard() {
 			{days.length === 0 ? (
 				<p className="text-sm text-muted-foreground">The rail is empty.</p>
 			) : (
-				<div className="flex flex-col gap-6">
+				<div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap sm:gap-x-4">
 					{days.map((day, index) => (
 						<QueueDayRail
 							key={day.dueOn ?? "no-date"}

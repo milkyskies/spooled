@@ -4,8 +4,16 @@ bun = "1.4.5"
 node = "24"
 
 [tasks.dev]
-description = "Run the API dev server. Optional worktree number arg."
-run = "mise run dev:api"
+description = "Run the API and web dev servers"
+run = """
+if [ -n "${TMUX:-}" ]; then
+	tmux split-window -v "mise run dev:web"
+	tmux select-pane -U
+	mise run dev:api
+else
+	mise run --jobs 2 dev:api ::: dev:web
+fi
+"""
 
 [tasks.check]
 description = "Lint + typecheck every app"

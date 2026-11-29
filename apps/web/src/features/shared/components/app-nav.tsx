@@ -7,7 +7,10 @@ const itemClass =
 
 export function AppNav() {
 	return (
-		<nav aria-label="Screens" className="-mx-3 flex overflow-x-auto">
+		<nav
+			aria-label="Screens"
+			className="order-3 -mx-3 flex w-full overflow-x-auto sm:order-2 sm:w-auto"
+		>
 			<Link
 				to="/"
 				className={`${itemClass} border-b-[3px] border-transparent text-muted-foreground hover:text-foreground`}

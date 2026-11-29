@@ -3381,10 +3381,145 @@
 					"required": true
 				}
 			}
+		},
+		"/api/printer/status": {
+			"get": {
+				"tags": ["printer"],
+				"operationId": "printer.getPrinterStatus",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "LivePrinterStatus",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LivePrinterStatus"
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	},
 	"components": {
 		"schemas": {
+			"LivePrinterStatus": {
+				"type": "object",
+				"properties": {
+					"connected": {
+						"type": "boolean"
+					},
+					"state": {
+						"type": "string",
+						"enum": ["offline", "idle", "printing", "paused", "finished", "failed"]
+					},
+					"plate": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"progressPercent": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"remainingMinutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"layer": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totalLayers": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"startedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"updatedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"queueEntryId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"connected",
+					"state",
+					"plate",
+					"progressPercent",
+					"remainingMinutes",
+					"layer",
+					"totalLayers",
+					"startedAt",
+					"updatedAt",
+					"queueEntryId"
+				],
+				"additionalProperties": false
+			},
 			"DueDateSetByOrderEncoded": {
 				"type": "object",
 				"properties": {
@@ -5946,6 +6081,9 @@
 		},
 		{
 			"name": "queue"
+		},
+		{
+			"name": "printer"
 		}
 	]
 }

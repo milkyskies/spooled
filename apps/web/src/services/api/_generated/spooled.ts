@@ -5,6 +5,31 @@
  * OpenAPI spec version: 0.0.1
  */
 import { apiFetch } from '../api-fetch';
+export type LivePrinterStatusState = typeof LivePrinterStatusState[keyof typeof LivePrinterStatusState];
+
+
+export const LivePrinterStatusState = {
+  offline: 'offline',
+  idle: 'idle',
+  printing: 'printing',
+  paused: 'paused',
+  finished: 'finished',
+  failed: 'failed',
+} as const;
+
+export interface LivePrinterStatus {
+  connected: boolean;
+  state: LivePrinterStatusState;
+  plate: string | null;
+  progressPercent: number | null;
+  remainingMinutes: number | null;
+  layer: number | null;
+  totalLayers: number | null;
+  startedAt: string | null;
+  updatedAt: string | null;
+  queueEntryId: string | null;
+}
+
 export type _DueDateSetByOrderEncodedTag = typeof _DueDateSetByOrderEncodedTag[keyof typeof _DueDateSetByOrderEncodedTag];
 
 
@@ -4065,5 +4090,38 @@ export const queueUpdateQueueEntry = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(queueUpdateQueueEntryBody)
+  }
+);}
+
+
+
+export type printerGetPrinterStatusResponse200 = {
+  data: LivePrinterStatus
+  status: 200
+}
+
+export type printerGetPrinterStatusResponseSuccess = (printerGetPrinterStatusResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrinterStatusResponse = (printerGetPrinterStatusResponseSuccess)
+
+export const getPrinterGetPrinterStatusUrl = () => {
+
+
+
+
+  return `/api/printer/status`
+}
+
+export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterStatusResponse> => {
+
+  return apiFetch<printerGetPrinterStatusResponse>(getPrinterGetPrinterStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
