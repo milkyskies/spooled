@@ -67,4 +67,7 @@ export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRec
 
 export class PrintJobDetail extends PrintJobRecord.extend<PrintJobDetail>("PrintJobDetail")({
 	filamentCostYen: Yen,
+	// Null when the job has no recorded minutes, and the total then counts filament alone.
+	electricityCostYen: Schema.OptionFromNullOr(Yen),
+	totalCostYen: Yen,
 }) {}

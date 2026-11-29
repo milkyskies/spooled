@@ -4,6 +4,7 @@ import {
 	check,
 	date,
 	integer,
+	jsonb,
 	numeric,
 	pgTable,
 	primaryKey,
@@ -148,3 +149,9 @@ export const printJobOutputTable = pgTable(
 		check("print_job_output_quantity_check", sql`${table.quantity} > 0`),
 	],
 )
+
+export const settingTable = pgTable("setting", {
+	key: text("key").primaryKey(),
+	value: jsonb("value").notNull(),
+	...timestamps(),
+})

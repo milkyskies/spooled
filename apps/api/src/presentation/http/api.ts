@@ -4,12 +4,14 @@ import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
 import { CreateProductInput } from "../../application/use-case/create-product"
+import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
+import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
@@ -21,10 +23,12 @@ import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require
 import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { Product } from "../../domain/models/product"
+import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
-import { Slug } from "../../domain/models/values"
+import { Sku, Slug } from "../../domain/models/values"
 
 const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.get("listDesigns", "/designs", {
@@ -61,6 +65,12 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
 			DuplicateProductSku.pipe(HttpApiSchema.status(409)),
 		],
+	}),
+	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
+		params: { sku: Sku },
+		query: ProductCostRange,
+		success: ProductCost,
+		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -117,6 +127,16 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	}),
 )
 
+const SettingsGroup = HttpApiGroup.make("settings").add(
+	HttpApiEndpoint.get("getSettings", "/settings", {
+		success: Settings,
+	}),
+	HttpApiEndpoint.patch("updateSettings", "/settings", {
+		payload: UpdateSettingsInput,
+		success: Settings,
+	}),
+)
+
 export class Api extends HttpApi.make("api")
-	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup, PrintJobsGroup)
+	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup, PrintJobsGroup, SettingsGroup)
 	.prefix("/api") {}
