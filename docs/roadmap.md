@@ -11,7 +11,7 @@ Phase 1 is done: designs, products, filaments, spools and print jobs, over REST 
 5. **Stock, packaging and expenses.** Finished items per product, packaging supplies, other purchases, depreciation of the X2D, and a yearly export for 確定申告.
 
 6. **Print queue.** Plates, demand from orders and stock targets, and a queue of plate runs ordered by due date. The contract is section F of `data-model-phase-2.md`.
-7. **Frontend.** A phone-first PWA from the milky-kit `react-spa` template with shadcn on Base UI, served from the home server. Screens, first two first: Now (live printer, next up, late, ship today), Queue (ticket rail, drag to reorder), Day strip, Shelf (spools in their real colours), Money (margins, yearly report). Drag uses `@dnd-kit/react`.
+7. **Frontend.** A web app from the milky-kit `react-spa` template with shadcn on Base UI, served from the home server. Laid out for a desktop browser first, since the user is mostly on a PC, and usable on a phone as an installable PWA. Screens, first two first: Now (live printer, next up, late, ship today), Queue (ticket rail, drag to reorder), Day strip, Shelf (spools in their real colours), Money (margins, yearly report). Drag uses `@dnd-kit/react`.
 
 Later: competitor snapshots, spool drying and maintenance logs, and an agent feed that needs rows to store which key wrote them.
 
