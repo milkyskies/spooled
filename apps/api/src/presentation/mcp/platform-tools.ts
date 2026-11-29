@@ -1,6 +1,6 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
-import { ListPlatformsInput, listPlatforms } from "../../application/use-case/list-platforms"
+import { listPlatforms } from "../../application/use-case/list-platforms"
 import { SetPlatformFeeInput, setPlatformFee } from "../../application/use-case/set-platform-fee"
 import { ListedPlatform, PlatformFee } from "../../domain/models/platform"
 import type { PlatformRepository } from "../../domain/repositories/platform-repository"
@@ -16,7 +16,6 @@ const SetPlatformFeeTool = Tool.make("SetPlatformFee", {
 const ListPlatformsTool = Tool.make("ListPlatforms", {
 	description:
 		"Read the marketplaces the business can sell on, each with its key and the fee rule in force today in Japan, or null when no rule is recorded.",
-	parameters: ListPlatformsInput,
 	success: Schema.Struct({ platforms: Schema.Array(ListedPlatform) }),
 }).annotate(Tool.Readonly, true)
 
@@ -28,8 +27,8 @@ export const PlatformsToolHandlersLive = PlatformsToolkit.toLayer(
 
 		return {
 			SetPlatformFee: (input) => setPlatformFee(input).pipe(Effect.provide(services), Effect.orDie),
-			ListPlatforms: (input) =>
-				listPlatforms(input).pipe(
+			ListPlatforms: () =>
+				listPlatforms({}).pipe(
 					Effect.map((platforms) => ({ platforms })),
 					Effect.provide(services),
 					Effect.orDie,

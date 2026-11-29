@@ -18,17 +18,20 @@ Rules:
 ## B. Settings and cost
 
 ### setting
-- `key` (primary key text), `value` (jsonb), `updatedAt`.
+- `key` (primary key text), `value` (jsonb), `createdAt`, `updatedAt`.
 - Known keys: `printerWatts` (number, default 150), `electricityYenPerKwh` (number, default 31). Reading a missing key returns its default.
+- A value has at most two decimals. Watts run from 0 to 10,000 and yen per kWh from 0 to 1,000.
+- `GET` and `PATCH /api/settings`, and the tools `GetSettings` and `UpdateSettings`.
 
 ### Derived values
 - Electricity cost of a job: `minutes / 60 × printerWatts / 1000 × electricityYenPerKwh`. A job with no `minutes` has electricity cost `null`.
-- Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen.
+- Costs are worked out when read, so changing a setting reprices every recorded job.
+- Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen. A job with no `minutes` totals its filament alone.
 - Unit cost of a product over a date range of `startedAt`:
   - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
   - Failed and cancelled jobs with purpose `stock` add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
   - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
-- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
+- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
 
 ## C. Platforms, listings, orders, shipping
 

@@ -1,27 +1,18 @@
-import { PrintJobDetail, type PrintJobFilament, type PrintJobRecord } from "../models/print-job"
-import { Yen } from "../models/values"
+import type { PrintJobFilament } from "../models/print-job"
+import type { Yen } from "../models/values"
+import { type Fraction, fraction, roundToYen, sum, toHundredths } from "./fraction"
 
-const toHundredths = (grams: number): bigint => BigInt(Math.round(grams * 100))
+type PricedUsage = Pick<PrintJobFilament, "grams" | "spoolPriceYen" | "spoolNetGrams">
 
-// Usages are summed as exact fractions and rounded half up once, because floating point can land just under half a yen and round the wrong way.
-export const filamentCostYen = (
-	usages: ReadonlyArray<Pick<PrintJobFilament, "grams" | "spoolPriceYen" | "spoolNetGrams">>,
-): Yen => {
-	const total = usages.reduce(
-		(sum, usage) => {
-			const numerator = toHundredths(usage.grams) * BigInt(usage.spoolPriceYen)
-			const denominator = toHundredths(usage.spoolNetGrams)
-
-			return {
-				numerator: sum.numerator * denominator + numerator * sum.denominator,
-				denominator: sum.denominator * denominator,
-			}
-		},
-		{ numerator: 0n, denominator: 1n },
+export const filamentCost = (usages: ReadonlyArray<PricedUsage>): Fraction =>
+	sum(
+		usages.map((usage) =>
+			fraction(
+				toHundredths(usage.grams) * BigInt(usage.spoolPriceYen),
+				toHundredths(usage.spoolNetGrams),
+			),
+		),
 	)
 
-	return Yen.make(Number((total.numerator * 2n + total.denominator) / (total.denominator * 2n)))
-}
-
-export const withFilamentCost = (record: PrintJobRecord): PrintJobDetail =>
-	new PrintJobDetail({ ...record, filamentCostYen: filamentCostYen(record.filaments) })
+export const filamentCostYen = (usages: ReadonlyArray<PricedUsage>): Yen =>
+	roundToYen(filamentCost(usages))

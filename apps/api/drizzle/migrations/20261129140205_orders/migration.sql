@@ -93,7 +93,8 @@ ALTER TABLE "sale_order_item" ADD CONSTRAINT "sale_order_item_order_id_sale_orde
 ALTER TABLE "sale_order_item" ADD CONSTRAINT "sale_order_item_product_id_product_id_fkey" FOREIGN KEY ("product_id") REFERENCES "product"("id");--> statement-breakpoint
 ALTER TABLE "sale_order_item" ADD CONSTRAINT "sale_order_item_listing_id_listing_id_fkey" FOREIGN KEY ("listing_id") REFERENCES "listing"("id");--> statement-breakpoint
 ALTER TABLE "sale_order" ADD CONSTRAINT "sale_order_platform_id_platform_id_fkey" FOREIGN KEY ("platform_id") REFERENCES "platform"("id");--> statement-breakpoint
-ALTER TABLE "shipment" ADD CONSTRAINT "shipment_order_id_sale_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "sale_order"("id");--> statement-breakpoint
+ALTER TABLE "shipment" ADD CONSTRAINT "shipment_order_id_sale_order_id_fkey" FOREIGN KEY ("order_id") REFERENCES "sale_order"("id");
+--> statement-breakpoint
 INSERT INTO "platform" ("id", "key", "name") VALUES
 	('019b74ec-4580-74ee-9a65-fd600886f381', 'minne', 'minne'),
 	('019b74ec-4580-76ef-828e-4cf71225214d', 'creema', 'Creema'),
