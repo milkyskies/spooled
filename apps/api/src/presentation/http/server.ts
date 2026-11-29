@@ -12,10 +12,12 @@ import { FilamentsHandlersLive } from "./filament-handlers"
 import { ListingsHandlersLive } from "./listing-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
 import { PackagingHandlersLive } from "./packaging-handlers"
+import { PlatesHandlersLive } from "./plate-handlers"
 import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { PrinterSlotsHandlersLive } from "./printer-slot-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
+import { QueueHandlersLive } from "./queue-handlers"
 import { ReportsHandlersLive } from "./report-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
@@ -37,6 +39,8 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		ExpensesHandlersLive,
 		ReportsHandlersLive,
 		PrinterSlotsHandlersLive,
+		PlatesHandlersLive,
+		QueueHandlersLive,
 	]),
 )
 

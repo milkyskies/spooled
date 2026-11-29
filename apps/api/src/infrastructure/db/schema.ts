@@ -22,6 +22,7 @@ import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/orde
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
 import { ProductStatus } from "../../domain/models/product"
+import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
 
@@ -69,9 +70,13 @@ export const productTable = pgTable(
 		name: text("name").notNull(),
 		variant: text("variant"),
 		status: text("status").notNull(),
+		stockTarget: integer("stock_target"),
 		...timestamps(),
 	},
-	(table) => [check("product_status_check", isOneOf(table.status, ProductStatus.literals))],
+	(table) => [
+		check("product_status_check", isOneOf(table.status, ProductStatus.literals)),
+		check("product_stock_target_check", sql`${table.stockTarget} >= 0`),
+	],
 )
 
 export const filamentTable = pgTable(
@@ -108,6 +113,39 @@ export const spoolTable = pgTable(
 	(table) => [check("spool_status_check", isOneOf(table.status, SpoolStatus.literals))],
 )
 
+export const plateTable = pgTable(
+	"plate",
+	{
+		id: uuid("id").primaryKey(),
+		designId: uuid("design_id")
+			.notNull()
+			.references(() => designTable.id),
+		name: text("name").notNull(),
+		minutes: integer("minutes"),
+		notes: text("notes"),
+		...timestamps(),
+	},
+	(table) => [unique().on(table.designId, table.name)],
+)
+
+export const plateOutputTable = pgTable(
+	"plate_output",
+	{
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		quantity: integer("quantity").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.plateId, table.productId] }),
+		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+	],
+)
+
 export const printJobTable = pgTable(
 	"print_job",
 	{
@@ -125,6 +163,7 @@ export const printJobTable = pgTable(
 		printerJobId: text("printer_job_id").unique(),
 		needsReview: boolean("needs_review").notNull().default(false),
 		reviewNote: text("review_note"),
+		plateId: uuid("plate_id").references(() => plateTable.id),
 		...timestamps(),
 	},
 	(table) => [
@@ -220,9 +259,13 @@ export const listingTable = pgTable(
 		status: text("status").notNull(),
 		startedOn: date("started_on", { mode: "string" }),
 		endedOn: date("ended_on", { mode: "string" }),
+		shipWithinDays: integer("ship_within_days"),
 		...timestamps(),
 	},
-	(table) => [check("listing_status_check", isOneOf(table.status, ListingStatus.literals))],
+	(table) => [
+		check("listing_status_check", isOneOf(table.status, ListingStatus.literals)),
+		check("listing_ship_within_days_check", sql`${table.shipWithinDays} >= 0`),
+	],
 )
 
 export const listingPriceTable = pgTable(
@@ -250,6 +293,7 @@ export const saleOrderTable = pgTable(
 		shippingChargedYen: integer("shipping_charged_yen").notNull().default(0),
 		feeYen: integer("fee_yen").notNull(),
 		feeSource: text("fee_source").notNull(),
+		shipBy: date("ship_by", { mode: "string" }),
 		notes: text("notes"),
 		...timestamps(),
 	},
@@ -369,3 +413,29 @@ export const printerSlotTable = pgTable("printer_slot", {
 		.references(() => spoolTable.id),
 	...timestamps(),
 })
+
+export const queueEntryTable = pgTable(
+	"queue_entry",
+	{
+		id: uuid("id").primaryKey(),
+		plateId: uuid("plate_id").references(() => plateTable.id),
+		label: text("label"),
+		minutes: integer("minutes"),
+		purpose: text("purpose").notNull(),
+		orderId: uuid("order_id").references(() => saleOrderTable.id),
+		dueOn: date("due_on", { mode: "string" }),
+		priority: integer("priority").notNull().default(0),
+		status: text("status").notNull(),
+		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
+		notes: text("notes"),
+		...timestamps(),
+	},
+	(table) => [
+		check("queue_entry_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
+		check("queue_entry_status_check", isOneOf(table.status, QueueStatus.literals)),
+		check(
+			"queue_entry_subject_check",
+			sql`${table.plateId} is not null or ${table.label} is not null`,
+		),
+	],
+)

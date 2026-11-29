@@ -41,6 +41,7 @@ const order = ({
 		shippingChargedYen: Yen.make(shippingChargedYen),
 		feeYen: Yen.make(feeYen),
 		feeSource: "rule",
+		shipBy: Option.none(),
 		notes: Option.none(),
 		items: [],
 		shipments: shipped

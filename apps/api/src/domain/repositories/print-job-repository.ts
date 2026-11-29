@@ -1,5 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
 import type { DesignId } from "../models/design"
+import type { PlateId } from "../models/plate-id"
 import type {
 	PrinterJobId,
 	PrintJob,
@@ -28,6 +29,7 @@ export type NewPrintJob = Pick<
 	| "printerJobId"
 	| "needsReview"
 	| "reviewNote"
+	| "plateId"
 >
 
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
@@ -60,5 +62,10 @@ export class PrintJobRepository extends Context.Service<
 			filaments: ReadonlyArray<NewPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) => Effect.Effect<boolean, DbError>
+		// Successful jobs recorded for each of the plates at or after a moment. A plate with none is absent.
+		readonly countPlateRuns: (filter: {
+			readonly plateIds: ReadonlyArray<PlateId>
+			readonly recordedFrom: Date
+		}) => Effect.Effect<ReadonlyMap<PlateId, number>, DbError>
 	}
 >()("PrintJobRepository") {}

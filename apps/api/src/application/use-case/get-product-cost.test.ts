@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { DesignId } from "../../domain/models/design"
+import { PlateId } from "../../domain/models/plate-id"
 import {
 	PrintJobId,
 	PrintJobRecord,
@@ -26,6 +27,7 @@ const product = (suffix: string, designId: DesignId, sku: string) =>
 		name: sku,
 		variant: Option.none(),
 		status: "active",
+		stockTarget: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -35,6 +37,9 @@ const marble = product("a2", hotelId, "HOTEL-MARBLE")
 const clip = product("b1", clipId, "CLIP-WHITE")
 const catalogue = [white, marble, clip]
 
+const outputsOf = (made: ReadonlyArray<readonly [Product, number]>) =>
+	made.map(([of, quantity]) => ({ productId: of.id, productSku: of.sku, quantity }))
+
 // The spool costs 1 yen a gram and the job has no minutes, so a job costs as many yen as it used grams.
 const job = (fields: {
 	readonly yen: number
@@ -42,6 +47,8 @@ const job = (fields: {
 	readonly outcome?: PrintOutcome
 	readonly purpose?: PrintPurpose
 	readonly made?: ReadonlyArray<readonly [Product, number]>
+	// What the plate prints on a run that took its outputs from a plate.
+	readonly plate?: ReadonlyArray<readonly [Product, number]>
 }) =>
 	new PrintJobRecord({
 		id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
@@ -68,11 +75,12 @@ const job = (fields: {
 				spoolNetGrams: PositiveGrams.make(1000),
 			},
 		],
-		outputs: (fields.made ?? []).map(([made, quantity]) => ({
-			productId: made.id,
-			productSku: made.sku,
-			quantity,
-		})),
+		outputs: outputsOf(fields.made ?? []),
+		plateId: Option.liftPredicate(
+			PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b14"),
+			() => fields.plate !== undefined,
+		),
+		plateOutputs: outputsOf(fields.plate ?? []),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -84,6 +92,7 @@ const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
 		Effect.provide(
 			Layer.mergeAll(
 				Layer.succeed(ProductRepository, {
+					setStockTarget: unused,
 					findAll: (filter) =>
 						Effect.succeed(catalogue.filter((item) => item.designId === filter.designId)),
 					findBySku: (sku) =>
@@ -91,6 +100,7 @@ const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
 					insert: unused,
 				}),
 				Layer.succeed(PrintJobRepository, {
+					countPlateRuns: unused,
 					findAll: () => Effect.succeed(jobs),
 					findById: unused,
 					findByPrinterJobId: unused,
@@ -155,6 +165,22 @@ describe("getProductCost", () => {
 			expect(yield* costOf(white, jobs)).toMatchObject({
 				directCostYen: 2,
 				unitCostYen: Option.some(1),
+			})
+		}),
+	)
+
+	// A product printed on two plates comes out on the second run, and the first run's filament is part of it.
+	it.effect("charges a plate run that finished no item to the products on its plate", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({ yen: 300, plate: [[white, 1]] }),
+				job({ yen: 100, plate: [[white, 1]], made: [[white, 1]] }),
+			]
+
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				itemsProduced: 1,
+				directCostYen: 400,
+				unitCostYen: Option.some(400),
 			})
 		}),
 	)

@@ -1,15 +1,22 @@
 import { Option } from "effect"
-import type { PrintJobRecord } from "../models/print-job"
+import type { PrintJobOutput, PrintJobRecord } from "../models/print-job"
 import type { Product, ProductId } from "../models/product"
 import { ProductCost } from "../models/product-cost"
 import type { Settings } from "../models/settings"
 import { add, fraction, multiply, roundToYen, sum, zero } from "./fraction"
 import { jobCost } from "./job-cost"
 
-const itemsOf = (job: PrintJobRecord, counts: (id: ProductId) => boolean): number =>
-	job.outputs
+const itemsOf = (
+	outputs: ReadonlyArray<PrintJobOutput>,
+	counts: (id: ProductId) => boolean,
+): number =>
+	outputs
 		.filter((output) => counts(output.productId))
 		.reduce((total, output) => total + output.quantity, 0)
+
+// What a job's cost is split over. A plate run spends filament on its plate's whole list, whether or not that run completed an item of a plate set.
+const printed = (job: PrintJobRecord): ReadonlyArray<PrintJobOutput> =>
+	Option.isSome(job.plateId) ? job.plateOutputs : job.outputs
 
 export const productCost = ({
 	product,
@@ -31,20 +38,26 @@ export const productCost = ({
 			Option.getOrUndefined(job.designId) === product.designId,
 	)
 	const isProduct = (id: ProductId) => id === product.id
-	const itemsProduced = successful.reduce((total, job) => total + itemsOf(job, isProduct), 0)
+	const itemsProduced = successful.reduce(
+		(total, job) => total + itemsOf(job.outputs, isProduct),
+		0,
+	)
 	const designItems = successful.reduce(
-		(total, job) => total + itemsOf(job, (id) => designProductIds.has(id)),
+		(total, job) => total + itemsOf(job.outputs, (id) => designProductIds.has(id)),
 		0,
 	)
 
 	// A job's cost is split over everything it made, including items of other designs.
 	const direct = sum(
 		successful
-			.filter((job) => itemsOf(job, isProduct) > 0)
+			.filter((job) => itemsOf(printed(job), isProduct) > 0)
 			.map((job) =>
 				multiply(
 					jobCost(job, settings),
-					fraction(BigInt(itemsOf(job, isProduct)), BigInt(itemsOf(job, () => true))),
+					fraction(
+						BigInt(itemsOf(printed(job), isProduct)),
+						BigInt(itemsOf(printed(job), () => true)),
+					),
 				),
 			),
 	)

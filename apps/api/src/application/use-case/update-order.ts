@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect"
 import { type OrderDetail, OrderId, OrderStatus } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
-import { Yen } from "../../domain/models/values"
+import { CalendarDate, Yen } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
@@ -21,6 +21,14 @@ export const UpdateOrderChanges = Schema.Struct({
 			description:
 				"The fee the platform really charged, in yen. It replaces the fee estimated from the rule.",
 		}),
+	),
+	shipBy: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			CalendarDate.annotate({
+				description:
+					"The day the order must ship. Omit to keep it. Pass null to go back to the listings' shipping days.",
+			}),
+		),
 	),
 	notes: Schema.optionalKey(
 		Schema.OptionFromNullOr(

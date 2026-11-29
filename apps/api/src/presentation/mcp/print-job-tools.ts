@@ -10,8 +10,11 @@ import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
@@ -20,7 +23,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 	description:
-		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. The finished items go into stock, so do not also call RecordStockMovement for them. Returns the job with its filament, electricity and total cost in yen.",
+		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. The finished items go into stock, so do not also call RecordStockMovement for them. Pass the plate name when the run was a recorded plate: a successful job with no outputs then takes them from the plate, and the first queue entry for that plate is marked done. For a product made from several plates, the items appear on the run that completes the set. A name that plates of several designs share needs designSlug, or nothing is matched and a successful job is marked needsReview. Returns the job with its filament, electricity and total cost in yen.",
 	parameters: RecordPrintJobInput,
 	success: PrintJobDetail,
 	failure: Schema.Union([
@@ -58,6 +61,9 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| SpoolRepository
 			| SettingRepository
 			| StockRepository
+			| PlateRepository
+			| QueueRepository
+			| OrderRepository
 			| Transactor
 			| IdGenerator
 		>()

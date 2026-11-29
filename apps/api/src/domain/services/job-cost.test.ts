@@ -33,6 +33,8 @@ const job = (minutes: Option.Option<number>) =>
 			},
 		],
 		outputs: [],
+		plateId: Option.none(),
+		plateOutputs: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

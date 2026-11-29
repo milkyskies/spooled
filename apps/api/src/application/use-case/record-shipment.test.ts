@@ -35,6 +35,7 @@ const makeTestLive = (status: OrderStatus) => {
 		notes: Option.none(),
 		items: [],
 		shipments: [],
+		shipBy: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -46,11 +47,13 @@ const makeTestLive = (status: OrderStatus) => {
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(ProductRepository, {
+			setStockTarget: unused,
 			findAll: () => Effect.succeed([]),
 			findBySku: unused,
 			insert: unused,
 		}),
 		Layer.succeed(PrintJobRepository, {
+			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,
 			findByPrinterJobId: unused,

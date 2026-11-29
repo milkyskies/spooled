@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { DesignId } from "./design"
+import { PlateId } from "./plate-id"
 import { ProductId } from "./product"
 import { SpoolId } from "./spool"
 import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "./values"
@@ -41,6 +42,8 @@ export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
 	printerJobId: Schema.OptionFromNullOr(PrinterJobId),
 	needsReview: Schema.Boolean,
 	reviewNote: Schema.OptionFromNullOr(Schema.String),
+	// The plate this run printed, set only when the job's outputs were worked out from it.
+	plateId: Schema.OptionFromNullOr(PlateId),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
@@ -65,6 +68,8 @@ export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRec
 	designSlug: Schema.OptionFromNullOr(Slug),
 	filaments: Schema.Array(PrintJobFilament),
 	outputs: Schema.Array(PrintJobOutput),
+	// What one run of that plate prints, which decides how the job's cost is split. Empty without a plateId.
+	plateOutputs: Schema.Array(PrintJobOutput),
 }) {}
 
 export class PrintJobDetail extends PrintJobRecord.extend<PrintJobDetail>("PrintJobDetail")({
