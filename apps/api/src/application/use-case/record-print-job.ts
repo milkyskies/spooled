@@ -171,10 +171,13 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 				),
 		)
 		const match = yield* matchPrintedPlate(input.plate, designId)
-		// A successful run that lists nothing prints what its plate lists.
-		const printedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
+		const matchedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
 			Option.map(({ plate }) => plate),
-			Option.filter(() => input.outcome === "success" && listed.length === 0),
+		)
+		// A successful run that lists nothing prints what its plate lists.
+		const printedPlate = Option.filter(
+			matchedPlate,
+			() => input.outcome === "success" && listed.length === 0,
 		)
 		const outputs = yield* Option.match(printedPlate, {
 			onNone: () => Effect.succeed(listed),
@@ -195,7 +198,9 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 				finishedAt: input.finishedAt,
 				minutes: input.minutes,
 				plate: input.plate,
-				designId,
+				designId: Option.orElse(designId, () =>
+					Option.map(matchedPlate, (plate) => plate.designId),
+				),
 				outcome: input.outcome,
 				purpose: input.purpose,
 				failureReason: input.failureReason,

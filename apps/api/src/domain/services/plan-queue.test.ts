@@ -6,7 +6,7 @@ import { PlateRecord } from "../models/plate"
 import { PlateId } from "../models/plate-id"
 import { PlatformId } from "../models/platform"
 import type { PrintPurpose } from "../models/print-job"
-import { ProductId } from "../models/product"
+import { ProductId, type ProductStatus } from "../models/product"
 import { QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import { CalendarDate, Sku, Slug, Yen } from "../models/values"
 import { type PlannedRun, type PlanningBooks, planQueue } from "./plan-queue"
@@ -79,13 +79,21 @@ const entry = (run: PlannedRun, index: number, purpose: PrintPurpose = "stock") 
 
 const books = (fields: {
 	readonly target: number
+	readonly status?: ProductStatus
 	readonly stock?: number
 	readonly plates?: ReadonlyArray<PlateRecord>
 	readonly runs?: ReadonlyArray<readonly [PlateRecord, number]>
 	readonly entries?: ReadonlyArray<QueueEntryRecord>
 	readonly orders?: ReadonlyArray<OrderRecord>
 }): PlanningBooks => ({
-	products: [{ id: hotelId, sku: hotelSku, stockTarget: Option.some(fields.target) }],
+	products: [
+		{
+			id: hotelId,
+			sku: hotelSku,
+			status: fields.status ?? "active",
+			stockTarget: Option.some(fields.target),
+		},
+	],
 	stock: [{ productId: hotelId, quantity: fields.stock ?? 0 }],
 	plates: fields.plates ?? [plate("d1", "hotel")],
 	runs: new Map([[hotelId, new Map((fields.runs ?? []).map(([of, count]) => [of.id, count]))]]),
@@ -136,6 +144,15 @@ describe("planQueue", () => {
 		const { runs } = planQueue(books({ target: 0, stock: -1, orders: [later, soon] }))
 
 		expect(runs.map((run) => run.orderId)).toStrictEqual([Option.some(later.id)])
+	})
+
+	it("queues only the item a retired product owes a buyer, never its target", () => {
+		const order = paidOrder("f1", "2026-12-01")
+		const retired = (stock: number) =>
+			planQueue(books({ target: 2, status: "retired", stock, orders: [order] })).runs
+
+		expect(retired(-1).map((run) => run.orderId)).toStrictEqual([Option.some(order.id)])
+		expect(retired(0)).toStrictEqual([])
 	})
 
 	it("reports a short product that no plate makes", () => {

@@ -28,7 +28,7 @@ export type QueuePlan = {
 }
 
 export type PlanningBooks = {
-	readonly products: ReadonlyArray<Pick<Product, "id" | "sku" | "stockTarget">>
+	readonly products: ReadonlyArray<Pick<Product, "id" | "sku" | "status" | "stockTarget">>
 	readonly stock: ReadonlyArray<Pick<ProductStock, "productId" | "quantity">>
 	readonly plates: ReadonlyArray<PlateRecord>
 	// The successful runs behind each product's plate set.
@@ -141,10 +141,13 @@ export const planQueue = (books: PlanningBooks): QueuePlan => {
 	const quantities = new Map(books.stock.map((row) => [row.productId, row.quantity]))
 	const stockOf = (id: ProductId) => quantities.get(id) ?? 0
 	const shortages = new Map(
-		books.products.map((product) => [
-			product.id,
-			Math.max(0, Option.getOrElse(product.stockTarget, () => 0) - stockOf(product.id)),
-		]),
+		books.products.map((product) => {
+			// A retired product is never restocked, but the items it owes buyers still have to be printed.
+			const target =
+				product.status === "retired" ? 0 : Option.getOrElse(product.stockTarget, () => 0)
+
+			return [product.id, Math.max(0, target - stockOf(product.id))]
+		}),
 	)
 	const short = (id: ProductId) => shortages.get(id) ?? 0
 	const owed = owedOrders(books.orders, stockOf)
