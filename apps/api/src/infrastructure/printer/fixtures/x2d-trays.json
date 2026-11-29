@@ -1,0 +1,96 @@
+{
+	"print": {
+		"command": "push_status",
+		"msg": 0,
+		"ams": {
+			"ams": [
+				{
+					"id": "0",
+					"tray": [
+						{
+							"id": "0",
+							"state": 10
+						},
+						{
+							"id": "1",
+							"state": 11,
+							"tray_type": "PLA",
+							"tray_sub_brands": "PLA Basic",
+							"tray_color": "000000FF",
+							"tray_info_idx": "GFA00",
+							"cols": ["000000FF"],
+							"ctype": 2,
+							"remain": 100
+						},
+						{
+							"id": "2",
+							"state": 27,
+							"tray_type": "PLA",
+							"tray_sub_brands": "PLA Basic",
+							"tray_color": "0A2989FF",
+							"tray_info_idx": "GFA00",
+							"cols": ["0A2989FF"],
+							"ctype": 2,
+							"remain": 100
+						},
+						{
+							"id": "3",
+							"state": 11,
+							"tray_type": "PLA",
+							"tray_sub_brands": "PLA Basic",
+							"tray_color": "C12E1FFF",
+							"tray_info_idx": "GFA00",
+							"cols": ["C12E1FFF"],
+							"ctype": 2,
+							"remain": 100
+						}
+					]
+				},
+				{
+					"id": "128",
+					"tray": [
+						{
+							"id": "0",
+							"state": 27,
+							"tray_type": "PLA",
+							"tray_sub_brands": "PLA Basic",
+							"tray_color": "FFFFFFFF",
+							"tray_info_idx": "GFA00",
+							"cols": ["FFFFFFFF"],
+							"ctype": 2,
+							"remain": 96
+						}
+					]
+				}
+			],
+			"ams_exist_bits": "11",
+			"tray_exist_bits": "1000e",
+			"insert_flag": true,
+			"power_on_flag": false,
+			"tray_now": "2",
+			"version": 1516
+		},
+		"vir_slot": [
+			{
+				"id": "254",
+				"tray_type": "",
+				"tray_sub_brands": "",
+				"tray_color": "00000000",
+				"tray_info_idx": "",
+				"cols": ["00000000"],
+				"ctype": 2,
+				"remain": 0
+			},
+			{
+				"id": "255",
+				"tray_type": "",
+				"tray_sub_brands": "",
+				"tray_color": "00000000",
+				"tray_info_idx": "",
+				"cols": ["00000000"],
+				"ctype": 2,
+				"remain": 0
+			}
+		]
+	}
+}

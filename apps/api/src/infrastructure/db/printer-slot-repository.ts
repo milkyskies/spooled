@@ -4,7 +4,10 @@ import { Effect, Layer, Option } from "effect"
 import { ListedPrinterSlot, PrinterSlot, type SlotName } from "../../domain/models/printer-slot"
 import type { SpoolId } from "../../domain/models/spool"
 import { DbError } from "../../domain/repositories/db-error"
-import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import {
+	PrinterSlotRepository,
+	type SlotState,
+} from "../../domain/repositories/printer-slot-repository"
 import { rowReaders, wrapDbError } from "./query"
 import { filamentTable, printerSlotTable, spoolTable } from "./schema"
 
@@ -30,19 +33,25 @@ export const PrinterSlotRepositoryLive = Layer.effect(
 			wrapDbError(
 				db
 					.update(printerSlotTable)
-					.set({ spoolId: null, updatedAt: sql`now()` })
+					.set({ spoolId: null, assignment: "manual", updatedAt: sql`now()` })
 					.where(eq(printerSlotTable.spoolId, spoolId)),
 			).pipe(Effect.asVoid)
 
-		const put = (slot: SlotName, spoolId: Option.Option<SpoolId>) =>
-			slots
+		const put = (slot: SlotName, spoolId: Option.Option<SpoolId>) => {
+			const choice = {
+				spoolId: Option.getOrNull(spoolId),
+				assignment: "manual",
+				candidateSpoolIds: [],
+			}
+
+			return slots
 				.first(
 					db
 						.insert(printerSlotTable)
-						.values({ slot, spoolId: Option.getOrNull(spoolId) })
+						.values({ slot, ...choice })
 						.onConflictDoUpdate({
 							target: printerSlotTable.slot,
-							set: { spoolId: Option.getOrNull(spoolId), updatedAt: sql`now()` },
+							set: { ...choice, updatedAt: sql`now()` },
 						})
 						.returning(),
 				)
@@ -54,7 +63,30 @@ export const PrinterSlotRepositoryLive = Layer.effect(
 						}),
 					),
 				)
+		}
 
-		return PrinterSlotRepository.of({ findAll, unload, put })
+		const save = ({ slot, ...state }: SlotState) => {
+			const columns = {
+				spoolId: Option.getOrNull(state.spoolId),
+				reportedMaterial: Option.getOrNull(state.reportedMaterial),
+				reportedColourHex: Option.getOrNull(state.reportedColourHex),
+				reportedPresetId: Option.getOrNull(state.reportedPresetId),
+				reportedAt: Option.getOrNull(state.reportedAt),
+				assignment: state.assignment,
+				candidateSpoolIds: [...state.candidateSpoolIds],
+			}
+
+			return wrapDbError(
+				db
+					.insert(printerSlotTable)
+					.values({ slot, ...columns })
+					.onConflictDoUpdate({
+						target: printerSlotTable.slot,
+						set: { ...columns, updatedAt: sql`now()` },
+					}),
+			).pipe(Effect.asVoid)
+		}
+
+		return PrinterSlotRepository.of({ findAll, unload, put, save })
 	}),
 )

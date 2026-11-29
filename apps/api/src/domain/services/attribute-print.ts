@@ -7,20 +7,20 @@ import { PositiveGrams } from "../models/values"
 
 const unusedTray = 0xffff
 
-// A tray code is the AMS unit number times 256 plus the tray number. Regular units are 0 to 3, and 255 is the external holder.
+// A tray code is the AMS unit number times 256 plus the tray number. Regular units are 0 to 3, AMS HT units start at 128, 255 is the external holder and 254 the second one.
 export const slotOfTray = (code: number): Result.Result<SlotName, string> => {
 	const unit = code >> 8
 	const tray = code & 0xff
 
 	if (unit <= 3 && tray <= 3) return Result.succeed(SlotName.make(`ams${unit + 1}-${tray + 1}`))
 
+	if (unit >= 128 && unit < 136 && tray === 0) {
+		return Result.succeed(SlotName.make(`amsht${unit - 127}-1`))
+	}
+
 	if (unit === 255 && tray === 0) return Result.succeed(SlotName.make("external"))
 
-	if (unit === 254) return Result.fail("the second external spool holder, which has no slot")
-
-	if (unit >= 128 && unit < 136) {
-		return Result.fail(`AMS HT unit ${unit - 127}, which has no slot`)
-	}
+	if (unit === 254 && tray === 0) return Result.succeed(SlotName.make("external2"))
 
 	return Result.fail(`an unrecognised tray (code ${code})`)
 }
@@ -41,12 +41,18 @@ const spoolFor = (
 
 	return slotOfTray(code.value).pipe(
 		Result.mapError((place) => `came from ${place}`),
-		Result.flatMap((slot) =>
-			Option.fromNullishOr(slots.find((stored) => stored.slot === slot)).pipe(
-				Option.flatMap((stored) => stored.spoolId),
-				Result.fromOption(() => `came from ${slot}, which has no spool loaded`),
-			),
-		),
+		Result.flatMap((slot) => {
+			const stored = slots.find((candidate) => candidate.slot === slot)
+			const missing =
+				stored?.assignment === "asked"
+					? "is waiting for someone to say which spool it holds"
+					: "has no spool loaded"
+
+			return Option.fromNullishOr(stored).pipe(
+				Option.flatMap((found) => found.spoolId),
+				Result.fromOption(() => `came from ${slot}, which ${missing}`),
+			)
+		}),
 	)
 }
 

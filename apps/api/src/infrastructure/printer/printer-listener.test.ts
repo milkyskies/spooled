@@ -11,6 +11,7 @@ import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Spool, SpoolId } from "../../domain/models/spool"
 import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
+import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
@@ -18,6 +19,7 @@ import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -76,14 +78,23 @@ const makeStore = () => {
 		})
 
 	const jobs: Array<PrintJobRecord> = []
+	const slots = new Map(
+		[slot("ams1-3", whiteId), slot("external", supportId)].map((stored) => [stored.slot, stored]),
+	)
 
-	return { spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])), jobs }
+	return { spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])), slots, jobs }
 }
 
 const slot = (name: string, spoolId: SpoolId) =>
 	new PrinterSlot({
 		slot: SlotName.make(name),
 		spoolId: Option.some(spoolId),
+		reportedMaterial: Option.none(),
+		reportedColourHex: Option.none(),
+		reportedPresetId: Option.none(),
+		reportedAt: Option.none(),
+		assignment: "manual",
+		candidateSpoolIds: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -114,14 +125,30 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 		}),
 		Layer.succeed(PrinterSlotRepository, {
 			findAll: () =>
-				Effect.succeed(
-					[slot("ams1-3", whiteId), slot("external", supportId)].map((stored) => ({
+				Effect.sync(() =>
+					Array.from(store.slots.values(), (stored) => ({
 						...stored,
 						filamentKey: Option.none(),
 					})),
 				),
 			unload: unused,
 			put: unused,
+			save: (state) =>
+				Effect.sync(() => {
+					store.slots.set(
+						state.slot,
+						new PrinterSlot({ ...state, createdAt: new Date(0), updatedAt: new Date(0) }),
+					)
+				}),
+		}),
+		Layer.succeed(FilamentRepository, {
+			findAll: () => Effect.succeed([]),
+			findByKey: unused,
+			insert: unused,
+		}),
+		Layer.succeed(TrayProfileRepository, {
+			find: () => Effect.succeed(Option.none()),
+			save: unused,
 		}),
 		Layer.succeed(IdGenerator, {
 			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
@@ -141,7 +168,7 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 		}),
 		Layer.succeed(ProductRepository, { findAll: unused, findBySku: unused, insert: unused }),
 		Layer.succeed(SpoolRepository, {
-			findAll: unused,
+			findAll: () => Effect.succeed([]),
 			insert: unused,
 			findForUpdate: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),
 			update: (id, patch) =>
@@ -246,8 +273,8 @@ describe("printer listener", () => {
 		}),
 	)
 
-	// The recorded X2D mapping takes its second filament from an AMS HT, which has no slot.
-	it.effect("flags a filament from an unmapped tray for review and charges the rest", () =>
+	// The recorded X2D mapping takes its second filament from an AMS HT, whose slot holds no spool here.
+	it.effect("flags a filament from an empty slot for review and charges the rest", () =>
 		Effect.gen(function* () {
 			const store = yield* follow([
 				...printStart(recorded.print.mapping),
@@ -257,10 +284,35 @@ describe("printer listener", () => {
 
 			expect(job?.needsReview).toBe(true)
 			expect(Option.getOrThrow(job?.reviewNote ?? Option.none())).toContain(
-				"Filament 2 (PLA-S #C0C0C0, 8.39 g) came from AMS HT unit 1",
+				"Filament 2 (PLA-S #C0C0C0, 8.39 g) came from amsht1-1, which has no spool loaded.",
 			)
 			expect(gramsBySpool(job)).toEqual({ [whiteId]: 37.28 })
 			expect(store.spools.get(supportId)?.remainingGrams).toBe(1000)
+		}),
+	)
+
+	it.effect("flags a print from a slot that is still waiting for an answer", () =>
+		Effect.gen(function* () {
+			const tray = { id: "2", tray_type: "PETG", tray_color: "FF0000FF", tray_info_idx: "GFG99" }
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, delta({ gcode_state: "IDLE", ams: { ams: [{ id: "0", tray: [tray] }] } })),
+				later("1 minute", delta({ gcode_state: "PREPARE", mc_percent: 0 })),
+				later("2 minutes", running(bothMapped)),
+				// The slot already held a spool, so its first report keeps it, and a changed colour asks.
+				later(
+					"1 second",
+					delta({ ams: { ams: [{ id: "0", tray: [{ id: "2", tray_color: "00FF00FF" }] }] } }),
+				),
+				later("1 hour", finished),
+			])
+			const [job] = store.jobs
+
+			expect(job?.needsReview).toBe(true)
+			expect(Option.getOrThrow(job?.reviewNote ?? Option.none())).toContain(
+				"came from ams1-3, which is waiting for someone to say which spool it holds.",
+			)
+			expect(gramsBySpool(job)).toEqual({ [supportId]: 8.39 })
 		}),
 	)
 

@@ -21,6 +21,7 @@ import { ListingStatus } from "../../domain/models/listing"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
+import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
@@ -362,10 +363,38 @@ export const expenseTable = pgTable(
 )
 
 // A spool is in at most one slot, because a stale second slot would charge a print to filament that has moved.
-export const printerSlotTable = pgTable("printer_slot", {
-	slot: text("slot").primaryKey(),
-	spoolId: uuid("spool_id")
-		.unique()
-		.references(() => spoolTable.id),
-	...timestamps(),
-})
+export const printerSlotTable = pgTable(
+	"printer_slot",
+	{
+		slot: text("slot").primaryKey(),
+		spoolId: uuid("spool_id")
+			.unique()
+			.references(() => spoolTable.id),
+		reportedMaterial: text("reported_material"),
+		reportedColourHex: text("reported_colour_hex"),
+		reportedPresetId: text("reported_preset_id"),
+		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		assignment: text("assignment").notNull().default("manual"),
+		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
+		...timestamps(),
+	},
+	(table) => [
+		check("printer_slot_assignment_check", isOneOf(table.assignment, SlotAssignment.literals)),
+	],
+)
+
+export const trayProfileTable = pgTable(
+	"tray_profile",
+	{
+		id: uuid("id").primaryKey(),
+		presetId: text("preset_id"),
+		material: text("material").notNull(),
+		colourHex: text("colour_hex").notNull(),
+		filamentId: uuid("filament_id")
+			.notNull()
+			.references(() => filamentTable.id),
+		...timestamps(),
+	},
+	// A tray with no preset id is one set of values too, so two nulls count as equal.
+	(table) => [unique().on(table.presetId, table.material, table.colourHex).nullsNotDistinct()],
+)

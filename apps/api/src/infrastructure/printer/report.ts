@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
+import { decodeTrays } from "./tray-report"
 
 const Message = Schema.fromJsonString(
 	Schema.Struct({ print: Schema.Record(Schema.String, Schema.Unknown) }),
@@ -41,7 +42,14 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 
 const toEvent = (print: Readonly<Record<string, unknown>>): Option.Option<PrinterEvent> => {
 	if (print.command === "push_status") {
-		return Option.some(PrinterEvent.Reported({ status: toStatus(print) }))
+		const status = toStatus(print)
+
+		return Option.some(
+			Option.match(decodeTrays(print), {
+				onNone: () => PrinterEvent.Reported({ status }),
+				onSome: (ams) => PrinterEvent.Reported({ status, ams }),
+			}),
+		)
 	}
 
 	// A refused command carries a result other than success.
