@@ -8,6 +8,7 @@ const Message = Schema.fromJsonString(
 
 // Firmware sends some numbers and ids as either a number or a string.
 const Numeric = Schema.Union([Schema.Finite, Schema.FiniteFromString])
+const Whole = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())])
 const Id = Schema.Union([Schema.String, Schema.Finite])
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
 
@@ -30,7 +31,10 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Id, print.job_id, (id) => ({ jobId: String(id) })),
 	...read(Id, print.subtask_id, (id) => ({ subtaskId: String(id) })),
 	...read(Numeric, print.plate_idx, (plateIndex) => ({ plateIndex })),
-	...read(Numeric, print.mc_percent, (progress) => ({ progress })),
+	...read(Whole, print.mc_percent, (progress) => ({ progress })),
+	...read(Whole, print.mc_remaining_time, (remainingMinutes) => ({ remainingMinutes })),
+	...read(Whole, print.layer_num, (layer) => ({ layer })),
+	...read(Whole, print.total_layer_num, (totalLayers) => ({ totalLayers })),
 	...read(Numeric, print.print_error, (printError) => ({ printError })),
 	...read(Numeric, print.fail_reason, (failReason) => ({ failReason })),
 	// Seconds since 1970, and zero when the printer has no start time.

@@ -1,6 +1,7 @@
 import { BunRuntime } from "@effect/platform-bun"
 import { Layer } from "effect"
 import { IdGeneratorLive } from "./domain/services/id-generator"
+import { PrinterMonitorLive } from "./domain/services/printer-monitor"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { McpServerStdioLive } from "./presentation/mcp/server"
@@ -9,6 +10,7 @@ import { McpServerStdioLive } from "./presentation/mcp/server"
 McpServerStdioLive.pipe(
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),
+	Layer.provide(PrinterMonitorLive),
 	Layer.provide(SqlLive),
 	Layer.launch,
 	BunRuntime.runMain,
