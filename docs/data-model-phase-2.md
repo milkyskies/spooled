@@ -132,7 +132,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 ### Demand
 - `product.stockTarget` (nullable int): how many to keep in stock.
 - `sale_order.shipBy` (nullable date): the date the order must ship. The agent sets it from the order email. When it is missing, it is `orderedAt` plus `listing.shipWithinDays` (new nullable int on listing).
-- Short of a product = items on open orders (`paid`) + `stockTarget` − stock, floored at 0.
+- Short of a product = `stockTarget` (0 when unset) − stock, floored at 0. Recording an order already takes its items out of stock with `sold` movements, so stock goes negative for items owed to buyers and paid orders are not counted again.
 
 ### queue_entry
 - `id`, `plateId` (nullable), `label` (nullable; required when `plateId` is null, for a personal print outside fab), `minutes` (nullable; defaults to the plate's), `purpose` (as on print_job), `orderId` (nullable), `dueOn` (nullable date), `priority` (int, default 0, higher first), `status`: `queued | printing | done | cancelled`, `printJobId` (nullable), `notes` (nullable).
@@ -144,4 +144,5 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
 - When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
+- A successful print job recorded with no outputs and a `plate` name that matches a plate gets that plate's `plate_output` rows as its outputs, so printer-recorded jobs add `printed` stock movements. A name that matches plates on more than one design is not matched and the job gets `needsReview`.
 - Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.
