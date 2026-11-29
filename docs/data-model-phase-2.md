@@ -185,9 +185,15 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 ### Live status
 - The listener keeps the latest report in memory; nothing is stored.
 - `GET /api/printer/status` and the tool `GetPrinterStatus` return `connected` (boolean), `state`: `offline | idle | printing | paused | finished | failed`, `plate` (nullable), `progressPercent` (nullable int), `remainingMinutes` (nullable int, the report's `mc_remaining_time`), `layer` and `totalLayers` (nullable ints), `startedAt` (nullable), `updatedAt` (nullable, when the last report arrived), and `queueEntryId` (nullable, the printing queue entry whose plate matches).
-- With the printer variables unset, the state is `offline` and `connected` is false.
+- With the printer variables unset, the state is `offline` and `connected` is false. The stdio MCP server runs no listener, so it always reads `offline`.
+- `PREPARE`, `SLICING` and `RUNNING` read `printing`, `PAUSE` reads `paused`, and a cancelled print reads `failed`. A new connection reads `offline` with `connected` true until its first state report, and so does a `gcode_state` with no match.
+- The print fields are null while `offline` or `idle`, and `finished` and `failed` keep them. `updatedAt` survives a lost connection.
+- `startedAt` is null when the listener joined a print partway and the printer gives no start time.
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
+- A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
+- `queueEntryId` is set only while the state is `printing` or `paused`.
 
 ### Serving the frontend
 - In production the API serves `apps/web/dist` at `/` when the folder exists, with `index.html` for any path that is not `/api/*`, `/mcp` or a file. One origin, so no CORS.
+- The built files and `index.html` answer `GET` and `HEAD` without a key. Any spelling of an `/api` or `/mcp` path still needs one.
 - In development Vite proxies `/api` to the API.

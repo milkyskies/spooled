@@ -11,6 +11,7 @@ import { PlatesToolHandlersLive, PlatesToolkit } from "./plate-tools"
 import { PlatformsToolHandlersLive, PlatformsToolkit } from "./platform-tools"
 import { PrintJobsToolHandlersLive, PrintJobsToolkit } from "./print-job-tools"
 import { PrinterSlotsToolHandlersLive, PrinterSlotsToolkit } from "./printer-slot-tools"
+import { PrinterToolHandlersLive, PrinterToolkit } from "./printer-tools"
 import { QueueToolHandlersLive, QueueToolkit } from "./queue-tools"
 import { ReportsToolHandlersLive, ReportsToolkit } from "./report-tools"
 import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
@@ -32,4 +33,5 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(PrinterSlotsToolkit).pipe(Layer.provide(PrinterSlotsToolHandlersLive)),
 	McpServer.toolkit(PlatesToolkit).pipe(Layer.provide(PlatesToolHandlersLive)),
 	McpServer.toolkit(QueueToolkit).pipe(Layer.provide(QueueToolHandlersLive)),
+	McpServer.toolkit(PrinterToolkit).pipe(Layer.provide(PrinterToolHandlersLive)),
 )

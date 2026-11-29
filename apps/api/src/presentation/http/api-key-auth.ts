@@ -3,8 +3,9 @@ import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { authenticateApiKey } from "../../application/use-case/authenticate-api-key"
 import type { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
 import { CurrentActor } from "../../domain/services/current-actor"
+import { makeFrontend } from "./frontend"
 
-// Every other path needs a key, including ones added later. The raw path has to match exactly, so an unusual spelling of a path is refused.
+// Apart from these and the frontend's pages, every path needs a key, including ones added later. The raw path has to match exactly, so an unusual spelling of an API path is refused.
 const openPaths: ReadonlySet<string> = new Set(["/api/health", "/api/openapi.json", "/api/docs"])
 
 const isOpen = (request: HttpServerRequest.HttpServerRequest) =>
@@ -20,34 +21,41 @@ const unauthorized = HttpServerResponse.empty({
 	headers: { "www-authenticate": "Bearer" },
 })
 
-export const ApiKeyAuthLive = HttpRouter.middleware(
-	Effect.gen(function* () {
-		const services = yield* Effect.context<ApiKeyRepository>()
+export const apiKeyAuthLive = (frontendRoot: string) =>
+	HttpRouter.middleware(
+		Effect.gen(function* () {
+			const services = yield* Effect.context<ApiKeyRepository>()
+			const frontend = yield* makeFrontend(frontendRoot)
 
-		return (httpEffect) =>
-			Effect.gen(function* () {
-				const request = yield* HttpServerRequest.HttpServerRequest
+			return (httpEffect) =>
+				Effect.gen(function* () {
+					const request = yield* HttpServerRequest.HttpServerRequest
 
-				if (isOpen(request)) return yield* httpEffect
+					if (isOpen(request)) return yield* httpEffect
 
-				const key = bearerKey(request)
+					// A page is answered here and never reaches the router, so no request without a key can reach a route.
+					const page = yield* frontend(request)
 
-				if (Option.isNone(key)) return unauthorized
+					if (Option.isSome(page)) return page.value
 
-				const apiKey = yield* authenticateApiKey(key.value).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				)
+					const key = bearerKey(request)
 
-				if (Option.isNone(apiKey)) return unauthorized
+					if (Option.isNone(key)) return unauthorized
 
-				const { name } = apiKey.value
+					const apiKey = yield* authenticateApiKey(key.value).pipe(
+						Effect.catchTag("DbError", (error) => Effect.die(error)),
+						Effect.provide(services),
+					)
 
-				// Scoped to the whole request, so the server's access log line carries the name too.
-				yield* Effect.annotateLogsScoped({ actor: name })
+					if (Option.isNone(apiKey)) return unauthorized
 
-				return yield* Effect.provideService(httpEffect, CurrentActor, { name })
-			})
-	}),
-	{ global: true },
-)
+					const { name } = apiKey.value
+
+					// Scoped to the whole request, so the server's access log line carries the name too.
+					yield* Effect.annotateLogsScoped({ actor: name })
+
+					return yield* Effect.provideService(httpEffect, CurrentActor, { name })
+				})
+		}),
+		{ global: true },
+	)

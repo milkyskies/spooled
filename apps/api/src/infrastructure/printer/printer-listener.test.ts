@@ -1,15 +1,29 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
-import { type Duration, Effect, Layer, Option, Result, Stream } from "effect"
+import { Deferred, type Duration, Effect, Fiber, Layer, Option, Result, Stream } from "effect"
 import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
 import { followPrinter } from "../../application/use-case/follow-printer"
+import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
+import type { PrinterReading } from "../../domain/models/live-printer-status"
+import { PlateRecord } from "../../domain/models/plate"
+import { PlateId } from "../../domain/models/plate-id"
 import { PrintJobRecord } from "../../domain/models/print-job"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
+import { QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
 import { Spool, SpoolId } from "../../domain/models/spool"
-import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../domain/models/values"
+import {
+	CalendarDate,
+	FilamentKey,
+	Grams,
+	Name,
+	PositiveGrams,
+	Slug,
+	Yen,
+} from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
@@ -24,8 +38,9 @@ import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { PrinterFeed } from "../../domain/services/printer-feed"
+import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
+import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
 import { printedPlate, readSlicedPlates } from "./slice-info"
@@ -64,6 +79,39 @@ const finished = delta({ gcode_state: "FINISH", mc_percent: 100 })
 
 const unused = () => Effect.die("not used")
 
+const clipsPlateId = PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b20")
+
+const clipsPlate = new PlateRecord({
+	id: clipsPlateId,
+	designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b21"),
+	designSlug: Slug.make("cable-clips"),
+	name: Name.make("cable-clips"),
+	minutes: Option.some(60),
+	notes: Option.none(),
+	outputs: [],
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+})
+
+const queueEntry = (suffix: string, priority: number) =>
+	new QueueEntryRecord({
+		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
+		plateId: Option.some(clipsPlateId),
+		plateName: Option.some(clipsPlate.name),
+		designSlug: Option.some(clipsPlate.designSlug),
+		label: Option.none(),
+		minutes: Option.some(60),
+		purpose: "stock",
+		orderId: Option.none(),
+		dueOn: Option.none(),
+		priority,
+		status: "queued",
+		printJobId: Option.none(),
+		notes: Option.none(),
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
 const makeStore = () => {
 	const spool = (id: SpoolId) =>
 		new Spool({
@@ -85,7 +133,18 @@ const makeStore = () => {
 		[slot("ams1-3", whiteId), slot("external", supportId)].map((stored) => [stored.slot, stored]),
 	)
 
-	return { spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])), slots, jobs }
+	const plates: Array<PlateRecord> = []
+	const queue: Array<QueueEntryRecord> = []
+	const readings: Array<PrinterReading> = []
+
+	return {
+		spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])),
+		slots,
+		jobs,
+		plates,
+		queue,
+		readings,
+	}
 }
 
 const slot = (name: string, spoolId: SpoolId) =>
@@ -102,16 +161,29 @@ const slot = (name: string, spoolId: SpoolId) =>
 		updatedAt: new Date(0),
 	})
 
-const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArray<Moment>) => {
+const recordingMonitor = (readings: Array<PrinterReading>) =>
+	Layer.effect(
+		PrinterMonitor,
+		Effect.gen(function* () {
+			const monitor = yield* PrinterMonitor
+
+			return PrinterMonitor.of({
+				latest: monitor.latest,
+				publish: (reading) =>
+					Effect.sync(() => readings.push(reading)).pipe(Effect.andThen(monitor.publish(reading))),
+			})
+		}),
+	).pipe(Layer.provide(PrinterMonitorLive))
+
+const makeTestLive = (
+	store: ReturnType<typeof makeStore>,
+	feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
+) => {
 	let nextId = 0
 
 	return Layer.mergeAll(
-		Layer.succeed(PrinterFeed, {
-			events: Stream.fromIterable(moments).pipe(
-				Stream.rechunk(1),
-				Stream.mapEffect((moment) => TestClock.adjust(moment.after).pipe(Effect.as(moment.event))),
-			),
-		}),
+		Layer.succeed(PrinterFeed, { events: feed }),
+		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
 			slicedFilaments: (file) =>
 				readSlicedPlates(sliced).pipe(
@@ -170,19 +242,34 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 			update: unused,
 		}),
 		Layer.succeed(PlateRepository, {
-			findAll: () => Effect.succeed([]),
+			findAll: () => Effect.sync(() => store.plates),
 			findById: unused,
 			insert: unused,
 		}),
 		Layer.succeed(QueueRepository, {
 			lock: () => Effect.void,
-			findActive: unused,
+			findActive: () =>
+				Effect.sync(() =>
+					store.queue.filter((entry) => entry.status === "queued" || entry.status === "printing"),
+				),
 			findById: unused,
 			insert: unused,
-			update: unused,
+			update: (id, patch) =>
+				Effect.sync(() => {
+					const index = store.queue.findIndex((entry) => entry.id === id)
+					const current = store.queue[index]
+
+					if (current === undefined) return
+
+					store.queue[index] = new QueueEntryRecord({
+						...current,
+						status: patch.status ?? current.status,
+						printJobId: patch.printJobId ?? current.printJobId,
+					})
+				}),
 		}),
 		Layer.succeed(OrderRepository, {
-			findAll: unused,
+			findAll: () => Effect.succeed([]),
 			findById: unused,
 			findByPlatformOrderId: unused,
 			findForUpdate: unused,
@@ -251,11 +338,14 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 	)
 }
 
-const follow = (moments: ReadonlyArray<Moment>) => {
-	const store = makeStore()
+const replay = (moments: ReadonlyArray<Moment>) =>
+	Stream.fromIterable(moments).pipe(
+		Stream.rechunk(1),
+		Stream.mapEffect((moment) => TestClock.adjust(moment.after).pipe(Effect.as(moment.event))),
+	)
 
-	return followPrinter.pipe(Effect.provide(makeTestLive(store, moments)), Effect.as(store))
-}
+const follow = (moments: ReadonlyArray<Moment>, store = makeStore()) =>
+	followPrinter.pipe(Effect.provide(makeTestLive(store, replay(moments))), Effect.as(store))
 
 const gramsBySpool = (job: PrintJobRecord | undefined) =>
 	Object.fromEntries(job?.filaments.map((used) => [used.spoolId, used.grams]) ?? [])
@@ -376,6 +466,121 @@ describe("printer listener", () => {
 
 			expect(store.jobs[0]?.outcome).toBe("cancelled")
 			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 18.64, [supportId]: 4.2 })
+		}),
+	)
+
+	it.effect("keeps a live status that moves through the print and drops it afterwards", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("30 minutes", delta({ mc_percent: 60, mc_remaining_time: 25, layer_num: 150 })),
+				later("1 minute", delta({ gcode_state: "PAUSE" })),
+				later("29 minutes", delta({ gcode_state: "FINISH", mc_percent: 100, layer_num: 248 })),
+			])
+			const [connected, idle, preparing, started, partway, paused, done, stopped] = store.readings
+
+			expect(connected).toMatchObject({ connected: true, state: "offline" })
+			expect(idle).toMatchObject({ state: "idle", plate: Option.none() })
+			expect(preparing?.state).toBe("printing")
+			expect(started).toMatchObject({
+				state: "printing",
+				plate: Option.some("cable-clips"),
+				progressPercent: Option.some(2),
+				remainingMinutes: Option.some(372),
+				layer: Option.some(1),
+				totalLayers: Option.some(248),
+				startedAt: Option.some(new Date("1970-01-01T00:01:00Z")),
+			})
+			expect(partway).toMatchObject({
+				progressPercent: Option.some(60),
+				remainingMinutes: Option.some(25),
+				layer: Option.some(150),
+				totalLayers: Option.some(248),
+				updatedAt: Option.some(new Date("1970-01-01T00:33:00Z")),
+			})
+			expect(paused?.state).toBe("paused")
+			expect(done).toMatchObject({
+				state: "finished",
+				progressPercent: Option.some(100),
+				layer: Option.some(248),
+				startedAt: Option.some(new Date("1970-01-01T00:01:00Z")),
+			})
+			// The listener stopping leaves only the time of the last report.
+			expect(stopped).toMatchObject({
+				connected: false,
+				state: "offline",
+				plate: Option.none(),
+				updatedAt: done?.updatedAt,
+			})
+		}),
+	)
+
+	it.effect("reads offline while the connection is down", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			const dropped = Stream.make(
+				PrinterEvent.Connected(),
+				delta({ gcode_state: "IDLE" }),
+				running(bothMapped),
+			).pipe(Stream.concat(Stream.fail(new PrinterConnectionLost({ reason: "gone" }))))
+
+			// The listener waits a second before it reconnects, so it is checked before then.
+			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, dropped)), Effect.forkScoped)
+			yield* TestClock.adjust("500 millis")
+
+			expect(store.readings.map((reading) => reading.state)).toEqual([
+				"offline",
+				"idle",
+				"printing",
+				"offline",
+			])
+			expect(store.readings.at(-1)).toMatchObject({
+				connected: false,
+				plate: Option.none(),
+				updatedAt: Option.some(new Date(0)),
+			})
+		}),
+	)
+
+	it.effect("moves one queue entry to printing when its plate starts, and done when it ends", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			const low = queueEntry("0", 0)
+			const high = queueEntry("1", 5)
+			store.plates.push(clipsPlate)
+			store.queue.push(low, high)
+			const reached = yield* Deferred.make<void>()
+			const end = yield* Deferred.make<void>()
+			const feed = replay([
+				...printStart(bothMapped),
+				// A restarted connection sees the same run again.
+				later("1 minute", PrinterEvent.Connected()),
+				later("1 second", running(bothMapped)),
+			]).pipe(
+				Stream.concat(
+					Stream.fromEffectDrain(
+						Deferred.succeed(reached, undefined).pipe(Effect.andThen(Deferred.await(end))),
+					),
+				),
+				Stream.concat(replay([later("1 hour", finished)])),
+			)
+
+			yield* Effect.gen(function* () {
+				const listener = yield* Effect.forkChild(followPrinter)
+				yield* Deferred.await(reached)
+				// The queue is moved by the fiber that records prints, which gets its turn here.
+				yield* TestClock.adjust(0)
+
+				const status = yield* getPrinterStatus()
+
+				expect(status.queueEntryId).toEqual(Option.some(high.id))
+				expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "printing"])
+
+				yield* Deferred.succeed(end, undefined)
+				yield* Fiber.join(listener)
+			}).pipe(Effect.provide(makeTestLive(store, feed)))
+
+			expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "done"])
 		}),
 	)
 })

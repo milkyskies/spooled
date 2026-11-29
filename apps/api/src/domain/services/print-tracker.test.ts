@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
-import { newPrintTracker, trackPrint } from "./print-tracker"
+import { newPrintTracker, PrintChange, trackPrint } from "./print-tracker"
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 29, 10, minute))
 
@@ -9,16 +9,26 @@ const connected = PrinterEvent.Connected()
 
 const reported = (status: PrinterStatus) => PrinterEvent.Reported({ status })
 
-const endedPrints = (events: ReadonlyArray<PrinterEvent>) => {
+const changes = (events: ReadonlyArray<PrinterEvent>) => {
 	let tracker = newPrintTracker
 
 	return events.flatMap((event, minute) => {
-		const [next, ended] = trackPrint(tracker, event, at(minute))
+		const [next, changed] = trackPrint(tracker, event, at(minute))
 		tracker = next
 
-		return ended
+		return changed
 	})
 }
+
+const endedPrints = (events: ReadonlyArray<PrinterEvent>) =>
+	changes(events)
+		.filter(PrintChange.$is("Finished"))
+		.map(({ print }) => print)
+
+const startedPlates = (events: ReadonlyArray<PrinterEvent>) =>
+	changes(events)
+		.filter(PrintChange.$is("Started"))
+		.map(({ plateName }) => plateName)
 
 const printing = (taskId: string) =>
 	reported({ gcodeState: "RUNNING", taskId, subtaskName: `plate-${taskId}`, progress: 10 })
@@ -113,5 +123,33 @@ describe("trackPrint", () => {
 		])
 
 		expect(print?.file.url).toEqual(Option.some("file:///media/usb0/cache/clip.gcode.3mf"))
+	})
+
+	// The reports before a print runs can still carry the name of the print before.
+	it("reports a start once the print is running, under the name it has then", () => {
+		const started = startedPlates([
+			connected,
+			reported({ gcodeState: "FINISH", subtaskName: "plate-old" }),
+			reported({ gcodeState: "PREPARE" }),
+			reported({ subtaskName: "plate-new" }),
+			reported({ gcodeState: "RUNNING" }),
+			reported({ gcodeState: "PAUSE" }),
+			reported({ gcodeState: "RUNNING" }),
+		])
+
+		expect(started).toEqual(["plate-new"])
+	})
+
+	it("reports one start for a run seen again after a reconnect, and one for the next run", () => {
+		const started = startedPlates([
+			connected,
+			printing("7"),
+			connected,
+			printing("7"),
+			reported({ gcodeState: "FINISH" }),
+			printing("7"),
+		])
+
+		expect(started).toEqual(["plate-7", "plate-7"])
 	})
 })
