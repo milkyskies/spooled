@@ -79,4 +79,6 @@ export class OrderRecord extends SaleOrder.extend<OrderRecord>("OrderRecord")({
 // Postage and fees can exceed what the buyer paid, so a net may be negative.
 export class OrderDetail extends OrderRecord.extend<OrderDetail>("OrderDetail")({
 	netYen: Schema.Int,
+	// Null when an item has no print cost, because nothing of it was printed in the 12 months before the order.
+	marginYen: Schema.OptionFromNullOr(Schema.Int),
 }) {}

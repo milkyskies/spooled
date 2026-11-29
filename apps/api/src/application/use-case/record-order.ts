@@ -7,20 +7,25 @@ import { type OrderDetail, OrderId, PlatformOrderId } from "../../domain/models/
 import { type Platform, PlatformKey } from "../../domain/models/platform"
 import { Quantity } from "../../domain/models/print-job"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
+import { StockMovementId } from "../../domain/models/stock"
 import { Moment, Sku, Yen } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import type { ListingRepository } from "../../domain/repositories/listing-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
 import { PlatformRepository } from "../../domain/repositories/platform-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { japanDate } from "../../domain/services/japan-date"
-import { withNet } from "../../domain/services/order-net"
 import { feeRuleOn, feeYen } from "../../domain/services/platform-fee"
 import { getListing } from "./get-listing"
 import { getPlatformByKey } from "./get-platform-by-key"
 import { getProductBySku } from "./get-product-by-sku"
+import { priceOrder } from "./price-orders"
 
 const OrderLine = Schema.Struct({
 	productSku: Sku.annotate({ description: "The SKU of the sold product, from the catalogue." }),
@@ -107,15 +112,16 @@ const ruleFee = (
 		return feeYen(rule.value, totals)
 	})
 
-// Runs inside one transaction, so the order and its items commit together or not at all.
+// Runs inside one transaction, so the order, its items and the stock they take commit together or not at all.
 const storeOrder = (input: RecordOrderInput) =>
 	Effect.gen(function* () {
 		const orders = yield* OrderRepository
+		const stock = yield* StockRepository
 		const ids = yield* IdGenerator
 		const platform = yield* getPlatformByKey(input.platform)
 		const alreadyStored = yield* orders.findByPlatformOrderId(platform.id, input.platformOrderId)
 
-		if (Option.isSome(alreadyStored)) return withNet(alreadyStored.value)
+		if (Option.isSome(alreadyStored)) return alreadyStored.value
 
 		const items = yield* Effect.forEach(input.items, (line) => resolveLine(platform, line))
 		const totals = {
@@ -128,7 +134,7 @@ const storeOrder = (input: RecordOrderInput) =>
 		const id = OrderId.make(yield* ids.nextId())
 
 		// A refused insert means the same order was stored a moment ago, so the read below returns that one.
-		yield* orders.insert(
+		const inserted = yield* orders.insert(
 			{
 				id,
 				platformId: platform.id,
@@ -143,13 +149,32 @@ const storeOrder = (input: RecordOrderInput) =>
 			items,
 		)
 
+		if (inserted) {
+			const sold = yield* Effect.forEach(items, (item) =>
+				ids.nextId().pipe(
+					Effect.map((movementId) => ({
+						id: StockMovementId.make(movementId),
+						productId: item.productId,
+						quantity: -item.quantity,
+						reason: "sold" as const,
+						printJobId: Option.none(),
+						orderId: Option.some(id),
+						at: input.orderedAt,
+						notes: Option.none(),
+					})),
+				),
+			)
+
+			yield* stock.insert(sold)
+		}
+
 		const stored = yield* orders.findByPlatformOrderId(platform.id, input.platformOrderId)
 
 		if (Option.isNone(stored)) {
 			return yield* new DbError({ cause: "the stored order could not be read back" })
 		}
 
-		return withNet(stored.value)
+		return stored.value
 	})
 
 export const recordOrder = (
@@ -161,11 +186,16 @@ export const recordOrder = (
 	| ProductRepository
 	| ListingRepository
 	| OrderRepository
+	| StockRepository
+	| PrintJobRepository
+	| PackagingRepository
+	| SettingRepository
 	| Transactor
 	| IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
+		const stored = yield* transactor.run(storeOrder(input))
 
-		return yield* transactor.run(storeOrder(input))
+		return yield* priceOrder(stored)
 	}).pipe(Effect.withSpan("recordOrder", { attributes: { "platform.key": input.platform } }))

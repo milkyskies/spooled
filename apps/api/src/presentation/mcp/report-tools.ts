@@ -1,0 +1,26 @@
+import { Effect } from "effect"
+import { Tool, Toolkit } from "effect/ai"
+import { GetYearReportInput, getYearReport } from "../../application/use-case/get-year-report"
+import { YearReport } from "../../domain/models/year-report"
+import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
+import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+
+const GetYearReportTool = Tool.make("GetYearReport", {
+	description:
+		"Read the money in and out for one calendar year in Japan, in yen. revenueYen is items plus shipping charged on orders placed that year that are not cancelled or refunded, and platformFeesYen is the fees of those orders. postageYen is every parcel shipped that year. spoolPurchasesYen is every spool bought that year. expensesYen is the year's expenses with no depreciation, and depreciationYen is this year's share of the depreciated ones. profitYen is revenue minus all the others. The same report downloads as CSV from GET /api/reports/year/:year?format=csv.",
+	parameters: GetYearReportInput,
+	success: YearReport,
+}).annotate(Tool.Readonly, true)
+
+export const ReportsToolkit = Toolkit.make(GetYearReportTool)
+
+export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
+	Effect.gen(function* () {
+		const services = yield* Effect.context<OrderRepository | SpoolRepository | ExpenseRepository>()
+
+		return {
+			GetYearReport: (input) => getYearReport(input).pipe(Effect.provide(services), Effect.orDie),
+		}
+	}),
+)

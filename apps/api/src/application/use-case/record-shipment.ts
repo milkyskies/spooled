@@ -4,6 +4,10 @@ import { OrderNotFound } from "../../domain/models/order-not-found"
 import { CalendarDate, Name, Yen } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { getOrder } from "./get-order"
@@ -46,7 +50,13 @@ export const recordShipment = (
 ): Effect.Effect<
 	OrderDetail,
 	DbError | OrderNotFound,
-	OrderRepository | Transactor | IdGenerator
+	| OrderRepository
+	| ProductRepository
+	| PrintJobRepository
+	| PackagingRepository
+	| SettingRepository
+	| Transactor
+	| IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

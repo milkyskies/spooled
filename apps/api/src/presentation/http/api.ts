@@ -4,27 +4,38 @@ import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
 import { CreateListingInput } from "../../application/use-case/create-listing"
+import { CreatePackagingItemInput } from "../../application/use-case/create-packaging-item"
 import { CreateProductInput } from "../../application/use-case/create-product"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
+import { GetYearReportInput } from "../../application/use-case/get-year-report"
+import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
+import { ListStockInput } from "../../application/use-case/list-stock"
+import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
+import { RecordExpenseInput } from "../../application/use-case/record-expense"
 import { RecordOrderInput } from "../../application/use-case/record-order"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
 import { RecordShipmentDetails } from "../../application/use-case/record-shipment"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
+import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
+import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
+import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
+import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
+import { Expense } from "../../domain/models/expense"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
@@ -34,6 +45,8 @@ import { ListingNotFound } from "../../domain/models/listing-not-found"
 import { OrderDetail, OrderId } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
+import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
@@ -43,7 +56,9 @@ import { ProductNotFound } from "../../domain/models/product-not-found"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { Sku, Slug } from "../../domain/models/values"
+import { YearReport } from "../../domain/models/year-report"
 
 const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.get("listDesigns", "/designs", {
@@ -211,6 +226,69 @@ const OrdersGroup = HttpApiGroup.make("orders").add(
 	}),
 )
 
+const StockGroup = HttpApiGroup.make("stock").add(
+	HttpApiEndpoint.get("listStock", "/stock", {
+		query: ListStockInput,
+		success: Schema.Array(ProductStock),
+		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listStockMovements", "/stock-movements", {
+		query: ListStockMovementsInput,
+		success: Schema.Array(StockMovement),
+		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("recordStockMovement", "/stock-movements", {
+		payload: RecordStockMovementInput,
+		success: StockMovement.pipe(HttpApiSchema.status(201)),
+		error: [
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			DefectMustRemoveStock.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+)
+
+const PackagingGroup = HttpApiGroup.make("packaging").add(
+	HttpApiEndpoint.get("listPackagingItems", "/packaging-items", {
+		success: Schema.Array(PackagingItem),
+	}),
+	HttpApiEndpoint.post("createPackagingItem", "/packaging-items", {
+		payload: CreatePackagingItemInput,
+		success: PackagingItem.pipe(HttpApiSchema.status(201)),
+		error: DuplicatePackagingItemName.pipe(HttpApiSchema.status(409)),
+	}),
+	HttpApiEndpoint.put("setProductPackaging", "/products/:sku/packaging", {
+		params: { sku: Sku },
+		payload: SetProductPackagingDetails,
+		success: ProductPackaging,
+		error: [
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			PackagingItemNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+)
+
+const ExpensesGroup = HttpApiGroup.make("expenses").add(
+	HttpApiEndpoint.get("listExpenses", "/expenses", {
+		query: ListExpensesInput,
+		success: Schema.Array(Expense),
+	}),
+	HttpApiEndpoint.post("recordExpense", "/expenses", {
+		payload: RecordExpenseInput,
+		success: Expense.pipe(HttpApiSchema.status(201)),
+	}),
+)
+
+const ReportsGroup = HttpApiGroup.make("reports").add(
+	HttpApiEndpoint.get("getYearReport", "/reports/year/:year", {
+		params: GetYearReportInput.fields,
+		query: { format: Schema.optionalKey(Schema.Literals(["json", "csv"])) },
+		success: [
+			YearReport,
+			Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/csv; charset=utf-8" })),
+		],
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -222,5 +300,9 @@ export class Api extends HttpApi.make("api")
 		PlatformsGroup,
 		ListingsGroup,
 		OrdersGroup,
+		StockGroup,
+		PackagingGroup,
+		ExpensesGroup,
+		ReportsGroup,
 	)
 	.prefix("/api") {}

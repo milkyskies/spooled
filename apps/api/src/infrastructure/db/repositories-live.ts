@@ -1,14 +1,17 @@
 import { Layer } from "effect"
 import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { DesignRepositoryLive } from "./design-repository"
+import { ExpenseRepositoryLive } from "./expense-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
 import { ListingRepositoryLive } from "./listing-repository"
 import { OrderRepositoryLive } from "./order-repository"
+import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
+import { StockRepositoryLive } from "./stock-repository"
 import { TransactorLive } from "./transactor"
 
 export const RepositoriesLive = Layer.mergeAll(
@@ -22,5 +25,8 @@ export const RepositoriesLive = Layer.mergeAll(
 	PlatformRepositoryLive,
 	ListingRepositoryLive,
 	OrderRepositoryLive,
+	StockRepositoryLive,
+	PackagingRepositoryLive,
+	ExpenseRepositoryLive,
 	TransactorLive,
 )

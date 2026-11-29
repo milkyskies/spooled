@@ -3,11 +3,15 @@ import { McpServer } from "effect/ai"
 import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
 import { CostToolHandlersLive, CostToolkit } from "./cost-tools"
 import { DesignsToolHandlersLive, DesignsToolkit } from "./design-tools"
+import { ExpensesToolHandlersLive, ExpensesToolkit } from "./expense-tools"
 import { ListingsToolHandlersLive, ListingsToolkit } from "./listing-tools"
 import { OrdersToolHandlersLive, OrdersToolkit } from "./order-tools"
+import { PackagingToolHandlersLive, PackagingToolkit } from "./packaging-tools"
 import { PlatformsToolHandlersLive, PlatformsToolkit } from "./platform-tools"
 import { PrintJobsToolHandlersLive, PrintJobsToolkit } from "./print-job-tools"
+import { ReportsToolHandlersLive, ReportsToolkit } from "./report-tools"
 import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
+import { StockToolHandlersLive, StockToolkit } from "./stock-tools"
 
 export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(DesignsToolkit).pipe(Layer.provide(DesignsToolHandlersLive)),
@@ -18,4 +22,8 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(PlatformsToolkit).pipe(Layer.provide(PlatformsToolHandlersLive)),
 	McpServer.toolkit(ListingsToolkit).pipe(Layer.provide(ListingsToolHandlersLive)),
 	McpServer.toolkit(OrdersToolkit).pipe(Layer.provide(OrdersToolHandlersLive)),
+	McpServer.toolkit(StockToolkit).pipe(Layer.provide(StockToolHandlersLive)),
+	McpServer.toolkit(PackagingToolkit).pipe(Layer.provide(PackagingToolHandlersLive)),
+	McpServer.toolkit(ExpensesToolkit).pipe(Layer.provide(ExpensesToolHandlersLive)),
+	McpServer.toolkit(ReportsToolkit).pipe(Layer.provide(ReportsToolHandlersLive)),
 )

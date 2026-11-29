@@ -76,6 +76,11 @@ Built after C is merged.
 ### stock_movement
 - `id`, `productId`, `quantity` (int, positive in, negative out), `reason`: `printed | sold | returned | defect | adjust`, `printJobId` (nullable), `orderId` (nullable), `at`, `notes` (nullable).
 - Recording a successful print job adds a `printed` movement per output. Recording an order adds a `sold` movement per item; cancelling or refunding a paid order adds `returned`. Both happen in the same transaction as the record. Stock of a product is the sum of its movements and may go negative, which flags an unrecorded print.
+- A paid order is one whose status is `paid` when `UpdateOrder` cancels or refunds it. A shipped or delivered order returns nothing, because its items have left; a parcel that comes back is a manual movement.
+- `returned` movements negate the order's `sold` movements, once per order. Setting the order back to `paid` keeps them.
+- `RecordStockMovement` takes `defect` or `adjust` only. A `defect` quantity is negative.
+- Print jobs and orders recorded before this table existed have no movements.
+- `SetProductPackaging` replaces the whole packaging list of a product.
 
 ### packaging_item
 - `id`, `name` (unique), `unitCostYen`, `notes`.
@@ -88,7 +93,11 @@ Built after C is merged.
 
 ### Derived values
 - Order margin: net of the order minus, per item, `quantity × (product unit cost over the 12 months before the order + packaging cost of that product)`.
+- The margin of an order is `null` when any item has no unit cost. The unit cost is the rounded `unitCostYen`, and the packaging cost uses current packaging prices. Cancelled and refunded orders get a margin the same way.
 - Yearly report for a calendar year: revenue (items and shipping charged on orders not cancelled or refunded), platform fees, postage, spool purchases, expenses without depreciation, depreciation (straight line by month from `spentOn`), and profit. Served as JSON at `GET /api/reports/year/:year` and as CSV with `?format=csv`, and as the tool `GetYearReport`.
+- An order belongs to the year of `orderedAt` in Japan. Postage counts in the year of `shippedOn` whatever the order's status. Spools count by `purchasedOn` and expenses by `spentOn`.
+- Depreciation counts the month of purchase as the first month. Rounding the running total makes the years add up to the price.
+- The CSV has a `field,value` header and one row per JSON field.
 
 ## E. Printer listener
 

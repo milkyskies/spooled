@@ -1,14 +1,24 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
+import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
 import { PrintJobRecord } from "../../domain/models/print-job"
+import { Product, ProductId } from "../../domain/models/product"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
-import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../domain/models/values"
+import {
+	CalendarDate,
+	FilamentKey,
+	Grams,
+	PositiveGrams,
+	Sku,
+	Yen,
+} from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
@@ -31,8 +41,20 @@ const spool = (id: SpoolId, remainingGrams: number, status: SpoolStatus) =>
 		updatedAt: new Date(0),
 	})
 
+const clip = new Product({
+	id: ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b13"),
+	designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b14"),
+	sku: Sku.make("CABLE-CLIP-WHITE"),
+	name: "Cable clip",
+	variant: Option.none(),
+	status: "active",
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+})
+
 const makeStore = () => {
 	const jobs: Array<PrintJobRecord> = []
+	const movements: Array<NewStockMovement> = []
 
 	return {
 		spools: new Map([
@@ -40,6 +62,7 @@ const makeStore = () => {
 			[nearlyEmptyId, spool(nearlyEmptyId, 5, "open")],
 		]),
 		jobs,
+		movements,
 	}
 }
 
@@ -70,7 +93,19 @@ const makeTestLive = (
 			insert: unused,
 			update: unused,
 		}),
-		Layer.succeed(ProductRepository, { findAll: unused, findBySku: unused, insert: unused }),
+		Layer.succeed(ProductRepository, {
+			findAll: unused,
+			findBySku: () => Effect.succeedSome(clip),
+			insert: unused,
+		}),
+		Layer.succeed(StockRepository, {
+			findMovements: unused,
+			findStock: unused,
+			insert: (added) =>
+				Effect.sync(() => {
+					store.movements.push(...added)
+				}),
+		}),
 		Layer.succeed(SpoolRepository, {
 			findAll: unused,
 			insert: unused,
@@ -155,16 +190,21 @@ describe("recordPrintJob", () => {
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 
-	it.effect("stores a printer report sent twice once and deducts once", () => {
+	it.effect("stores a printer report sent twice once, deducting and stocking once", () => {
 		const store = makeStore()
 
 		return Effect.gen(function* () {
-			const first = yield* recordPrintJob(yield* job({ printerJobId: "x2d-841" }))
-			const second = yield* recordPrintJob(yield* job({ printerJobId: "x2d-841" }))
+			const report = yield* job({
+				printerJobId: "x2d-841",
+				outputs: [{ productSku: "CABLE-CLIP-WHITE", quantity: 4 }],
+			})
+			const first = yield* recordPrintJob(report)
+			const second = yield* recordPrintJob(report)
 
 			expect(second.id).toBe(first.id)
 			expect(store.jobs).toHaveLength(1)
 			expect(store.spools.get(sealedId)?.remainingGrams).toBe(987.66)
+			expect(store.movements.map((movement) => movement.quantity)).toStrictEqual([4])
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 
