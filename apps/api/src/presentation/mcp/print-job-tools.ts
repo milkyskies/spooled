@@ -1,0 +1,80 @@
+import { Effect, Schema } from "effect"
+import { Tool, Toolkit } from "effect/ai"
+import { GetPrintJobInput, getPrintJob } from "../../application/use-case/get-print-job"
+import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
+import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
+import { DesignNotFound } from "../../domain/models/design-not-found"
+import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import { PrintJobDetail } from "../../domain/models/print-job"
+import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { ProductNotFound } from "../../domain/models/product-not-found"
+import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
+import type { IdGenerator } from "../../domain/services/id-generator"
+
+const RecordPrintJobTool = Tool.make("RecordPrintJob", {
+	description:
+		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. Returns the job with its filament cost in yen.",
+	parameters: RecordPrintJobInput,
+	success: PrintJobDetail,
+	failure: Schema.Union([
+		DesignNotFound,
+		ProductNotFound,
+		SpoolNotFound,
+		OutputsRequireSuccessfulJob,
+	]),
+})
+
+const ListPrintJobsTool = Tool.make("ListPrintJobs", {
+	description:
+		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament cost in yen. Filter by design slug, outcome, purpose, or start time: startedFrom is included and startedBefore is excluded.",
+	parameters: ListPrintJobsInput,
+	success: Schema.Struct({ printJobs: Schema.Array(PrintJobDetail) }),
+	failure: DesignNotFound,
+}).annotate(Tool.Readonly, true)
+
+const GetPrintJobTool = Tool.make("GetPrintJob", {
+	description:
+		"Read one recorded run of the 3D printer by its id: the filament it used from each spool, the items it produced and its filament cost in yen.",
+	parameters: GetPrintJobInput,
+	success: PrintJobDetail,
+	failure: PrintJobNotFound,
+}).annotate(Tool.Readonly, true)
+
+export const PrintJobsToolkit = Toolkit.make(RecordPrintJobTool, ListPrintJobsTool, GetPrintJobTool)
+
+export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
+	Effect.gen(function* () {
+		const services = yield* Effect.context<
+			| PrintJobRepository
+			| DesignRepository
+			| ProductRepository
+			| SpoolRepository
+			| Transactor
+			| IdGenerator
+		>()
+
+		return {
+			RecordPrintJob: (input) =>
+				recordPrintJob(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			ListPrintJobs: (input) =>
+				listPrintJobs(input).pipe(
+					Effect.map((printJobs) => ({ printJobs })),
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			GetPrintJob: (input) =>
+				getPrintJob(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+		}
+	}),
+)

@@ -36,6 +36,7 @@ const makeTestLive = (inserted: Array<NewSpool>) =>
 		StubFilamentRepository,
 		Layer.succeed(SpoolRepository, {
 			findAll: () => Effect.die("not used"),
+			findForUpdate: () => Effect.die("not used"),
 			insert: (spool) =>
 				Effect.sync(() => {
 					inserted.push(spool)

@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { FilamentId } from "./filament"
-import { CalendarDate, FilamentKey, Grams, Name, NetGrams, Yen } from "./values"
+import { CalendarDate, FilamentKey, Grams, Name, PositiveGrams, Yen } from "./values"
 
 export const SpoolId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("SpoolId"))
 export type SpoolId = typeof SpoolId.Type
@@ -14,13 +14,23 @@ export class Spool extends Schema.Class<Spool>("Spool")({
 	shop: Name,
 	purchasedOn: CalendarDate,
 	priceYen: Yen,
-	netGrams: NetGrams,
+	netGrams: PositiveGrams,
 	remainingGrams: Grams,
 	status: SpoolStatus,
 	notes: Schema.OptionFromNullOr(Schema.String),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
-}) {}
+}) {
+	// A job that uses more than is recorded still counts, because the real spool was evidently heavier. The remainder stops at zero.
+	consume(grams: number): { readonly remainingGrams: Grams; readonly status: SpoolStatus } {
+		const left = Math.max(0, this.remainingGrams - grams)
+
+		return {
+			remainingGrams: Grams.make(Math.round(left * 100) / 100),
+			status: this.status === "sealed" ? "open" : this.status,
+		}
+	}
+}
 
 export class ListedSpool extends Spool.extend<ListedSpool>("ListedSpool")({
 	filamentKey: FilamentKey,
