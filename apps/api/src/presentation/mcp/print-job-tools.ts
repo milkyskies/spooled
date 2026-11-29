@@ -12,13 +12,14 @@ import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 	description:
-		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. Returns the job with its filament cost in yen.",
+		"Record one run of the 3D printer: when it ran, whether it succeeded, why it was printed, the grams used from each spool (spool ids come from ListSpools) and, for a successful job, the finished items by product SKU. It takes the grams off each spool and marks a sealed spool open, so do not also call AdjustSpool for the same filament. Returns the job with its filament, electricity and total cost in yen.",
 	parameters: RecordPrintJobInput,
 	success: PrintJobDetail,
 	failure: Schema.Union([
@@ -31,7 +32,7 @@ const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 
 const ListPrintJobsTool = Tool.make("ListPrintJobs", {
 	description:
-		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament cost in yen. Filter by design slug, outcome, purpose, or start time: startedFrom is included and startedBefore is excluded.",
+		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone. Filter by design slug, outcome, purpose, or start time: startedFrom is included and startedBefore is excluded.",
 	parameters: ListPrintJobsInput,
 	success: Schema.Struct({ printJobs: Schema.Array(PrintJobDetail) }),
 	failure: DesignNotFound,
@@ -39,7 +40,7 @@ const ListPrintJobsTool = Tool.make("ListPrintJobs", {
 
 const GetPrintJobTool = Tool.make("GetPrintJob", {
 	description:
-		"Read one recorded run of the 3D printer by its id: the filament it used from each spool, the items it produced and its filament cost in yen.",
+		"Read one recorded run of the 3D printer by its id: the filament it used from each spool, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone.",
 	parameters: GetPrintJobInput,
 	success: PrintJobDetail,
 	failure: PrintJobNotFound,
@@ -54,6 +55,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| DesignRepository
 			| ProductRepository
 			| SpoolRepository
+			| SettingRepository
 			| Transactor
 			| IdGenerator
 		>()

@@ -1,0 +1,71 @@
+import { Option } from "effect"
+import type { PrintJobRecord } from "../models/print-job"
+import type { Product, ProductId } from "../models/product"
+import { ProductCost } from "../models/product-cost"
+import type { Settings } from "../models/settings"
+import { add, fraction, multiply, roundToYen, sum, zero } from "./fraction"
+import { jobCost } from "./job-cost"
+
+const itemsOf = (job: PrintJobRecord, counts: (id: ProductId) => boolean): number =>
+	job.outputs
+		.filter((output) => counts(output.productId))
+		.reduce((total, output) => total + output.quantity, 0)
+
+export const productCost = ({
+	product,
+	designProductIds,
+	jobs,
+	settings,
+}: {
+	readonly product: Pick<Product, "id" | "designId">
+	readonly designProductIds: ReadonlySet<ProductId>
+	// Every job that started in the range, whatever it printed.
+	readonly jobs: ReadonlyArray<PrintJobRecord>
+	readonly settings: Settings
+}): ProductCost => {
+	const successful = jobs.filter((job) => job.outcome === "success")
+	const lostStockJobs = jobs.filter(
+		(job) =>
+			job.outcome !== "success" &&
+			job.purpose === "stock" &&
+			Option.getOrUndefined(job.designId) === product.designId,
+	)
+	const isProduct = (id: ProductId) => id === product.id
+	const itemsProduced = successful.reduce((total, job) => total + itemsOf(job, isProduct), 0)
+	const designItems = successful.reduce(
+		(total, job) => total + itemsOf(job, (id) => designProductIds.has(id)),
+		0,
+	)
+
+	// A job's cost is split over everything it made, including items of other designs.
+	const direct = sum(
+		successful
+			.filter((job) => itemsOf(job, isProduct) > 0)
+			.map((job) =>
+				multiply(
+					jobCost(job, settings),
+					fraction(BigInt(itemsOf(job, isProduct)), BigInt(itemsOf(job, () => true))),
+				),
+			),
+	)
+	const failureShare =
+		designItems === 0
+			? zero
+			: multiply(
+					sum(lostStockJobs.map((job) => jobCost(job, settings))),
+					fraction(BigInt(itemsProduced), BigInt(designItems)),
+				)
+
+	return new ProductCost({
+		itemsProduced,
+		directCostYen: roundToYen(direct),
+		failureShareYen: roundToYen(failureShare),
+		// Rounded from the exact total, so it can differ by a yen from dividing the two rounded costs.
+		unitCostYen:
+			itemsProduced === 0
+				? Option.none()
+				: Option.some(
+						roundToYen(multiply(add(direct, failureShare), fraction(1n, BigInt(itemsProduced)))),
+					),
+	})
+}

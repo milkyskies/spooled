@@ -19,12 +19,14 @@ import { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { Transactor } from "../../domain/repositories/transactor"
-import { withFilamentCost } from "../../domain/services/filament-cost"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { withCosts } from "../../domain/services/job-cost"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
+import { getSettings } from "./get-settings"
 
 const FilamentUsage = Schema.Struct({
 	spoolId: SpoolId.annotate({ description: "The id of the physical spool, from the spool list." }),
@@ -116,7 +118,7 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 		const ids = yield* IdGenerator
 		const alreadyStored = yield* findReported(input.printerJobId)
 
-		if (Option.isSome(alreadyStored)) return withFilamentCost(alreadyStored.value)
+		if (Option.isSome(alreadyStored)) return alreadyStored.value
 
 		const designId = yield* Option.match(input.designSlug, {
 			onNone: () => Effect.succeedNone,
@@ -173,7 +175,7 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 			return yield* new DbError({ cause: "the stored print job could not be read back" })
 		}
 
-		return withFilamentCost(stored.value)
+		return stored.value
 	})
 
 export const recordPrintJob = (
@@ -185,6 +187,7 @@ export const recordPrintJob = (
 	| DesignRepository
 	| ProductRepository
 	| SpoolRepository
+	| SettingRepository
 	| Transactor
 	| IdGenerator
 > =>
@@ -196,5 +199,8 @@ export const recordPrintJob = (
 			return yield* new OutputsRequireSuccessfulJob({ outcome: input.outcome })
 		}
 
-		return yield* transactor.run(storePrintJob(input))
+		const stored = yield* transactor.run(storePrintJob(input))
+		const settings = yield* getSettings({})
+
+		return withCosts(stored, settings)
 	}).pipe(Effect.withSpan("recordPrintJob", { attributes: { "print_job.outcome": input.outcome } }))

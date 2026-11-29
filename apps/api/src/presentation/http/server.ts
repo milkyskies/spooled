@@ -9,6 +9,7 @@ import { DesignsHandlersLive } from "./design-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
+import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
@@ -18,6 +19,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		FilamentsHandlersLive,
 		SpoolsHandlersLive,
 		PrintJobsHandlersLive,
+		SettingsHandlersLive,
 	]),
 )
 
