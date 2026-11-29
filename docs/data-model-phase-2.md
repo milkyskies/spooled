@@ -1,0 +1,103 @@
+# Phase 2 data model
+
+The contract for the work after phase 1. Conventions from `data-model.md` apply: uuid v7 ids, integer yen, `numeric(10, 2)` grams, `date` for days, `timestamptz` for moments, `createdAt` and `updatedAt` on every table, text statuses with check constraints.
+
+Four workers build parts A, B, C and E at the same time; part D waits for C. Each part adds its own migration. Whoever merges second regenerates their migration on top of `main` (see "Migrations" at the end).
+
+## A. API keys
+
+### api_key
+- `id`, `name` (unique, such as `moss`, `muse`, `claude`), `keyHash` (unique, sha256 hex of the key), `revokedAt` (nullable), `lastUsedAt` (nullable).
+
+Rules:
+- A key is 32 random bytes, base64url, prefixed `spk_`. Only its hash is stored. `pnpm --filter @spooled/api key:create <name>` creates one and prints it once. `key:revoke <name>` revokes it.
+- Every `/api/*` route and `/mcp` require `Authorization: Bearer <key>`, except `GET /api/health`, `GET /api/openapi.json` and `/api/docs`. A missing, unknown or revoked key gets 401 with no detail about which.
+- The stdio MCP entry point needs no key: it runs as a local process the machine owner started.
+- The key's name is available to use cases as a `CurrentActor` service and appears on every request log line. Rows do not store it yet.
+
+## B. Settings and cost
+
+### setting
+- `key` (primary key text), `value` (jsonb), `updatedAt`.
+- Known keys: `printerWatts` (number, default 150), `electricityYenPerKwh` (number, default 31). Reading a missing key returns its default.
+
+### Derived values
+- Electricity cost of a job: `minutes / 60 × printerWatts / 1000 × electricityYenPerKwh`. A job with no `minutes` has electricity cost `null`.
+- Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen.
+- Unit cost of a product over a date range of `startedAt`:
+  - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
+  - Failed and cancelled jobs with purpose `stock` add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
+  - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
+- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
+
+## C. Platforms, listings, orders, shipping
+
+### platform
+- `id`, `key` (unique: `minne | creema | base | mercari | mercari_shops | booth | etsy | other`), `name`.
+
+### platform_fee
+- `id`, `platformId`, `startsOn` (date), `percentBasisPoints` (int, 1067 means 10.67%), `fixedYen` (int, default 0), `appliesTo`: `items | items_and_shipping`.
+- The fee rule for an order is the one for its platform with the latest `startsOn` on or before the order date.
+- Seed rows in the migration, starting 2026-01-01: minne 1066 bp on `items_and_shipping`, Creema 1067 bp on `items_and_shipping`. Other platforms get no seed fee; the agent records them when known.
+
+### listing
+- `id`, `productId`, `platformId`, `priceYen`, `url` (nullable), `status`: `draft | live | paused | ended`, `startedOn` (nullable date), `endedOn` (nullable date).
+
+### listing_price
+- `listingId`, `priceYen`, `changedOn` (date). Primary key `(listingId, changedOn)`. Every price set on a listing, including the first, adds a row.
+
+### sale_order
+`order` is a reserved word, hence the name.
+- `id`, `platformId`, `platformOrderId` (unique together with `platformId`), `orderedAt`, `status`: `paid | shipped | delivered | cancelled | refunded`, `itemsTotalYen`, `shippingChargedYen` (default 0), `feeYen`, `feeSource`: `rule | actual`, `notes` (nullable).
+- On record, `feeYen` comes from the fee rule, rounded half up, with `feeSource: rule`. An agent can later set the platform's actual fee, which sets `feeSource: actual`. A stored fee never changes when a rule changes later.
+- Recording an order with a `platformOrderId` that already exists returns the stored order unchanged.
+
+### sale_order_item
+- `orderId` (cascade delete), `productId`, `listingId` (nullable), `quantity` (int > 0), `unitPriceYen`. Primary key `(orderId, productId)`.
+
+### shipment
+- `id`, `orderId`, `method`: `yu_packet | click_post | nekopos | yu_pack | other`, `postageYen`, `trackingNumber` (nullable), `shippedOn` (date). Recording a shipment sets the order `shipped` if it was `paid`.
+
+### Derived values
+- Net of an order: `itemsTotalYen + shippingChargedYen − feeYen − postage of its shipments`. Product cost is not subtracted yet; part D adds it.
+- Tools: `RecordOrder` (platform key, platform order id, items by SKU, totals), `RecordShipment`, `UpdateOrder` (status, actual fee, notes), `ListOrders` (platform, status, date range), `CreateListing`, `UpdateListing` (price, status, url), `ListListings`, `SetPlatformFee`, `ListPlatforms` (with current fee rule).
+
+## D. Stock, packaging, expenses, yearly report
+
+Built after C is merged.
+
+### stock_movement
+- `id`, `productId`, `quantity` (int, positive in, negative out), `reason`: `printed | sold | returned | defect | adjust`, `printJobId` (nullable), `orderId` (nullable), `at`, `notes` (nullable).
+- Recording a successful print job adds a `printed` movement per output. Recording an order adds a `sold` movement per item; cancelling or refunding a paid order adds `returned`. Both happen in the same transaction as the record. Stock of a product is the sum of its movements and may go negative, which flags an unrecorded print.
+
+### packaging_item
+- `id`, `name` (unique), `unitCostYen`, `notes`.
+
+### product_packaging
+- `productId`, `packagingItemId`, `quantity`. Primary key `(productId, packagingItemId)`.
+
+### expense
+- `id`, `spentOn` (date), `category`: `equipment | tools | packaging | filament_other | shipping_supplies | fees | other`, `description`, `vendor` (nullable), `amountYen`, `depreciationYears` (nullable int; set for equipment over 100,000円).
+
+### Derived values
+- Order margin: net of the order minus, per item, `quantity × (product unit cost over the 12 months before the order + packaging cost of that product)`.
+- Yearly report for a calendar year: revenue (items and shipping charged on orders not cancelled or refunded), platform fees, postage, spool purchases, expenses without depreciation, depreciation (straight line by month from `spentOn`), and profit. Served as JSON at `GET /api/reports/year/:year` and as CSV with `?format=csv`, and as the tool `GetYearReport`.
+
+## E. Printer listener
+
+### printer_slot
+- `slot` (primary key text: `ams1-1` … `ams1-4`, `ams2-1` … , `external`), `spoolId` (nullable FK spool), `updatedAt`.
+- Tool `LoadSpool` puts a spool in a slot, and `ListSlots` shows them.
+
+### print_job change
+- Add `needsReview` (boolean, default false) and `reviewNote` (nullable text). A job the listener cannot fully attribute is stored with `needsReview: true` and a note that says what is missing. `ListPrintJobs` gains a `needsReview` filter.
+
+### Behaviour
+- Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
+- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes, purpose `stock`.
+- Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. A missing file, an unmapped slot or a slot with no spool gives `needsReview`.
+- A failed print records grams in proportion to progress (`mc_percent`), with a review note saying the grams are estimated.
+
+## Migrations
+
+Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When `origin/main` gained a migration after you branched, merge main, delete your own migration folder, and generate it again, so the migration chain stays linear.
