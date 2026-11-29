@@ -9,7 +9,7 @@ import { Product, ProductId } from "../models/product"
 import { defaultSettings } from "../models/settings"
 import { SpoolId } from "../models/spool"
 import { FilamentKey, Grams, PositiveGrams, Sku, Yen } from "../models/values"
-import { type CostBooks, orderDetail } from "./order-margin"
+import { type CostBooks, netShares, orderDetail } from "./order-margin"
 
 const product = (id: string, sku: string) =>
 	new Product({
@@ -29,8 +29,15 @@ const hook = product("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b62", "HOOK-WHITE")
 
 // 100 g from a 2000 yen spool of 1 kg is 200 yen, so each of the four clips cost 50 yen.
 const clipJob = (startedAt: string) =>
+	printJob("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b63", clip, 4, startedAt)
+
+// 300 g from the same spool is 600 yen, so the one hook cost 600 yen.
+const hookJob = (startedAt: string) =>
+	printJob("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b69", hook, 1, startedAt, 300)
+
+const printJob = (id: string, of: Product, quantity: number, startedAt: string, grams = 100) =>
 	new PrintJobRecord({
-		id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b63"),
+		id: PrintJobId.make(id),
 		designId: Option.none(),
 		designSlug: Option.none(),
 		printerJobId: Option.none(),
@@ -49,12 +56,12 @@ const clipJob = (startedAt: string) =>
 			{
 				spoolId: SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b64"),
 				filamentKey: FilamentKey.make("elegoo-rapid-petg-white"),
-				grams: Grams.make(100),
+				grams: Grams.make(grams),
 				spoolPriceYen: Yen.make(2000),
 				spoolNetGrams: PositiveGrams.make(1000),
 			},
 		],
-		outputs: [{ productId: clip.id, productSku: clip.sku, quantity: 4 }],
+		outputs: [{ productId: of.id, productSku: of.sku, quantity }],
 		plateId: Option.none(),
 		plateOutputs: [],
 		createdAt: new Date(0),
@@ -74,9 +81,9 @@ const packagingLine = (
 	unitCostYen: Yen.make(unitCostYen),
 })
 
-const books = (jobStartedAt: string): CostBooks => ({
+const books = (jobStartedAt: string, hookPrinted = false): CostBooks => ({
 	products: [clip, hook],
-	jobs: [clipJob(jobStartedAt)],
+	jobs: hookPrinted ? [clipJob(jobStartedAt), hookJob(jobStartedAt)] : [clipJob(jobStartedAt)],
 	packaging: [
 		packagingLine("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b65", "Envelope", 1, 30),
 		packagingLine("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b66", "Card", 2, 5),
@@ -84,12 +91,12 @@ const books = (jobStartedAt: string): CostBooks => ({
 	settings: defaultSettings,
 })
 
-const sold = (of: Product, quantity: number): OrderItem => ({
+const sold = (of: Product, quantity: number, unitPriceYen = 500): OrderItem => ({
 	productId: of.id,
 	productSku: of.sku,
 	listingId: Option.none(),
 	quantity,
-	unitPriceYen: Yen.make(500),
+	unitPriceYen: Yen.make(unitPriceYen),
 	shipWithinDays: Option.none(),
 })
 
@@ -133,5 +140,39 @@ describe("orderDetail", () => {
 
 			expect(detail.marginYen).toStrictEqual(Option.none())
 		}
+	})
+
+	it("gives each item a margin that adds up to the order margin exactly", () => {
+		const detail = orderDetail(
+			order([sold(clip, 1, 333), sold(hook, 1, 667)]),
+			books("2026-11-01T00:00:00Z", true),
+		)
+		const itemMargins = detail.items.map((item) => Option.getOrThrow(item.marginYen))
+
+		expect(itemMargins).toStrictEqual([300 - (50 + 30 + 2 * 5), 600 - 600])
+		expect(itemMargins.reduce((sum, margin) => sum + margin, 0)).toBe(
+			Option.getOrThrow(detail.marginYen),
+		)
+	})
+
+	it("leaves only the item with no print cost without a margin", () => {
+		const detail = orderDetail(order([sold(clip, 1), sold(hook, 1)]), books("2026-11-01T00:00:00Z"))
+
+		expect(detail.items.map((item) => item.marginYen)).toStrictEqual([
+			Option.some(450 - (50 + 30 + 2 * 5)),
+			Option.none(),
+		])
+	})
+})
+
+describe("netShares", () => {
+	it("splits the net by item revenue and puts the rounding remainder on the largest item", () => {
+		const shares = netShares([sold(clip, 1, 100), sold(hook, 2, 100), sold(clip, 1, 100)], 1002)
+
+		expect(shares).toStrictEqual([251, 500, 251])
+	})
+
+	it("splits evenly when nothing was charged for the items", () => {
+		expect(netShares([sold(clip, 1, 0), sold(hook, 1, 0)], -200)).toStrictEqual([-100, -100])
 	})
 })

@@ -44,21 +44,49 @@ const packagingCost = (item: OrderItem, packaging: ReadonlyArray<PackagingLine>)
 		.filter((line) => line.productId === item.productId)
 		.reduce((cost, line) => cost + line.quantity * line.unitCostYen, 0)
 
+const itemRevenue = (item: OrderItem) => item.quantity * item.unitPriceYen
+
+// Splits the net by item revenue in whole yen and puts the rounding remainder on the largest item, so the shares add up to the net exactly.
+export const netShares = (items: ReadonlyArray<OrderItem>, net: number): ReadonlyArray<number> => {
+	if (items.length === 0) return []
+
+	const revenues = items.map(itemRevenue)
+	const total = revenues.reduce((sum, revenue) => sum + revenue, 0)
+	const shares = revenues.map((revenue) =>
+		Math.round(total === 0 ? net / items.length : (net * revenue) / total),
+	)
+	const remainder = net - shares.reduce((sum, share) => sum + share, 0)
+	const largest = revenues.reduce(
+		(best, revenue, index) => (revenue > (revenues[best] ?? 0) ? index : best),
+		0,
+	)
+
+	return shares.map((share, index) => (index === largest ? share + remainder : share))
+}
+
 export const orderDetail = (record: OrderRecord, books: CostBooks): OrderDetail => {
 	const net = netYen(record)
-	// One item of unknown cost leaves the whole margin unknown, because counting it as free would overstate the margin.
-	const itemCosts = Option.all(
-		record.items.map((item) =>
-			unitCost(item, record.orderedAt, books).pipe(
-				Option.map((cost) => item.quantity * (cost + packagingCost(item, books.packaging))),
-			),
+	const shares = netShares(record.items, net)
+	const itemCosts = record.items.map((item) =>
+		unitCost(item, record.orderedAt, books).pipe(
+			Option.map((cost) => item.quantity * (cost + packagingCost(item, books.packaging))),
 		),
 	)
 
 	return new OrderDetail({
 		...record,
+		items: record.items.map((item, index) => ({
+			...item,
+			marginYen: Option.map(
+				itemCosts[index] ?? Option.none(),
+				(cost) => (shares[index] ?? 0) - cost,
+			),
+		})),
 		shipBy: shipByOf(record),
 		netYen: net,
-		marginYen: Option.map(itemCosts, (costs) => costs.reduce((margin, cost) => margin - cost, net)),
+		// One item of unknown cost leaves the whole margin unknown, because counting it as free would overstate the margin.
+		marginYen: Option.map(Option.all(itemCosts), (costs) =>
+			costs.reduce((margin, cost) => margin - cost, net),
+		),
 	})
 }

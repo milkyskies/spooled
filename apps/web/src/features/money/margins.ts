@@ -2,85 +2,90 @@ import type { SoldOrder } from "@/models/sold-order"
 
 export interface MarginRow {
 	readonly key: string
-	readonly orders: number
 	readonly units: number
-	readonly netYen: number
-	readonly marginYen: number
-	readonly unknownOrders: number
+	readonly salesYen: number
+	readonly marginYen: number | undefined
+	readonly knownSalesYen: number
+	readonly unknownCount: number
 }
 
 interface Contribution {
 	readonly key: string
 	readonly units: number
-	readonly netYen: number
+	readonly salesYen: number
 	readonly marginYen: number | undefined
 }
 
 const emptyRow = (key: string): MarginRow => ({
 	key,
-	orders: 0,
 	units: 0,
-	netYen: 0,
-	marginYen: 0,
-	unknownOrders: 0,
+	salesYen: 0,
+	marginYen: undefined,
+	knownSalesYen: 0,
+	unknownCount: 0,
 })
+
+// A row's margin stays undefined until a contribution with a known margin arrives, so a row of unknowns never reads as zero profit.
+const addContribution = (row: MarginRow, contribution: Contribution): MarginRow => {
+	const base = {
+		key: row.key,
+		units: row.units + contribution.units,
+		salesYen: row.salesYen + contribution.salesYen,
+	}
+
+	if (contribution.marginYen === undefined) {
+		return {
+			...base,
+			marginYen: row.marginYen,
+			knownSalesYen: row.knownSalesYen,
+			unknownCount: row.unknownCount + 1,
+		}
+	}
+
+	return {
+		...base,
+		marginYen: (row.marginYen ?? 0) + contribution.marginYen,
+		knownSalesYen: row.knownSalesYen + contribution.salesYen,
+		unknownCount: row.unknownCount,
+	}
+}
 
 const sumContributions = (contributions: ReadonlyArray<Contribution>): ReadonlyArray<MarginRow> => {
 	const rows = new Map<string, MarginRow>()
 
 	for (const contribution of contributions) {
-		const row = rows.get(contribution.key) ?? emptyRow(contribution.key)
-
-		rows.set(contribution.key, {
-			key: row.key,
-			orders: row.orders + 1,
-			units: row.units + contribution.units,
-			netYen: row.netYen + contribution.netYen,
-			marginYen: row.marginYen + (contribution.marginYen ?? 0),
-			unknownOrders: row.unknownOrders + (contribution.marginYen === undefined ? 1 : 0),
-		})
+		rows.set(
+			contribution.key,
+			addContribution(rows.get(contribution.key) ?? emptyRow(contribution.key), contribution),
+		)
 	}
 
-	return [...rows.values()].toSorted((left, right) => right.marginYen - left.marginYen)
+	return [...rows.values()].toSorted(
+		(left, right) =>
+			(right.marginYen ?? Number.NEGATIVE_INFINITY) - (left.marginYen ?? Number.NEGATIVE_INFINITY),
+	)
 }
 
-const unitCount = (order: SoldOrder) =>
-	order.items.reduce((total, item) => total + item.quantity, 0)
+const counted = (orders: ReadonlyArray<SoldOrder>) => orders.filter((order) => order.counted)
 
 export const marginByPlatform = (orders: ReadonlyArray<SoldOrder>) =>
 	sumContributions(
-		orders
-			.filter((order) => order.counted)
-			.map((order) => ({
-				key: order.platformKey,
-				units: unitCount(order),
-				netYen: order.netYen,
-				marginYen: order.marginYen,
-			})),
+		counted(orders).map((order) => ({
+			key: order.platformKey,
+			units: order.items.reduce((total, item) => total + item.quantity, 0),
+			salesYen: order.netYen,
+			marginYen: order.marginYen,
+		})),
 	)
 
-// An order's margin covers all its items, so each product takes the share its item revenue earned.
 export const marginByProduct = (orders: ReadonlyArray<SoldOrder>) =>
 	sumContributions(
-		orders
-			.filter((order) => order.counted)
-			.flatMap((order) => {
-				const itemsYen = order.items.reduce(
-					(total, item) => total + item.quantity * item.unitPriceYen,
-					0,
-				)
-
-				return order.items.map((item) => {
-					const share =
-						itemsYen === 0 ? 1 / order.items.length : (item.quantity * item.unitPriceYen) / itemsYen
-
-					return {
-						key: item.productSku,
-						units: item.quantity,
-						netYen: Math.round(order.netYen * share),
-						marginYen:
-							order.marginYen === undefined ? undefined : Math.round(order.marginYen * share),
-					}
-				})
-			}),
+		counted(orders).flatMap((order) =>
+			order.items.map((item) => ({
+				key: item.productSku,
+				units: item.quantity,
+				salesYen: item.quantity * item.unitPriceYen,
+				marginYen: item.marginYen,
+			})),
+		),
 	)

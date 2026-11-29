@@ -5,7 +5,15 @@ import { cn } from "@/lib/utils"
 interface MarginTableProps {
 	rows: ReadonlyArray<MarginRow>
 	keyHeading: string
+	salesHeading: string
+	unknownNoun: { one: string; many: string }
 	label: (key: string) => string
+}
+
+const marginPercent = (row: MarginRow) => {
+	if (row.marginYen === undefined || row.knownSalesYen <= 0) return "—"
+
+	return `${Math.round((row.marginYen / row.knownSalesYen) * 100)}%`
 }
 
 export function MarginTable(props: MarginTableProps) {
@@ -20,7 +28,9 @@ export function MarginTable(props: MarginTableProps) {
 					<tr className="text-left text-xs uppercase text-muted-foreground">
 						<th className="py-2 pr-3 font-normal">{props.keyHeading}</th>
 						<th className="py-2 pr-3 text-right font-normal">Units</th>
-						<th className="hidden py-2 pr-3 text-right font-normal sm:table-cell">Net</th>
+						<th className="hidden py-2 pr-3 text-right font-normal sm:table-cell">
+							{props.salesHeading}
+						</th>
 						<th className="py-2 pr-3 text-right font-normal">Margin</th>
 						<th className="py-2 text-right font-normal">%</th>
 					</tr>
@@ -30,24 +40,28 @@ export function MarginTable(props: MarginTableProps) {
 						<tr key={row.key}>
 							<td className="py-2 pr-3 font-medium">
 								{props.label(row.key)}
-								{row.unknownOrders > 0 && (
-									<span className="ml-2 text-xs text-late">
-										{row.unknownOrders} {row.unknownOrders === 1 ? "order" : "orders"} without cost
+								{row.unknownCount > 0 && (
+									<span className="block text-xs font-normal text-late">
+										{row.unknownCount}{" "}
+										{row.unknownCount === 1 ? props.unknownNoun.one : props.unknownNoun.many}{" "}
+										without cost, left out
 									</span>
 								)}
 							</td>
 							<td className="py-2 pr-3 text-right">{row.units}</td>
-							<td className="hidden py-2 pr-3 text-right sm:table-cell">{formatYen(row.netYen)}</td>
+							<td className="hidden py-2 pr-3 text-right sm:table-cell">
+								{formatYen(row.salesYen)}
+							</td>
 							<td
 								className={cn(
 									"py-2 pr-3 text-right font-semibold",
-									row.marginYen < 0 && "text-late",
+									row.marginYen !== undefined && row.marginYen < 0 && "text-late",
 								)}
 							>
-								{formatYen(row.marginYen)}
+								{row.marginYen === undefined ? "—" : formatYen(row.marginYen)}
 							</td>
 							<td className="py-2 text-right whitespace-nowrap text-muted-foreground">
-								{row.netYen > 0 ? `${Math.round((row.marginYen / row.netYen) * 100)}%` : "—"}
+								{marginPercent(row)}
 							</td>
 						</tr>
 					))}

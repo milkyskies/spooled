@@ -7,6 +7,7 @@ export interface SoldItem {
 	readonly productSku: string
 	readonly quantity: number
 	readonly unitPriceYen: number
+	readonly marginYen: number | undefined
 }
 
 export class SoldOrder extends Data.Class<{
@@ -28,6 +29,7 @@ export class SoldOrder extends Data.Class<{
 				productSku: item.productSku,
 				quantity: item.quantity,
 				unitPriceYen: item.unitPriceYen,
+				marginYen: item.marginYen ?? undefined,
 			})),
 		})
 	}
