@@ -1,7 +1,9 @@
 import { DateTime, Effect, Schedule, Stream } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
+import type { PrinterEvent } from "../../domain/models/printer-report"
 import { newPrintTracker, trackPrint } from "../../domain/services/print-tracker"
 import { PrinterFeed } from "../../domain/services/printer-feed"
+import { applyTrayReport } from "./apply-tray-report"
 import { recordFinishedPrint } from "./record-finished-print"
 
 // Doubles from one second and then stays at one minute.
@@ -23,6 +25,15 @@ const record = (print: FinishedPrint) =>
 		),
 	)
 
+// A failure is only logged. The stored slots keep their old values, so the next report that describes the tray tries again.
+const updateSlots = (event: PrinterEvent) => {
+	if (event._tag !== "Reported" || event.ams === undefined) return Effect.void
+
+	return applyTrayReport(event.ams).pipe(
+		Effect.catchCause((cause) => Effect.logError("could not update the printer slots", cause)),
+	)
+}
+
 // Runs until interrupted, reconnecting whenever the printer is unreachable.
 export const followPrinter = Effect.gen(function* () {
 	const feed = yield* PrinterFeed
@@ -35,6 +46,7 @@ export const followPrinter = Effect.gen(function* () {
 		),
 		// The tracker sits after the retry, so it remembers a running print across reconnects.
 		Stream.retry(backoff),
+		Stream.tap(updateSlots),
 		Stream.mapEffect((event) => DateTime.nowAsDate.pipe(Effect.map((now) => ({ event, now })))),
 		Stream.mapAccum(
 			() => newPrintTracker,

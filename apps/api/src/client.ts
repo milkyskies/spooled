@@ -60,7 +60,7 @@ export { PlateSetQuantityMismatch } from "./domain/models/plate-set-quantity-mis
 export { ListedPlatform, PlatformFee } from "./domain/models/platform"
 export { PrintJobDetail } from "./domain/models/print-job"
 export { PrintJobNotFound } from "./domain/models/print-job-not-found"
-export { ListedPrinterSlot, PrinterSlot } from "./domain/models/printer-slot"
+export { ListedPrinterSlot, PrinterSlot, SlotAssignment } from "./domain/models/printer-slot"
 export { Product } from "./domain/models/product"
 export { ProductCost } from "./domain/models/product-cost"
 export { ProductNotFound } from "./domain/models/product-not-found"

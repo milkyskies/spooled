@@ -16,6 +16,7 @@ import { SettingRepositoryLive } from "./setting-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
 import { TransactorLive } from "./transactor"
+import { TrayProfileRepositoryLive } from "./tray-profile-repository"
 
 export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
@@ -34,5 +35,6 @@ export const RepositoriesLive = Layer.mergeAll(
 	PrinterSlotRepositoryLive,
 	PlateRepositoryLive,
 	QueueRepositoryLive,
+	TrayProfileRepositoryLive,
 	TransactorLive,
 )

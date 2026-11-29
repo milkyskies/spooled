@@ -160,7 +160,9 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 
 ### printer_slot change
 - Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`).
-- Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots.
+- Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots. AMS HT unit 128 is `amsht1-1`, up to `amsht8-1`. Holder 255 is `external`, and the second holder 254 on a two-nozzle printer is `external2`.
+- `reportedMaterial` is empty text for a tray that holds a spool nobody has named on the printer, and null for an empty tray.
+- `reportedColourHex` is null when `tray_color` has an alpha of zero.
 
 ### tray_profile
 - `id`, `presetId` (nullable), `material`, `colourHex`, `filamentId`. Unique `(presetId, material, colourHex)`.
@@ -168,10 +170,12 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 
 ### Behaviour
 - The listener compares each tray in a report with the stored slot. A tray that reports empty clears the slot's spool. A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
+- The first report of a slot that already holds a spool records the values and keeps the spool, unless the tray is empty.
+- A clear presence bit (`tray_exist_bits`) makes an AMS tray empty. A partial report changes only the fields it carries. An AMS section whose presence bits are all clear while `power_on_flag` is false is ignored, because a printer shutting down can send it.
 - Match:
   1. A tray profile for the reported values gives the filament.
-  2. Otherwise, filaments of the reported material are candidates. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
+  2. Otherwise, filaments of the reported material are candidates. `PETG`, `PLA`, `TPU` and `TPU-AMS` map to their material, `PLA-S` and the presets `GFS00`, `GFS02` and `GFS05` to `PLA_SUPPORT`, and every other type to `OTHER`. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
   3. Spools of that filament that are not in another slot, `open` before `sealed`: one open spool is chosen; with no open spool, the oldest sealed one by `purchasedOn` is chosen. Choosing a spool never changes its status; recording a job opens it as before.
-- A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user.
+- A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user. With more than one open spool the candidates are those spools. With no filament they are the free spools of the reported material. A filament with no free spool leaves the list empty.
 - A job that prints from a slot with `assignment: asked` is recorded with `needsReview`, as part E does for an empty slot.
 - `ListSlots` returns the reported values, the assignment and the candidates. `LoadSpool` sets `assignment: manual`.
