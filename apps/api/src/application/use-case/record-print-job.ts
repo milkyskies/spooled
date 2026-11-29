@@ -14,6 +14,7 @@ import {
 import type { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { StockMovementId } from "../../domain/models/stock"
 import { Moment, Name, PositiveGrams, Sku, Slug } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
@@ -21,6 +22,7 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
@@ -119,11 +121,12 @@ const lockSpool = (id: SpoolId) =>
 		return found.value
 	})
 
-// Runs inside one transaction, so the job and its spool deductions commit together or not at all.
+// Runs inside one transaction, so the job, its spool deductions and its stock commit together or not at all.
 const storePrintJob = (input: RecordPrintJobInput) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
 		const spools = yield* SpoolRepository
+		const stock = yield* StockRepository
 		const ids = yield* IdGenerator
 		const alreadyStored = yield* findReported(input.printerJobId)
 
@@ -169,13 +172,31 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 			outputs,
 		)
 
-		// A refused insert means the same report was stored a moment ago, so its spools are already deducted.
+		// A refused insert means the same report was stored a moment ago, so its spools and stock are already counted.
 		if (inserted) {
 			yield* Effect.forEach(
 				usages,
 				({ spool, grams }) => spools.update(spool.id, spool.consume(grams)),
 				{ discard: true },
 			)
+
+			// Only a successful job has outputs, so every output is an item that came into stock.
+			const printed = yield* Effect.forEach(outputs, (output) =>
+				ids.nextId().pipe(
+					Effect.map((movementId) => ({
+						id: StockMovementId.make(movementId),
+						productId: output.productId,
+						quantity: output.quantity,
+						reason: "printed" as const,
+						printJobId: Option.some(id),
+						orderId: Option.none(),
+						at: Option.getOrElse(input.finishedAt, () => input.startedAt),
+						notes: Option.none(),
+					})),
+				),
+			)
+
+			yield* stock.insert(printed)
 		}
 
 		const stored = inserted
@@ -199,6 +220,7 @@ export const recordPrintJob = (
 	| ProductRepository
 	| SpoolRepository
 	| SettingRepository
+	| StockRepository
 	| Transactor
 	| IdGenerator
 > =>

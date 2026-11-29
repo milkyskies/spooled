@@ -7,8 +7,12 @@ import { Product, ProductId } from "../../domain/models/product"
 import { CalendarDate, Sku, Yen } from "../../domain/models/values"
 import { ListingRepository } from "../../domain/repositories/listing-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
+import { PackagingRepository } from "../../domain/repositories/packaging-repository"
 import { PlatformRepository } from "../../domain/repositories/platform-repository"
+import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
+import { SettingRepository } from "../../domain/repositories/setting-repository"
+import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { RecordOrderInput, recordOrder } from "./record-order"
@@ -53,7 +57,10 @@ const unused = () => Effect.die("not used")
 
 const makeTestLive = (
 	orders: Array<OrderRecord>,
-	overrides: { readonly lookupMisses?: number } = {},
+	overrides: {
+		readonly lookupMisses?: number
+		readonly movements?: Array<NewStockMovement>
+	} = {},
 ) => {
 	let nextId = 0
 	let misses = overrides.lookupMisses ?? 0
@@ -71,8 +78,29 @@ const makeTestLive = (
 			findFees: () => Effect.succeed(rules),
 			upsertFee: unused,
 		}),
+		Layer.succeed(StockRepository, {
+			findMovements: unused,
+			findStock: unused,
+			insert: (added) =>
+				Effect.sync(() => {
+					overrides.movements?.push(...added)
+				}),
+		}),
+		Layer.succeed(PrintJobRepository, {
+			findAll: () => Effect.succeed([]),
+			findById: unused,
+			findByPrinterJobId: unused,
+			insert: unused,
+		}),
+		Layer.succeed(PackagingRepository, {
+			findItems: unused,
+			insertItem: unused,
+			findLines: () => Effect.succeed([]),
+			replaceForProduct: unused,
+		}),
+		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(ProductRepository, {
-			findAll: unused,
+			findAll: () => Effect.succeed([clip]),
 			findBySku: () => Effect.succeedSome(clip),
 			insert: unused,
 		}),
@@ -172,6 +200,7 @@ describe("recordOrder", () => {
 
 	it.effect("returns the stored order unchanged when its platform order id repeats", () => {
 		const orders: Array<OrderRecord> = []
+		const movements: Array<NewStockMovement> = []
 
 		return Effect.gen(function* () {
 			const first = yield* recordOrder(yield* order())
@@ -181,7 +210,8 @@ describe("recordOrder", () => {
 
 			expect(second).toStrictEqual(first)
 			expect(orders).toHaveLength(1)
-		}).pipe(Effect.provide(makeTestLive(orders)))
+			expect(movements.map((movement) => movement.quantity)).toStrictEqual([-3])
+		}).pipe(Effect.provide(makeTestLive(orders, { movements })))
 	})
 
 	// Two agents reading the same email can both find nothing stored, and then only the insert can tell them apart.

@@ -16,6 +16,7 @@ import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-re
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterFeed } from "../../domain/services/printer-feed"
@@ -127,6 +128,11 @@ const makeTestLive = (store: ReturnType<typeof makeStore>, moments: ReadonlyArra
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
+		Layer.succeed(StockRepository, {
+			findMovements: unused,
+			findStock: unused,
+			insert: () => Effect.void,
+		}),
 		Layer.succeed(DesignRepository, {
 			findAll: unused,
 			findBySlug: unused,

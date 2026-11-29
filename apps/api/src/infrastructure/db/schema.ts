@@ -15,6 +15,7 @@ import {
 	uuid,
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
+import { ExpenseCategory } from "../../domain/models/expense"
 import { Material } from "../../domain/models/filament"
 import { ListingStatus } from "../../domain/models/listing"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
@@ -22,6 +23,7 @@ import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
 import { ProductStatus } from "../../domain/models/product"
 import { SpoolStatus } from "../../domain/models/spool"
+import { StockReason } from "../../domain/models/stock"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
 const isOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>): SQL =>
@@ -292,6 +294,71 @@ export const shipmentTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [check("shipment_method_check", isOneOf(table.method, ShipmentMethod.literals))],
+)
+
+export const stockMovementTable = pgTable(
+	"stock_movement",
+	{
+		id: uuid("id").primaryKey(),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		quantity: integer("quantity").notNull(),
+		reason: text("reason").notNull(),
+		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "cascade" }),
+		orderId: uuid("order_id").references(() => saleOrderTable.id, { onDelete: "cascade" }),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		notes: text("notes"),
+		...timestamps(),
+	},
+	(table) => [
+		// A job or an order moves each product once per reason. Movements entered by hand name neither, and nulls never collide.
+		unique().on(table.printJobId, table.productId, table.reason),
+		unique().on(table.orderId, table.productId, table.reason),
+		check("stock_movement_quantity_check", sql`${table.quantity} <> 0`),
+		check("stock_movement_reason_check", isOneOf(table.reason, StockReason.literals)),
+	],
+)
+
+export const packagingItemTable = pgTable("packaging_item", {
+	id: uuid("id").primaryKey(),
+	name: text("name").notNull().unique(),
+	unitCostYen: integer("unit_cost_yen").notNull(),
+	notes: text("notes"),
+	...timestamps(),
+})
+
+export const productPackagingTable = pgTable(
+	"product_packaging",
+	{
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		packagingItemId: uuid("packaging_item_id")
+			.notNull()
+			.references(() => packagingItemTable.id),
+		quantity: integer("quantity").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.productId, table.packagingItemId] }),
+		check("product_packaging_quantity_check", sql`${table.quantity} > 0`),
+	],
+)
+
+export const expenseTable = pgTable(
+	"expense",
+	{
+		id: uuid("id").primaryKey(),
+		spentOn: date("spent_on", { mode: "string" }).notNull(),
+		category: text("category").notNull(),
+		description: text("description").notNull(),
+		vendor: text("vendor"),
+		amountYen: integer("amount_yen").notNull(),
+		depreciationYears: integer("depreciation_years"),
+		...timestamps(),
+	},
+	(table) => [check("expense_category_check", isOneOf(table.category, ExpenseCategory.literals))],
 )
 
 // A spool is in at most one slot, because a stale second slot would charge a print to filament that has moved.

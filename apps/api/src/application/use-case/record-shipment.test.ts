@@ -10,6 +10,10 @@ import {
 import { PlatformId } from "../../domain/models/platform"
 import { Yen } from "../../domain/models/values"
 import { OrderRepository } from "../../domain/repositories/order-repository"
+import { PackagingRepository } from "../../domain/repositories/packaging-repository"
+import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { ProductRepository } from "../../domain/repositories/product-repository"
+import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { RecordShipmentInput, recordShipment } from "./record-shipment"
@@ -41,6 +45,24 @@ const makeTestLive = (status: OrderStatus) => {
 			nextId: () => Effect.succeed("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b52"),
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
+		Layer.succeed(ProductRepository, {
+			findAll: () => Effect.succeed([]),
+			findBySku: unused,
+			insert: unused,
+		}),
+		Layer.succeed(PrintJobRepository, {
+			findAll: () => Effect.succeed([]),
+			findById: unused,
+			findByPrinterJobId: unused,
+			insert: unused,
+		}),
+		Layer.succeed(PackagingRepository, {
+			findItems: unused,
+			insertItem: unused,
+			findLines: () => Effect.succeed([]),
+			replaceForProduct: unused,
+		}),
+		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(OrderRepository, {
 			findAll: unused,
 			findByPlatformOrderId: unused,

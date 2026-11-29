@@ -7,15 +7,19 @@ import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
 import { ApiKeyAuthLive } from "./api-key-auth"
 import { DesignsHandlersLive } from "./design-handlers"
+import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
 import { ListingsHandlersLive } from "./listing-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
+import { PackagingHandlersLive } from "./packaging-handlers"
 import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { PrinterSlotsHandlersLive } from "./printer-slot-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
+import { ReportsHandlersLive } from "./report-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
+import { StockHandlersLive } from "./stock-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
 	Layer.provide([
@@ -28,6 +32,10 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PlatformsHandlersLive,
 		ListingsHandlersLive,
 		OrdersHandlersLive,
+		StockHandlersLive,
+		PackagingHandlersLive,
+		ExpensesHandlersLive,
+		ReportsHandlersLive,
 		PrinterSlotsHandlersLive,
 	]),
 )

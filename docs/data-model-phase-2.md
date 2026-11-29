@@ -76,6 +76,11 @@ Built after C is merged.
 ### stock_movement
 - `id`, `productId`, `quantity` (int, positive in, negative out), `reason`: `printed | sold | returned | defect | adjust`, `printJobId` (nullable), `orderId` (nullable), `at`, `notes` (nullable).
 - Recording a successful print job adds a `printed` movement per output. Recording an order adds a `sold` movement per item; cancelling or refunding a paid order adds `returned`. Both happen in the same transaction as the record. Stock of a product is the sum of its movements and may go negative, which flags an unrecorded print.
+- A paid order is one whose status is `paid` when `UpdateOrder` cancels or refunds it. A shipped or delivered order returns nothing, because its items have left; a parcel that comes back is a manual movement.
+- `returned` movements negate the order's `sold` movements, once per order. Setting the order back to `paid` keeps them.
+- `RecordStockMovement` takes `defect` or `adjust` only. A `defect` quantity is negative.
+- Print jobs and orders recorded before this table existed have no movements.
+- `SetProductPackaging` replaces the whole packaging list of a product.
 
 ### packaging_item
 - `id`, `name` (unique), `unitCostYen`, `notes`.
@@ -88,7 +93,11 @@ Built after C is merged.
 
 ### Derived values
 - Order margin: net of the order minus, per item, `quantity × (product unit cost over the 12 months before the order + packaging cost of that product)`.
+- The margin of an order is `null` when any item has no unit cost. The unit cost is the rounded `unitCostYen`, and the packaging cost uses current packaging prices. Cancelled and refunded orders get a margin the same way.
 - Yearly report for a calendar year: revenue (items and shipping charged on orders not cancelled or refunded), platform fees, postage, spool purchases, expenses without depreciation, depreciation (straight line by month from `spentOn`), and profit. Served as JSON at `GET /api/reports/year/:year` and as CSV with `?format=csv`, and as the tool `GetYearReport`.
+- An order belongs to the year of `orderedAt` in Japan. Postage counts in the year of `shippedOn` whatever the order's status. Spools count by `purchasedOn` and expenses by `spentOn`.
+- Depreciation counts the month of purchase as the first month. Rounding the running total makes the years add up to the price.
+- The CSV has a `field,value` header and one row per JSON field.
 
 ## E. Printer listener
 
@@ -123,7 +132,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 ### Demand
 - `product.stockTarget` (nullable int): how many to keep in stock.
 - `sale_order.shipBy` (nullable date): the date the order must ship. The agent sets it from the order email. When it is missing, it is `orderedAt` plus `listing.shipWithinDays` (new nullable int on listing).
-- Short of a product = items on open orders (`paid`) + `stockTarget` − stock, floored at 0.
+- Short of a product = `stockTarget` (0 when unset) − stock, floored at 0. Recording an order already takes its items out of stock with `sold` movements, so stock goes negative for items owed to buyers and paid orders are not counted again.
 
 ### queue_entry
 - `id`, `plateId` (nullable), `label` (nullable; required when `plateId` is null, for a personal print outside fab), `minutes` (nullable; defaults to the plate's), `purpose` (as on print_job), `orderId` (nullable), `dueOn` (nullable date), `priority` (int, default 0, higher first), `status`: `queued | printing | done | cancelled`, `printJobId` (nullable), `notes` (nullable).
@@ -135,4 +144,5 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
 - When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
+- A successful print job recorded with no outputs and a `plate` name that matches a plate gets that plate's `plate_output` rows as its outputs, so printer-recorded jobs add `printed` stock movements. A name that matches plates on more than one design is not matched and the job gets `needsReview`.
 - Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.
