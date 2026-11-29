@@ -1,7 +1,9 @@
 #!/bin/bash
-#MISE description="Drop and recreate the dev database, then migrate"
+#MISE description="Drop, recreate, migrate, seed database"
 set -euo pipefail
 
-dropdb --if-exists spooled_dev
-createdb -O spooled spooled_dev
+docker compose down -v
+docker compose up -d
+sleep 2
 mise run db:migrate
+mise run db:seed 2>/dev/null || true
