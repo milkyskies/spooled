@@ -1,0 +1,82 @@
+import { Schema } from "effect"
+import { ListingId } from "./listing"
+import { PlatformId, PlatformKey } from "./platform"
+import { Quantity } from "./print-job"
+import { ProductId } from "./product"
+import { CalendarDate, Name, Sku, Yen } from "./values"
+
+export const OrderId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("OrderId"))
+export type OrderId = typeof OrderId.Type
+
+export const PlatformOrderId = Name.pipe(Schema.brand("PlatformOrderId"))
+export type PlatformOrderId = typeof PlatformOrderId.Type
+
+export const OrderStatus = Schema.Literals([
+	"paid",
+	"shipped",
+	"delivered",
+	"cancelled",
+	"refunded",
+])
+export type OrderStatus = typeof OrderStatus.Type
+
+export const FeeSource = Schema.Literals(["rule", "actual"])
+export type FeeSource = typeof FeeSource.Type
+
+export class SaleOrder extends Schema.Class<SaleOrder>("SaleOrder")({
+	id: OrderId,
+	platformId: PlatformId,
+	platformOrderId: PlatformOrderId,
+	orderedAt: Schema.Date,
+	status: OrderStatus,
+	itemsTotalYen: Yen,
+	shippingChargedYen: Yen,
+	feeYen: Yen,
+	feeSource: FeeSource,
+	notes: Schema.OptionFromNullOr(Schema.String),
+	createdAt: Schema.Date,
+	updatedAt: Schema.Date,
+}) {}
+
+export const OrderItem = Schema.Struct({
+	productId: ProductId,
+	productSku: Sku,
+	listingId: Schema.OptionFromNullOr(ListingId),
+	quantity: Quantity,
+	unitPriceYen: Yen,
+})
+export type OrderItem = typeof OrderItem.Type
+
+export const ShipmentId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("ShipmentId"))
+export type ShipmentId = typeof ShipmentId.Type
+
+export const ShipmentMethod = Schema.Literals([
+	"yu_packet",
+	"click_post",
+	"nekopos",
+	"yu_pack",
+	"other",
+])
+export type ShipmentMethod = typeof ShipmentMethod.Type
+
+export class Shipment extends Schema.Class<Shipment>("Shipment")({
+	id: ShipmentId,
+	orderId: OrderId,
+	method: ShipmentMethod,
+	postageYen: Yen,
+	trackingNumber: Schema.OptionFromNullOr(Name),
+	shippedOn: CalendarDate,
+	createdAt: Schema.Date,
+	updatedAt: Schema.Date,
+}) {}
+
+export class OrderRecord extends SaleOrder.extend<OrderRecord>("OrderRecord")({
+	platformKey: PlatformKey,
+	items: Schema.Array(OrderItem),
+	shipments: Schema.Array(Shipment),
+}) {}
+
+// Postage and fees can exceed what the buyer paid, so a net may be negative.
+export class OrderDetail extends OrderRecord.extend<OrderDetail>("OrderDetail")({
+	netYen: Schema.Int,
+}) {}

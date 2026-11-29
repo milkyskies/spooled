@@ -8,6 +8,9 @@ import { Api } from "./api"
 import { ApiKeyAuthLive } from "./api-key-auth"
 import { DesignsHandlersLive } from "./design-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
+import { ListingsHandlersLive } from "./listing-handlers"
+import { OrdersHandlersLive } from "./order-handlers"
+import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
@@ -21,6 +24,9 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		SpoolsHandlersLive,
 		PrintJobsHandlersLive,
 		SettingsHandlersLive,
+		PlatformsHandlersLive,
+		ListingsHandlersLive,
+		OrdersHandlersLive,
 	]),
 )
 

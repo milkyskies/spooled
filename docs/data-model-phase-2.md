@@ -41,6 +41,7 @@ Rules:
 ### platform_fee
 - `id`, `platformId`, `startsOn` (date), `percentBasisPoints` (int, 1067 means 10.67%), `fixedYen` (int, default 0), `appliesTo`: `items | items_and_shipping`.
 - The fee rule for an order is the one for its platform with the latest `startsOn` on or before the order date.
+- The order date is the day of `orderedAt` in Japan. `(platformId, startsOn)` is unique, and setting a fee for a stored pair replaces the rule.
 - Seed rows in the migration, starting 2026-01-01: minne 1066 bp on `items_and_shipping`, Creema 1067 bp on `items_and_shipping`. Other platforms get no seed fee; the agent records them when known.
 
 ### listing
@@ -48,11 +49,14 @@ Rules:
 
 ### listing_price
 - `listingId`, `priceYen`, `changedOn` (date). Primary key `(listingId, changedOn)`. Every price set on a listing, including the first, adds a row.
+- A new listing dates its first price `startedOn`, or today without one. A later price is dated today, and a second price on one day replaces the first.
 
 ### sale_order
 `order` is a reserved word, hence the name.
 - `id`, `platformId`, `platformOrderId` (unique together with `platformId`), `orderedAt`, `status`: `paid | shipped | delivered | cancelled | refunded`, `itemsTotalYen`, `shippingChargedYen` (default 0), `feeYen`, `feeSource`: `rule | actual`, `notes` (nullable).
 - On record, `feeYen` comes from the fee rule, rounded half up, with `feeSource: rule`. An agent can later set the platform's actual fee, which sets `feeSource: actual`. A stored fee never changes when a rule changes later.
+- The percentage is rounded to whole yen and `fixedYen` is added. With no rule in force on the order date, recording the order fails, because a fee of zero would overstate the net.
+- `itemsTotalYen` defaults to the sum of `quantity × unitPriceYen`; the agent passes it when a discount changed the total.
 - Recording an order with a `platformOrderId` that already exists returns the stored order unchanged.
 
 ### sale_order_item
