@@ -17,7 +17,7 @@ export function LateEntries() {
 						<li key={entry.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
 							<span className="truncate font-medium">{entry.title}</span>
 							<span className="shrink-0 text-late">
-								due {entry.dueOn ? formatDay(entry.dueOn) : "—"}, done{" "}
+								due {entry.dueOn ? formatDay(entry.dueOn) : "—"}, finish{" "}
 								{formatClock(entry.estimatedFinishAt)}
 							</span>
 						</li>

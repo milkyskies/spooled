@@ -90,7 +90,7 @@ export function QueueTicket(props: QueueTicketProps) {
 					value={entry.dueOn ? formatDay(entry.dueOn) : "—"}
 					late={entry.late}
 				/>
-				<TicketRow label="Done" value={formatClock(entry.estimatedFinishAt)} late={entry.late} />
+				<TicketRow label="Finish" value={formatClock(entry.estimatedFinishAt)} late={entry.late} />
 				<TicketRow
 					label="Time"
 					value={entry.minutes === undefined ? "unknown" : formatMinutes(entry.minutes)}

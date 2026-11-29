@@ -1,10 +1,19 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
 import { cn } from "@/lib/utils"
+import type { Filament } from "@/models/filament"
+import type { SlotAssignment } from "@/models/printer-slot"
 import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
 import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
 
 const lowGrams = 150
+
+const slotLabel = (filament: Filament | undefined, assignment: SlotAssignment) => {
+	if (filament) return filament.name
+	if (assignment === "asked") return "Which spool?"
+
+	return "Empty"
+}
 
 export function AmsStrip() {
 	const [slots, spools, filaments] = useSuspenseQueries({
@@ -38,12 +47,8 @@ export function AmsStrip() {
 							title={filament ? `${filament.brand} ${filament.name}` : "Empty"}
 						/>
 						<span className="text-xs text-muted-foreground">{slot.slot}</span>
-						<span className="truncate text-xs" title={filament?.name}>
-							{filament
-								? `${filament.material} ${filament.name.replace(filament.material, "").trim()}`
-								: slot.assignment === "asked"
-									? "Which spool?"
-									: "Empty"}
+						<span className="line-clamp-2 text-xs leading-snug break-words" title={filament?.name}>
+							{slotLabel(filament, slot.assignment)}
 						</span>
 						<span className={cn("text-sm font-medium", low && "text-late")}>
 							{spool ? `${Math.round(spool.remainingGrams)} g` : "—"}

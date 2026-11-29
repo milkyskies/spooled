@@ -7,7 +7,9 @@
 	"paths": {
 		"/api/designs": {
 			"get": {
-				"tags": ["designs"],
+				"tags": [
+					"designs"
+				],
 				"operationId": "designs.listDesigns",
 				"parameters": [],
 				"security": [],
@@ -28,7 +30,9 @@
 				}
 			},
 			"post": {
-				"tags": ["designs"],
+				"tags": [
+					"designs"
+				],
 				"operationId": "designs.createDesign",
 				"parameters": [],
 				"security": [],
@@ -76,7 +80,13 @@
 										"anyOf": [
 											{
 												"type": "string",
-												"enum": ["drafting", "modelled", "printed", "selling", "retired"],
+												"enum": [
+													"drafting",
+													"modelled",
+													"printed",
+													"selling",
+													"retired"
+												],
 												"description": "Defaults to drafting."
 											},
 											{
@@ -101,7 +111,10 @@
 										]
 									}
 								},
-								"required": ["slug", "name"],
+								"required": [
+									"slug",
+									"name"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -112,7 +125,9 @@
 		},
 		"/api/designs/{slug}": {
 			"get": {
-				"tags": ["designs"],
+				"tags": [
+					"designs"
+				],
 				"operationId": "designs.getDesignBySlug",
 				"parameters": [
 					{
@@ -151,7 +166,9 @@
 				}
 			},
 			"patch": {
-				"tags": ["designs"],
+				"tags": [
+					"designs"
+				],
 				"operationId": "designs.updateDesign",
 				"parameters": [
 					{
@@ -202,7 +219,13 @@
 									},
 									"status": {
 										"type": "string",
-										"enum": ["drafting", "modelled", "printed", "selling", "retired"]
+										"enum": [
+											"drafting",
+											"modelled",
+											"printed",
+											"selling",
+											"retired"
+										]
 									},
 									"notes": {
 										"anyOf": [
@@ -226,7 +249,9 @@
 		},
 		"/api/products": {
 			"get": {
-				"tags": ["products"],
+				"tags": [
+					"products"
+				],
 				"operationId": "products.listProducts",
 				"parameters": [
 					{
@@ -268,7 +293,9 @@
 				}
 			},
 			"post": {
-				"tags": ["products"],
+				"tags": [
+					"products"
+				],
 				"operationId": "products.createProduct",
 				"parameters": [],
 				"security": [],
@@ -347,7 +374,10 @@
 										"anyOf": [
 											{
 												"type": "string",
-												"enum": ["active", "retired"],
+												"enum": [
+													"active",
+													"retired"
+												],
 												"description": "Defaults to active."
 											},
 											{
@@ -375,7 +405,11 @@
 										]
 									}
 								},
-								"required": ["designSlug", "sku", "name"],
+								"required": [
+									"designSlug",
+									"sku",
+									"name"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -386,7 +420,9 @@
 		},
 		"/api/products/{sku}/cost": {
 			"get": {
-				"tags": ["products"],
+				"tags": [
+					"products"
+				],
 				"operationId": "products.getProductCost",
 				"parameters": [
 					{
@@ -449,7 +485,9 @@
 		},
 		"/api/products/{sku}/stock-target": {
 			"put": {
-				"tags": ["products"],
+				"tags": [
+					"products"
+				],
 				"operationId": "products.setStockTarget",
 				"parameters": [
 					{
@@ -506,7 +544,9 @@
 										]
 									}
 								},
-								"required": ["stockTarget"],
+								"required": [
+									"stockTarget"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -517,7 +557,9 @@
 		},
 		"/api/filaments": {
 			"get": {
-				"tags": ["filaments"],
+				"tags": [
+					"filaments"
+				],
 				"operationId": "filaments.listFilaments",
 				"parameters": [],
 				"security": [],
@@ -538,7 +580,9 @@
 				}
 			},
 			"post": {
-				"tags": ["filaments"],
+				"tags": [
+					"filaments"
+				],
 				"operationId": "filaments.createFilament",
 				"parameters": [],
 				"security": [],
@@ -590,7 +634,13 @@
 									},
 									"material": {
 										"type": "string",
-										"enum": ["PETG", "TPU", "PLA", "PLA_SUPPORT", "OTHER"]
+										"enum": [
+											"PETG",
+											"TPU",
+											"PLA",
+											"PLA_SUPPORT",
+											"OTHER"
+										]
 									},
 									"colourHex": {
 										"anyOf": [
@@ -622,7 +672,12 @@
 										]
 									}
 								},
-								"required": ["key", "name", "brand", "material"],
+								"required": [
+									"key",
+									"name",
+									"brand",
+									"material"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -633,7 +688,9 @@
 		},
 		"/api/spools": {
 			"get": {
-				"tags": ["spools"],
+				"tags": [
+					"spools"
+				],
 				"operationId": "spools.listSpools",
 				"parameters": [
 					{
@@ -641,7 +698,11 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["sealed", "open", "empty"]
+							"enum": [
+								"sealed",
+								"open",
+								"empty"
+							]
 						},
 						"required": false
 					},
@@ -684,7 +745,9 @@
 				}
 			},
 			"post": {
-				"tags": ["spools"],
+				"tags": [
+					"spools"
+				],
 				"operationId": "spools.recordSpoolPurchase",
 				"parameters": [],
 				"security": [],
@@ -760,7 +823,13 @@
 										]
 									}
 								},
-								"required": ["filamentKey", "shop", "purchasedOn", "priceYen", "netGrams"],
+								"required": [
+									"filamentKey",
+									"shop",
+									"purchasedOn",
+									"priceYen",
+									"netGrams"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -771,7 +840,9 @@
 		},
 		"/api/spools/{id}": {
 			"patch": {
-				"tags": ["spools"],
+				"tags": [
+					"spools"
+				],
 				"operationId": "spools.adjustSpool",
 				"parameters": [
 					{
@@ -822,7 +893,11 @@
 									},
 									"status": {
 										"type": "string",
-										"enum": ["sealed", "open", "empty"]
+										"enum": [
+											"sealed",
+											"open",
+											"empty"
+										]
 									},
 									"notes": {
 										"anyOf": [
@@ -846,7 +921,9 @@
 		},
 		"/api/print-jobs": {
 			"get": {
-				"tags": ["printJobs"],
+				"tags": [
+					"printJobs"
+				],
 				"operationId": "printJobs.listPrintJobs",
 				"parameters": [
 					{
@@ -864,7 +941,11 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["success", "failed", "cancelled"]
+							"enum": [
+								"success",
+								"failed",
+								"cancelled"
+							]
 						},
 						"required": false
 					},
@@ -873,7 +954,12 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["stock", "personal", "test", "gift"]
+							"enum": [
+								"stock",
+								"personal",
+								"test",
+								"gift"
+							]
 						},
 						"required": false
 					},
@@ -904,7 +990,10 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["true", "false"]
+							"enum": [
+								"true",
+								"false"
+							]
 						},
 						"required": false
 					}
@@ -937,7 +1026,9 @@
 				}
 			},
 			"post": {
-				"tags": ["printJobs"],
+				"tags": [
+					"printJobs"
+				],
 				"operationId": "printJobs.recordPrintJob",
 				"parameters": [],
 				"security": [],
@@ -1062,11 +1153,20 @@
 									},
 									"outcome": {
 										"type": "string",
-										"enum": ["success", "failed", "cancelled"]
+										"enum": [
+											"success",
+											"failed",
+											"cancelled"
+										]
 									},
 									"purpose": {
 										"type": "string",
-										"enum": ["stock", "personal", "test", "gift"],
+										"enum": [
+											"stock",
+											"personal",
+											"test",
+											"gift"
+										],
 										"description": "Why the job was printed."
 									},
 									"failureReason": {
@@ -1099,7 +1199,10 @@
 										"anyOf": [
 											{
 												"type": "string",
-												"enum": ["manual", "printer"],
+												"enum": [
+													"manual",
+													"printer"
+												],
 												"description": "Defaults to manual. Use printer for a job the printer reported."
 											},
 											{
@@ -1173,7 +1276,10 @@
 													"description": "Filament this job used from the spool, in grams, such as 12.34."
 												}
 											},
-											"required": ["spoolId", "grams"],
+											"required": [
+												"spoolId",
+												"grams"
+											],
 											"additionalProperties": false
 										},
 										"description": "Grams used per spool, each spool once. Pass an empty list when no filament was used."
@@ -1198,7 +1304,10 @@
 															"description": "How many finished items of this product."
 														}
 													},
-													"required": ["productSku", "quantity"],
+													"required": [
+														"productSku",
+														"quantity"
+													],
 													"additionalProperties": false
 												},
 												"description": "Finished items per product, each SKU once. Only for a successful job. Omit it for a successful job of a recorded plate, and the plate supplies the items."
@@ -1212,7 +1321,12 @@
 										]
 									}
 								},
-								"required": ["startedAt", "outcome", "purpose", "filaments"],
+								"required": [
+									"startedAt",
+									"outcome",
+									"purpose",
+									"filaments"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -1223,7 +1337,9 @@
 		},
 		"/api/print-jobs/{id}": {
 			"get": {
-				"tags": ["printJobs"],
+				"tags": [
+					"printJobs"
+				],
 				"operationId": "printJobs.getPrintJob",
 				"parameters": [
 					{
@@ -1264,7 +1380,9 @@
 		},
 		"/api/settings": {
 			"get": {
-				"tags": ["settings"],
+				"tags": [
+					"settings"
+				],
 				"operationId": "settings.getSettings",
 				"parameters": [],
 				"security": [],
@@ -1282,7 +1400,9 @@
 				}
 			},
 			"patch": {
-				"tags": ["settings"],
+				"tags": [
+					"settings"
+				],
 				"operationId": "settings.updateSettings",
 				"parameters": [],
 				"security": [],
@@ -1329,7 +1449,9 @@
 		},
 		"/api/platforms": {
 			"get": {
-				"tags": ["platforms"],
+				"tags": [
+					"platforms"
+				],
 				"operationId": "platforms.listPlatforms",
 				"parameters": [],
 				"security": [],
@@ -1352,7 +1474,9 @@
 		},
 		"/api/platforms/{platform}/fees": {
 			"put": {
-				"tags": ["platforms"],
+				"tags": [
+					"platforms"
+				],
 				"operationId": "platforms.setPlatformFee",
 				"parameters": [
 					{
@@ -1423,11 +1547,18 @@
 									},
 									"appliesTo": {
 										"type": "string",
-										"enum": ["items", "items_and_shipping"],
+										"enum": [
+											"items",
+											"items_and_shipping"
+										],
 										"description": "Whether the percentage is charged on the items alone or on items and shipping."
 									}
 								},
-								"required": ["startsOn", "percentBasisPoints", "appliesTo"],
+								"required": [
+									"startsOn",
+									"percentBasisPoints",
+									"appliesTo"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -1438,7 +1569,9 @@
 		},
 		"/api/listings": {
 			"get": {
-				"tags": ["listings"],
+				"tags": [
+					"listings"
+				],
 				"operationId": "listings.listListings",
 				"parameters": [
 					{
@@ -1474,7 +1607,12 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["draft", "live", "paused", "ended"]
+							"enum": [
+								"draft",
+								"live",
+								"paused",
+								"ended"
+							]
 						},
 						"required": false
 					}
@@ -1507,7 +1645,9 @@
 				}
 			},
 			"post": {
-				"tags": ["listings"],
+				"tags": [
+					"listings"
+				],
 				"operationId": "listings.createListing",
 				"parameters": [],
 				"security": [],
@@ -1565,7 +1705,12 @@
 									},
 									"status": {
 										"type": "string",
-										"enum": ["draft", "live", "paused", "ended"]
+										"enum": [
+											"draft",
+											"live",
+											"paused",
+											"ended"
+										]
 									},
 									"url": {
 										"anyOf": [
@@ -1630,7 +1775,12 @@
 										]
 									}
 								},
-								"required": ["platform", "productSku", "priceYen", "status"],
+								"required": [
+									"platform",
+									"productSku",
+									"priceYen",
+									"status"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -1641,7 +1791,9 @@
 		},
 		"/api/listings/{id}": {
 			"patch": {
-				"tags": ["listings"],
+				"tags": [
+					"listings"
+				],
 				"operationId": "listings.updateListing",
 				"parameters": [
 					{
@@ -1692,7 +1844,12 @@
 									},
 									"status": {
 										"type": "string",
-										"enum": ["draft", "live", "paused", "ended"]
+										"enum": [
+											"draft",
+											"live",
+											"paused",
+											"ended"
+										]
 									},
 									"url": {
 										"anyOf": [
@@ -1755,7 +1912,9 @@
 		},
 		"/api/orders": {
 			"get": {
-				"tags": ["orders"],
+				"tags": [
+					"orders"
+				],
 				"operationId": "orders.listOrders",
 				"parameters": [
 					{
@@ -1781,7 +1940,13 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+							"enum": [
+								"paid",
+								"shipped",
+								"delivered",
+								"cancelled",
+								"refunded"
+							]
 						},
 						"required": false
 					},
@@ -1826,7 +1991,9 @@
 				}
 			},
 			"post": {
-				"tags": ["orders"],
+				"tags": [
+					"orders"
+				],
 				"operationId": "orders.recordOrder",
 				"parameters": [],
 				"security": [],
@@ -1948,7 +2115,11 @@
 													]
 												}
 											},
-											"required": ["productSku", "quantity", "unitPriceYen"],
+											"required": [
+												"productSku",
+												"quantity",
+												"unitPriceYen"
+											],
 											"additionalProperties": false
 										},
 										"description": "The products ordered, each SKU once.",
@@ -2016,7 +2187,12 @@
 										]
 									}
 								},
-								"required": ["platform", "platformOrderId", "orderedAt", "items"],
+								"required": [
+									"platform",
+									"platformOrderId",
+									"orderedAt",
+									"items"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2027,7 +2203,9 @@
 		},
 		"/api/orders/{id}": {
 			"patch": {
-				"tags": ["orders"],
+				"tags": [
+					"orders"
+				],
 				"operationId": "orders.updateOrder",
 				"parameters": [
 					{
@@ -2072,7 +2250,13 @@
 								"properties": {
 									"status": {
 										"type": "string",
-										"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+										"enum": [
+											"paid",
+											"shipped",
+											"delivered",
+											"cancelled",
+											"refunded"
+										]
 									},
 									"actualFeeYen": {
 										"type": "integer",
@@ -2115,7 +2299,9 @@
 		},
 		"/api/orders/{orderId}/shipments": {
 			"post": {
-				"tags": ["orders"],
+				"tags": [
+					"orders"
+				],
 				"operationId": "orders.recordShipment",
 				"parameters": [
 					{
@@ -2160,7 +2346,13 @@
 								"properties": {
 									"method": {
 										"type": "string",
-										"enum": ["yu_packet", "click_post", "nekopos", "yu_pack", "other"]
+										"enum": [
+											"yu_packet",
+											"click_post",
+											"nekopos",
+											"yu_pack",
+											"other"
+										]
 									},
 									"postageYen": {
 										"type": "integer",
@@ -2190,7 +2382,11 @@
 										]
 									}
 								},
-								"required": ["method", "postageYen", "shippedOn"],
+								"required": [
+									"method",
+									"postageYen",
+									"shippedOn"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2201,7 +2397,9 @@
 		},
 		"/api/stock": {
 			"get": {
-				"tags": ["stock"],
+				"tags": [
+					"stock"
+				],
 				"operationId": "stock.listStock",
 				"parameters": [
 					{
@@ -2245,7 +2443,9 @@
 		},
 		"/api/stock-movements": {
 			"get": {
-				"tags": ["stock"],
+				"tags": [
+					"stock"
+				],
 				"operationId": "stock.listStockMovements",
 				"parameters": [
 					{
@@ -2263,7 +2463,13 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["printed", "sold", "returned", "defect", "adjust"]
+							"enum": [
+								"printed",
+								"sold",
+								"returned",
+								"defect",
+								"adjust"
+							]
 						},
 						"required": false
 					}
@@ -2296,7 +2502,9 @@
 				}
 			},
 			"post": {
-				"tags": ["stock"],
+				"tags": [
+					"stock"
+				],
 				"operationId": "stock.recordStockMovement",
 				"parameters": [],
 				"security": [],
@@ -2350,7 +2558,10 @@
 									},
 									"reason": {
 										"type": "string",
-										"enum": ["defect", "adjust"],
+										"enum": [
+											"defect",
+											"adjust"
+										],
 										"description": "defect for broken or rejected items, which needs a negative quantity. adjust for any other correction, such as a count of the shelf or a gift."
 									},
 									"at": {
@@ -2383,7 +2594,11 @@
 										]
 									}
 								},
-								"required": ["productSku", "quantity", "reason"],
+								"required": [
+									"productSku",
+									"quantity",
+									"reason"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2394,7 +2609,9 @@
 		},
 		"/api/packaging-items": {
 			"get": {
-				"tags": ["packaging"],
+				"tags": [
+					"packaging"
+				],
 				"operationId": "packaging.listPackagingItems",
 				"parameters": [],
 				"security": [],
@@ -2415,7 +2632,9 @@
 				}
 			},
 			"post": {
-				"tags": ["packaging"],
+				"tags": [
+					"packaging"
+				],
 				"operationId": "packaging.createPackagingItem",
 				"parameters": [],
 				"security": [],
@@ -2474,7 +2693,10 @@
 										]
 									}
 								},
-								"required": ["name", "unitCostYen"],
+								"required": [
+									"name",
+									"unitCostYen"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2485,7 +2707,9 @@
 		},
 		"/api/products/{sku}/packaging": {
 			"put": {
-				"tags": ["packaging"],
+				"tags": [
+					"packaging"
+				],
 				"operationId": "packaging.setProductPackaging",
 				"parameters": [
 					{
@@ -2554,13 +2778,18 @@
 													"description": "How many pieces one item of the product uses."
 												}
 											},
-											"required": ["packagingItem", "quantity"],
+											"required": [
+												"packagingItem",
+												"quantity"
+											],
 											"additionalProperties": false
 										},
 										"description": "Everything one item of the product ships with, each packaging item once. It replaces what was set before, and an empty list removes it all."
 									}
 								},
-								"required": ["items"],
+								"required": [
+									"items"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2571,7 +2800,9 @@
 		},
 		"/api/expenses": {
 			"get": {
-				"tags": ["expenses"],
+				"tags": [
+					"expenses"
+				],
 				"operationId": "expenses.listExpenses",
 				"parameters": [
 					{
@@ -2630,7 +2861,9 @@
 				}
 			},
 			"post": {
-				"tags": ["expenses"],
+				"tags": [
+					"expenses"
+				],
 				"operationId": "expenses.recordExpense",
 				"parameters": [],
 				"security": [],
@@ -2716,7 +2949,12 @@
 										]
 									}
 								},
-								"required": ["spentOn", "category", "description", "amountYen"],
+								"required": [
+									"spentOn",
+									"category",
+									"description",
+									"amountYen"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2727,7 +2965,9 @@
 		},
 		"/api/reports/year/{year}": {
 			"get": {
-				"tags": ["reports"],
+				"tags": [
+					"reports"
+				],
 				"operationId": "reports.getYearReport",
 				"parameters": [
 					{
@@ -2744,7 +2984,10 @@
 						"in": "query",
 						"schema": {
 							"type": "string",
-							"enum": ["json", "csv"]
+							"enum": [
+								"json",
+								"csv"
+							]
 						},
 						"required": false
 					}
@@ -2771,7 +3014,9 @@
 		},
 		"/api/printer-slots": {
 			"get": {
-				"tags": ["printerSlots"],
+				"tags": [
+					"printerSlots"
+				],
 				"operationId": "printerSlots.listSlots",
 				"parameters": [],
 				"security": [],
@@ -2794,7 +3039,9 @@
 		},
 		"/api/printer-slots/{slot}": {
 			"put": {
-				"tags": ["printerSlots"],
+				"tags": [
+					"printerSlots"
+				],
 				"operationId": "printerSlots.loadSpool",
 				"parameters": [
 					{
@@ -2850,7 +3097,9 @@
 										]
 									}
 								},
-								"required": ["spoolId"],
+								"required": [
+									"spoolId"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -2861,7 +3110,9 @@
 		},
 		"/api/plates": {
 			"get": {
-				"tags": ["plates"],
+				"tags": [
+					"plates"
+				],
 				"operationId": "plates.listPlates",
 				"parameters": [
 					{
@@ -2903,7 +3154,9 @@
 				}
 			},
 			"post": {
-				"tags": ["plates"],
+				"tags": [
+					"plates"
+				],
 				"operationId": "plates.createPlate",
 				"parameters": [],
 				"security": [],
@@ -3021,13 +3274,20 @@
 													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
 												}
 											},
-											"required": ["productSku", "quantity"],
+											"required": [
+												"productSku",
+												"quantity"
+											],
 											"additionalProperties": false
 										},
 										"description": "What one run prints, each SKU once. A product made from several plates is listed on every one of them."
 									}
 								},
-								"required": ["designSlug", "name", "outputs"],
+								"required": [
+									"designSlug",
+									"name",
+									"outputs"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -3038,7 +3298,9 @@
 		},
 		"/api/queue": {
 			"get": {
-				"tags": ["queue"],
+				"tags": [
+					"queue"
+				],
 				"operationId": "queue.listQueue",
 				"parameters": [],
 				"security": [],
@@ -3059,7 +3321,9 @@
 				}
 			},
 			"post": {
-				"tags": ["queue"],
+				"tags": [
+					"queue"
+				],
 				"operationId": "queue.addQueueEntry",
 				"parameters": [],
 				"security": [],
@@ -3159,7 +3423,12 @@
 									},
 									"purpose": {
 										"type": "string",
-										"enum": ["stock", "personal", "test", "gift"],
+										"enum": [
+											"stock",
+											"personal",
+											"test",
+											"gift"
+										],
 										"description": "Why it is printed. Only stock entries count as covering a shortage when PlanQueue runs."
 									},
 									"orderId": {
@@ -3224,7 +3493,9 @@
 										]
 									}
 								},
-								"required": ["purpose"],
+								"required": [
+									"purpose"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -3235,7 +3506,9 @@
 		},
 		"/api/queue/plan": {
 			"post": {
-				"tags": ["queue"],
+				"tags": [
+					"queue"
+				],
 				"operationId": "queue.planQueue",
 				"parameters": [],
 				"security": [],
@@ -3269,12 +3542,18 @@
 														"maximum": 2147483647
 													}
 												},
-												"required": ["productSku", "short"],
+												"required": [
+													"productSku",
+													"short"
+												],
 												"additionalProperties": false
 											}
 										}
 									},
-									"required": ["added", "unplanned"],
+									"required": [
+										"added",
+										"unplanned"
+									],
 									"additionalProperties": false
 								}
 							}
@@ -3285,7 +3564,9 @@
 		},
 		"/api/queue/{id}": {
 			"patch": {
-				"tags": ["queue"],
+				"tags": [
+					"queue"
+				],
 				"operationId": "queue.updateQueueEntry",
 				"parameters": [
 					{
@@ -3359,7 +3640,12 @@
 									},
 									"status": {
 										"type": "string",
-										"enum": ["queued", "printing", "done", "cancelled"],
+										"enum": [
+											"queued",
+											"printing",
+											"done",
+											"cancelled"
+										],
 										"description": "printing while it is on the printer, cancelled to drop it. Recording the print job marks it done, so set done only for a run that is not recorded."
 									},
 									"notes": {
@@ -3384,7 +3670,9 @@
 		},
 		"/api/printer/status": {
 			"get": {
-				"tags": ["printer"],
+				"tags": [
+					"printer"
+				],
 				"operationId": "printer.getPrinterStatus",
 				"parameters": [],
 				"security": [],
@@ -3413,7 +3701,14 @@
 					},
 					"state": {
 						"type": "string",
-						"enum": ["offline", "idle", "printing", "paused", "finished", "failed"]
+						"enum": [
+							"offline",
+							"idle",
+							"printing",
+							"paused",
+							"finished",
+							"failed"
+						]
 					},
 					"plate": {
 						"anyOf": [
@@ -3525,7 +3820,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DueDateSetByOrder"]
+						"enum": [
+							"DueDateSetByOrder"
+						]
 					},
 					"orderId": {
 						"type": "string",
@@ -3533,7 +3830,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "orderId"],
+				"required": [
+					"_tag",
+					"orderId"
+				],
 				"additionalProperties": false
 			},
 			"QueueEntryNotFoundEncoded": {
@@ -3541,7 +3841,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["QueueEntryNotFound"]
+						"enum": [
+							"QueueEntryNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -3549,7 +3851,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"QueueEntryRecord": {
@@ -3599,7 +3904,12 @@
 					},
 					"purpose": {
 						"type": "string",
-						"enum": ["stock", "personal", "test", "gift"]
+						"enum": [
+							"stock",
+							"personal",
+							"test",
+							"gift"
+						]
 					},
 					"orderId": {
 						"anyOf": [
@@ -3632,7 +3942,12 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["queued", "printing", "done", "cancelled"]
+						"enum": [
+							"queued",
+							"printing",
+							"done",
+							"cancelled"
+						]
 					},
 					"printJobId": {
 						"anyOf": [
@@ -3712,7 +4027,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["OrderNotFound"]
+						"enum": [
+							"OrderNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -3720,7 +4037,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"PlateNotFoundEncoded": {
@@ -3728,7 +4048,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["PlateNotFound"]
+						"enum": [
+							"PlateNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -3736,7 +4058,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"QueuedEntry": {
@@ -3786,7 +4111,12 @@
 					},
 					"purpose": {
 						"type": "string",
-						"enum": ["stock", "personal", "test", "gift"]
+						"enum": [
+							"stock",
+							"personal",
+							"test",
+							"gift"
+						]
 					},
 					"orderId": {
 						"anyOf": [
@@ -3819,7 +4149,12 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["queued", "printing", "done", "cancelled"]
+						"enum": [
+							"queued",
+							"printing",
+							"done",
+							"cancelled"
+						]
 					},
 					"printJobId": {
 						"anyOf": [
@@ -3911,7 +4246,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["PlateSetQuantityMismatch"]
+						"enum": [
+							"PlateSetQuantityMismatch"
+						]
 					},
 					"sku": {
 						"type": "string",
@@ -3935,7 +4272,13 @@
 						"maximum": 2147483647
 					}
 				},
-				"required": ["_tag", "sku", "quantity", "plateName", "plateQuantity"],
+				"required": [
+					"_tag",
+					"sku",
+					"quantity",
+					"plateName",
+					"plateQuantity"
+				],
 				"additionalProperties": false
 			},
 			"DuplicatePlateNameEncoded": {
@@ -3943,7 +4286,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DuplicatePlateName"]
+						"enum": [
+							"DuplicatePlateName"
+						]
 					},
 					"designSlug": {
 						"type": "string",
@@ -3957,7 +4302,11 @@
 						"maxLength": 200
 					}
 				},
-				"required": ["_tag", "designSlug", "name"],
+				"required": [
+					"_tag",
+					"designSlug",
+					"name"
+				],
 				"additionalProperties": false
 			},
 			"ProductNotFoundEncoded": {
@@ -3965,7 +4314,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["ProductNotFound"]
+						"enum": [
+							"ProductNotFound"
+						]
 					},
 					"sku": {
 						"type": "string",
@@ -3973,7 +4324,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "sku"],
+				"required": [
+					"_tag",
+					"sku"
+				],
 				"additionalProperties": false
 			},
 			"DesignNotFoundEncoded": {
@@ -3981,7 +4335,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DesignNotFound"]
+						"enum": [
+							"DesignNotFound"
+						]
 					},
 					"slug": {
 						"type": "string",
@@ -3989,7 +4345,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "slug"],
+				"required": [
+					"_tag",
+					"slug"
+				],
 				"additionalProperties": false
 			},
 			"PlateRecord": {
@@ -4065,7 +4424,11 @@
 									"maximum": 2147483647
 								}
 							},
-							"required": ["productId", "productSku", "quantity"],
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
 							"additionalProperties": false
 						}
 					}
@@ -4088,7 +4451,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["SpoolNotFound"]
+						"enum": [
+							"SpoolNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -4096,7 +4461,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"PrinterSlotEncoded": {
@@ -4161,7 +4529,11 @@
 					},
 					"assignment": {
 						"type": "string",
-						"enum": ["manual", "auto", "asked"]
+						"enum": [
+							"manual",
+							"auto",
+							"asked"
+						]
 					},
 					"candidateSpoolIds": {
 						"type": "array",
@@ -4254,7 +4626,11 @@
 					},
 					"assignment": {
 						"type": "string",
-						"enum": ["manual", "auto", "asked"]
+						"enum": [
+							"manual",
+							"auto",
+							"asked"
+						]
 					},
 					"candidateSpoolIds": {
 						"type": "array",
@@ -4440,7 +4816,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["PackagingItemNotFound"]
+						"enum": [
+							"PackagingItemNotFound"
+						]
 					},
 					"name": {
 						"type": "string",
@@ -4449,7 +4827,10 @@
 						"maxLength": 200
 					}
 				},
-				"required": ["_tag", "name"],
+				"required": [
+					"_tag",
+					"name"
+				],
 				"additionalProperties": false
 			},
 			"ProductPackagingEncoded": {
@@ -4497,7 +4878,13 @@
 									"maximum": 2147483647
 								}
 							},
-							"required": ["productId", "packagingItemId", "name", "quantity", "unitCostYen"],
+							"required": [
+								"productId",
+								"packagingItemId",
+								"name",
+								"quantity",
+								"unitCostYen"
+							],
 							"additionalProperties": false
 						}
 					},
@@ -4507,7 +4894,12 @@
 						"maximum": 2147483647
 					}
 				},
-				"required": ["productId", "productSku", "items", "costYen"],
+				"required": [
+					"productId",
+					"productSku",
+					"items",
+					"costYen"
+				],
 				"additionalProperties": false
 			},
 			"DuplicatePackagingItemNameEncoded": {
@@ -4515,7 +4907,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DuplicatePackagingItemName"]
+						"enum": [
+							"DuplicatePackagingItemName"
+						]
 					},
 					"name": {
 						"type": "string",
@@ -4524,7 +4918,10 @@
 						"maxLength": 200
 					}
 				},
-				"required": ["_tag", "name"],
+				"required": [
+					"_tag",
+					"name"
+				],
 				"additionalProperties": false
 			},
 			"PackagingItemEncoded": {
@@ -4563,7 +4960,14 @@
 						"type": "string"
 					}
 				},
-				"required": ["id", "name", "unitCostYen", "notes", "createdAt", "updatedAt"],
+				"required": [
+					"id",
+					"name",
+					"unitCostYen",
+					"notes",
+					"createdAt",
+					"updatedAt"
+				],
 				"additionalProperties": false
 			},
 			"DefectMustRemoveStockEncoded": {
@@ -4571,7 +4975,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DefectMustRemoveStock"]
+						"enum": [
+							"DefectMustRemoveStock"
+						]
 					},
 					"quantity": {
 						"type": "integer",
@@ -4579,7 +4985,10 @@
 						"maximum": 9007199254740991
 					}
 				},
-				"required": ["_tag", "quantity"],
+				"required": [
+					"_tag",
+					"quantity"
+				],
 				"additionalProperties": false
 			},
 			"StockMovementEncoded": {
@@ -4607,7 +5016,13 @@
 					},
 					"reason": {
 						"type": "string",
-						"enum": ["printed", "sold", "returned", "defect", "adjust"]
+						"enum": [
+							"printed",
+							"sold",
+							"returned",
+							"defect",
+							"adjust"
+						]
 					},
 					"printJobId": {
 						"anyOf": [
@@ -4693,7 +5108,12 @@
 						"maximum": 9007199254740991
 					}
 				},
-				"required": ["productId", "productSku", "productName", "quantity"],
+				"required": [
+					"productId",
+					"productSku",
+					"productName",
+					"quantity"
+				],
 				"additionalProperties": false
 			},
 			"OrderDetail": {
@@ -4720,7 +5140,13 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["paid", "shipped", "delivered", "cancelled", "refunded"]
+						"enum": [
+							"paid",
+							"shipped",
+							"delivered",
+							"cancelled",
+							"refunded"
+						]
 					},
 					"itemsTotalYen": {
 						"type": "integer",
@@ -4739,7 +5165,10 @@
 					},
 					"feeSource": {
 						"type": "string",
-						"enum": ["rule", "actual"]
+						"enum": [
+							"rule",
+							"actual"
+						]
 					},
 					"shipBy": {
 						"anyOf": [
@@ -4904,7 +5333,13 @@
 					},
 					"method": {
 						"type": "string",
-						"enum": ["yu_packet", "click_post", "nekopos", "yu_pack", "other"]
+						"enum": [
+							"yu_packet",
+							"click_post",
+							"nekopos",
+							"yu_pack",
+							"other"
+						]
 					},
 					"postageYen": {
 						"type": "integer",
@@ -4953,7 +5388,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["FeeRuleNotFound"]
+						"enum": [
+							"FeeRuleNotFound"
+						]
 					},
 					"platform": {
 						"type": "string",
@@ -4974,7 +5411,11 @@
 						"format": "date"
 					}
 				},
-				"required": ["_tag", "platform", "orderedOn"],
+				"required": [
+					"_tag",
+					"platform",
+					"orderedOn"
+				],
 				"additionalProperties": false
 			},
 			"ListingMismatchEncoded": {
@@ -4982,7 +5423,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["ListingMismatch"]
+						"enum": [
+							"ListingMismatch"
+						]
 					},
 					"listingId": {
 						"type": "string",
@@ -5008,7 +5451,12 @@
 						]
 					}
 				},
-				"required": ["_tag", "listingId", "sku", "platform"],
+				"required": [
+					"_tag",
+					"listingId",
+					"sku",
+					"platform"
+				],
 				"additionalProperties": false
 			},
 			"ListingNotFoundEncoded": {
@@ -5016,7 +5464,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["ListingNotFound"]
+						"enum": [
+							"ListingNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -5024,7 +5474,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"ListingRecord": {
@@ -5064,7 +5517,12 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["draft", "live", "paused", "ended"]
+						"enum": [
+							"draft",
+							"live",
+							"paused",
+							"ended"
+						]
 					},
 					"startedOn": {
 						"anyOf": [
@@ -5142,7 +5600,10 @@
 									"format": "date"
 								}
 							},
-							"required": ["priceYen", "changedOn"],
+							"required": [
+								"priceYen",
+								"changedOn"
+							],
 							"additionalProperties": false
 						}
 					}
@@ -5195,7 +5656,10 @@
 					},
 					"appliesTo": {
 						"type": "string",
-						"enum": ["items", "items_and_shipping"]
+						"enum": [
+							"items",
+							"items_and_shipping"
+						]
 					},
 					"createdAt": {
 						"type": "string"
@@ -5260,7 +5724,14 @@
 						]
 					}
 				},
-				"required": ["id", "key", "name", "createdAt", "updatedAt", "currentFee"],
+				"required": [
+					"id",
+					"key",
+					"name",
+					"createdAt",
+					"updatedAt",
+					"currentFee"
+				],
 				"additionalProperties": false
 			},
 			"SettingsEncoded": {
@@ -5279,7 +5750,10 @@
 						"multipleOf": 0.01
 					}
 				},
-				"required": ["printerWatts", "electricityYenPerKwh"],
+				"required": [
+					"printerWatts",
+					"electricityYenPerKwh"
+				],
 				"additionalProperties": false
 			},
 			"OutputsRequireSuccessfulJobEncoded": {
@@ -5287,14 +5761,23 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["OutputsRequireSuccessfulJob"]
+						"enum": [
+							"OutputsRequireSuccessfulJob"
+						]
 					},
 					"outcome": {
 						"type": "string",
-						"enum": ["success", "failed", "cancelled"]
+						"enum": [
+							"success",
+							"failed",
+							"cancelled"
+						]
 					}
 				},
-				"required": ["_tag", "outcome"],
+				"required": [
+					"_tag",
+					"outcome"
+				],
 				"additionalProperties": false
 			},
 			"PrintJobDetail": {
@@ -5357,11 +5840,20 @@
 					},
 					"outcome": {
 						"type": "string",
-						"enum": ["success", "failed", "cancelled"]
+						"enum": [
+							"success",
+							"failed",
+							"cancelled"
+						]
 					},
 					"purpose": {
 						"type": "string",
-						"enum": ["stock", "personal", "test", "gift"]
+						"enum": [
+							"stock",
+							"personal",
+							"test",
+							"gift"
+						]
 					},
 					"failureReason": {
 						"anyOf": [
@@ -5385,7 +5877,10 @@
 					},
 					"source": {
 						"type": "string",
-						"enum": ["manual", "printer"]
+						"enum": [
+							"manual",
+							"printer"
+						]
 					},
 					"printerJobId": {
 						"anyOf": [
@@ -5474,7 +5969,13 @@
 									"maximum": 99999999.99
 								}
 							},
-							"required": ["spoolId", "filamentKey", "grams", "spoolPriceYen", "spoolNetGrams"],
+							"required": [
+								"spoolId",
+								"filamentKey",
+								"grams",
+								"spoolPriceYen",
+								"spoolNetGrams"
+							],
 							"additionalProperties": false
 						}
 					},
@@ -5499,7 +6000,11 @@
 									"maximum": 2147483647
 								}
 							},
-							"required": ["productId", "productSku", "quantity"],
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
 							"additionalProperties": false
 						}
 					},
@@ -5524,7 +6029,11 @@
 									"maximum": 2147483647
 								}
 							},
-							"required": ["productId", "productSku", "quantity"],
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
 							"additionalProperties": false
 						}
 					},
@@ -5584,7 +6093,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["PrintJobNotFound"]
+						"enum": [
+							"PrintJobNotFound"
+						]
 					},
 					"id": {
 						"type": "string",
@@ -5592,7 +6103,10 @@
 						"format": "uuid"
 					}
 				},
-				"required": ["_tag", "id"],
+				"required": [
+					"_tag",
+					"id"
+				],
 				"additionalProperties": false
 			},
 			"SpoolEncoded": {
@@ -5636,7 +6150,11 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["sealed", "open", "empty"]
+						"enum": [
+							"sealed",
+							"open",
+							"empty"
+						]
 					},
 					"notes": {
 						"anyOf": [
@@ -5675,7 +6193,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["FilamentNotFound"]
+						"enum": [
+							"FilamentNotFound"
+						]
 					},
 					"key": {
 						"type": "string",
@@ -5683,7 +6203,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "key"],
+				"required": [
+					"_tag",
+					"key"
+				],
 				"additionalProperties": false
 			},
 			"ListedSpool": {
@@ -5727,7 +6250,11 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["sealed", "open", "empty"]
+						"enum": [
+							"sealed",
+							"open",
+							"empty"
+						]
 					},
 					"notes": {
 						"anyOf": [
@@ -5772,7 +6299,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DuplicateFilamentKey"]
+						"enum": [
+							"DuplicateFilamentKey"
+						]
 					},
 					"key": {
 						"type": "string",
@@ -5780,7 +6309,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "key"],
+				"required": [
+					"_tag",
+					"key"
+				],
 				"additionalProperties": false
 			},
 			"FilamentEncoded": {
@@ -5810,7 +6342,13 @@
 					},
 					"material": {
 						"type": "string",
-						"enum": ["PETG", "TPU", "PLA", "PLA_SUPPORT", "OTHER"]
+						"enum": [
+							"PETG",
+							"TPU",
+							"PLA",
+							"PLA_SUPPORT",
+							"OTHER"
+						]
 					},
 					"colourHex": {
 						"anyOf": [
@@ -5886,7 +6424,10 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["active", "retired"]
+						"enum": [
+							"active",
+							"retired"
+						]
 					},
 					"stockTarget": {
 						"anyOf": [
@@ -5951,7 +6492,12 @@
 						]
 					}
 				},
-				"required": ["itemsProduced", "directCostYen", "failureShareYen", "unitCostYen"],
+				"required": [
+					"itemsProduced",
+					"directCostYen",
+					"failureShareYen",
+					"unitCostYen"
+				],
 				"additionalProperties": false
 			},
 			"DuplicateProductSkuEncoded": {
@@ -5959,7 +6505,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DuplicateProductSku"]
+						"enum": [
+							"DuplicateProductSku"
+						]
 					},
 					"sku": {
 						"type": "string",
@@ -5967,7 +6515,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "sku"],
+				"required": [
+					"_tag",
+					"sku"
+				],
 				"additionalProperties": false
 			},
 			"DesignEncoded": {
@@ -5991,7 +6542,13 @@
 					},
 					"status": {
 						"type": "string",
-						"enum": ["drafting", "modelled", "printed", "selling", "retired"]
+						"enum": [
+							"drafting",
+							"modelled",
+							"printed",
+							"selling",
+							"retired"
+						]
 					},
 					"notes": {
 						"anyOf": [
@@ -6010,7 +6567,15 @@
 						"type": "string"
 					}
 				},
-				"required": ["id", "slug", "name", "status", "notes", "createdAt", "updatedAt"],
+				"required": [
+					"id",
+					"slug",
+					"name",
+					"status",
+					"notes",
+					"createdAt",
+					"updatedAt"
+				],
 				"additionalProperties": false
 			},
 			"DuplicateDesignSlugEncoded": {
@@ -6018,7 +6583,9 @@
 				"properties": {
 					"_tag": {
 						"type": "string",
-						"enum": ["DuplicateDesignSlug"]
+						"enum": [
+							"DuplicateDesignSlug"
+						]
 					},
 					"slug": {
 						"type": "string",
@@ -6026,7 +6593,10 @@
 						"maxLength": 100
 					}
 				},
-				"required": ["_tag", "slug"],
+				"required": [
+					"_tag",
+					"slug"
+				],
 				"additionalProperties": false
 			}
 		},

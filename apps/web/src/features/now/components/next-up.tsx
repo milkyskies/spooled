@@ -26,7 +26,7 @@ export function NextUp() {
 					</div>
 					<div className={cn("shrink-0 text-right text-sm", next.late && "text-late")}>
 						<p>{next.dueOn ? `due ${formatDay(next.dueOn)}` : "no due date"}</p>
-						<p>done {formatClock(next.estimatedFinishAt)}</p>
+						<p>finish {formatClock(next.estimatedFinishAt)}</p>
 					</div>
 				</div>
 			) : (

@@ -24,3 +24,7 @@ export const formatAge = (moment: Date, now: Date = new Date()) => {
 
 	return formatClock(moment, now)
 }
+
+const yen = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" })
+
+export const formatYen = (amount: number) => yen.format(amount)
