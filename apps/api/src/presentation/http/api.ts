@@ -51,6 +51,7 @@ import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { ListingId, ListingRecord } from "../../domain/models/listing"
 import { ListingMismatch } from "../../domain/models/listing-mismatch"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
+import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { OrderDetail, OrderId } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
@@ -367,6 +368,12 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 	}),
 )
 
+const PrinterGroup = HttpApiGroup.make("printer").add(
+	HttpApiEndpoint.get("getPrinterStatus", "/printer/status", {
+		success: LivePrinterStatus,
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -385,5 +392,6 @@ export class Api extends HttpApi.make("api")
 		PrinterSlotsGroup,
 		PlatesGroup,
 		QueueGroup,
+		PrinterGroup,
 	)
 	.prefix("/api") {}

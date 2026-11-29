@@ -1,3 +1,7 @@
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { BunHttpServer } from "@effect/platform-bun"
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Logger, Option, Redacted, References, Schema } from "effect"
 import { McpProtocol, McpServer, Tool, Toolkit } from "effect/ai"
@@ -7,7 +11,7 @@ import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
 import { hashApiKey } from "../../domain/services/api-key-secrets"
 import { CurrentActor } from "../../domain/services/current-actor"
-import { ApiKeyAuthLive } from "./api-key-auth"
+import { apiKeyAuthLive } from "./api-key-auth"
 
 const activeKey = "spk_active"
 const revokedKey = "spk_revoked"
@@ -64,14 +68,36 @@ const Routes = Layer.mergeAll(
 	HttpRouter.add("GET", "/api/docs", ok),
 	HttpRouter.add("GET", "/api/designs", ok),
 	WhoAmIToolsLive,
-	ApiKeyAuthLive,
-).pipe(Layer.provide(InMemoryApiKeyRepository))
+)
 
-const makeServer = (logged: Array<Record<string, unknown>> = []) =>
+// A directory that does not exist stands for a frontend that was never built.
+const unbuilt = "/no-frontend-here"
+
+const appRoutes = (frontendRoot: string) =>
+	Layer.mergeAll(Routes, apiKeyAuthLive(frontendRoot)).pipe(
+		Layer.provide(InMemoryApiKeyRepository),
+		Layer.provide(BunHttpServer.layerHttpServices),
+	)
+
+const builtFrontend = Effect.acquireRelease(
+	Effect.sync(() => {
+		const root = mkdtempSync(join(tmpdir(), "spooled-web-"))
+		const dist = join(root, "dist")
+		mkdirSync(join(dist, "assets"), { recursive: true })
+		writeFileSync(join(dist, "index.html"), "<!doctype html>app")
+		writeFileSync(join(dist, "assets", "app.js"), "run()")
+		writeFileSync(join(root, "secret.txt"), "outside")
+
+		return { root, dist }
+	}),
+	({ root }) => Effect.sync(() => rmSync(root, { recursive: true, force: true })),
+)
+
+const makeServer = (logged: Array<Record<string, unknown>> = [], frontendRoot = unbuilt) =>
 	Effect.acquireRelease(
 		Effect.sync(() =>
 			HttpRouter.toWebHandler(
-				Routes.pipe(
+				appRoutes(frontendRoot).pipe(
 					Layer.provideMerge(
 						Logger.layer([
 							Logger.make(({ fiber }) => {
@@ -123,6 +149,47 @@ describe("API key authentication", () => {
 			for (const path of ["/api/docs/", "//api/docs", "/API/designs", "/%61pi/designs"]) {
 				expect((yield* send(path)).status).toBe(401)
 			}
+		}),
+	)
+
+	it.effect("serves the built frontend without a key, with index.html for a deep link", () =>
+		Effect.gen(function* () {
+			const { dist } = yield* builtFrontend
+			const send = yield* makeServer([], dist)
+			const body = (path: string, init?: RequestInit) =>
+				send(path, init).pipe(Effect.flatMap((response) => Effect.promise(() => response.text())))
+
+			for (const path of ["/", "/queue", "/orders/a.b?tab=1", "/assets", "/index.html/x"]) {
+				expect(yield* body(path)).toBe("<!doctype html>app")
+			}
+
+			expect(yield* body("/assets/app.js")).toBe("run()")
+			expect(yield* body("/..%2Fsecret.txt")).toBe("<!doctype html>app")
+		}),
+	)
+
+	it.effect("keeps the API and MCP behind the key when a frontend is built", () =>
+		Effect.gen(function* () {
+			const { dist } = yield* builtFrontend
+			const send = yield* makeServer([], dist)
+
+			for (const path of [
+				"/api",
+				"/api/designs",
+				"/api/unknown",
+				"/mcp",
+				"//api/designs",
+				"/API/designs",
+				"/%61pi/designs",
+				"/api%2Fdesigns",
+				"/api;x",
+				"/%",
+			]) {
+				expect((yield* send(path)).status).toBe(401)
+			}
+
+			expect((yield* send("/queue", { method: "POST" })).status).toBe(401)
+			expect((yield* send("/api/unknown", { headers: bearer(activeKey) })).status).toBe(404)
 		}),
 	)
 

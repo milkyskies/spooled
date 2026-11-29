@@ -11,6 +11,9 @@ export type PrinterStatus = {
 	readonly subtaskId?: string
 	readonly plateIndex?: number
 	readonly progress?: number
+	readonly remainingMinutes?: number
+	readonly layer?: number
+	readonly totalLayers?: number
 	readonly printError?: number
 	readonly failReason?: number
 	readonly startTime?: Date

@@ -2,17 +2,12 @@ import { Effect, Option } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { attributePrint } from "../../domain/services/attribute-print"
+import { printedPlateName } from "../../domain/services/printed-plate-name"
 import { PrinterFiles } from "../../domain/services/printer-files"
 import { recordPrintJob } from "./record-print-job"
 
 const minutesBetween = (from: Date, to: Date) =>
 	Math.max(0, Math.round((to.getTime() - from.getTime()) / 60_000))
-
-// The plate column holds a trimmed name of at most 200 characters.
-const plateName = (subtaskName: Option.Option<string>) =>
-	Option.map(subtaskName, (name) => name.trim().slice(0, 200).trim()).pipe(
-		Option.filter((name) => name.length > 0),
-	)
 
 export const recordFinishedPrint = (print: FinishedPrint) =>
 	Effect.gen(function* () {
@@ -32,7 +27,7 @@ export const recordFinishedPrint = (print: FinishedPrint) =>
 			minutes: print.startKnown
 				? Option.map(print.finishedAt, (end) => minutesBetween(print.startedAt, end))
 				: Option.none(),
-			plate: plateName(print.file.subtaskName),
+			plate: printedPlateName(print.file.subtaskName),
 			designSlug: Option.none(),
 			outcome: print.outcome,
 			purpose: "stock",

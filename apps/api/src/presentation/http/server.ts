@@ -1,3 +1,4 @@
+import { fileURLToPath } from "node:url"
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer } from "effect"
 import { HttpRouter, HttpServerResponse } from "effect/http"
@@ -5,7 +6,7 @@ import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
-import { ApiKeyAuthLive } from "./api-key-auth"
+import { apiKeyAuthLive } from "./api-key-auth"
 import { DesignsHandlersLive } from "./design-handlers"
 import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
@@ -15,6 +16,7 @@ import { PackagingHandlersLive } from "./packaging-handlers"
 import { PlatesHandlersLive } from "./plate-handlers"
 import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
+import { PrinterHandlersLive } from "./printer-handlers"
 import { PrinterSlotsHandlersLive } from "./printer-slot-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
 import { QueueHandlersLive } from "./queue-handlers"
@@ -41,6 +43,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PrinterSlotsHandlersLive,
 		PlatesHandlersLive,
 		QueueHandlersLive,
+		PrinterHandlersLive,
 	]),
 )
 
@@ -52,8 +55,17 @@ const HealthRoute = HttpRouter.add(
 	HttpServerResponse.jsonUnsafe({ status: "ok" }),
 )
 
+// Where building apps/web puts the frontend.
+const frontendRoot = fileURLToPath(new URL("../../../../web/dist", import.meta.url))
+
 export const HttpServerLive = HttpRouter.serve(
-	Layer.mergeAll(ApiRoutes, DocsRoutes, HealthRoute, McpServerHttpLive, ApiKeyAuthLive),
+	Layer.mergeAll(
+		ApiRoutes,
+		DocsRoutes,
+		HealthRoute,
+		McpServerHttpLive,
+		apiKeyAuthLive(frontendRoot),
+	),
 ).pipe(
 	Layer.provide(
 		Layer.unwrap(
