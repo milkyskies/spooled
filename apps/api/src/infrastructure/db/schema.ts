@@ -1,6 +1,7 @@
 import { type SQL, sql } from "drizzle-orm"
 import {
 	type AnyPgColumn,
+	boolean,
 	check,
 	date,
 	integer,
@@ -122,6 +123,8 @@ export const printJobTable = pgTable(
 		notes: text("notes"),
 		source: text("source").notNull(),
 		printerJobId: text("printer_job_id").unique(),
+		needsReview: boolean("needs_review").notNull().default(false),
+		reviewNote: text("review_note"),
 		...timestamps(),
 	},
 	(table) => [
@@ -357,3 +360,12 @@ export const expenseTable = pgTable(
 	},
 	(table) => [check("expense_category_check", isOneOf(table.category, ExpenseCategory.literals))],
 )
+
+// A spool is in at most one slot, because a stale second slot would charge a print to filament that has moved.
+export const printerSlotTable = pgTable("printer_slot", {
+	slot: text("slot").primaryKey(),
+	spoolId: uuid("spool_id")
+		.unique()
+		.references(() => spoolTable.id),
+	...timestamps(),
+})

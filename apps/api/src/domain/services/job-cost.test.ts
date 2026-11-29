@@ -21,6 +21,8 @@ const job = (minutes: Option.Option<number>) =>
 		notes: Option.none(),
 		source: "manual",
 		printerJobId: Option.none(),
+		needsReview: false,
+		reviewNote: Option.none(),
 		filaments: [
 			{
 				spoolId: SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11"),

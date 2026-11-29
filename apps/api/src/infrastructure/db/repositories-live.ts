@@ -8,6 +8,7 @@ import { OrderRepositoryLive } from "./order-repository"
 import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
@@ -28,5 +29,6 @@ export const RepositoriesLive = Layer.mergeAll(
 	StockRepositoryLive,
 	PackagingRepositoryLive,
 	ExpenseRepositoryLive,
+	PrinterSlotRepositoryLive,
 	TransactorLive,
 )

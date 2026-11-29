@@ -33,6 +33,8 @@ const clipJob = (startedAt: string) =>
 		designId: Option.none(),
 		designSlug: Option.none(),
 		printerJobId: Option.none(),
+		needsReview: false,
+		reviewNote: Option.none(),
 		startedAt: new Date(startedAt),
 		finishedAt: Option.none(),
 		minutes: Option.none(),

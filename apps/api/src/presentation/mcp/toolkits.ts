@@ -9,6 +9,7 @@ import { OrdersToolHandlersLive, OrdersToolkit } from "./order-tools"
 import { PackagingToolHandlersLive, PackagingToolkit } from "./packaging-tools"
 import { PlatformsToolHandlersLive, PlatformsToolkit } from "./platform-tools"
 import { PrintJobsToolHandlersLive, PrintJobsToolkit } from "./print-job-tools"
+import { PrinterSlotsToolHandlersLive, PrinterSlotsToolkit } from "./printer-slot-tools"
 import { ReportsToolHandlersLive, ReportsToolkit } from "./report-tools"
 import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
 import { StockToolHandlersLive, StockToolkit } from "./stock-tools"
@@ -26,4 +27,5 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(PackagingToolkit).pipe(Layer.provide(PackagingToolHandlersLive)),
 	McpServer.toolkit(ExpensesToolkit).pipe(Layer.provide(ExpensesToolHandlersLive)),
 	McpServer.toolkit(ReportsToolkit).pipe(Layer.provide(ReportsToolHandlersLive)),
+	McpServer.toolkit(PrinterSlotsToolkit).pipe(Layer.provide(PrinterSlotsToolHandlersLive)),
 )

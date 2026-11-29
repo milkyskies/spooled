@@ -16,6 +16,7 @@ import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { ListStockInput } from "../../application/use-case/list-stock"
 import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
+import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
 import { RecordOrderInput } from "../../application/use-case/record-order"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
@@ -50,6 +51,7 @@ import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-fo
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
@@ -289,6 +291,18 @@ const ReportsGroup = HttpApiGroup.make("reports").add(
 	}),
 )
 
+const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
+	HttpApiEndpoint.get("listSlots", "/printer-slots", {
+		success: Schema.Array(ListedPrinterSlot),
+	}),
+	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
+		params: { slot: SlotName },
+		payload: LoadSpoolChanges,
+		success: PrinterSlot,
+		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -304,5 +318,6 @@ export class Api extends HttpApi.make("api")
 		PackagingGroup,
 		ExpensesGroup,
 		ReportsGroup,
+		PrinterSlotsGroup,
 	)
 	.prefix("/api") {}
