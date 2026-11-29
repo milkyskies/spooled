@@ -7,6 +7,7 @@
 			"*.ts",
 			"*.json",
 			"!**/routeTree.gen.ts",
+			"!openapi.json",
 			"!**/_generated",
 			"!android",
 			"!ios",

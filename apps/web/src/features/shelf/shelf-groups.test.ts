@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest"
+import { Filament } from "@/models/filament"
+import { PrinterSlot } from "@/models/printer-slot"
+import { Spool } from "@/models/spool"
+import { groupShelf } from "./shelf-groups"
+
+const filament = (key: string, name: string, material: Filament["material"]) =>
+	new Filament({ key, name, brand: "Bambu", material, colourHex: "#ffffff" })
+
+const spool = (
+	id: string,
+	filamentKey: string,
+	remainingGrams: number,
+	status: Spool["status"] = "open",
+) => new Spool({ id, filamentKey, netGrams: 1000, remainingGrams, status })
+
+const slot = (name: string, spoolId: string | undefined) =>
+	new PrinterSlot({
+		slot: name,
+		spoolId,
+		filamentKey: undefined,
+		reportedMaterial: undefined,
+		reportedColourHex: undefined,
+		assignment: "manual",
+		candidateSpoolIds: [],
+	})
+
+describe("groupShelf", () => {
+	const filaments = [
+		filament("jade", "Jade", "PLA"),
+		filament("oak", "Oak", "PETG"),
+		filament("ash", "Ash", "PLA"),
+	]
+
+	it("groups spools that are not empty by material, PLA first, with grams summed", () => {
+		const groups = groupShelf(
+			[
+				spool("1", "oak", 500),
+				spool("2", "jade", 300),
+				spool("3", "ash", 200),
+				spool("4", "jade", 0, "empty"),
+			],
+			filaments,
+			[],
+		)
+
+		expect(
+			groups.map((group) => [
+				group.material,
+				group.grams,
+				group.spools.map((item) => item.spool.id),
+			]),
+		).toEqual([
+			["PLA", 500, ["3", "2"]],
+			["PETG", 500, ["1"]],
+		])
+	})
+
+	it("names the slot that holds a spool", () => {
+		const [group] = groupShelf([spool("1", "jade", 300)], filaments, [
+			slot("ams1-2", "1"),
+			slot("ams1-3", undefined),
+		])
+
+		expect(group?.spools[0]?.slot).toBe("ams1-2")
+	})
+
+	it("keeps a spool whose filament is missing under unknown", () => {
+		const [group] = groupShelf([spool("1", "gone", 300)], filaments, [])
+
+		expect(group?.material).toBe("UNKNOWN")
+	})
+})
