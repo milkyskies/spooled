@@ -146,3 +146,25 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the first such entry in queue order becomes `done` with that `printJobId`, in the same transaction. A failed job leaves the entry queued. The printer listener therefore clears the queue without an agent.
 - A successful print job recorded with no outputs and a `plate` name that matches a plate gets that plate's `plate_output` rows as its outputs, so printer-recorded jobs add `printed` stock movements. A name that matches plates on more than one design is not matched and the job gets `needsReview`.
 - Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`. REST under `/api/plates` and `/api/queue`.
+
+## G. Slots from the AMS report
+
+Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The printer still reports, per tray, the material, colour and filament preset the user picked when loading it. spooled uses those to put the right spool in the slot without `LoadSpool`, and asks when it cannot tell.
+
+### printer_slot change
+- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`).
+- Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots.
+
+### tray_profile
+- `id`, `presetId` (nullable), `material`, `colourHex`, `filamentId`. Unique `(presetId, material, colourHex)`.
+- A profile records that a reported tray means that filament. `LoadSpool` on a slot whose tray has been reported saves or updates the profile for that tray's values, so the user answers once per filament.
+
+### Behaviour
+- The listener compares each tray in a report with the stored slot. A tray that reports empty clears the slot's spool. A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
+- Match:
+  1. A tray profile for the reported values gives the filament.
+  2. Otherwise, filaments of the reported material are candidates. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
+  3. Spools of that filament that are not in another slot, `open` before `sealed`: one open spool is chosen; with no open spool, the oldest sealed one by `purchasedOn` is chosen. Choosing a spool never changes its status; recording a job opens it as before.
+- A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user.
+- A job that prints from a slot with `assignment: asked` is recorded with `needsReview`, as part E does for an empty slot.
+- `ListSlots` returns the reported values, the assignment and the candidates. `LoadSpool` sets `assignment: manual`.
