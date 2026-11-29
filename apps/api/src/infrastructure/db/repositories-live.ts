@@ -1,6 +1,9 @@
 import { Layer } from "effect"
 import { DesignRepositoryLive } from "./design-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
+import { ListingRepositoryLive } from "./listing-repository"
+import { OrderRepositoryLive } from "./order-repository"
+import { PlatformRepositoryLive } from "./platform-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
@@ -12,5 +15,8 @@ export const RepositoriesLive = Layer.mergeAll(
 	FilamentRepositoryLive,
 	SpoolRepositoryLive,
 	PrintJobRepositoryLive,
+	PlatformRepositoryLive,
+	ListingRepositoryLive,
+	OrderRepositoryLive,
 	TransactorLive,
 )

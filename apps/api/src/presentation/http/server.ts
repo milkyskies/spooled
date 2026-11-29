@@ -7,6 +7,9 @@ import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
 import { DesignsHandlersLive } from "./design-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
+import { ListingsHandlersLive } from "./listing-handlers"
+import { OrdersHandlersLive } from "./order-handlers"
+import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { ProductsHandlersLive } from "./product-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
@@ -18,6 +21,9 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		FilamentsHandlersLive,
 		SpoolsHandlersLive,
 		PrintJobsHandlersLive,
+		PlatformsHandlersLive,
+		ListingsHandlersLive,
+		OrdersHandlersLive,
 	]),
 )
 

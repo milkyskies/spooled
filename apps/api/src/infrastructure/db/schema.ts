@@ -9,10 +9,14 @@ import {
 	primaryKey,
 	text,
 	timestamp,
+	unique,
 	uuid,
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
 import { Material } from "../../domain/models/filament"
+import { ListingStatus } from "../../domain/models/listing"
+import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
 import { ProductStatus } from "../../domain/models/product"
 import { SpoolStatus } from "../../domain/models/spool"
@@ -147,4 +151,126 @@ export const printJobOutputTable = pgTable(
 		primaryKey({ columns: [table.printJobId, table.productId] }),
 		check("print_job_output_quantity_check", sql`${table.quantity} > 0`),
 	],
+)
+
+export const platformTable = pgTable(
+	"platform",
+	{
+		id: uuid("id").primaryKey(),
+		key: text("key").notNull().unique(),
+		name: text("name").notNull(),
+		...timestamps(),
+	},
+	(table) => [check("platform_key_check", isOneOf(table.key, PlatformKey.literals))],
+)
+
+const platformId = () =>
+	uuid("platform_id")
+		.notNull()
+		.references(() => platformTable.id)
+
+export const platformFeeTable = pgTable(
+	"platform_fee",
+	{
+		id: uuid("id").primaryKey(),
+		platformId: platformId(),
+		startsOn: date("starts_on", { mode: "string" }).notNull(),
+		percentBasisPoints: integer("percent_basis_points").notNull(),
+		fixedYen: integer("fixed_yen").notNull().default(0),
+		appliesTo: text("applies_to").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		unique().on(table.platformId, table.startsOn),
+		check("platform_fee_applies_to_check", isOneOf(table.appliesTo, FeeAppliesTo.literals)),
+	],
+)
+
+export const listingTable = pgTable(
+	"listing",
+	{
+		id: uuid("id").primaryKey(),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		platformId: platformId(),
+		priceYen: integer("price_yen").notNull(),
+		url: text("url"),
+		status: text("status").notNull(),
+		startedOn: date("started_on", { mode: "string" }),
+		endedOn: date("ended_on", { mode: "string" }),
+		...timestamps(),
+	},
+	(table) => [check("listing_status_check", isOneOf(table.status, ListingStatus.literals))],
+)
+
+export const listingPriceTable = pgTable(
+	"listing_price",
+	{
+		listingId: uuid("listing_id")
+			.notNull()
+			.references(() => listingTable.id),
+		priceYen: integer("price_yen").notNull(),
+		changedOn: date("changed_on", { mode: "string" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [primaryKey({ columns: [table.listingId, table.changedOn] })],
+)
+
+export const saleOrderTable = pgTable(
+	"sale_order",
+	{
+		id: uuid("id").primaryKey(),
+		platformId: platformId(),
+		platformOrderId: text("platform_order_id").notNull(),
+		orderedAt: timestamp("ordered_at", { withTimezone: true, mode: "date" }).notNull(),
+		status: text("status").notNull(),
+		itemsTotalYen: integer("items_total_yen").notNull(),
+		shippingChargedYen: integer("shipping_charged_yen").notNull().default(0),
+		feeYen: integer("fee_yen").notNull(),
+		feeSource: text("fee_source").notNull(),
+		notes: text("notes"),
+		...timestamps(),
+	},
+	(table) => [
+		unique().on(table.platformId, table.platformOrderId),
+		check("sale_order_status_check", isOneOf(table.status, OrderStatus.literals)),
+		check("sale_order_fee_source_check", isOneOf(table.feeSource, FeeSource.literals)),
+	],
+)
+
+export const saleOrderItemTable = pgTable(
+	"sale_order_item",
+	{
+		orderId: uuid("order_id")
+			.notNull()
+			.references(() => saleOrderTable.id, { onDelete: "cascade" }),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		listingId: uuid("listing_id").references(() => listingTable.id),
+		quantity: integer("quantity").notNull(),
+		unitPriceYen: integer("unit_price_yen").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.orderId, table.productId] }),
+		check("sale_order_item_quantity_check", sql`${table.quantity} > 0`),
+	],
+)
+
+export const shipmentTable = pgTable(
+	"shipment",
+	{
+		id: uuid("id").primaryKey(),
+		orderId: uuid("order_id")
+			.notNull()
+			.references(() => saleOrderTable.id),
+		method: text("method").notNull(),
+		postageYen: integer("postage_yen").notNull(),
+		trackingNumber: text("tracking_number"),
+		shippedOn: date("shipped_on", { mode: "string" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [check("shipment_method_check", isOneOf(table.method, ShipmentMethod.literals))],
 )
