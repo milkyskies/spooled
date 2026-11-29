@@ -20,6 +20,11 @@ export const FilamentKey = Schema.String.check(kebabCase, Schema.isMaxLength(100
 )
 export type FilamentKey = typeof FilamentKey.Type
 
+export const ApiKeyName = Schema.String.check(kebabCase, Schema.isMaxLength(100)).pipe(
+	Schema.brand("ApiKeyName"),
+)
+export type ApiKeyName = typeof ApiKeyName.Type
+
 export const Sku = Schema.String.check(
 	Schema.isPattern(/^[A-Z0-9]+(-[A-Z0-9]+)*$/u, {
 		expected: "uppercase words joined by hyphens, such as SHRIMP-HOTEL-MARBLE",
