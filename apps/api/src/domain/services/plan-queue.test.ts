@@ -146,16 +146,13 @@ describe("planQueue", () => {
 		expect(runs.map((run) => run.orderId)).toStrictEqual([Option.some(later.id)])
 	})
 
-	it("skips a retired product, even with a target and an item owed to a buyer", () => {
-		const shelves = books({
-			target: 2,
-			status: "retired",
-			stock: -1,
-			orders: [paidOrder("f1", "2026-12-01")],
-		})
+	it("queues only the item a retired product owes a buyer, never its target", () => {
+		const order = paidOrder("f1", "2026-12-01")
+		const retired = (stock: number) =>
+			planQueue(books({ target: 2, status: "retired", stock, orders: [order] })).runs
 
-		expect(planQueue(shelves)).toStrictEqual({ runs: [], unplanned: [] })
-		expect(planQueue({ ...shelves, plates: [] })).toStrictEqual({ runs: [], unplanned: [] })
+		expect(retired(-1).map((run) => run.orderId)).toStrictEqual([Option.some(order.id)])
+		expect(retired(0)).toStrictEqual([])
 	})
 
 	it("reports a short product that no plate makes", () => {

@@ -23,7 +23,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const PlanQueueTool = Tool.make("PlanQueue", {
 	description:
-		"Add the print runs needed to cover every short product to the queue. A product is short by its stock target minus its stock, and stock is below zero for items owed to buyers. Runs already queued for stock are counted, so planning twice adds nothing. Runs for paid orders carry the order and its ship date. Retired products are skipped, even when a paid order still waits for one: add such a run with AddQueueEntry. unplanned lists short products that no plate makes: record their plates with CreatePlate.",
+		"Add the print runs needed to cover every short product to the queue. A product is short by its stock target minus its stock, and stock is below zero for items owed to buyers. Runs already queued for stock are counted, so planning twice adds nothing. Runs for paid orders carry the order and its ship date. A retired product is never restocked: its target counts as 0, so only the items it owes buyers are queued. unplanned lists short products that no plate makes: record their plates with CreatePlate.",
 	success: PlanQueueResult,
 })
 

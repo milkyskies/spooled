@@ -138,18 +138,19 @@ const planPlate = (
 
 // Works out the runs to add so that the queue covers every shortage. Planning again with those runs queued adds nothing.
 export const planQueue = (books: PlanningBooks): QueuePlan => {
-	// A retired product is no longer printed, so neither its target nor the items owed to its buyers call for a run.
-	const printed = books.products.filter((product) => product.status !== "retired")
 	const quantities = new Map(books.stock.map((row) => [row.productId, row.quantity]))
 	const stockOf = (id: ProductId) => quantities.get(id) ?? 0
 	const shortages = new Map(
-		printed.map((product) => [
-			product.id,
-			Math.max(0, Option.getOrElse(product.stockTarget, () => 0) - stockOf(product.id)),
-		]),
+		books.products.map((product) => {
+			// A retired product is never restocked, but the items it owes buyers still have to be printed.
+			const target =
+				product.status === "retired" ? 0 : Option.getOrElse(product.stockTarget, () => 0)
+
+			return [product.id, Math.max(0, target - stockOf(product.id))]
+		}),
 	)
 	const short = (id: ProductId) => shortages.get(id) ?? 0
-	const owed = owedOrders(books.orders, (id) => (shortages.has(id) ? stockOf(id) : 0))
+	const owed = owedOrders(books.orders, stockOf)
 	const dueDates = new Map(books.orders.map((order) => [order.id, shipByOf(order)]))
 	const dueOf = (run: PlannedRun) =>
 		Option.flatMap(run.orderId, (id) => dueDates.get(id) ?? Option.none())
@@ -161,7 +162,7 @@ export const planQueue = (books: PlanningBooks): QueuePlan => {
 				Number(Option.isNone(a.orderId)) - Number(Option.isNone(b.orderId)) ||
 				byDueDate(dueOf(a), dueOf(b)),
 		)
-	const unplanned = printed
+	const unplanned = books.products
 		.filter((product) => short(product.id) > 0 && plateSet(books.plates, product.id).length === 0)
 		.map((product) => ({ productSku: product.sku, short: short(product.id) }))
 
