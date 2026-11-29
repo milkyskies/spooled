@@ -1,0 +1,33 @@
+{
+	"name": "@spooled/api",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./client": "./src/client.ts"
+	},
+	"scripts": {
+		"dev": "bun --hot src/main.ts",
+		"start": "bun src/main.ts",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"test": "bunx --bun vitest run",
+		"db:generate": "drizzle-kit generate",
+		"db:migrate": "bun scripts/migrate.ts"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "^4.0.4",
+		"@effect/sql-pg": "^4.0.4",
+		"drizzle-orm": "1.0.0-rc.5-5935859",
+		"effect": "^4.0.4"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.5.15",
+		"@effect/vitest": "^4.0.4",
+		"@milkyskies/biome-config": "^0.1.2",
+		"@types/bun": "^1.4.3",
+		"drizzle-kit": "1.0.0-rc.5-5935859",
+		"typescript": "^7.0.2",
+		"vitest": "^5.0.4"
+	}
+}

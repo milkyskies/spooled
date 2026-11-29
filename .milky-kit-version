@@ -1,0 +1,5 @@
+0ba20e4dc351fd4ef91f8016c3e7596d6ae7d35a
+2026-11-29T13:27:32Z
+effect-api
+modules: core, ts, effect, effect-http, effect-mcp, effect-sql, issues, security, release-please, ci, pnpm, postgres
+variants: release-please(publish=none)

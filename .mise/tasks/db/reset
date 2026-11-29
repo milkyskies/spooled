@@ -1,0 +1,7 @@
+#!/bin/bash
+#MISE description="Drop and recreate the dev database, then migrate"
+set -euo pipefail
+
+dropdb --if-exists spooled_dev
+createdb -O spooled spooled_dev
+mise run db:migrate

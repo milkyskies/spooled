@@ -1,0 +1,15 @@
+[tools]
+bun = "latest"
+node = "24"
+
+[tasks.dev]
+description = "Run the API dev server. Optional worktree number arg."
+run = "mise run dev:api"
+
+[tasks.check]
+description = "Lint + typecheck every app"
+depends = ["check:*"]
+
+[tasks.fmt]
+description = "Format every app"
+depends = ["fmt:*"]

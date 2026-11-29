@@ -1,0 +1,57 @@
+#!/bin/bash
+#MISE description="Create worktree with full setup (branch, DB, env, deps)"
+set -euo pipefail
+
+NUM="$1"
+BRANCH="$2"
+BASE="${3:-origin/main}"
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+WT_DIR="$REPO_ROOT/../spooled-worktrees/$NUM"
+DB_NAME="spooled_wt_$NUM"
+
+# Fetch so the worktree bases off fresh main without switching the root's checked-out branch.
+git fetch origin
+
+git worktree add "$WT_DIR" -b "$BRANCH" "$BASE"
+cd "$WT_DIR"
+
+# Per-worktree database (skip if no DB configured)
+createdb -O spooled "$DB_NAME" 2>/dev/null || true
+
+# Copy ALL env-style secret files from main repo into the worktree.
+# Covers .env, .env.local, .env.development, .dev.vars (wrangler), and
+# any .env.<env> variant. Skips .example since those are already tracked
+# by git, plus heavy build artefacts.
+find "$REPO_ROOT" \
+	\( -name ".env" -o -name ".env.*" -o -name ".dev.vars" -o -name ".dev.vars.*" \) \
+	-not -name "*.example" \
+	-not -path "*/node_modules/*" \
+	-not -path "*/.git/*" \
+	-not -path "*/target/*" \
+	-not -path "*/dist/*" \
+	-not -path "*/.wrangler/*" \
+	-not -path "*/.next/*" \
+	| while read -r envfile; do
+		relative="${envfile#$REPO_ROOT/}"
+		mkdir -p "$WT_DIR/$(dirname "$relative")"
+		cp -f "$envfile" "$WT_DIR/$relative"
+	done
+
+# Fall back to .env.example if no .env exists at root
+if [ ! -f "$WT_DIR/.env" ] && [ -f .env.example ]; then
+	cp -f .env.example .env
+fi
+
+# Patch DATABASE_URL for per-worktree database (Postgres convention).
+# Skips wrangler's .dev.vars (uses Hyperdrive/D1, not a plain DATABASE_URL).
+if [ -f "$WT_DIR/.env" ]; then
+	sed -i '' "s|DATABASE_URL=.*|DATABASE_URL=postgres://spooled:spooled@localhost:5432/$DB_NAME|" "$WT_DIR/.env"
+fi
+
+# Dependencies
+if [ -f "pnpm-workspace.yaml" ]; then pnpm install; fi
+
+# Migrations
+mise run db:migrate 2>/dev/null || true
+
+echo "Worktree ready at $WT_DIR (database: $DB_NAME)"

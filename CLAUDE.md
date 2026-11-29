@@ -1,0 +1,13 @@
+# spooled
+
+Effect-TS API on Effect 4. `effect/http-api` for HTTP, `drizzle-orm/effect-postgres` over `@effect/sql-pg` for Postgres, `effect/ai` for the MCP server. Clean-architecture split: `domain/` → `application/use-case/` → `infrastructure/` → `presentation/{http,mcp}`.
+
+Rules load from `.claude/rules/`, which `milky-kit:new` populated with symlinks into `~/.claude/kit/`. See the kit's README for the full set.
+
+## Project-specific
+
+<!-- Project-owned. milky-kit's upgrade skill never touches this section. -->
+
+Spooled records the 3D print business: designs and products, filament spools, print jobs, stock, marketplace listings, orders, shipping and costs. Every write goes through a use case, so the REST API and the MCP tools at `/mcp` stay the only ways in. Claude and the persistent assistants Moss and Muse write rows through the MCP tools; the app has no email or marketplace parsers of its own.
+
+Postgres runs natively, never in Docker. `mise run db:setup` creates the local role and database. The app runs on a home server on the same network as the X2D printer.
