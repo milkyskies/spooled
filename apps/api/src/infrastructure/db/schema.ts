@@ -6,12 +6,14 @@ import {
 	integer,
 	numeric,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	uuid,
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
 import { Material } from "../../domain/models/filament"
+import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
 import { ProductStatus } from "../../domain/models/product"
 import { SpoolStatus } from "../../domain/models/spool"
 
@@ -87,4 +89,62 @@ export const spoolTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [check("spool_status_check", isOneOf(table.status, SpoolStatus.literals))],
+)
+
+export const printJobTable = pgTable(
+	"print_job",
+	{
+		id: uuid("id").primaryKey(),
+		startedAt: timestamp("started_at", { withTimezone: true, mode: "date" }).notNull(),
+		finishedAt: timestamp("finished_at", { withTimezone: true, mode: "date" }),
+		minutes: integer("minutes"),
+		plate: text("plate"),
+		designId: uuid("design_id").references(() => designTable.id),
+		outcome: text("outcome").notNull(),
+		purpose: text("purpose").notNull(),
+		failureReason: text("failure_reason"),
+		notes: text("notes"),
+		source: text("source").notNull(),
+		printerJobId: text("printer_job_id").unique(),
+		...timestamps(),
+	},
+	(table) => [
+		check("print_job_outcome_check", isOneOf(table.outcome, PrintOutcome.literals)),
+		check("print_job_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
+		check("print_job_source_check", isOneOf(table.source, PrintSource.literals)),
+	],
+)
+
+const printJobId = () =>
+	uuid("print_job_id")
+		.notNull()
+		.references(() => printJobTable.id, { onDelete: "cascade" })
+
+export const printJobFilamentTable = pgTable(
+	"print_job_filament",
+	{
+		printJobId: printJobId(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		grams: grams("grams").notNull(),
+		...timestamps(),
+	},
+	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
+export const printJobOutputTable = pgTable(
+	"print_job_output",
+	{
+		printJobId: printJobId(),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		quantity: integer("quantity").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.printJobId, table.productId] }),
+		check("print_job_output_quantity_check", sql`${table.quantity} > 0`),
+	],
 )

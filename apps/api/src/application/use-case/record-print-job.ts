@@ -1,0 +1,200 @@
+import { Effect, Option, Schema } from "effect"
+import type { DesignNotFound } from "../../domain/models/design-not-found"
+import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import {
+	PrinterJobId,
+	type PrintJobDetail,
+	PrintJobId,
+	PrintMinutes,
+	PrintOutcome,
+	PrintPurpose,
+	PrintSource,
+	Quantity,
+} from "../../domain/models/print-job"
+import type { ProductNotFound } from "../../domain/models/product-not-found"
+import { SpoolId } from "../../domain/models/spool"
+import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { Moment, Name, PositiveGrams, Sku, Slug } from "../../domain/models/values"
+import { DbError } from "../../domain/repositories/db-error"
+import type { DesignRepository } from "../../domain/repositories/design-repository"
+import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { ProductRepository } from "../../domain/repositories/product-repository"
+import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { Transactor } from "../../domain/repositories/transactor"
+import { withFilamentCost } from "../../domain/services/filament-cost"
+import { IdGenerator } from "../../domain/services/id-generator"
+import { getDesignBySlug } from "./get-design-by-slug"
+import { getProductBySku } from "./get-product-by-sku"
+
+const FilamentUsage = Schema.Struct({
+	spoolId: SpoolId.annotate({ description: "The id of the physical spool, from the spool list." }),
+	grams: PositiveGrams.annotate({
+		description: "Filament this job used from the spool, in grams, such as 12.34.",
+	}),
+})
+
+const OutputItem = Schema.Struct({
+	productSku: Sku.annotate({ description: "The SKU of the finished product, from the catalogue." }),
+	quantity: Quantity.annotate({ description: "How many finished items of this product." }),
+})
+
+const listsEachOnce = <A>(identify: (item: A) => string, expected: string) =>
+	Schema.makeFilter(
+		(items: ReadonlyArray<A>) => new Set(items.map(identify)).size === items.length,
+		{ expected },
+	)
+
+export const RecordPrintJobInput = Schema.Struct({
+	startedAt: Moment,
+	finishedAt: Schema.OptionFromOptionalNullOr(Moment),
+	minutes: Schema.OptionFromOptionalNullOr(
+		PrintMinutes.annotate({ description: "How long the printer ran, in minutes." }),
+	),
+	plate: Schema.OptionFromOptionalNullOr(
+		Name.annotate({ description: "The plate name from the design's plates.toml." }),
+	),
+	designSlug: Schema.OptionFromOptionalNullOr(
+		Slug.annotate({ description: "The slug of the design that was printed." }),
+	),
+	outcome: PrintOutcome,
+	purpose: PrintPurpose.annotate({ description: "Why the job was printed." }),
+	failureReason: Schema.OptionFromOptionalNullOr(Schema.String),
+	notes: Schema.OptionFromOptionalNullOr(Schema.String),
+	source: Schema.OptionFromOptionalNullOr(
+		PrintSource.annotate({
+			description: "Defaults to manual. Use printer for a job the printer reported.",
+		}),
+	),
+	printerJobId: Schema.OptionFromOptionalNullOr(
+		PrinterJobId.annotate({
+			description:
+				"The printer's own job id. Sending a stored id again returns the stored job and changes nothing.",
+		}),
+	),
+	filaments: Schema.Array(FilamentUsage)
+		.annotate({
+			description:
+				"Grams used per spool, each spool once. Pass an empty list when no filament was used.",
+		})
+		.check(listsEachOnce((usage) => usage.spoolId, "each spool listed once")),
+	outputs: Schema.OptionFromOptionalNullOr(
+		Schema.Array(OutputItem)
+			.annotate({
+				description: "Finished items per product, each SKU once. Only for a successful job.",
+			})
+			.check(listsEachOnce((output) => output.productSku, "each product SKU listed once")),
+	),
+})
+export type RecordPrintJobInput = typeof RecordPrintJobInput.Type
+
+const findReported = (printerJobId: Option.Option<PrinterJobId>) =>
+	Effect.gen(function* () {
+		const printJobs = yield* PrintJobRepository
+
+		if (Option.isNone(printerJobId)) return Option.none()
+
+		return yield* printJobs.findByPrinterJobId(printerJobId.value)
+	})
+
+const lockSpool = (id: SpoolId) =>
+	Effect.gen(function* () {
+		const spools = yield* SpoolRepository
+		const found = yield* spools.findForUpdate(id)
+
+		if (Option.isNone(found)) {
+			return yield* new SpoolNotFound({ id })
+		}
+
+		return found.value
+	})
+
+// Runs inside one transaction, so the job and its spool deductions commit together or not at all.
+const storePrintJob = (input: RecordPrintJobInput) =>
+	Effect.gen(function* () {
+		const printJobs = yield* PrintJobRepository
+		const spools = yield* SpoolRepository
+		const ids = yield* IdGenerator
+		const alreadyStored = yield* findReported(input.printerJobId)
+
+		if (Option.isSome(alreadyStored)) return withFilamentCost(alreadyStored.value)
+
+		const designId = yield* Option.match(input.designSlug, {
+			onNone: () => Effect.succeedNone,
+			onSome: (slug) => getDesignBySlug({ slug }).pipe(Effect.map((d) => Option.some(d.id))),
+		})
+		const outputs = yield* Effect.forEach(
+			Option.getOrElse(input.outputs, () => []),
+			(output) =>
+				getProductBySku(output.productSku).pipe(
+					Effect.map((product) => ({ productId: product.id, quantity: output.quantity })),
+				),
+		)
+		// Every job locks its spools in the same order, so two jobs cannot deadlock on each other.
+		const usages = yield* Effect.forEach(
+			input.filaments.toSorted((a, b) => a.spoolId.localeCompare(b.spoolId)),
+			(usage) =>
+				lockSpool(usage.spoolId).pipe(Effect.map((spool) => ({ spool, grams: usage.grams }))),
+		)
+		const id = PrintJobId.make(yield* ids.nextId())
+
+		const inserted = yield* printJobs.insert(
+			{
+				id,
+				startedAt: input.startedAt,
+				finishedAt: input.finishedAt,
+				minutes: input.minutes,
+				plate: input.plate,
+				designId,
+				outcome: input.outcome,
+				purpose: input.purpose,
+				failureReason: input.failureReason,
+				notes: input.notes,
+				source: Option.getOrElse(input.source, () => "manual" as const),
+				printerJobId: input.printerJobId,
+			},
+			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
+			outputs,
+		)
+
+		// A refused insert means the same report was stored a moment ago, so its spools are already deducted.
+		if (inserted) {
+			yield* Effect.forEach(
+				usages,
+				({ spool, grams }) => spools.update(spool.id, spool.consume(grams)),
+				{ discard: true },
+			)
+		}
+
+		const stored = inserted
+			? yield* printJobs.findById(id)
+			: yield* findReported(input.printerJobId)
+
+		if (Option.isNone(stored)) {
+			return yield* new DbError({ cause: "the stored print job could not be read back" })
+		}
+
+		return withFilamentCost(stored.value)
+	})
+
+export const recordPrintJob = (
+	input: RecordPrintJobInput,
+): Effect.Effect<
+	PrintJobDetail,
+	DbError | DesignNotFound | ProductNotFound | SpoolNotFound | OutputsRequireSuccessfulJob,
+	| PrintJobRepository
+	| DesignRepository
+	| ProductRepository
+	| SpoolRepository
+	| Transactor
+	| IdGenerator
+> =>
+	Effect.gen(function* () {
+		const transactor = yield* Transactor
+		const hasOutputs = Option.exists(input.outputs, (outputs) => outputs.length > 0)
+
+		if (hasOutputs && input.outcome !== "success") {
+			return yield* new OutputsRequireSuccessfulJob({ outcome: input.outcome })
+		}
+
+		return yield* transactor.run(storePrintJob(input))
+	}).pipe(Effect.withSpan("recordPrintJob", { attributes: { "print_job.outcome": input.outcome } }))

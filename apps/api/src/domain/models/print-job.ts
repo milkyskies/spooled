@@ -1,0 +1,70 @@
+import { Schema } from "effect"
+import { DesignId } from "./design"
+import { ProductId } from "./product"
+import { SpoolId } from "./spool"
+import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "./values"
+
+export const PrintJobId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("PrintJobId"))
+export type PrintJobId = typeof PrintJobId.Type
+
+export const PrintOutcome = Schema.Literals(["success", "failed", "cancelled"])
+export type PrintOutcome = typeof PrintOutcome.Type
+
+export const PrintPurpose = Schema.Literals(["stock", "personal", "test", "gift"])
+export type PrintPurpose = typeof PrintPurpose.Type
+
+export const PrintSource = Schema.Literals(["manual", "printer"])
+export type PrintSource = typeof PrintSource.Type
+
+export const PrinterJobId = Name.pipe(Schema.brand("PrinterJobId"))
+export type PrinterJobId = typeof PrinterJobId.Type
+
+// The upper bound of both is the largest value a Postgres integer column holds.
+export const PrintMinutes = Schema.Int.check(
+	Schema.isBetween({ minimum: 0, maximum: 2_147_483_647 }),
+)
+
+export const Quantity = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 2_147_483_647 }))
+
+export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
+	id: PrintJobId,
+	startedAt: Schema.Date,
+	finishedAt: Schema.OptionFromNullOr(Schema.Date),
+	minutes: Schema.OptionFromNullOr(PrintMinutes),
+	plate: Schema.OptionFromNullOr(Name),
+	designId: Schema.OptionFromNullOr(DesignId),
+	outcome: PrintOutcome,
+	purpose: PrintPurpose,
+	failureReason: Schema.OptionFromNullOr(Schema.String),
+	notes: Schema.OptionFromNullOr(Schema.String),
+	source: PrintSource,
+	printerJobId: Schema.OptionFromNullOr(PrinterJobId),
+	createdAt: Schema.Date,
+	updatedAt: Schema.Date,
+}) {}
+
+export const PrintJobFilament = Schema.Struct({
+	spoolId: SpoolId,
+	filamentKey: FilamentKey,
+	grams: PositiveGrams,
+	spoolPriceYen: Yen,
+	spoolNetGrams: PositiveGrams,
+})
+export type PrintJobFilament = typeof PrintJobFilament.Type
+
+export const PrintJobOutput = Schema.Struct({
+	productId: ProductId,
+	productSku: Sku,
+	quantity: Quantity,
+})
+export type PrintJobOutput = typeof PrintJobOutput.Type
+
+export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRecord")({
+	designSlug: Schema.OptionFromNullOr(Slug),
+	filaments: Schema.Array(PrintJobFilament),
+	outputs: Schema.Array(PrintJobOutput),
+}) {}
+
+export class PrintJobDetail extends PrintJobRecord.extend<PrintJobDetail>("PrintJobDetail")({
+	filamentCostYen: Yen,
+}) {}

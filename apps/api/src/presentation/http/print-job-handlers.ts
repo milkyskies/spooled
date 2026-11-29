@@ -1,0 +1,19 @@
+import { Effect } from "effect"
+import { HttpApiBuilder } from "effect/http-api"
+import { getPrintJob } from "../../application/use-case/get-print-job"
+import { listPrintJobs } from "../../application/use-case/list-print-jobs"
+import { recordPrintJob } from "../../application/use-case/record-print-job"
+import { Api } from "./api"
+
+export const PrintJobsHandlersLive = HttpApiBuilder.group(Api, "printJobs", (handlers) =>
+	handlers
+		.handle("listPrintJobs", ({ query }) =>
+			listPrintJobs(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("getPrintJob", ({ params }) =>
+			getPrintJob(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("recordPrintJob", ({ payload }) =>
+			recordPrintJob(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		),
+)

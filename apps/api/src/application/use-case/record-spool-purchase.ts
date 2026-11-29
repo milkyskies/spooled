@@ -1,7 +1,14 @@
 import { Effect, Schema } from "effect"
 import type { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { type Spool, SpoolId } from "../../domain/models/spool"
-import { CalendarDate, FilamentKey, Grams, Name, NetGrams, Yen } from "../../domain/models/values"
+import {
+	CalendarDate,
+	FilamentKey,
+	Grams,
+	Name,
+	PositiveGrams,
+	Yen,
+} from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -13,7 +20,7 @@ export const RecordSpoolPurchaseInput = Schema.Struct({
 	shop: Name.annotate({ description: "Where the spool was bought, such as Amazon." }),
 	purchasedOn: CalendarDate.annotate({ description: "Purchase date, YYYY-MM-DD." }),
 	priceYen: Yen.annotate({ description: "Price paid for this one spool, in whole yen." }),
-	netGrams: NetGrams.annotate({
+	netGrams: PositiveGrams.annotate({
 		description: "Filament weight of the new spool in grams, such as 1000.",
 	}),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),

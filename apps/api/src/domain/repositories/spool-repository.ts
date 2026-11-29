@@ -33,6 +33,8 @@ export class SpoolRepository extends Context.Service<
 	SpoolRepository,
 	{
 		readonly findAll: (filter: SpoolFilter) => Effect.Effect<ReadonlyArray<ListedSpool>, DbError>
+		// Locks the row until the surrounding transaction ends, so two jobs on one spool deduct one after the other.
+		readonly findForUpdate: (id: SpoolId) => Effect.Effect<Option.Option<Spool>, DbError>
 		readonly insert: (spool: NewSpool) => Effect.Effect<Spool, DbError>
 		// None means no spool has the id.
 		readonly update: (

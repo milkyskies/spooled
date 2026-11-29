@@ -4,8 +4,10 @@ import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
 import { CreateProductInput } from "../../application/use-case/create-product"
+import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
+import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { Design } from "../../domain/models/design"
@@ -15,7 +17,11 @@ import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
+import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { Product } from "../../domain/models/product"
+import { ProductNotFound } from "../../domain/models/product-not-found"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { Slug } from "../../domain/models/values"
@@ -88,6 +94,29 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 	}),
 )
 
+const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
+	HttpApiEndpoint.get("listPrintJobs", "/print-jobs", {
+		query: ListPrintJobsInput,
+		success: Schema.Array(PrintJobDetail),
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getPrintJob", "/print-jobs/:id", {
+		params: { id: PrintJobId },
+		success: PrintJobDetail,
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("recordPrintJob", "/print-jobs", {
+		payload: RecordPrintJobInput,
+		success: PrintJobDetail.pipe(HttpApiSchema.status(201)),
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			OutputsRequireSuccessfulJob.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+)
+
 export class Api extends HttpApi.make("api")
-	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup)
+	.add(DesignsGroup, ProductsGroup, FilamentsGroup, SpoolsGroup, PrintJobsGroup)
 	.prefix("/api") {}

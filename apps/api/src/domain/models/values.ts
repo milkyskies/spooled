@@ -1,4 +1,4 @@
-import { DateTime, Option, Schema } from "effect"
+import { DateTime, Option, Schema, SchemaTransformation } from "effect"
 
 export const Name = Schema.String.check(
 	Schema.isTrimmed(),
@@ -37,7 +37,7 @@ export const Grams = Schema.Finite.check(Schema.isBetween({ minimum: 0, maximum:
 export type Grams = typeof Grams.Type
 
 // The lower bound is one hundredth of a gram, because anything smaller is stored as zero and breaks the price per gram.
-export const NetGrams = Schema.Finite.check(
+export const PositiveGrams = Schema.Finite.check(
 	Schema.isBetween({ minimum: 0.01, maximum: maxGrams }),
 ).pipe(Schema.brand("Grams"))
 
@@ -59,3 +59,18 @@ export const CalendarDate = Schema.String.check(
 	isRealDate,
 ).pipe(Schema.brand("CalendarDate"))
 export type CalendarDate = typeof CalendarDate.Type
+
+// An offset is required because a time without one would be read in the server's own timezone. The date part is checked separately because JavaScript rolls 30 February over into March.
+export const Moment = Schema.String.annotate({
+	description: "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+})
+	.check(
+		Schema.isPattern(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$/u, {
+			expected: "a date and time with a timezone offset, such as 2026-11-29T14:30:00+09:00",
+		}),
+		Schema.makeFilter((value: string) => Schema.is(CalendarDate)(value.slice(0, 10)), {
+			expected: "a moment on a real calendar date",
+			toJsonSchema: () => ({ format: "date-time" }),
+		}),
+	)
+	.pipe(Schema.decodeTo(Schema.Date, SchemaTransformation.dateFromString))

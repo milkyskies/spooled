@@ -2,6 +2,7 @@ import { asc, eq } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { Product } from "../../domain/models/product"
+import type { Sku } from "../../domain/models/values"
 import {
 	type NewProduct,
 	type ProductFilter,
@@ -26,6 +27,9 @@ export const ProductRepositoryLive = Layer.effect(
 					.orderBy(asc(productTable.sku)),
 			)
 
+		const findBySku = (sku: Sku) =>
+			products.first(db.select().from(productTable).where(eq(productTable.sku, sku)))
+
 		const insert = (product: NewProduct) =>
 			products.first(
 				db
@@ -35,6 +39,6 @@ export const ProductRepositoryLive = Layer.effect(
 					.returning(),
 			)
 
-		return ProductRepository.of({ findAll, insert })
+		return ProductRepository.of({ findAll, findBySku, insert })
 	}),
 )

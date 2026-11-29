@@ -35,6 +35,9 @@ export const SpoolRepositoryLive = Layer.effect(
 					.orderBy(desc(spoolTable.purchasedOn), asc(spoolTable.id)),
 			)
 
+		const findForUpdate = (id: SpoolId) =>
+			spools.first(db.select().from(spoolTable).where(eq(spoolTable.id, id)).for("update"))
+
 		const insert = (spool: NewSpool) =>
 			spools
 				.first(
@@ -67,6 +70,6 @@ export const SpoolRepositoryLive = Layer.effect(
 					.returning(),
 			)
 
-		return SpoolRepository.of({ findAll, insert, update })
+		return SpoolRepository.of({ findAll, findForUpdate, insert, update })
 	}),
 )
