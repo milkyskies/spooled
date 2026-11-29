@@ -1,0 +1,57 @@
+# Spooled phase 1 data model
+
+Spooled records a one-person 3D print business in Japan. Phase 1 covers the catalogue, filament spools and print jobs. Later phases add listings, orders, stock and expenses, so keep table and use-case names generic enough to grow.
+
+## Conventions
+
+- Ids: uuid v7 strings from the existing `IdGenerator` service.
+- Money: integer yen (`priceYen`). Yen has no smaller unit, so never use floats for money.
+- Grams: `numeric(10, 2)` in Postgres, read and written as a JavaScript number with two decimals. Slicers report grams like 12.34.
+- Dates with no time (a purchase date): `date` column, `YYYY-MM-DD` string in the domain.
+- Moments: `timestamp with time zone`, `DateTime.Utc` or `Date` following the template's `Post` model.
+- Every table has `createdAt` and `updatedAt`.
+- Status fields are Postgres text with a check constraint, modelled as a `Schema.Literals` union in the domain.
+
+## Tables
+
+### design
+One printable design. `slug` matches the folder name `projects/<slug>/` in the separate `fab` repository, such as `shrimp-hotel`.
+
+- `id`, `slug` (unique), `name`, `status`: `drafting | modelled | printed | selling | retired`, `notes` (nullable).
+
+### product
+One sellable variant of a design: a colour, size or bundle.
+
+- `id`, `designId` (FK design), `sku` (unique, such as `SHRIMP-HOTEL-MARBLE`), `name`, `variant` (nullable text, such as "marble grey"), `status`: `active | retired`.
+
+### filament
+A kind of filament, not a physical roll. `key` matches a table key in `fab/tools/print/filaments.toml`, such as `elegoo-rapid-petg-white`.
+
+- `id`, `key` (unique), `name`, `brand`, `material`: `PETG | TPU | PLA | PLA_SUPPORT | OTHER`, `colourHex` (nullable, `#rrggbb`), `diameterMm` (numeric, default 1.75).
+
+### spool
+One physical roll bought from a shop.
+
+- `id`, `filamentId` (FK filament), `shop` (such as "Amazon"), `purchasedOn` (date), `priceYen` (int), `netGrams` (numeric, the filament weight when new, such as 1000), `remainingGrams` (numeric, starts equal to `netGrams`), `status`: `sealed | open | empty`, `notes` (nullable).
+- `remainingGrams` never goes below 0. Deducting more than is left sets it to 0 and the use case still succeeds, because the real spool was evidently heavier than recorded.
+
+### print_job (task 2)
+One run of the printer.
+
+- `id`, `startedAt`, `finishedAt` (nullable), `minutes` (int, nullable), `plate` (nullable text, the plate name from the design's `plates.toml`), `designId` (nullable FK design), `outcome`: `success | failed | cancelled`, `purpose`: `stock | personal | test | gift`, `failureReason` (nullable text), `notes` (nullable), `source`: `manual | printer`, `printerJobId` (nullable, unique, the printer's own job id, so a job reported twice is stored once).
+
+### print_job_filament (task 2)
+Grams one job used from one spool.
+
+- `printJobId` (FK print_job, cascade delete), `spoolId` (FK spool), `grams` (numeric). Primary key `(printJobId, spoolId)`.
+
+### print_job_output (task 2)
+Finished items one successful job produced.
+
+- `printJobId` (FK print_job, cascade delete), `productId` (FK product), `quantity` (int > 0). Primary key `(printJobId, productId)`.
+
+## Derived values (task 2)
+
+- Price per gram of a spool: `priceYen / netGrams`.
+- Filament cost of a job: sum over its `print_job_filament` rows of `grams × price per gram of that spool`, rounded to whole yen at the end, not per row.
+- Recording a job deducts each usage's grams from its spool and sets the spool `open` if it was `sealed`, all in one transaction with the job insert.
