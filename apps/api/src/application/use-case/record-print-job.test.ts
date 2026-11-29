@@ -362,6 +362,23 @@ describe("recordPrintJob", () => {
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 
+	it.effect("finishes the printing entry, even with a higher priority one added mid-print", () => {
+		const clips = plate("c1", "clips", 4)
+		const printing = queued("d1", clips, { status: "printing" })
+		const addedMidPrint = queued("d2", clips, { priority: 5 })
+		const store = makeStore({ plates: [clips], entries: [printing, addedMidPrint] })
+
+		return Effect.gen(function* () {
+			const stored = yield* recordPrintJob(yield* job({ plate: "clips" }))
+
+			expect(store.entries.get(printing.id)).toMatchObject({
+				status: "done",
+				printJobId: Option.some(stored.id),
+			})
+			expect(store.entries.get(addedMidPrint.id)?.status).toBe("queued")
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
 	it.effect(
 		"leaves the entry of a failed run waiting, back in the queue if it was printing",
 		() => {

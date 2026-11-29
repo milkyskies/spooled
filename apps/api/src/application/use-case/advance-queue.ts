@@ -4,7 +4,7 @@ import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { PlateMatch } from "../../domain/services/match-plate"
 import { readQueue } from "./read-queue"
 
-// A successful run finishes the first entry waiting for its plate. Any other run leaves that plate still to print, so an entry marked printing goes back to queued.
+// A successful run finishes the entry marked printing for its plate, or else the first one queued. Any other run leaves that plate still to print, so the printing entry goes back to queued.
 export const advanceQueue = ({
 	match,
 	outcome,
@@ -23,20 +23,20 @@ export const advanceQueue = ({
 			Option.contains(entry.plateId, match.plate.id),
 		)
 
+		const printing = waiting.find((entry) => entry.status === "printing")
+
 		if (outcome === "success") {
-			const [first] = waiting
+			const finished = printing ?? waiting[0]
 
-			if (first === undefined) return
+			if (finished === undefined) return
 
-			return yield* queue.update(first.id, {
+			return yield* queue.update(finished.id, {
 				status: "done",
 				printJobId: Option.some(printJobId),
 			})
 		}
 
-		const interrupted = waiting.find((entry) => entry.status === "printing")
+		if (printing === undefined) return
 
-		if (interrupted === undefined) return
-
-		yield* queue.update(interrupted.id, { status: "queued" })
+		yield* queue.update(printing.id, { status: "queued" })
 	})
