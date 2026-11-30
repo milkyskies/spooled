@@ -219,6 +219,7 @@ const makeTestLive = (
 		Layer.succeed(FilamentRepository, {
 			findAll: () => Effect.succeed([]),
 			findByKey: unused,
+			update: unused,
 			insert: unused,
 		}),
 		Layer.succeed(TrayProfileRepository, {

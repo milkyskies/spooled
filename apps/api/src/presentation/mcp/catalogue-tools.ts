@@ -4,10 +4,12 @@ import { CreateFilamentInput, createFilament } from "../../application/use-case/
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
 import { Catalogue, listCatalogue } from "../../application/use-case/list-catalogue"
 import { SetStockTargetInput, setStockTarget } from "../../application/use-case/set-stock-target"
+import { UpdateFilamentInput, updateFilament } from "../../application/use-case/update-filament"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
 import { Filament } from "../../domain/models/filament"
+import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { Product } from "../../domain/models/product"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
@@ -31,6 +33,14 @@ const CreateFilamentTool = Tool.make("CreateFilament", {
 	failure: DuplicateFilamentKey,
 })
 
+const UpdateFilamentTool = Tool.make("UpdateFilament", {
+	description:
+		"Record a correction to one kind of filament, found by its key: its name, brand, material, colour or diameter. Only the fields you pass change. Every roll of the filament shows the new values.",
+	parameters: UpdateFilamentInput,
+	success: Filament,
+	failure: FilamentNotFound,
+})
+
 const SetStockTargetTool = Tool.make("SetStockTarget", {
 	description:
 		"Record how many finished items of one product, found by its SKU, to keep in stock. PlanQueue queues prints until stock reaches it. Pass null to keep none.",
@@ -48,6 +58,7 @@ const ListCatalogueTool = Tool.make("ListCatalogue", {
 export const CatalogueToolkit = Toolkit.make(
 	CreateProductTool,
 	CreateFilamentTool,
+	UpdateFilamentTool,
 	SetStockTargetTool,
 	ListCatalogueTool,
 )
@@ -66,6 +77,11 @@ export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
 				),
 			CreateFilament: (input) =>
 				createFilament(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			UpdateFilament: (input) =>
+				updateFilament(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

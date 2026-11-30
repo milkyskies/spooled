@@ -28,6 +28,7 @@ const StubFilamentRepository = Layer.succeed(FilamentRepository, {
 	findAll: () => Effect.succeed([white]),
 	findByKey: (key) => Effect.succeed(Option.liftPredicate(white, () => key === white.key)),
 	insert: () => Effect.die("not used"),
+	update: () => Effect.die("not used"),
 })
 
 const makeTestLive = (inserted: Array<NewSpool>) =>

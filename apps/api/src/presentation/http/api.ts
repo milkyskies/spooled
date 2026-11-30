@@ -31,6 +31,7 @@ import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-f
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
+import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
@@ -73,7 +74,7 @@ import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
-import { Sku, Slug } from "../../domain/models/values"
+import { FilamentKey, Sku, Slug } from "../../domain/models/values"
 import { YearReport } from "../../domain/models/year-report"
 
 const DesignsGroup = HttpApiGroup.make("designs").add(
@@ -134,6 +135,12 @@ const FilamentsGroup = HttpApiGroup.make("filaments").add(
 		payload: CreateFilamentInput,
 		success: Filament.pipe(HttpApiSchema.status(201)),
 		error: DuplicateFilamentKey.pipe(HttpApiSchema.status(409)),
+	}),
+	HttpApiEndpoint.patch("updateFilament", "/filaments/:key", {
+		params: { key: FilamentKey },
+		payload: UpdateFilamentChanges,
+		success: Filament,
+		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 

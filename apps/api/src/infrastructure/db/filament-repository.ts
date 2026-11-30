@@ -1,9 +1,13 @@
-import { asc, eq } from "drizzle-orm"
+import { asc, eq, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { Filament } from "../../domain/models/filament"
 import type { FilamentKey } from "../../domain/models/values"
-import { FilamentRepository, type NewFilament } from "../../domain/repositories/filament-repository"
+import {
+	type FilamentPatch,
+	FilamentRepository,
+	type NewFilament,
+} from "../../domain/repositories/filament-repository"
 import { rowReaders } from "./query"
 import { filamentTable } from "./schema"
 
@@ -29,6 +33,23 @@ export const FilamentRepositoryLive = Layer.effect(
 					.returning(),
 			)
 
-		return FilamentRepository.of({ findAll, findByKey, insert })
+		// Drizzle leaves a column untouched when its value is undefined.
+		const update = (key: FilamentKey, patch: FilamentPatch) =>
+			filaments.first(
+				db
+					.update(filamentTable)
+					.set({
+						name: patch.name,
+						brand: patch.brand,
+						material: patch.material,
+						colourHex: patch.colourHex && Option.getOrNull(patch.colourHex),
+						diameterMm: patch.diameterMm,
+						updatedAt: sql`now()`,
+					})
+					.where(eq(filamentTable.key, key))
+					.returning(),
+			)
+
+		return FilamentRepository.of({ findAll, findByKey, insert, update })
 	}),
 )

@@ -686,6 +686,100 @@
 				}
 			}
 		},
+		"/api/filaments/{key}": {
+			"patch": {
+				"tags": [
+					"filaments"
+				],
+				"operationId": "filaments.updateFilament",
+				"parameters": [
+					{
+						"name": "key",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Filament",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"brand": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"material": {
+										"type": "string",
+										"enum": [
+											"PETG",
+											"TPU",
+											"PLA",
+											"PLA_SUPPORT",
+											"OTHER"
+										]
+									},
+									"colourHex": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^#[0-9a-fA-F]{6}$",
+												"description": "Omit to keep the current colour. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"diameterMm": {
+										"type": "number",
+										"exclusiveMinimum": 0
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/spools": {
 			"get": {
 				"tags": [
@@ -6307,27 +6401,6 @@
 				],
 				"additionalProperties": false
 			},
-			"DuplicateFilamentKeyEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"DuplicateFilamentKey"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
 			"FilamentEncoded": {
 				"type": "object",
 				"properties": {
@@ -6395,6 +6468,27 @@
 					"diameterMm",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateFilamentKeyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateFilamentKey"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
 				],
 				"additionalProperties": false
 			},
