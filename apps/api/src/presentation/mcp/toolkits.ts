@@ -16,6 +16,7 @@ import { QueueToolHandlersLive, QueueToolkit } from "./queue-tools"
 import { ReportsToolHandlersLive, ReportsToolkit } from "./report-tools"
 import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
 import { StockToolHandlersLive, StockToolkit } from "./stock-tools"
+import { WorkshopItemsToolHandlersLive, WorkshopItemsToolkit } from "./workshop-item-tools"
 
 export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(DesignsToolkit).pipe(Layer.provide(DesignsToolHandlersLive)),
@@ -29,6 +30,7 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(StockToolkit).pipe(Layer.provide(StockToolHandlersLive)),
 	McpServer.toolkit(PackagingToolkit).pipe(Layer.provide(PackagingToolHandlersLive)),
 	McpServer.toolkit(ExpensesToolkit).pipe(Layer.provide(ExpensesToolHandlersLive)),
+	McpServer.toolkit(WorkshopItemsToolkit).pipe(Layer.provide(WorkshopItemsToolHandlersLive)),
 	McpServer.toolkit(ReportsToolkit).pipe(Layer.provide(ReportsToolHandlersLive)),
 	McpServer.toolkit(PrinterSlotsToolkit).pipe(Layer.provide(PrinterSlotsToolHandlersLive)),
 	McpServer.toolkit(PlatesToolkit).pipe(Layer.provide(PlatesToolHandlersLive)),

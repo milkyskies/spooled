@@ -1,4 +1,6 @@
-import { Array as Arr, Effect, Schema } from "effect"
+import { EffectDrizzleQueryError } from "drizzle-orm/effect-core/errors"
+import { Array as Arr, Cause, Effect, Option, Schema } from "effect"
+import { SqlError } from "effect/sql"
 import { DbError } from "../../domain/repositories/db-error"
 
 export const wrapDbError = <A, E, R>(
@@ -17,3 +19,15 @@ export const rowReaders = <A, I>(model: Schema.Codec<A, I>) => {
 
 	return { many, first }
 }
+
+const PostgresError = Schema.Struct({ constraint: Schema.String })
+
+// Drizzle's query error holds the SQL client's error inside a Cause, and the reason's own cause carries the fields Postgres sent. None means the write failed for another reason.
+export const violatedConstraint = (error: DbError): Option.Option<string> =>
+	Option.liftPredicate(error.cause, (cause) => cause instanceof EffectDrizzleQueryError).pipe(
+		Option.flatMap((query) => Option.liftPredicate(query.cause, Cause.isCause)),
+		Option.flatMap(Cause.findErrorOption),
+		Option.filter(SqlError.isSqlError),
+		Option.flatMap((sqlError) => Schema.decodeUnknownOption(PostgresError)(sqlError.reason.cause)),
+		Option.map((postgres) => postgres.constraint),
+	)

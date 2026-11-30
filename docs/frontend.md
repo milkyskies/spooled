@@ -17,3 +17,4 @@
 2. **Day strip.** The next 48 hours as one bar: queue entries as blocks by estimated time, due dates as pins.
 3. **Shelf.** Spools in their colours with grams left, which slot each sits in, slots in `asked` state with their candidates to pick from.
 4. **Money.** Margin per product and per platform, the yearly report with its CSV download, and the year's expenses by category as money paid. Expenses are read only.
+5. **Tools.** What the workshop holds, in three sections: equipment (name, note), tools (name, place, note) and supplies (name, place, note, level). Supplies marked out or low also stand at the top as a shopping list, out first; with nothing to buy the list is absent. One tap on Have, Low or Out sets a supply's level at once, and a failed change goes back and says so. Adding, renaming and deleting happen through MCP, so the page has no forms.

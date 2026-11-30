@@ -418,6 +418,76 @@ export interface CashTotalEncoded {
   netYen: number;
 }
 
+export type _WorkshopItemNotFoundEncodedTag = typeof _WorkshopItemNotFoundEncodedTag[keyof typeof _WorkshopItemNotFoundEncodedTag];
+
+
+export const _WorkshopItemNotFoundEncodedTag = {
+  WorkshopItemNotFound: 'WorkshopItemNotFound',
+} as const;
+
+export interface WorkshopItemNotFoundEncoded {
+  _tag: _WorkshopItemNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+/**
+ * equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper.
+ */
+export type WorkshopItemEncodedKind = typeof WorkshopItemEncodedKind[keyof typeof WorkshopItemEncodedKind];
+
+
+export const WorkshopItemEncodedKind = {
+  equipment: 'equipment',
+  tool: 'tool',
+  supply: 'supply',
+} as const;
+
+export type WorkshopItemEncodedLevel = typeof WorkshopItemEncodedLevel[keyof typeof WorkshopItemEncodedLevel] | null;
+
+
+export const WorkshopItemEncodedLevel = {
+  have: 'have',
+  low: 'low',
+  out: 'out',
+} as const;
+
+export interface WorkshopItemEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper. */
+  kind: WorkshopItemEncodedKind;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  place: string | null;
+  note: string | null;
+  level: WorkshopItemEncodedLevel;
+  expenseId: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type _DuplicateWorkshopItemNameEncodedTag = typeof _DuplicateWorkshopItemNameEncodedTag[keyof typeof _DuplicateWorkshopItemNameEncodedTag];
+
+
+export const _DuplicateWorkshopItemNameEncodedTag = {
+  DuplicateWorkshopItemName: 'DuplicateWorkshopItemName',
+} as const;
+
+export interface DuplicateWorkshopItemNameEncoded {
+  _tag: _DuplicateWorkshopItemNameEncodedTag;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+}
+
 export type _ExpenseNotFoundEncodedTag = typeof _ExpenseNotFoundEncodedTag[keyof typeof _ExpenseNotFoundEncodedTag];
 
 
@@ -429,6 +499,31 @@ export interface ExpenseNotFoundEncoded {
   _tag: _ExpenseNotFoundEncodedTag;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
+}
+
+export type _LevelRequiresSupplyEncodedTag = typeof _LevelRequiresSupplyEncodedTag[keyof typeof _LevelRequiresSupplyEncodedTag];
+
+
+export const _LevelRequiresSupplyEncodedTag = {
+  LevelRequiresSupply: 'LevelRequiresSupply',
+} as const;
+
+/**
+ * equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper.
+ */
+export type LevelRequiresSupplyEncodedKind = typeof LevelRequiresSupplyEncodedKind[keyof typeof LevelRequiresSupplyEncodedKind];
+
+
+export const LevelRequiresSupplyEncodedKind = {
+  equipment: 'equipment',
+  tool: 'tool',
+  supply: 'supply',
+} as const;
+
+export interface LevelRequiresSupplyEncoded {
+  _tag: _LevelRequiresSupplyEncodedTag;
+  /** equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper. */
+  kind: LevelRequiresSupplyEncodedKind;
 }
 
 /**
@@ -2266,6 +2361,99 @@ export type ExpensesUpdateExpenseBody = {
   depreciationYears?: number | null;
 };
 
+export type WorkshopItemsListWorkshopItemsParams = {
+  /** equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper. */
+  kind?: WorkshopItemsListWorkshopItemsKind;
+  /** How much of a supply is left. have means enough, low means buy more soon, out means none left. Equipment and tools have no level. */
+  level?: WorkshopItemsListWorkshopItemsLevel;
+};
+
+export type WorkshopItemsListWorkshopItemsKind = typeof WorkshopItemsListWorkshopItemsKind[keyof typeof WorkshopItemsListWorkshopItemsKind];
+
+
+export const WorkshopItemsListWorkshopItemsKind = {
+  equipment: 'equipment',
+  tool: 'tool',
+  supply: 'supply',
+} as const;
+
+export type WorkshopItemsListWorkshopItemsLevel = typeof WorkshopItemsListWorkshopItemsLevel[keyof typeof WorkshopItemsListWorkshopItemsLevel];
+
+
+export const WorkshopItemsListWorkshopItemsLevel = {
+  have: 'have',
+  low: 'low',
+  out: 'out',
+} as const;
+
+/**
+ * equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper.
+ */
+export type WorkshopItemsCreateWorkshopItemBodyKind = typeof WorkshopItemsCreateWorkshopItemBodyKind[keyof typeof WorkshopItemsCreateWorkshopItemBodyKind];
+
+
+export const WorkshopItemsCreateWorkshopItemBodyKind = {
+  equipment: 'equipment',
+  tool: 'tool',
+  supply: 'supply',
+} as const;
+
+export type WorkshopItemsCreateWorkshopItemBodyLevel = typeof WorkshopItemsCreateWorkshopItemBodyLevel[keyof typeof WorkshopItemsCreateWorkshopItemBodyLevel] | null;
+
+
+export const WorkshopItemsCreateWorkshopItemBodyLevel = {
+  have: 'have',
+  low: 'low',
+  out: 'out',
+} as const;
+
+export type WorkshopItemsCreateWorkshopItemBody = {
+  /** equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper. */
+  kind: WorkshopItemsCreateWorkshopItemBodyKind;
+  /** A unique name, such as M3×8 screws. Capital letters do not make it different. */
+  name: string;
+  place?: string | null;
+  note?: string | null;
+  level?: WorkshopItemsCreateWorkshopItemBodyLevel;
+  expenseId?: string | null;
+};
+
+/**
+ * equipment is a machine, tool is a hand tool that lasts, supply is used up and bought again. Changing to supply sets the level to have unless you pass one. Changing away from supply clears the level.
+ */
+export type WorkshopItemsUpdateWorkshopItemBodyKind = typeof WorkshopItemsUpdateWorkshopItemBodyKind[keyof typeof WorkshopItemsUpdateWorkshopItemBodyKind];
+
+
+export const WorkshopItemsUpdateWorkshopItemBodyKind = {
+  equipment: 'equipment',
+  tool: 'tool',
+  supply: 'supply',
+} as const;
+
+/**
+ * How much of a supply is left: have means enough, low means buy more soon, out means none left. Refused for equipment and tools.
+ */
+export type WorkshopItemsUpdateWorkshopItemBodyLevel = typeof WorkshopItemsUpdateWorkshopItemBodyLevel[keyof typeof WorkshopItemsUpdateWorkshopItemBodyLevel];
+
+
+export const WorkshopItemsUpdateWorkshopItemBodyLevel = {
+  have: 'have',
+  low: 'low',
+  out: 'out',
+} as const;
+
+export type WorkshopItemsUpdateWorkshopItemBody = {
+  /** equipment is a machine, tool is a hand tool that lasts, supply is used up and bought again. Changing to supply sets the level to have unless you pass one. Changing away from supply clears the level. */
+  kind?: WorkshopItemsUpdateWorkshopItemBodyKind;
+  /** A unique name, such as M3×8 screws. Capital letters do not make it different. */
+  name?: string;
+  place?: string | null;
+  note?: string | null;
+  /** How much of a supply is left: have means enough, low means buy more soon, out means none left. Refused for equipment and tools. */
+  level?: WorkshopItemsUpdateWorkshopItemBodyLevel;
+  expenseId?: string | null;
+};
+
 export type ReportsGetYearReportParams = {
   format?: ReportsGetYearReportFormat;
 };
@@ -3948,6 +4136,187 @@ export const getExpensesDeleteExpenseUrl = (id: string,) => {
 export const expensesDeleteExpense = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<expensesDeleteExpenseResponse> => {
 
   return apiFetch<expensesDeleteExpenseResponse>(getExpensesDeleteExpenseUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type workshopItemsListWorkshopItemsResponse200 = {
+  data: WorkshopItemEncoded[]
+  status: 200
+}
+
+export type workshopItemsListWorkshopItemsResponseSuccess = (workshopItemsListWorkshopItemsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type workshopItemsListWorkshopItemsResponse = (workshopItemsListWorkshopItemsResponseSuccess)
+
+export const getWorkshopItemsListWorkshopItemsUrl = (params?: WorkshopItemsListWorkshopItemsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/workshop-items?${stringifiedParams}` : `/api/workshop-items`
+}
+
+export const workshopItemsListWorkshopItems = async (params?: WorkshopItemsListWorkshopItemsParams, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsListWorkshopItemsResponse> => {
+
+  return apiFetch<workshopItemsListWorkshopItemsResponse>(getWorkshopItemsListWorkshopItemsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type workshopItemsCreateWorkshopItemResponse201 = {
+  data: WorkshopItemEncoded
+  status: 201
+}
+
+export type workshopItemsCreateWorkshopItemResponse400 = {
+  data: LevelRequiresSupplyEncoded
+  status: 400
+}
+
+export type workshopItemsCreateWorkshopItemResponse404 = {
+  data: ExpenseNotFoundEncoded
+  status: 404
+}
+
+export type workshopItemsCreateWorkshopItemResponse409 = {
+  data: DuplicateWorkshopItemNameEncoded
+  status: 409
+}
+
+export type workshopItemsCreateWorkshopItemResponseSuccess = (workshopItemsCreateWorkshopItemResponse201) & {
+  headers: Headers;
+};
+export type workshopItemsCreateWorkshopItemResponseError = (workshopItemsCreateWorkshopItemResponse400 | workshopItemsCreateWorkshopItemResponse404 | workshopItemsCreateWorkshopItemResponse409) & {
+  headers: Headers;
+};
+
+export type workshopItemsCreateWorkshopItemResponse = (workshopItemsCreateWorkshopItemResponseSuccess | workshopItemsCreateWorkshopItemResponseError)
+
+export const getWorkshopItemsCreateWorkshopItemUrl = () => {
+
+
+
+
+  return `/api/workshop-items`
+}
+
+export const workshopItemsCreateWorkshopItem = async (workshopItemsCreateWorkshopItemBody: WorkshopItemsCreateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsCreateWorkshopItemResponse> => {
+
+  return apiFetch<workshopItemsCreateWorkshopItemResponse>(getWorkshopItemsCreateWorkshopItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(workshopItemsCreateWorkshopItemBody)
+  }
+);}
+
+
+
+export type workshopItemsUpdateWorkshopItemResponse200 = {
+  data: WorkshopItemEncoded
+  status: 200
+}
+
+export type workshopItemsUpdateWorkshopItemResponse400 = {
+  data: LevelRequiresSupplyEncoded
+  status: 400
+}
+
+export type workshopItemsUpdateWorkshopItemResponse404 = {
+  data: WorkshopItemNotFoundEncoded | ExpenseNotFoundEncoded
+  status: 404
+}
+
+export type workshopItemsUpdateWorkshopItemResponse409 = {
+  data: DuplicateWorkshopItemNameEncoded
+  status: 409
+}
+
+export type workshopItemsUpdateWorkshopItemResponseSuccess = (workshopItemsUpdateWorkshopItemResponse200) & {
+  headers: Headers;
+};
+export type workshopItemsUpdateWorkshopItemResponseError = (workshopItemsUpdateWorkshopItemResponse400 | workshopItemsUpdateWorkshopItemResponse404 | workshopItemsUpdateWorkshopItemResponse409) & {
+  headers: Headers;
+};
+
+export type workshopItemsUpdateWorkshopItemResponse = (workshopItemsUpdateWorkshopItemResponseSuccess | workshopItemsUpdateWorkshopItemResponseError)
+
+export const getWorkshopItemsUpdateWorkshopItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/workshop-items/${id}`
+}
+
+export const workshopItemsUpdateWorkshopItem = async (id: string,
+    workshopItemsUpdateWorkshopItemBody: WorkshopItemsUpdateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsUpdateWorkshopItemResponse> => {
+
+  return apiFetch<workshopItemsUpdateWorkshopItemResponse>(getWorkshopItemsUpdateWorkshopItemUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(workshopItemsUpdateWorkshopItemBody)
+  }
+);}
+
+
+
+export type workshopItemsDeleteWorkshopItemResponse200 = {
+  data: WorkshopItemEncoded
+  status: 200
+}
+
+export type workshopItemsDeleteWorkshopItemResponse404 = {
+  data: WorkshopItemNotFoundEncoded
+  status: 404
+}
+
+export type workshopItemsDeleteWorkshopItemResponseSuccess = (workshopItemsDeleteWorkshopItemResponse200) & {
+  headers: Headers;
+};
+export type workshopItemsDeleteWorkshopItemResponseError = (workshopItemsDeleteWorkshopItemResponse404) & {
+  headers: Headers;
+};
+
+export type workshopItemsDeleteWorkshopItemResponse = (workshopItemsDeleteWorkshopItemResponseSuccess | workshopItemsDeleteWorkshopItemResponseError)
+
+export const getWorkshopItemsDeleteWorkshopItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/workshop-items/${id}`
+}
+
+export const workshopItemsDeleteWorkshopItem = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsDeleteWorkshopItemResponse> => {
+
+  return apiFetch<workshopItemsDeleteWorkshopItemResponse>(getWorkshopItemsDeleteWorkshopItemUrl(id),
   {
     ...options,
     method: 'DELETE'

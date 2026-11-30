@@ -3218,6 +3218,390 @@
 				}
 			}
 		},
+		"/api/workshop-items": {
+			"get": {
+				"tags": [
+					"workshopItems"
+				],
+				"operationId": "workshopItems.listWorkshopItems",
+				"parameters": [
+					{
+						"name": "kind",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"equipment",
+								"tool",
+								"supply"
+							],
+							"description": "equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper."
+						},
+						"required": false
+					},
+					{
+						"name": "level",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"have",
+								"low",
+								"out"
+							],
+							"description": "How much of a supply is left. have means enough, low means buy more soon, out means none left. Equipment and tools have no level."
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/WorkshopItemEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"workshopItems"
+				],
+				"operationId": "workshopItems.createWorkshopItem",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "WorkshopItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "LevelRequiresSupply",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LevelRequiresSupplyEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ExpenseNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateWorkshopItemName",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateWorkshopItemNameEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"equipment",
+											"tool",
+											"supply"
+										],
+										"description": "equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper."
+									},
+									"name": {
+										"type": "string",
+										"description": "A unique name, such as M3×8 screws. Capital letters do not make it different."
+									},
+									"place": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "Where it is kept, such as drawer 2."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Anything worth knowing, such as spare, not installed."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"level": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"have",
+													"low",
+													"out"
+												],
+												"description": "How much is left: have means enough, low means buy more soon, out means none left. Only for a supply, where leaving it out means have."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"expenseId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The receipt it was bought on, an id from ListExpenses. Many items can share one."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"kind",
+									"name"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/workshop-items/{id}": {
+			"patch": {
+				"tags": [
+					"workshopItems"
+				],
+				"operationId": "workshopItems.updateWorkshopItem",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "WorkshopItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "LevelRequiresSupply",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/LevelRequiresSupplyEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "WorkshopItemNotFound | ExpenseNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ExpenseNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateWorkshopItemName",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateWorkshopItemNameEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"equipment",
+											"tool",
+											"supply"
+										],
+										"description": "equipment is a machine, tool is a hand tool that lasts, supply is used up and bought again. Changing to supply sets the level to have unless you pass one. Changing away from supply clears the level."
+									},
+									"name": {
+										"type": "string",
+										"description": "A unique name, such as M3×8 screws. Capital letters do not make it different."
+									},
+									"place": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "Where it is kept. Omit to keep the current place. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current note. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"level": {
+										"type": "string",
+										"enum": [
+											"have",
+											"low",
+											"out"
+										],
+										"description": "How much of a supply is left: have means enough, low means buy more soon, out means none left. Refused for equipment and tools."
+									},
+									"expenseId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The receipt it was bought on, an id from ListExpenses. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"workshopItems"
+				],
+				"operationId": "workshopItems.deleteWorkshopItem",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "WorkshopItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "WorkshopItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/reports/cash": {
 			"get": {
 				"tags": [
@@ -5033,6 +5417,143 @@
 				],
 				"additionalProperties": false
 			},
+			"WorkshopItemNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"WorkshopItemNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"WorkshopItemEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"equipment",
+							"tool",
+							"supply"
+						],
+						"description": "equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper."
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"place": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"note": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"level": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"have",
+									"low",
+									"out"
+								],
+								"description": "How much of a supply is left. have means enough, low means buy more soon, out means none left. Equipment and tools have no level."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"expenseId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"name",
+					"place",
+					"note",
+					"level",
+					"expenseId",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateWorkshopItemNameEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateWorkshopItemName"
+						]
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": [
+					"_tag",
+					"name"
+				],
+				"additionalProperties": false
+			},
 			"ExpenseNotFoundEncoded": {
 				"type": "object",
 				"properties": {
@@ -5051,6 +5572,31 @@
 				"required": [
 					"_tag",
 					"id"
+				],
+				"additionalProperties": false
+			},
+			"LevelRequiresSupplyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"LevelRequiresSupply"
+						]
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"equipment",
+							"tool",
+							"supply"
+						],
+						"description": "equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper."
+					}
+				},
+				"required": [
+					"_tag",
+					"kind"
 				],
 				"additionalProperties": false
 			},
@@ -6978,6 +7524,9 @@
 		},
 		{
 			"name": "expenses"
+		},
+		{
+			"name": "workshopItems"
 		},
 		{
 			"name": "reports"
