@@ -7,6 +7,7 @@ export type ExpenseId = typeof ExpenseId.Type
 export const ExpenseCategory = Schema.Literals([
 	"equipment",
 	"tools",
+	"parts",
 	"supplies",
 	"packaging",
 	"filament_other",
@@ -15,7 +16,7 @@ export const ExpenseCategory = Schema.Literals([
 	"other",
 ]).annotate({
 	description:
-		"Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.",
+		"Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last.",
 })
 export type ExpenseCategory = typeof ExpenseCategory.Type
 

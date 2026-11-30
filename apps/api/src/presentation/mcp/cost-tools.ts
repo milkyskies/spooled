@@ -12,7 +12,7 @@ import type { SettingRepository } from "../../domain/repositories/setting-reposi
 
 const GetProductCostTool = Tool.make("GetProductCost", {
 	description:
-		"Read what one finished item of a product has cost to print, by SKU: itemsProduced, directCostYen (the product's share of the successful jobs that made it, by quantity), failureShareYen (its share of failed and cancelled stock jobs of its design) and unitCostYen, which is null when no items were produced. Costs are filament plus electricity. Limit by job start time: startedFrom is included and startedBefore is excluded. Omit both for all time.",
+		"Read what one finished item of a product has cost to print for sale, by SKU: itemsProduced, directCostYen (the product's share of the successful stock jobs that made it, by quantity), failureShareYen (its share of failed and cancelled stock jobs of its design) and unitCostYen, which is null when no items were produced. Personal, gift and test prints are left out. Costs are filament plus electricity. Limit by job start time: startedFrom is included and startedBefore is excluded. Omit both for all time.",
 	parameters: GetProductCostInput,
 	success: ProductCost,
 	failure: ProductNotFound,

@@ -1,5 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { OwnPrintsLine } from "@/features/money/components/own-prints-line"
 import { Panel } from "@/features/shared/components/panel"
+import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { formatYen } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getCashTotalQueryOptions } from "@/services/api/report/get-cash-total-query-options"
@@ -35,6 +37,9 @@ export function CashTotalPanel() {
 				Everything bought counts at its full price. The year report spreads equipment over its
 				years.
 			</p>
+			<PanelBoundary>
+				<OwnPrintsLine />
+			</PanelBoundary>
 		</Panel>
 	)
 }

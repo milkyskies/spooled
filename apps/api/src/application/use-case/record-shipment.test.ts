@@ -53,6 +53,8 @@ const makeTestLive = (status: OrderStatus) => {
 			insert: unused,
 		}),
 		Layer.succeed(PrintJobRepository, {
+			findForUpdate: unused,
+			setPurpose: unused,
 			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,

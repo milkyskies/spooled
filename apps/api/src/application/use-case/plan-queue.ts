@@ -37,7 +37,9 @@ const addPlannedRuns = Effect.gen(function* () {
 		plates.flatMap((plate) => plate.outputs.map((output) => output.productId)),
 	)
 	const runs = yield* Effect.forEach(printable, (productId) =>
-		readPlateRuns(plates, productId).pipe(Effect.map((counted) => [productId, counted] as const)),
+		readPlateRuns(plates, productId, { forStock: true }).pipe(
+			Effect.map((counted) => [productId, counted] as const),
+		),
 	)
 	const plan = planRuns({
 		products: yield* products.findAll({}),

@@ -100,6 +100,8 @@ const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
 					insert: unused,
 				}),
 				Layer.succeed(PrintJobRepository, {
+					findForUpdate: unused,
+					setPurpose: unused,
 					countPlateRuns: unused,
 					findAll: () => Effect.succeed(jobs),
 					findById: unused,
@@ -132,6 +134,25 @@ describe("getProductCost", () => {
 			expect(yield* costOf(marble, jobs)).toMatchObject({
 				itemsProduced: 1,
 				directCostYen: 100,
+				unitCostYen: Option.some(100),
+			})
+		}),
+	)
+
+	it.effect("leaves prints that never came into stock out of the unit cost", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({ yen: 300, made: [[white, 3]] }),
+				job({ yen: 999, made: [[white, 1]], purpose: "personal" }),
+				job({ yen: 999, made: [[white, 1]], purpose: "gift" }),
+				job({ yen: 999, made: [[white, 1]], purpose: "test" }),
+				job({ yen: 999, designId: hotelId, outcome: "failed", purpose: "personal" }),
+			]
+
+			expect(yield* costOf(white, jobs)).toMatchObject({
+				itemsProduced: 3,
+				directCostYen: 300,
+				failureShareYen: 0,
 				unitCostYen: Option.some(100),
 			})
 		}),

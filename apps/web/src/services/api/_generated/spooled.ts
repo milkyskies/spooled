@@ -56,6 +56,9 @@ export interface QueueEntryNotFoundEncoded {
   id: string;
 }
 
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
 export type QueueEntryRecordPurpose = typeof QueueEntryRecordPurpose[keyof typeof QueueEntryRecordPurpose];
 
 
@@ -82,6 +85,7 @@ export interface QueueEntryRecord {
   plateId: string | null;
   label: string | null;
   minutes: number | null;
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: QueueEntryRecordPurpose;
   orderId: string | null;
   dueOn: string | null;
@@ -125,6 +129,9 @@ export interface PlateNotFoundEncoded {
   id: string;
 }
 
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
 export type QueuedEntryPurpose = typeof QueuedEntryPurpose[keyof typeof QueuedEntryPurpose];
 
 
@@ -151,6 +158,7 @@ export interface QueuedEntry {
   plateId: string | null;
   label: string | null;
   minutes: number | null;
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: QueuedEntryPurpose;
   orderId: string | null;
   dueOn: string | null;
@@ -400,6 +408,21 @@ export interface YearReportEncoded {
   profitYen: number;
 }
 
+export interface OwnPrintsEncoded {
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  filamentCostYen: number;
+  /** @minimum 0 */
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  printCount: number;
+}
+
 export interface CashTotalEncoded {
   /**
      * @minimum -9007199254740991
@@ -527,7 +550,7 @@ export interface LevelRequiresSupplyEncoded {
 }
 
 /**
- * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ * Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last.
  */
 export type ExpenseEncodedCategory = typeof ExpenseEncodedCategory[keyof typeof ExpenseEncodedCategory];
 
@@ -535,6 +558,7 @@ export type ExpenseEncodedCategory = typeof ExpenseEncodedCategory[keyof typeof 
 export const ExpenseEncodedCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  parts: 'parts',
   supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
@@ -548,7 +572,7 @@ export interface ExpenseEncoded {
   id: string;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   spentOn: string;
-  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
+  /** Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last. */
   category: ExpenseEncodedCategory;
   /**
      * @minLength 1
@@ -1068,25 +1092,17 @@ export interface SettingsEncoded {
   electricityYenPerKwh: number;
 }
 
-export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
+export type _PrintJobNotFoundEncodedTag = typeof _PrintJobNotFoundEncodedTag[keyof typeof _PrintJobNotFoundEncodedTag];
 
 
-export const _OutputsRequireSuccessfulJobEncodedTag = {
-  OutputsRequireSuccessfulJob: 'OutputsRequireSuccessfulJob',
+export const _PrintJobNotFoundEncodedTag = {
+  PrintJobNotFound: 'PrintJobNotFound',
 } as const;
 
-export type OutputsRequireSuccessfulJobEncodedOutcome = typeof OutputsRequireSuccessfulJobEncodedOutcome[keyof typeof OutputsRequireSuccessfulJobEncodedOutcome];
-
-
-export const OutputsRequireSuccessfulJobEncodedOutcome = {
-  success: 'success',
-  failed: 'failed',
-  cancelled: 'cancelled',
-} as const;
-
-export interface OutputsRequireSuccessfulJobEncoded {
-  _tag: _OutputsRequireSuccessfulJobEncodedTag;
-  outcome: OutputsRequireSuccessfulJobEncodedOutcome;
+export interface PrintJobNotFoundEncoded {
+  _tag: _PrintJobNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
 }
 
 export type PrintJobDetailOutcome = typeof PrintJobDetailOutcome[keyof typeof PrintJobDetailOutcome];
@@ -1098,6 +1114,9 @@ export const PrintJobDetailOutcome = {
   cancelled: 'cancelled',
 } as const;
 
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
 export type PrintJobDetailPurpose = typeof PrintJobDetailPurpose[keyof typeof PrintJobDetailPurpose];
 
 
@@ -1180,6 +1199,7 @@ export interface PrintJobDetail {
   plate: string | null;
   designId: string | null;
   outcome: PrintJobDetailOutcome;
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: PrintJobDetailPurpose;
   failureReason: string | null;
   notes: string | null;
@@ -1207,17 +1227,25 @@ export interface PrintJobDetail {
   totalCostYen: number;
 }
 
-export type _PrintJobNotFoundEncodedTag = typeof _PrintJobNotFoundEncodedTag[keyof typeof _PrintJobNotFoundEncodedTag];
+export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
 
 
-export const _PrintJobNotFoundEncodedTag = {
-  PrintJobNotFound: 'PrintJobNotFound',
+export const _OutputsRequireSuccessfulJobEncodedTag = {
+  OutputsRequireSuccessfulJob: 'OutputsRequireSuccessfulJob',
 } as const;
 
-export interface PrintJobNotFoundEncoded {
-  _tag: _PrintJobNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
+export type OutputsRequireSuccessfulJobEncodedOutcome = typeof OutputsRequireSuccessfulJobEncodedOutcome[keyof typeof OutputsRequireSuccessfulJobEncodedOutcome];
+
+
+export const OutputsRequireSuccessfulJobEncodedOutcome = {
+  success: 'success',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface OutputsRequireSuccessfulJobEncoded {
+  _tag: _OutputsRequireSuccessfulJobEncodedTag;
+  outcome: OutputsRequireSuccessfulJobEncodedOutcome;
 }
 
 export type SpoolEncodedStatus = typeof SpoolEncodedStatus[keyof typeof SpoolEncodedStatus];
@@ -1743,6 +1771,7 @@ export type PrintJobsListPrintJobsParams = {
    */
   designSlug?: string;
   outcome?: PrintJobsListPrintJobsOutcome;
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose?: PrintJobsListPrintJobsPurpose;
   /**
    * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
@@ -1794,7 +1823,7 @@ export const PrintJobsRecordPrintJobBodyOutcome = {
 } as const;
 
 /**
- * Why the job was printed.
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
 export type PrintJobsRecordPrintJobBodyPurpose = typeof PrintJobsRecordPrintJobBodyPurpose[keyof typeof PrintJobsRecordPrintJobBodyPurpose];
 
@@ -1854,7 +1883,7 @@ export type PrintJobsRecordPrintJobBody = {
   plate?: string | null;
   designSlug?: string | null;
   outcome: PrintJobsRecordPrintJobBodyOutcome;
-  /** Why the job was printed. */
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: PrintJobsRecordPrintJobBodyPurpose;
   failureReason?: string | null;
   notes?: string | null;
@@ -1865,6 +1894,24 @@ export type PrintJobsRecordPrintJobBody = {
   /** Grams used per spool, each spool once. Pass an empty list when no filament was used. */
   filaments: PrintJobsRecordPrintJobBodyFilamentsItem[];
   outputs?: PrintJobsRecordPrintJobBodyOutputs;
+};
+
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
+export type PrintJobsUpdatePrintJobBodyPurpose = typeof PrintJobsUpdatePrintJobBodyPurpose[keyof typeof PrintJobsUpdatePrintJobBodyPurpose];
+
+
+export const PrintJobsUpdatePrintJobBodyPurpose = {
+  stock: 'stock',
+  personal: 'personal',
+  test: 'test',
+  gift: 'gift',
+} as const;
+
+export type PrintJobsUpdatePrintJobBody = {
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
+  purpose: PrintJobsUpdatePrintJobBodyPurpose;
 };
 
 export type SettingsUpdateSettingsBody = {
@@ -2255,7 +2302,7 @@ export type PackagingSetProductPackagingBody = {
 };
 
 export type ExpensesListExpensesParams = {
-  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
+  /** Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last. */
   category?: ExpensesListExpensesCategory;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   spentFrom?: string;
@@ -2269,6 +2316,7 @@ export type ExpensesListExpensesCategory = typeof ExpensesListExpensesCategory[k
 export const ExpensesListExpensesCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  parts: 'parts',
   supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
@@ -2278,7 +2326,7 @@ export const ExpensesListExpensesCategory = {
 } as const;
 
 /**
- * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ * Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last.
  */
 export type ExpensesRecordExpenseBodyCategory = typeof ExpensesRecordExpenseBodyCategory[keyof typeof ExpensesRecordExpenseBodyCategory];
 
@@ -2286,6 +2334,7 @@ export type ExpensesRecordExpenseBodyCategory = typeof ExpensesRecordExpenseBody
 export const ExpensesRecordExpenseBodyCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  parts: 'parts',
   supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
@@ -2300,7 +2349,7 @@ export type ExpensesRecordExpenseBody = {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   spentOn: string;
-  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
+  /** Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last. */
   category: ExpensesRecordExpenseBodyCategory;
   /**
      * What was bought or paid for.
@@ -2320,7 +2369,7 @@ export type ExpensesRecordExpenseBody = {
 };
 
 /**
- * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ * Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last.
  */
 export type ExpensesUpdateExpenseBodyCategory = typeof ExpensesUpdateExpenseBodyCategory[keyof typeof ExpensesUpdateExpenseBodyCategory];
 
@@ -2328,6 +2377,7 @@ export type ExpensesUpdateExpenseBodyCategory = typeof ExpensesUpdateExpenseBody
 export const ExpensesUpdateExpenseBodyCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  parts: 'parts',
   supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
@@ -2342,7 +2392,7 @@ export type ExpensesUpdateExpenseBody = {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   spentOn?: string;
-  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
+  /** Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last. */
   category?: ExpensesUpdateExpenseBodyCategory;
   /**
      * What was bought or paid for.
@@ -2454,6 +2504,11 @@ export type WorkshopItemsUpdateWorkshopItemBody = {
   expenseId?: string | null;
 };
 
+export type ReportsGetOwnPrintsParams = {
+  /** @pattern ^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?$ */
+  year?: string;
+};
+
 export type ReportsGetYearReportParams = {
   format?: ReportsGetYearReportFormat;
 };
@@ -2513,7 +2568,7 @@ export type PlatesCreatePlateBody = {
 };
 
 /**
- * Why it is printed. Only stock entries count as covering a shortage when PlanQueue runs.
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
 export type QueueAddQueueEntryBodyPurpose = typeof QueueAddQueueEntryBodyPurpose[keyof typeof QueueAddQueueEntryBodyPurpose];
 
@@ -2529,7 +2584,7 @@ export type QueueAddQueueEntryBody = {
   plateId?: string | null;
   label?: string | null;
   minutes?: number | null;
-  /** Why it is printed. Only stock entries count as covering a shortage when PlanQueue runs. */
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: QueueAddQueueEntryBodyPurpose;
   orderId?: string | null;
   dueOn?: string | null;
@@ -3306,6 +3361,47 @@ export const printJobsGetPrintJob = async (id: string, options?: Parameters<type
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type printJobsUpdatePrintJobResponse200 = {
+  data: PrintJobDetail
+  status: 200
+}
+
+export type printJobsUpdatePrintJobResponse404 = {
+  data: PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type printJobsUpdatePrintJobResponseSuccess = (printJobsUpdatePrintJobResponse200) & {
+  headers: Headers;
+};
+export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsUpdatePrintJobResponse = (printJobsUpdatePrintJobResponseSuccess | printJobsUpdatePrintJobResponseError)
+
+export const getPrintJobsUpdatePrintJobUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}`
+}
+
+export const printJobsUpdatePrintJob = async (id: string,
+    printJobsUpdatePrintJobBody: PrintJobsUpdatePrintJobBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsUpdatePrintJobResponse> => {
+
+  return apiFetch<printJobsUpdatePrintJobResponse>(getPrintJobsUpdatePrintJobUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printJobsUpdatePrintJobBody)
   }
 );}
 
@@ -4350,6 +4446,46 @@ export const getReportsGetCashTotalUrl = () => {
 export const reportsGetCashTotal = async ( options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetCashTotalResponse> => {
 
   return apiFetch<reportsGetCashTotalResponse>(getReportsGetCashTotalUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type reportsGetOwnPrintsResponse200 = {
+  data: OwnPrintsEncoded
+  status: 200
+}
+
+export type reportsGetOwnPrintsResponseSuccess = (reportsGetOwnPrintsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reportsGetOwnPrintsResponse = (reportsGetOwnPrintsResponseSuccess)
+
+export const getReportsGetOwnPrintsUrl = (params?: ReportsGetOwnPrintsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/own-prints?${stringifiedParams}` : `/api/reports/own-prints`
+}
+
+export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetOwnPrintsResponse> => {
+
+  return apiFetch<reportsGetOwnPrintsResponse>(getReportsGetOwnPrintsUrl(params),
   {
     ...options,
     method: 'GET'

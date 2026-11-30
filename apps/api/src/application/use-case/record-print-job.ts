@@ -30,11 +30,13 @@ import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { PlateMatch } from "../../domain/services/match-plate"
+import { stockedOutputs } from "../../domain/services/print-job-stock"
 import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
 import { getSettings } from "./get-settings"
 import { matchPrintedPlate } from "./match-printed-plate"
+import { matchRunEntry } from "./match-run-entry"
 import { readPlateOutputs } from "./read-plate-outputs"
 
 const FilamentUsage = Schema.Struct({
@@ -71,7 +73,7 @@ export const RecordPrintJobInput = Schema.Struct({
 		Slug.annotate({ description: "The slug of the design that was printed." }),
 	),
 	outcome: PrintOutcome,
-	purpose: PrintPurpose.annotate({ description: "Why the job was printed." }),
+	purpose: PrintPurpose,
 	failureReason: Schema.OptionFromOptionalNullOr(Schema.String),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
 	source: Schema.OptionFromOptionalNullOr(
@@ -104,12 +106,17 @@ export const RecordPrintJobInput = Schema.Struct({
 		Schema.Array(OutputItem)
 			.annotate({
 				description:
-					"Finished items per product, each SKU once. Only for a successful job. Omit it for a successful job of a recorded plate, and the plate supplies the items.",
+					"Finished items per product, each SKU once. Only for a successful job. Omit it for a successful job of a recorded plate, and the plate supplies the items. They go into stock only when the purpose is stock.",
 			})
 			.check(listsEachOnce((output) => output.productSku, "each product SKU listed once")),
 	),
 })
 export type RecordPrintJobInput = typeof RecordPrintJobInput.Type
+
+// A job the printer reports names no purpose.
+type PrintJobToStore = Omit<RecordPrintJobInput, "purpose"> & {
+	readonly purpose: Option.Option<PrintPurpose>
+}
 
 const findReported = (printerJobId: Option.Option<PrinterJobId>) =>
 	Effect.gen(function* () {
@@ -132,7 +139,7 @@ const lockSpool = (id: SpoolId) =>
 		return found.value
 	})
 
-const reviewOf = (input: RecordPrintJobInput, match: PlateMatch) => {
+const reviewOf = (input: PrintJobToStore, match: PlateMatch) => {
 	const asGiven = {
 		needsReview: Option.getOrElse(input.needsReview, () => false),
 		reviewNote: input.reviewNote,
@@ -149,7 +156,7 @@ const reviewOf = (input: RecordPrintJobInput, match: PlateMatch) => {
 }
 
 // Runs inside one transaction, so the job, its spool deductions, its stock and its queue entry commit together or not at all.
-const storePrintJob = (input: RecordPrintJobInput) =>
+const storePrintJob = (input: PrintJobToStore) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
 		const spools = yield* SpoolRepository
@@ -174,6 +181,11 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 		const matchedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
 			Option.map(({ plate }) => plate),
 		)
+		const entry = yield* matchRunEntry(match)
+		// A job that names no purpose takes it from the queue entry of its run, even one that failed, so an own print never counts as a product's failure.
+		const purpose = Option.getOrElse(input.purpose, () =>
+			Option.match(entry, { onNone: () => "stock" as const, onSome: (found) => found.purpose }),
+		)
 		// A successful run that lists nothing prints what its plate lists.
 		const printedPlate = Option.filter(
 			matchedPlate,
@@ -181,7 +193,7 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 		)
 		const outputs = yield* Option.match(printedPlate, {
 			onNone: () => Effect.succeed(listed),
-			onSome: readPlateOutputs,
+			onSome: (plate) => readPlateOutputs(plate, { forStock: purpose === "stock" }),
 		})
 		// Every job locks its spools in the same order, so two jobs cannot deadlock on each other.
 		const usages = yield* Effect.forEach(
@@ -202,7 +214,7 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 					Option.map(matchedPlate, (plate) => plate.designId),
 				),
 				outcome: input.outcome,
-				purpose: input.purpose,
+				purpose,
 				failureReason: input.failureReason,
 				notes: input.notes,
 				source: Option.getOrElse(input.source, () => "manual" as const),
@@ -222,8 +234,8 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 				{ discard: true },
 			)
 
-			// Only a successful job has outputs, so every output is an item that came into stock.
-			const printed = yield* Effect.forEach(outputs, (output) =>
+			// Only a successful job has outputs, so every output of a stock job is an item that came into stock.
+			const printed = yield* Effect.forEach(stockedOutputs({ purpose, outputs }), (output) =>
 				ids.nextId().pipe(
 					Effect.map((movementId) => ({
 						id: StockMovementId.make(movementId),
@@ -239,7 +251,10 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 			)
 
 			yield* stock.insert(printed)
-			yield* advanceQueue({ match, outcome: input.outcome, printJobId: id })
+
+			if (Option.isSome(entry)) {
+				yield* advanceQueue({ entry: entry.value, outcome: input.outcome, printJobId: id })
+			}
 		}
 
 		const stored = inserted
@@ -253,8 +268,8 @@ const storePrintJob = (input: RecordPrintJobInput) =>
 		return stored.value
 	})
 
-export const recordPrintJob = (
-	input: RecordPrintJobInput,
+const record = (
+	input: PrintJobToStore,
 ): Effect.Effect<
 	PrintJobDetail,
 	DbError | DesignNotFound | ProductNotFound | SpoolNotFound | OutputsRequireSuccessfulJob,
@@ -283,3 +298,10 @@ export const recordPrintJob = (
 
 		return withCosts(stored, settings)
 	}).pipe(Effect.withSpan("recordPrintJob", { attributes: { "print_job.outcome": input.outcome } }))
+
+export const recordPrintJob = (input: RecordPrintJobInput) =>
+	record({ ...input, purpose: Option.some(input.purpose) })
+
+// The printer cannot say why it printed, so the job takes the purpose of the queue entry of its run, and is stock without one.
+export const recordReportedPrint = (print: Omit<RecordPrintJobInput, "purpose">) =>
+	record({ ...print, purpose: Option.none() })

@@ -47,6 +47,8 @@ const makeTestLive = () => {
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			findForUpdate: unused,
+			setPurpose: unused,
 			countPlateRuns: unused,
 			findAll: unused,
 			findById: () => Effect.succeedSome(fourHourJob),

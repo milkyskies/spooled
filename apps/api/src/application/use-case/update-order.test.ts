@@ -95,6 +95,8 @@ const movementsAfter = (initial: OrderStatus, statuses: ReadonlyArray<OrderStatu
 			insert: unused,
 		}),
 		Layer.succeed(PrintJobRepository, {
+			findForUpdate: unused,
+			setPurpose: unused,
 			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,

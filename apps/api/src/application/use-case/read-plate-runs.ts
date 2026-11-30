@@ -4,8 +4,12 @@ import type { ProductId } from "../../domain/models/product"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { plateSet, setStartedAt } from "../../domain/services/plate-set"
 
-// The product must be on at least one of the plates.
-export const readPlateRuns = (plates: ReadonlyArray<PlateRecord>, productId: ProductId) =>
+// Parts printed for stock make items only with each other, as do parts printed for anything else. The product must be on at least one of the plates.
+export const readPlateRuns = (
+	plates: ReadonlyArray<PlateRecord>,
+	productId: ProductId,
+	{ forStock }: { readonly forStock: boolean },
+) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
 		const set = plateSet(plates, productId)
@@ -13,5 +17,6 @@ export const readPlateRuns = (plates: ReadonlyArray<PlateRecord>, productId: Pro
 		return yield* printJobs.countPlateRuns({
 			plateIds: set.map((plate) => plate.id),
 			recordedFrom: setStartedAt(set),
+			forStock,
 		})
 	})

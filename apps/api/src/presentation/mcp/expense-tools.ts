@@ -11,7 +11,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const RecordExpenseTool = Tool.make("RecordExpense", {
 	description:
-		"Record money the business spent: equipment, tools, supplies, packaging, other filament costs, shipping supplies, fees or other. Do not record spool purchases (RecordSpoolPurchase), order fees (RecordOrder, UpdateOrder) or postage (RecordShipment): the year report already counts them. Each call adds an expense, so check ListExpenses before recording one. Use UpdateExpense to correct one.",
+		"Record money the business spent: equipment, tools, parts, supplies, packaging, other filament costs, shipping supplies, fees or other. Do not record spool purchases (RecordSpoolPurchase), order fees (RecordOrder, UpdateOrder) or postage (RecordShipment): the year report already counts them. Each call adds an expense, so check ListExpenses before recording one. Use UpdateExpense to correct one.",
 	parameters: RecordExpenseInput,
 	success: Expense,
 })

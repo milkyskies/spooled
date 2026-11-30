@@ -1,6 +1,8 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
+import { OwnPrintsLine } from "@/features/money/components/own-prints-line"
 import { Panel } from "@/features/shared/components/panel"
+import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { Button } from "@/features/shared/ui/button"
 import { formatYen } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -66,6 +68,9 @@ export function YearReportTable(props: YearReportTableProps) {
 					</dd>
 				</div>
 			</dl>
+			<PanelBoundary>
+				<OwnPrintsLine year={props.year} />
+			</PanelBoundary>
 			{download === "failed" && (
 				<p className="text-sm text-late">The CSV did not download. Try again.</p>
 			)}

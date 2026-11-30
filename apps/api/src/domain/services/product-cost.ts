@@ -30,12 +30,11 @@ export const productCost = ({
 	readonly jobs: ReadonlyArray<PrintJobRecord>
 	readonly settings: Settings
 }): ProductCost => {
-	const successful = jobs.filter((job) => job.outcome === "success")
-	const lostStockJobs = jobs.filter(
-		(job) =>
-			job.outcome !== "success" &&
-			job.purpose === "stock" &&
-			Option.getOrUndefined(job.designId) === product.designId,
+	// Only stock jobs make what is sold, so a print for anything else never moves a unit cost.
+	const stockJobs = jobs.filter((job) => job.purpose === "stock")
+	const successful = stockJobs.filter((job) => job.outcome === "success")
+	const lostStockJobs = stockJobs.filter(
+		(job) => job.outcome !== "success" && Option.getOrUndefined(job.designId) === product.designId,
 	)
 	const isProduct = (id: ProductId) => id === product.id
 	const itemsProduced = successful.reduce(

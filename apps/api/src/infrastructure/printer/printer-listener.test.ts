@@ -5,15 +5,18 @@ import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import { recordReportedPrint } from "../../application/use-case/record-print-job"
 import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
 import type { PrinterReading } from "../../domain/models/live-printer-status"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord } from "../../domain/models/print-job"
+import { PrintJobId, PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
-import { QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { ProductId } from "../../domain/models/product"
+import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
+import { defaultSettings } from "../../domain/models/settings"
 import { Spool, SpoolId } from "../../domain/models/spool"
 import {
 	CalendarDate,
@@ -21,6 +24,7 @@ import {
 	Grams,
 	Name,
 	PositiveGrams,
+	Sku,
 	Slug,
 	Yen,
 } from "../../domain/models/values"
@@ -41,6 +45,7 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { productCost } from "../../domain/services/product-cost"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
 import { printedPlate, readSlicedPlates } from "./slice-info"
@@ -93,7 +98,11 @@ const clipsPlate = new PlateRecord({
 	updatedAt: new Date(0),
 })
 
-const queueEntry = (suffix: string, priority: number) =>
+const queueEntry = (
+	suffix: string,
+	priority: number,
+	fields: { readonly purpose?: PrintPurpose; readonly status?: QueueStatus } = {},
+) =>
 	new QueueEntryRecord({
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
 		plateId: Option.some(clipsPlateId),
@@ -101,16 +110,50 @@ const queueEntry = (suffix: string, priority: number) =>
 		designSlug: Option.some(clipsPlate.designSlug),
 		label: Option.none(),
 		minutes: Option.some(60),
-		purpose: "stock",
+		purpose: fields.purpose ?? "stock",
 		orderId: Option.none(),
 		dueOn: Option.none(),
 		priority,
-		status: "queued",
+		status: fields.status ?? "queued",
 		printJobId: Option.none(),
 		notes: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
+
+const clipId = ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b22")
+
+const earlierSuccess = new PrintJobRecord({
+	id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b23"),
+	startedAt: new Date(0),
+	finishedAt: Option.none(),
+	minutes: Option.none(),
+	plate: Option.none(),
+	designId: Option.some(clipsPlate.designId),
+	designSlug: Option.some(clipsPlate.designSlug),
+	outcome: "success",
+	purpose: "stock",
+	failureReason: Option.none(),
+	notes: Option.none(),
+	source: "manual",
+	printerJobId: Option.none(),
+	needsReview: false,
+	reviewNote: Option.none(),
+	plateId: Option.none(),
+	filaments: [
+		{
+			spoolId: whiteId,
+			filamentKey: FilamentKey.make("elegoo-rapid-petg-white"),
+			grams: PositiveGrams.make(100),
+			spoolPriceYen: Yen.make(1000),
+			spoolNetGrams: PositiveGrams.make(1000),
+		},
+	],
+	outputs: [{ productId: clipId, productSku: Sku.make("CLIP"), quantity: 1 }],
+	plateOutputs: [],
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+})
 
 const makeStore = () => {
 	const spool = (id: SpoolId) =>
@@ -304,6 +347,8 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			findForUpdate: unused,
+			setPurpose: unused,
 			countPlateRuns: unused,
 			findAll: unused,
 			findById: (id) =>
@@ -582,6 +627,122 @@ describe("printer listener", () => {
 			}).pipe(Effect.provide(makeTestLive(store, feed)))
 
 			expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "done"])
+		}),
+	)
+
+	it.effect("records a print with the purpose of the queue entry it completes", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(queueEntry("0", 0), queueEntry("1", 5, { purpose: "personal" }))
+
+			yield* follow([...printStart(bothMapped), later("1 hour", finished)], store)
+
+			expect(store.jobs[0]?.purpose).toBe("personal")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "done"])
+		}),
+	)
+
+	// A personal entry that would print next must not lend its purpose to the run already on the printer.
+	it.effect("takes the purpose from the printing entry when another is queued ahead of it", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(
+				queueEntry("0", 0, { purpose: "gift", status: "printing" }),
+				queueEntry("1", 5, { purpose: "personal" }),
+			)
+
+			yield* follow([...printStart(bothMapped), later("1 hour", finished)], store)
+
+			expect(store.jobs[0]?.purpose).toBe("gift")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["done", "queued"])
+		}),
+	)
+
+	it.effect("keeps the entry's purpose on a print that fails, and queues the entry again", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(queueEntry("0", 0, { purpose: "personal" }))
+
+			yield* follow(
+				[...printStart(bothMapped), later("1 hour", delta({ gcode_state: "FAILED" }))],
+				store,
+			)
+
+			expect(store.jobs[0]?.purpose).toBe("personal")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["queued"])
+		}),
+	)
+
+	// The earlier success made one clip for 100 yen, and the lost run uses 50 g at 2.4 yen a gram.
+	it.effect.each([
+		{
+			run: "a printing personal entry that fails",
+			entries: [queueEntry("0", 0, { purpose: "personal", status: "printing" })],
+			outcome: "failed" as const,
+			purpose: "personal",
+			statuses: ["queued"],
+			unitCostYen: 100,
+		},
+		{
+			run: "a queued personal entry that is cancelled",
+			entries: [queueEntry("0", 0, { purpose: "personal" })],
+			outcome: "cancelled" as const,
+			purpose: "personal",
+			statuses: ["queued"],
+			unitCostYen: 100,
+		},
+		{
+			run: "a stock entry that fails",
+			entries: [queueEntry("0", 0, { status: "printing" })],
+			outcome: "failed" as const,
+			purpose: "stock",
+			statuses: ["queued"],
+			unitCostYen: 220,
+		},
+		{
+			run: "no entry that fails",
+			entries: [],
+			outcome: "failed" as const,
+			purpose: "stock",
+			statuses: [],
+			unitCostYen: 220,
+		},
+	])("takes the purpose of a lost run from $run", (lost) =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(...lost.entries)
+
+			yield* recordReportedPrint({
+				startedAt: new Date(0),
+				finishedAt: Option.none(),
+				minutes: Option.none(),
+				plate: Option.some(clipsPlate.name),
+				designSlug: Option.none(),
+				outcome: lost.outcome,
+				failureReason: Option.none(),
+				notes: Option.none(),
+				source: Option.some("printer"),
+				printerJobId: Option.none(),
+				needsReview: Option.none(),
+				reviewNote: Option.none(),
+				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
+				outputs: Option.none(),
+			}).pipe(Effect.provide(makeTestLive(store, Stream.empty)))
+
+			const cost = productCost({
+				product: { id: clipId, designId: clipsPlate.designId },
+				designProductIds: new Set([clipId]),
+				jobs: [earlierSuccess, ...store.jobs],
+				settings: defaultSettings,
+			})
+
+			expect(store.jobs[0]?.purpose).toBe(lost.purpose)
+			expect(store.queue.map((entry) => entry.status)).toEqual(lost.statuses)
+			expect(cost.unitCostYen).toEqual(Option.some(lost.unitCostYen))
 		}),
 	)
 })
