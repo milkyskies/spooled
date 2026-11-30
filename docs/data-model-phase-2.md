@@ -89,7 +89,9 @@ Built after C is merged.
 - `productId`, `packagingItemId`, `quantity`. Primary key `(productId, packagingItemId)`.
 
 ### expense
-- `id`, `spentOn` (date), `category`: `equipment | tools | packaging | filament_other | shipping_supplies | fees | other`, `description`, `vendor` (nullable), `amountYen`, `depreciationYears` (nullable int; set for equipment over 100,000円).
+- `id`, `spentOn` (date), `category`: `equipment | tools | supplies | packaging | filament_other | shipping_supplies | fees | other`, `description`, `vendor` (nullable), `amountYen`, `depreciationYears` (nullable int; set for equipment over 100,000円).
+- `tools` are things that last. `supplies` (消耗品) are things used up and bought again, such as sandpaper, tape, glue and paint.
+- `UpdateExpense` (`PATCH /api/expenses/:id`) changes `spentOn`, `category`, `description`, `vendor`, `amountYen` or `depreciationYears`. A missing field stays unchanged, and `null` clears `vendor` and `depreciationYears`. `DeleteExpense` (`DELETE /api/expenses/:id`) removes the row and returns it. An unknown id answers `ExpenseNotFound`, 404 over HTTP.
 
 ### Derived values
 - Order margin: net of the order minus, per item, `quantity × (product unit cost over the 12 months before the order + packaging cost of that product)`.

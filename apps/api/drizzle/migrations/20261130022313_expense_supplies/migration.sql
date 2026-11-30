@@ -1,0 +1,1 @@
+ALTER TABLE "expense" DROP CONSTRAINT "expense_category_check", ADD CONSTRAINT "expense_category_check" CHECK ("category" in ('equipment', 'tools', 'supplies', 'packaging', 'filament_other', 'shipping_supplies', 'fees', 'other'));

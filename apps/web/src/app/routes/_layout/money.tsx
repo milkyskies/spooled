@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { getYear } from "date-fns"
 import { CashTotalPanel } from "@/features/money/components/cash-total-panel"
+import { ExpensePanel } from "@/features/money/components/expense-panel"
 import { Margins } from "@/features/money/components/margins"
 import { YearReportTable } from "@/features/money/components/year-report-table"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
@@ -53,6 +54,9 @@ function MoneyPage() {
 			</PanelBoundary>
 			<PanelBoundary>
 				<YearReportTable year={search.year} />
+			</PanelBoundary>
+			<PanelBoundary>
+				<ExpensePanel year={search.year} />
 			</PanelBoundary>
 		</div>
 	)

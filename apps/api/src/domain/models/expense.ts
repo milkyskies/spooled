@@ -7,12 +7,16 @@ export type ExpenseId = typeof ExpenseId.Type
 export const ExpenseCategory = Schema.Literals([
 	"equipment",
 	"tools",
+	"supplies",
 	"packaging",
 	"filament_other",
 	"shipping_supplies",
 	"fees",
 	"other",
-])
+]).annotate({
+	description:
+		"Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.",
+})
 export type ExpenseCategory = typeof ExpenseCategory.Type
 
 export const DepreciationYears = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 100 }))

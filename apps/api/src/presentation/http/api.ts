@@ -31,6 +31,7 @@ import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-f
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
+import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
@@ -46,7 +47,8 @@ import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key
 import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
-import { Expense } from "../../domain/models/expense"
+import { Expense, ExpenseId } from "../../domain/models/expense"
+import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
@@ -305,6 +307,17 @@ const ExpensesGroup = HttpApiGroup.make("expenses").add(
 	HttpApiEndpoint.post("recordExpense", "/expenses", {
 		payload: RecordExpenseInput,
 		success: Expense.pipe(HttpApiSchema.status(201)),
+	}),
+	HttpApiEndpoint.patch("updateExpense", "/expenses/:id", {
+		params: { id: ExpenseId },
+		payload: UpdateExpenseChanges,
+		success: Expense,
+		error: ExpenseNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.delete("deleteExpense", "/expenses/:id", {
+		params: { id: ExpenseId },
+		success: Expense,
+		error: ExpenseNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 

@@ -2907,12 +2907,14 @@
 							"enum": [
 								"equipment",
 								"tools",
+								"supplies",
 								"packaging",
 								"filament_other",
 								"shipping_supplies",
 								"fees",
 								"other"
-							]
+							],
+							"description": "Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint."
 						},
 						"required": false
 					},
@@ -2990,12 +2992,14 @@
 										"enum": [
 											"equipment",
 											"tools",
+											"supplies",
 											"packaging",
 											"filament_other",
 											"shipping_supplies",
 											"fees",
 											"other"
-										]
+										],
+										"description": "Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint."
 									},
 									"description": {
 										"type": "string",
@@ -3054,6 +3058,163 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/expenses/{id}": {
+			"patch": {
+				"tags": [
+					"expenses"
+				],
+				"operationId": "expenses.updateExpense",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Expense",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ExpenseNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"spentOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "The day the money was spent, as YYYY-MM-DD in Japan."
+									},
+									"category": {
+										"type": "string",
+										"enum": [
+											"equipment",
+											"tools",
+											"supplies",
+											"packaging",
+											"filament_other",
+											"shipping_supplies",
+											"fees",
+											"other"
+										],
+										"description": "Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint."
+									},
+									"description": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "What was bought or paid for."
+									},
+									"vendor": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "Omit to keep the current vendor. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"amountYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The amount paid in yen."
+									},
+									"depreciationYears": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100,
+												"description": "The years to spread the cost of equipment over, month by month from spentOn. Omit to keep the current value. Pass null to count the whole amount in the year it was spent."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"expenses"
+				],
+				"operationId": "expenses.deleteExpense",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Expense",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ExpenseNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ExpenseNotFoundEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -4872,6 +5033,27 @@
 				],
 				"additionalProperties": false
 			},
+			"ExpenseNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ExpenseNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
 			"ExpenseEncoded": {
 				"type": "object",
 				"properties": {
@@ -4890,12 +5072,14 @@
 						"enum": [
 							"equipment",
 							"tools",
+							"supplies",
 							"packaging",
 							"filament_other",
 							"shipping_supplies",
 							"fees",
 							"other"
-						]
+						],
+						"description": "Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint."
 					},
 					"description": {
 						"type": "string",
