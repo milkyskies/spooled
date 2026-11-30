@@ -1,4 +1,4 @@
-# Deployed on ceres as a Dokploy Application. See docs/20-services/spooled.md in venus-desk.
+# Deployed on ceres as a Dokploy Application. See docs/20-services/spooled.md in the venus-desk repo.
 # The image runs from source, because server.ts finds apps/web/dist by relative path.
 FROM node:24-slim AS web
 WORKDIR /app
