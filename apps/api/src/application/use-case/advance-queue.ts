@@ -1,16 +1,26 @@
 import { Effect, Option } from "effect"
-import type { PrintJobId } from "../../domain/models/print-job"
+import type { PrintJobId, PrintOutcome } from "../../domain/models/print-job"
+import type { QueueEntryRecord } from "../../domain/models/queue-entry"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
-import { QueueStep } from "../../domain/services/queue-step"
 
-export const advanceQueue = (step: QueueStep, printJobId: PrintJobId) =>
+export const advanceQueue = ({
+	entry,
+	outcome,
+	printJobId,
+}: {
+	readonly entry: QueueEntryRecord
+	readonly outcome: PrintOutcome
+	readonly printJobId: PrintJobId
+}) =>
 	Effect.gen(function* () {
 		const queue = yield* QueueRepository
 
-		yield* QueueStep.$match(step, {
-			Complete: ({ entry }) =>
-				queue.update(entry.id, { status: "done", printJobId: Option.some(printJobId) }),
-			Requeue: ({ entry }) => queue.update(entry.id, { status: "queued" }),
-			Leave: () => Effect.void,
-		})
+		if (outcome === "success") {
+			return yield* queue.update(entry.id, { status: "done", printJobId: Option.some(printJobId) })
+		}
+
+		// The plate is still to print, so its entry waits again.
+		if (entry.status === "printing") {
+			yield* queue.update(entry.id, { status: "queued" })
+		}
 	})

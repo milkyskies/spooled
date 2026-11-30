@@ -31,13 +31,12 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { PlateMatch } from "../../domain/services/match-plate"
 import { stockedOutputs } from "../../domain/services/print-job-stock"
-import { QueueStep } from "../../domain/services/queue-step"
 import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
 import { getSettings } from "./get-settings"
 import { matchPrintedPlate } from "./match-printed-plate"
-import { matchQueueStep } from "./match-queue-step"
+import { matchRunEntry } from "./match-run-entry"
 import { readPlateOutputs } from "./read-plate-outputs"
 
 const FilamentUsage = Schema.Struct({
@@ -182,10 +181,10 @@ const storePrintJob = (input: PrintJobToStore) =>
 		const matchedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
 			Option.map(({ plate }) => plate),
 		)
-		const step = yield* matchQueueStep(match, input.outcome)
-		// A job that names no purpose takes it from the queue entry it completes.
+		const entry = yield* matchRunEntry(match)
+		// A job that names no purpose takes it from the queue entry of its run, even one that failed, so an own print never counts as a product's failure.
 		const purpose = Option.getOrElse(input.purpose, () =>
-			QueueStep.$is("Complete")(step) ? step.entry.purpose : "stock",
+			Option.match(entry, { onNone: () => "stock" as const, onSome: (found) => found.purpose }),
 		)
 		// A successful run that lists nothing prints what its plate lists.
 		const printedPlate = Option.filter(
@@ -252,7 +251,10 @@ const storePrintJob = (input: PrintJobToStore) =>
 			)
 
 			yield* stock.insert(printed)
-			yield* advanceQueue(step, id)
+
+			if (Option.isSome(entry)) {
+				yield* advanceQueue({ entry: entry.value, outcome: input.outcome, printJobId: id })
+			}
 		}
 
 		const stored = inserted
@@ -300,6 +302,6 @@ const record = (
 export const recordPrintJob = (input: RecordPrintJobInput) =>
 	record({ ...input, purpose: Option.some(input.purpose) })
 
-// The printer cannot say why it printed, so the job takes the purpose of the queue entry it completes, and is stock without one.
+// The printer cannot say why it printed, so the job takes the purpose of the queue entry of its run, and is stock without one.
 export const recordReportedPrint = (print: Omit<RecordPrintJobInput, "purpose">) =>
 	record({ ...print, purpose: Option.none() })
