@@ -10,6 +10,8 @@ export class Filament extends Data.Class<{
 	readonly speckleColourHex: string | undefined
 	readonly slicerPreset: string | undefined
 	readonly notes: string | undefined
+	readonly nozzleTemperatureC: number | undefined
+	readonly bedTemperatureC: number | undefined
 }> {
 	static fromApi(dto: FilamentEncoded): Filament {
 		return new Filament({
@@ -21,6 +23,8 @@ export class Filament extends Data.Class<{
 			speckleColourHex: dto.speckleColourHex ?? undefined,
 			slicerPreset: dto.slicerPreset ?? undefined,
 			notes: dto.notes ?? undefined,
+			nozzleTemperatureC: dto.nozzleTemperatureC ?? undefined,
+			bedTemperatureC: dto.bedTemperatureC ?? undefined,
 		})
 	}
 }

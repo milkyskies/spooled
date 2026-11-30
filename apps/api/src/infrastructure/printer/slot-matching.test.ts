@@ -36,6 +36,8 @@ const filament = (n: number, material: string, colourHex: string) =>
 		slicerPreset: Option.none(),
 		speckleColourHex: Option.none(),
 		notes: Option.none(),
+		nozzleTemperatureC: Option.none(),
+		bedTemperatureC: Option.none(),
 		...stamps,
 	})
 

@@ -57,6 +57,23 @@ export const FilamentNotes = NonBlankText.annotate({
 
 export const DiameterMm = Schema.Finite.check(Schema.isGreaterThan(0))
 
+// The database checks on the temperature columns are built from these ranges.
+export const nozzleTemperatureRangeC = { minimum: 150, maximum: 350 }
+
+export const bedTemperatureRangeC = { minimum: 20, maximum: 120 }
+
+export const NozzleTemperatureC = Schema.Int.check(
+	Schema.isBetween(nozzleTemperatureRangeC),
+).annotate({
+	description:
+		"The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used.",
+})
+
+export const BedTemperatureC = Schema.Int.check(Schema.isBetween(bedTemperatureRangeC)).annotate({
+	description:
+		"The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used.",
+})
+
 export class Filament extends Schema.Class<Filament>("Filament")({
 	id: FilamentId,
 	key: FilamentKey,
@@ -68,6 +85,8 @@ export class Filament extends Schema.Class<Filament>("Filament")({
 	slicerPreset: Schema.OptionFromNullOr(SlicerPreset),
 	speckleColourHex: Schema.OptionFromNullOr(SpeckleColourHex),
 	notes: Schema.OptionFromNullOr(FilamentNotes),
+	nozzleTemperatureC: Schema.OptionFromNullOr(NozzleTemperatureC),
+	bedTemperatureC: Schema.OptionFromNullOr(BedTemperatureC),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

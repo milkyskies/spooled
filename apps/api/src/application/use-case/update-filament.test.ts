@@ -68,6 +68,27 @@ describe("updateFilament", () => {
 		}).pipe(Effect.provide(makeTestLive(patches)))
 	})
 
+	it.effect("sets, clears and keeps the nozzle and bed temperatures", () => {
+		const patches: Array<FilamentPatch> = []
+		const key = "elegoo-rapid-petg-white"
+
+		return Effect.gen(function* () {
+			const set = yield* decode({ key, nozzleTemperatureC: 245, bedTemperatureC: 75 })
+			const cleared = yield* decode({ key, nozzleTemperatureC: null, bedTemperatureC: null })
+			const kept = yield* decode({ key, brand: "ELEGOO" })
+
+			yield* Effect.flip(updateFilament(set))
+			yield* Effect.flip(updateFilament(cleared))
+			yield* Effect.flip(updateFilament(kept))
+
+			expect(patches).toStrictEqual([
+				{ nozzleTemperatureC: Option.some(245), bedTemperatureC: Option.some(75) },
+				{ nozzleTemperatureC: Option.none(), bedTemperatureC: Option.none() },
+				{ brand: "ELEGOO" },
+			])
+		}).pipe(Effect.provide(makeTestLive(patches)))
+	})
+
 	it.effect("clears the colour on null and leaves it alone when omitted", () => {
 		const patches: Array<FilamentPatch> = []
 

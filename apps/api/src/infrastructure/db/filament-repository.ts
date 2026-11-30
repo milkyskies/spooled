@@ -34,6 +34,8 @@ export const FilamentRepositoryLive = Layer.effect(
 						slicerPreset: Option.getOrNull(filament.slicerPreset),
 						speckleColourHex: Option.getOrNull(filament.speckleColourHex),
 						notes: Option.getOrNull(filament.notes),
+						nozzleTemperatureC: Option.getOrNull(filament.nozzleTemperatureC),
+						bedTemperatureC: Option.getOrNull(filament.bedTemperatureC),
 					})
 					.onConflictDoNothing({ target: filamentTable.key })
 					.returning(),
@@ -53,6 +55,9 @@ export const FilamentRepositoryLive = Layer.effect(
 						slicerPreset: patch.slicerPreset && Option.getOrNull(patch.slicerPreset),
 						speckleColourHex: patch.speckleColourHex && Option.getOrNull(patch.speckleColourHex),
 						notes: patch.notes && Option.getOrNull(patch.notes),
+						nozzleTemperatureC:
+							patch.nozzleTemperatureC && Option.getOrNull(patch.nozzleTemperatureC),
+						bedTemperatureC: patch.bedTemperatureC && Option.getOrNull(patch.bedTemperatureC),
 						updatedAt: sql`now()`,
 					})
 					.where(eq(filamentTable.key, key))

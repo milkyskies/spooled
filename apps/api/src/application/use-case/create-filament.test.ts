@@ -77,6 +77,36 @@ describe("createFilament", () => {
 		}),
 	)
 
+	it.effect("accepts whole temperatures up to the edges of each range", () =>
+		Effect.gen(function* () {
+			for (const fields of [
+				{ nozzleTemperatureC: 150, bedTemperatureC: 20 },
+				{ nozzleTemperatureC: 350, bedTemperatureC: 120 },
+			]) {
+				const result = yield* Effect.result(decode(fields))
+
+				expect(Result.isSuccess(result), JSON.stringify(fields)).toBe(true)
+			}
+		}),
+	)
+
+	it.effect("rejects a temperature outside its range or with a fraction", () =>
+		Effect.gen(function* () {
+			for (const fields of [
+				{ nozzleTemperatureC: 149 },
+				{ nozzleTemperatureC: 351 },
+				{ nozzleTemperatureC: 230.5 },
+				{ bedTemperatureC: 19 },
+				{ bedTemperatureC: 121 },
+				{ bedTemperatureC: 60.5 },
+			]) {
+				const result = yield* Effect.result(decode(fields))
+
+				expect(Result.isFailure(result), JSON.stringify(fields)).toBe(true)
+			}
+		}),
+	)
+
 	it.effect("rejects a key that is already recorded as a conflict", () =>
 		Effect.gen(function* () {
 			const input = yield* Schema.decodeUnknownEffect(CreateFilamentInput)({

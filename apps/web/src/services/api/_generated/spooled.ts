@@ -1386,6 +1386,8 @@ export interface FilamentEncoded {
   slicerPreset: string | null;
   speckleColourHex: string | null;
   notes: string | null;
+  nozzleTemperatureC: number | null;
+  bedTemperatureC: number | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1650,6 +1652,8 @@ export type FilamentsCreateFilamentBody = {
   slicerPreset?: string | null;
   speckleColourHex?: string | null;
   notes?: string | null;
+  nozzleTemperatureC?: number | null;
+  bedTemperatureC?: number | null;
 };
 
 export type FilamentsUpdateFilamentBody = {
@@ -1673,6 +1677,8 @@ export type FilamentsUpdateFilamentBody = {
   slicerPreset?: string | null;
   speckleColourHex?: string | null;
   notes?: string | null;
+  nozzleTemperatureC?: number | null;
+  bedTemperatureC?: number | null;
 };
 
 export type SpoolsListSpoolsParams = {

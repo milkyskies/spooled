@@ -27,10 +27,11 @@ One sellable variant of a design: a colour, size or bundle.
 ### filament
 A kind of filament, not a physical roll. Spooled owns every fact about a filament, and other tools read the facts from `GET /api/filaments`. `key` is the filament's lasting short name, lowercase with hyphens, such as `elegoo-rapid-petg-white`. Designs use the key to name a filament.
 
-- `id`, `key` (unique), `name`, `brand`, `material`, `colourHex` (nullable, `#rrggbb`), `diameterMm` (numeric, default 1.75), `slicerPreset` (nullable), `speckleColourHex` (nullable, `#rrggbb`), `notes` (nullable).
+- `id`, `key` (unique), `name`, `brand`, `material`, `colourHex` (nullable, `#rrggbb`), `diameterMm` (numeric, default 1.75), `slicerPreset` (nullable), `speckleColourHex` (nullable, `#rrggbb`), `notes` (nullable), `nozzleTemperatureC` (int, nullable, 150 to 350), `bedTemperatureC` (int, nullable, 20 to 120).
 - `material` is any plastic, written in capitals and matching `^[A-Z][A-Z0-9+-]*(_SUPPORT)?$`, such as `PETG`, `ASA`, `PA-CF` or `PLA_SUPPORT`. `OTHER` stands for a plastic with no name of its own. Create and update trim and capitalise what they receive.
 - `slicerPreset` is the Bambu Studio filament preset name, including the nozzle, such as `Generic PETG @BBL X2D 0.4 nozzle`.
 - `speckleColourHex` is the fleck colour of a flecked filament such as marble.
+- `nozzleTemperatureC` and `bedTemperatureC` are whole °C that replace the slicer preset's temperatures on every layer, the first included. A preset's temperature can fall outside the filament maker's range. `null` means the preset's own temperature is used.
 - `slicerPreset` and `notes` are free text and never blank. On update, an omitted optional field keeps its value and `null` clears it.
 
 ### spool

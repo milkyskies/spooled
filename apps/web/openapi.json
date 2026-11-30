@@ -721,6 +721,38 @@
 												"type": "null"
 											}
 										]
+									},
+									"nozzleTemperatureC": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 150,
+												"maximum": 350,
+												"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedTemperatureC": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 20,
+												"maximum": 120,
+												"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -858,6 +890,32 @@
 												"type": "string",
 												"pattern": "\\S",
 												"description": "Free text about the filament. Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"nozzleTemperatureC": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 150,
+												"maximum": 350,
+												"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedTemperatureC": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 20,
+												"maximum": 120,
+												"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature."
 											},
 											{
 												"type": "null"
@@ -7497,6 +7555,32 @@
 							}
 						]
 					},
+					"nozzleTemperatureC": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 150,
+								"maximum": 350,
+								"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedTemperatureC": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 20,
+								"maximum": 120,
+								"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -7515,6 +7599,8 @@
 					"slicerPreset",
 					"speckleColourHex",
 					"notes",
+					"nozzleTemperatureC",
+					"bedTemperatureC",
 					"createdAt",
 					"updatedAt"
 				],

@@ -19,6 +19,8 @@ const white = new Filament({
 	slicerPreset: Option.none(),
 	speckleColourHex: Option.none(),
 	notes: Option.none(),
+	nozzleTemperatureC: Option.none(),
+	bedTemperatureC: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
