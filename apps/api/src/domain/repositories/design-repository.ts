@@ -3,13 +3,12 @@ import type { Design, DesignStatus } from "../models/design"
 import type { Slug } from "../models/values"
 import type { DbError } from "./db-error"
 
-export type NewDesign = Pick<Design, "id" | "slug" | "name" | "status" | "nextStep" | "notes">
+export type NewDesign = Pick<Design, "id" | "slug" | "name" | "status" | "notes">
 
 // An absent key keeps the stored value.
 export type DesignPatch = {
 	readonly name?: string
 	readonly status?: DesignStatus
-	readonly nextStep?: Option.Option<string>
 	readonly notes?: Option.Option<string>
 }
 

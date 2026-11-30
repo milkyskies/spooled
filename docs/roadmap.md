@@ -1,6 +1,6 @@
 # Roadmap
 
-Built: phase 1 (`data-model.md`), every part of phase 2 (`data-model-phase-2.md`, A to J), and the frontend's screens (`frontend.md`).
+Built: phase 1 (`data-model.md`), every part of phase 2 (`data-model-phase-2.md`, A to K), and the frontend's screens (`frontend.md`).
 
 ## Before the app runs on the home server
 

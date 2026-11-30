@@ -20,13 +20,13 @@ const boardOrder: ReadonlyArray<DesignStatus> = [
 	"retired",
 ]
 
-const byStatusThenNextStepThenName = (first: Design, second: Design) =>
+const byStatusThenOpenTaskThenName = (first: Design, second: Design) =>
 	boardOrder.indexOf(first.status) - boardOrder.indexOf(second.status) ||
-	Number(second.nextStep !== undefined) - Number(first.nextStep !== undefined) ||
+	Number(second.firstOpenTask !== undefined) - Number(first.firstOpenTask !== undefined) ||
 	first.name.localeCompare(second.name)
 
 export const arrangeDesigns = (designs: ReadonlyArray<Design>) => {
-	const ordered = designs.toSorted(byStatusThenNextStepThenName)
+	const ordered = designs.toSorted(byStatusThenOpenTaskThenName)
 
 	return {
 		current: ordered.filter((design) => design.status !== "retired"),
