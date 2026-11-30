@@ -79,6 +79,28 @@ export const QueueEntryRecordStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type QueueEntryRecordNozzleDiameterMm = typeof QueueEntryRecordNozzleDiameterMm[keyof typeof QueueEntryRecordNozzleDiameterMm] | null;
+
+
+export const QueueEntryRecordNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type QueueEntryRecordBedType = typeof QueueEntryRecordBedType[keyof typeof QueueEntryRecordBedType] | null;
+
+
+export const QueueEntryRecordBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
 export interface QueueEntryRecord {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -101,6 +123,8 @@ export interface QueueEntryRecord {
   updatedAt: string;
   plateName: string | null;
   designSlug: string | null;
+  nozzleDiameterMm: QueueEntryRecordNozzleDiameterMm;
+  bedType: QueueEntryRecordBedType;
 }
 
 export type _OrderNotFoundEncodedTag = typeof _OrderNotFoundEncodedTag[keyof typeof _OrderNotFoundEncodedTag];
@@ -152,6 +176,42 @@ export const QueuedEntryStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type QueuedEntryNozzleDiameterMm = typeof QueuedEntryNozzleDiameterMm[keyof typeof QueuedEntryNozzleDiameterMm] | null;
+
+
+export const QueuedEntryNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type QueuedEntryBedType = typeof QueuedEntryBedType[keyof typeof QueuedEntryBedType] | null;
+
+
+export const QueuedEntryBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type QueuedEntrySetupChangesItem = {
+  position: 'left-nozzle' | 'right-nozzle';
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  fittedDiameterMm: 0.2 | 0.4 | 0.6 | 0.8;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  neededDiameterMm: 0.2 | 0.4 | 0.6 | 0.8;
+} | {
+  position: 'bed';
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  fittedBedType: 'Cool Plate' | 'Engineering Plate' | 'High Temp Plate' | 'Textured PEI Plate' | 'Supertack Plate' | '3D Effect Plate';
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  neededBedType: 'Cool Plate' | 'Engineering Plate' | 'High Temp Plate' | 'Textured PEI Plate' | 'Supertack Plate' | '3D Effect Plate';
+};
+
 export interface QueuedEntry {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -174,9 +234,13 @@ export interface QueuedEntry {
   updatedAt: string;
   plateName: string | null;
   designSlug: string | null;
+  nozzleDiameterMm: QueuedEntryNozzleDiameterMm;
+  bedType: QueuedEntryBedType;
   estimatedFinishAt: string;
   late: boolean;
   minutesUnknown: boolean;
+  /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees. */
+  setupChanges: QueuedEntrySetupChangesItem[];
 }
 
 export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
@@ -206,6 +270,28 @@ export interface PlateInUseEncoded {
   name: string;
   usedBy: PlateInUseEncodedUsedBy;
 }
+
+export type PlateRecordNozzleDiameterMm = typeof PlateRecordNozzleDiameterMm[keyof typeof PlateRecordNozzleDiameterMm] | null;
+
+
+export const PlateRecordNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type PlateRecordBedType = typeof PlateRecordBedType[keyof typeof PlateRecordBedType] | null;
+
+
+export const PlateRecordBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
 
 export type PlateRecordOutputsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
@@ -248,6 +334,8 @@ export interface PlateRecord {
   name: string;
   minutes: number | null;
   notes: string | null;
+  nozzleDiameterMm: PlateRecordNozzleDiameterMm;
+  bedType: PlateRecordBedType;
   outputsChangedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -379,6 +467,438 @@ export interface DesignNotFoundEncoded {
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
   slug: string;
+}
+
+export type _NothingToRememberEncodedTag = typeof _NothingToRememberEncodedTag[keyof typeof _NothingToRememberEncodedTag];
+
+
+export const _NothingToRememberEncodedTag = {
+  NothingToRemember: 'NothingToRemember',
+} as const;
+
+export type NothingToRememberEncodedPosition = typeof NothingToRememberEncodedPosition[keyof typeof NothingToRememberEncodedPosition];
+
+
+export const NothingToRememberEncodedPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+  bed: 'bed',
+} as const;
+
+export interface NothingToRememberEncoded {
+  _tag: _NothingToRememberEncodedTag;
+  position: NothingToRememberEncodedPosition;
+}
+
+export type _NozzleDoesNotFitEncodedTag = typeof _NozzleDoesNotFitEncodedTag[keyof typeof _NozzleDoesNotFitEncodedTag];
+
+
+export const _NozzleDoesNotFitEncodedTag = {
+  NozzleDoesNotFit: 'NozzleDoesNotFit',
+} as const;
+
+export type NozzleDoesNotFitEncodedPosition = typeof NozzleDoesNotFitEncodedPosition[keyof typeof NozzleDoesNotFitEncodedPosition];
+
+
+export const NozzleDoesNotFitEncodedPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+/**
+ * Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden.
+ */
+export type NozzleDoesNotFitEncodedFits = typeof NozzleDoesNotFitEncodedFits[keyof typeof NozzleDoesNotFitEncodedFits];
+
+
+export const NozzleDoesNotFitEncodedFits = {
+  left: 'left',
+  right: 'right',
+  either: 'either',
+} as const;
+
+export interface NozzleDoesNotFitEncoded {
+  _tag: _NozzleDoesNotFitEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  position: NozzleDoesNotFitEncodedPosition;
+  /** Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden. */
+  fits: NozzleDoesNotFitEncodedFits;
+}
+
+export type _BedRetiredEncodedTag = typeof _BedRetiredEncodedTag[keyof typeof _BedRetiredEncodedTag];
+
+
+export const _BedRetiredEncodedTag = {
+  BedRetired: 'BedRetired',
+} as const;
+
+export interface BedRetiredEncoded {
+  _tag: _BedRetiredEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _NozzleRetiredEncodedTag = typeof _NozzleRetiredEncodedTag[keyof typeof _NozzleRetiredEncodedTag];
+
+
+export const _NozzleRetiredEncodedTag = {
+  NozzleRetired: 'NozzleRetired',
+} as const;
+
+export interface NozzleRetiredEncoded {
+  _tag: _NozzleRetiredEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
+
+
+export const _BedNotFoundEncodedTag = {
+  BedNotFound: 'BedNotFound',
+} as const;
+
+export interface BedNotFoundEncoded {
+  _tag: _BedNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
+
+
+export const _NozzleNotFoundEncodedTag = {
+  NozzleNotFound: 'NozzleNotFound',
+} as const;
+
+export interface NozzleNotFoundEncoded {
+  _tag: _NozzleNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type FittedNozzleEncodedPosition = typeof FittedNozzleEncodedPosition[keyof typeof FittedNozzleEncodedPosition];
+
+
+export const FittedNozzleEncodedPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+/**
+ * manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is.
+ */
+export type FittedNozzleEncodedAssignment = typeof FittedNozzleEncodedAssignment[keyof typeof FittedNozzleEncodedAssignment];
+
+
+export const FittedNozzleEncodedAssignment = {
+  manual: 'manual',
+  auto: 'auto',
+  asked: 'asked',
+} as const;
+
+export type FittedNozzleEncodedMismatchesItemField = typeof FittedNozzleEncodedMismatchesItemField[keyof typeof FittedNozzleEncodedMismatchesItemField];
+
+
+export const FittedNozzleEncodedMismatchesItemField = {
+  serial: 'serial',
+  diameterMm: 'diameterMm',
+  flow: 'flow',
+  reportedId: 'reportedId',
+} as const;
+
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type NozzleEncodedDiameterMm = typeof NozzleEncodedDiameterMm[keyof typeof NozzleEncodedDiameterMm];
+
+
+export const NozzleEncodedDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+/**
+ * standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow.
+ */
+export type NozzleEncodedFlow = typeof NozzleEncodedFlow[keyof typeof NozzleEncodedFlow];
+
+
+export const NozzleEncodedFlow = {
+  standard: 'standard',
+  high_flow: 'high_flow',
+  e3d_high_flow: 'e3d_high_flow',
+} as const;
+
+/**
+ * Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden.
+ */
+export type NozzleEncodedFits = typeof NozzleEncodedFits[keyof typeof NozzleEncodedFits];
+
+
+export const NozzleEncodedFits = {
+  left: 'left',
+  right: 'right',
+  either: 'either',
+} as const;
+
+export interface NozzleEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: NozzleEncodedDiameterMm;
+  /** standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow. */
+  flow: NozzleEncodedFlow;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  material: string;
+  /** Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden. */
+  fits: NozzleEncodedFits;
+  serial: string | null;
+  workshopItemId: string | null;
+  notes: string | null;
+  retiredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FittedNozzleEncodedReportedFlow = typeof FittedNozzleEncodedReportedFlow[keyof typeof FittedNozzleEncodedReportedFlow] | null;
+
+
+export const FittedNozzleEncodedReportedFlow = {
+  standard: 'standard',
+  high_flow: 'high_flow',
+  e3d_high_flow: 'e3d_high_flow',
+} as const;
+
+export type FittedNozzleEncodedMismatchesItem = {
+  field: FittedNozzleEncodedMismatchesItemField;
+  fitted: string | null;
+  reported: string;
+};
+
+export type FittedNozzleEncodedReported = {
+  diameterMm: number | null;
+  type: string | null;
+  flow: FittedNozzleEncodedReportedFlow;
+  material: string | null;
+  serial: string | null;
+  wear: number | null;
+} | null;
+
+export interface FittedNozzleEncoded {
+  position: FittedNozzleEncodedPosition;
+  /** manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is. */
+  assignment: FittedNozzleEncodedAssignment;
+  reportedAt: string | null;
+  /** Where the printer's report contradicts the fitted item. An empty list means the report agrees or says nothing. */
+  mismatches: FittedNozzleEncodedMismatchesItem[];
+  /** True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong. */
+  contradicted: boolean;
+  /** True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true. */
+  canRemember: boolean;
+  nozzle: NozzleEncoded | null;
+  reported: FittedNozzleEncodedReported;
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  candidateKeys: string[];
+}
+
+export type FittedBedEncodedPosition = typeof FittedBedEncodedPosition[keyof typeof FittedBedEncodedPosition];
+
+
+export const FittedBedEncodedPosition = {
+  bed: 'bed',
+} as const;
+
+/**
+ * manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is.
+ */
+export type FittedBedEncodedAssignment = typeof FittedBedEncodedAssignment[keyof typeof FittedBedEncodedAssignment];
+
+
+export const FittedBedEncodedAssignment = {
+  manual: 'manual',
+  auto: 'auto',
+  asked: 'asked',
+} as const;
+
+export type FittedBedEncodedMismatchesItemField = typeof FittedBedEncodedMismatchesItemField[keyof typeof FittedBedEncodedMismatchesItemField];
+
+
+export const FittedBedEncodedMismatchesItemField = {
+  serial: 'serial',
+  diameterMm: 'diameterMm',
+  flow: 'flow',
+  reportedId: 'reportedId',
+} as const;
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type BedEncodedBedType = typeof BedEncodedBedType[keyof typeof BedEncodedBedType];
+
+
+export const BedEncodedBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export interface BedEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: BedEncodedBedType;
+  reportedId: string | null;
+  workshopItemId: string | null;
+  notes: string | null;
+  retiredAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type FittedBedEncodedMismatchesItem = {
+  field: FittedBedEncodedMismatchesItemField;
+  fitted: string | null;
+  reported: string;
+};
+
+export interface FittedBedEncoded {
+  position: FittedBedEncodedPosition;
+  /** manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is. */
+  assignment: FittedBedEncodedAssignment;
+  reportedAt: string | null;
+  /** Where the printer's report contradicts the fitted item. An empty list means the report agrees or says nothing. */
+  mismatches: FittedBedEncodedMismatchesItem[];
+  /** True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong. */
+  contradicted: boolean;
+  /** True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true. */
+  canRemember: boolean;
+  bed: BedEncoded | null;
+  reportedId: string | null;
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  candidateKeys: string[];
+}
+
+export interface FittedEncoded {
+  leftNozzle: FittedNozzleEncoded;
+  rightNozzle: FittedNozzleEncoded;
+  bed: FittedBedEncoded;
+}
+
+export type _WorkshopItemNotFoundEncodedTag = typeof _WorkshopItemNotFoundEncodedTag[keyof typeof _WorkshopItemNotFoundEncodedTag];
+
+
+export const _WorkshopItemNotFoundEncodedTag = {
+  WorkshopItemNotFound: 'WorkshopItemNotFound',
+} as const;
+
+export interface WorkshopItemNotFoundEncoded {
+  _tag: _WorkshopItemNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _DuplicateBedKeyEncodedTag = typeof _DuplicateBedKeyEncodedTag[keyof typeof _DuplicateBedKeyEncodedTag];
+
+
+export const _DuplicateBedKeyEncodedTag = {
+  DuplicateBedKey: 'DuplicateBedKey',
+} as const;
+
+export interface DuplicateBedKeyEncoded {
+  _tag: _DuplicateBedKeyEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _DuplicateNozzleSerialEncodedTag = typeof _DuplicateNozzleSerialEncodedTag[keyof typeof _DuplicateNozzleSerialEncodedTag];
+
+
+export const _DuplicateNozzleSerialEncodedTag = {
+  DuplicateNozzleSerial: 'DuplicateNozzleSerial',
+} as const;
+
+export interface DuplicateNozzleSerialEncoded {
+  _tag: _DuplicateNozzleSerialEncodedTag;
+  /**
+     * The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  serial: string;
+}
+
+export type _DuplicateNozzleKeyEncodedTag = typeof _DuplicateNozzleKeyEncodedTag[keyof typeof _DuplicateNozzleKeyEncodedTag];
+
+
+export const _DuplicateNozzleKeyEncodedTag = {
+  DuplicateNozzleKey: 'DuplicateNozzleKey',
+} as const;
+
+export interface DuplicateNozzleKeyEncoded {
+  _tag: _DuplicateNozzleKeyEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
 }
 
 export type _SpoolNotFoundEncodedTag = typeof _SpoolNotFoundEncodedTag[keyof typeof _SpoolNotFoundEncodedTag];
@@ -517,19 +1037,6 @@ export interface CashTotalEncoded {
      * @maximum 9007199254740991
      */
   netYen: number;
-}
-
-export type _WorkshopItemNotFoundEncodedTag = typeof _WorkshopItemNotFoundEncodedTag[keyof typeof _WorkshopItemNotFoundEncodedTag];
-
-
-export const _WorkshopItemNotFoundEncodedTag = {
-  WorkshopItemNotFound: 'WorkshopItemNotFound',
-} as const;
-
-export interface WorkshopItemNotFoundEncoded {
-  _tag: _WorkshopItemNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 /**
@@ -1286,9 +1793,15 @@ export interface PrintJobDetail {
   needsReview: boolean;
   reviewNote: string | null;
   plateId: string | null;
+  leftNozzleId: string | null;
+  rightNozzleId: string | null;
+  bedId: string | null;
   createdAt: string;
   updatedAt: string;
   designSlug: string | null;
+  leftNozzleKey: string | null;
+  rightNozzleKey: string | null;
+  bedKey: string | null;
   filaments: PrintJobDetailFilamentsItem[];
   outputs: PrintJobDetailOutputsItem[];
   plateOutputs: PrintJobDetailPlateOutputsItem[];
@@ -1417,6 +1930,55 @@ export interface ListedSpool {
   filamentKey: string;
 }
 
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type FilamentEncodedNozzleSettingsItemDiameterMm = typeof FilamentEncodedNozzleSettingsItemDiameterMm[keyof typeof FilamentEncodedNozzleSettingsItemDiameterMm];
+
+
+export const FilamentEncodedNozzleSettingsItemDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type FilamentEncodedNozzleSettingsItem = {
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: FilamentEncodedNozzleSettingsItemDiameterMm;
+  /**
+     * The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  slicerPreset: string;
+  nozzleTemperatureC: number | null;
+};
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type FilamentEncodedBedSettingsItemBedType = typeof FilamentEncodedBedSettingsItemBedType[keyof typeof FilamentEncodedBedSettingsItemBedType];
+
+
+export const FilamentEncodedBedSettingsItemBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type FilamentEncodedBedSettingsItem = {
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: FilamentEncodedBedSettingsItemBedType;
+  /** False means the filament must not print on this build plate type. */
+  usable: boolean;
+  bedTemperatureC: number | null;
+};
+
 export interface FilamentEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -1445,11 +2007,10 @@ export interface FilamentEncoded {
   colourHex: string | null;
   /** @exclusiveMinimum 0 */
   diameterMm: number;
-  slicerPreset: string | null;
   speckleColourHex: string | null;
   notes: string | null;
-  nozzleTemperatureC: number | null;
-  bedTemperatureC: number | null;
+  nozzleSettings: FilamentEncodedNozzleSettingsItem[];
+  bedSettings: FilamentEncodedBedSettingsItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -2131,6 +2692,55 @@ export type ProductsSetStockTargetBody = {
   stockTarget: number | null;
 };
 
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm = typeof FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm[keyof typeof FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm];
+
+
+export const FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type FilamentsCreateFilamentBodyNozzleSettingsItem = {
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm;
+  /**
+     * The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  slicerPreset: string;
+  nozzleTemperatureC: number | null;
+};
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type FilamentsCreateFilamentBodyBedSettingsItemBedType = typeof FilamentsCreateFilamentBodyBedSettingsItemBedType[keyof typeof FilamentsCreateFilamentBodyBedSettingsItemBedType];
+
+
+export const FilamentsCreateFilamentBodyBedSettingsItemBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type FilamentsCreateFilamentBodyBedSettingsItem = {
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: FilamentsCreateFilamentBodyBedSettingsItemBedType;
+  /** False means the filament must not print on this build plate type. */
+  usable: boolean;
+  bedTemperatureC: number | null;
+};
+
 export type FilamentsCreateFilamentBody = {
   /**
      * The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament.
@@ -2154,11 +2764,61 @@ export type FilamentsCreateFilamentBody = {
   material: string;
   colourHex?: string | null;
   diameterMm?: number | null;
-  slicerPreset?: string | null;
   speckleColourHex?: string | null;
   notes?: string | null;
-  nozzleTemperatureC?: number | null;
-  bedTemperatureC?: number | null;
+  /** The Bambu Studio filament preset for each nozzle diameter, each diameter once. A diameter that is not listed has no preset recorded. */
+  nozzleSettings?: FilamentsCreateFilamentBodyNozzleSettingsItem[];
+  /** The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed. */
+  bedSettings?: FilamentsCreateFilamentBodyBedSettingsItem[];
+};
+
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm = typeof FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm[keyof typeof FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm];
+
+
+export const FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type FilamentsUpdateFilamentBodyNozzleSettingsItem = {
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm;
+  /**
+     * The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  slicerPreset: string;
+  nozzleTemperatureC: number | null;
+};
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type FilamentsUpdateFilamentBodyBedSettingsItemBedType = typeof FilamentsUpdateFilamentBodyBedSettingsItemBedType[keyof typeof FilamentsUpdateFilamentBodyBedSettingsItemBedType];
+
+
+export const FilamentsUpdateFilamentBodyBedSettingsItemBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type FilamentsUpdateFilamentBodyBedSettingsItem = {
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: FilamentsUpdateFilamentBodyBedSettingsItemBedType;
+  /** False means the filament must not print on this build plate type. */
+  usable: boolean;
+  bedTemperatureC: number | null;
 };
 
 export type FilamentsUpdateFilamentBody = {
@@ -2179,11 +2839,12 @@ export type FilamentsUpdateFilamentBody = {
   colourHex?: string | null;
   /** @exclusiveMinimum 0 */
   diameterMm?: number;
-  slicerPreset?: string | null;
   speckleColourHex?: string | null;
   notes?: string | null;
-  nozzleTemperatureC?: number | null;
-  bedTemperatureC?: number | null;
+  /** The Bambu Studio filament preset for each nozzle diameter, each diameter once. A diameter that is not listed has no preset recorded. */
+  nozzleSettings?: FilamentsUpdateFilamentBodyNozzleSettingsItem[];
+  /** The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed. */
+  bedSettings?: FilamentsUpdateFilamentBodyBedSettingsItem[];
 };
 
 export type SpoolsListSpoolsParams = {
@@ -2384,6 +3045,9 @@ export type PrintJobsRecordPrintJobBody = {
   printerJobId?: string | null;
   needsReview?: boolean | null;
   reviewNote?: string | null;
+  leftNozzleKey?: string | null;
+  rightNozzleKey?: string | null;
+  bedKey?: string | null;
   /** Grams used per spool, each spool once. Pass an empty list when no filament was used. */
   filaments: PrintJobsRecordPrintJobBodyFilamentsItem[];
   outputs?: PrintJobsRecordPrintJobBodyOutputs;
@@ -2404,7 +3068,10 @@ export const PrintJobsUpdatePrintJobBodyPurpose = {
 
 export type PrintJobsUpdatePrintJobBody = {
   /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
-  purpose: PrintJobsUpdatePrintJobBodyPurpose;
+  purpose?: PrintJobsUpdatePrintJobBodyPurpose;
+  leftNozzleKey?: string | null;
+  rightNozzleKey?: string | null;
+  bedKey?: string | null;
 };
 
 export type SettingsUpdateSettingsBody = {
@@ -3018,6 +3685,208 @@ export type PrinterSlotsLoadSpoolBody = {
   spoolId: string | null;
 };
 
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type NozzlesCreateNozzleBodyDiameterMm = typeof NozzlesCreateNozzleBodyDiameterMm[keyof typeof NozzlesCreateNozzleBodyDiameterMm];
+
+
+export const NozzlesCreateNozzleBodyDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+/**
+ * standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow.
+ */
+export type NozzlesCreateNozzleBodyFlow = typeof NozzlesCreateNozzleBodyFlow[keyof typeof NozzlesCreateNozzleBodyFlow];
+
+
+export const NozzlesCreateNozzleBodyFlow = {
+  standard: 'standard',
+  high_flow: 'high_flow',
+  e3d_high_flow: 'e3d_high_flow',
+} as const;
+
+/**
+ * Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden.
+ */
+export type NozzlesCreateNozzleBodyFits = typeof NozzlesCreateNozzleBodyFits[keyof typeof NozzlesCreateNozzleBodyFits];
+
+
+export const NozzlesCreateNozzleBodyFits = {
+  left: 'left',
+  right: 'right',
+  either: 'either',
+} as const;
+
+export type NozzlesCreateNozzleBody = {
+  /**
+     * The nozzle's lasting short name, lowercase with hyphens, such as left-04-hardened. It cannot be changed later.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: NozzlesCreateNozzleBodyDiameterMm;
+  /** standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow. */
+  flow: NozzlesCreateNozzleBodyFlow;
+  /**
+     * What the nozzle is made of, in free text, such as Hardened steel.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  material: string;
+  /** Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden. */
+  fits: NozzlesCreateNozzleBodyFits;
+  serial?: string | null;
+  workshopItemId?: string | null;
+  notes?: string | null;
+};
+
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type NozzlesUpdateNozzleBodyDiameterMm = typeof NozzlesUpdateNozzleBodyDiameterMm[keyof typeof NozzlesUpdateNozzleBodyDiameterMm];
+
+
+export const NozzlesUpdateNozzleBodyDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+/**
+ * standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow.
+ */
+export type NozzlesUpdateNozzleBodyFlow = typeof NozzlesUpdateNozzleBodyFlow[keyof typeof NozzlesUpdateNozzleBodyFlow];
+
+
+export const NozzlesUpdateNozzleBodyFlow = {
+  standard: 'standard',
+  high_flow: 'high_flow',
+  e3d_high_flow: 'e3d_high_flow',
+} as const;
+
+/**
+ * Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden.
+ */
+export type NozzlesUpdateNozzleBodyFits = typeof NozzlesUpdateNozzleBodyFits[keyof typeof NozzlesUpdateNozzleBodyFits];
+
+
+export const NozzlesUpdateNozzleBodyFits = {
+  left: 'left',
+  right: 'right',
+  either: 'either',
+} as const;
+
+export type NozzlesUpdateNozzleBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name?: string;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm?: NozzlesUpdateNozzleBodyDiameterMm;
+  /** standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow. */
+  flow?: NozzlesUpdateNozzleBodyFlow;
+  /**
+     * What the nozzle is made of, in free text, such as Hardened steel.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  material?: string;
+  /** Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden. */
+  fits?: NozzlesUpdateNozzleBodyFits;
+  serial?: string | null;
+  workshopItemId?: string | null;
+  notes?: string | null;
+  retiredAt?: string | null;
+};
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type BedsCreateBedBodyBedType = typeof BedsCreateBedBodyBedType[keyof typeof BedsCreateBedBodyBedType];
+
+
+export const BedsCreateBedBodyBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type BedsCreateBedBody = {
+  /**
+     * The build plate's lasting short name, lowercase with hyphens, such as textured-pei. It cannot be changed later.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: BedsCreateBedBodyBedType;
+  reportedId?: string | null;
+  workshopItemId?: string | null;
+  notes?: string | null;
+};
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type BedsUpdateBedBodyBedType = typeof BedsUpdateBedBodyBedType[keyof typeof BedsUpdateBedBodyBedType];
+
+
+export const BedsUpdateBedBodyBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type BedsUpdateBedBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name?: string;
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType?: BedsUpdateBedBodyBedType;
+  reportedId?: string | null;
+  workshopItemId?: string | null;
+  notes?: string | null;
+  retiredAt?: string | null;
+};
+
+export type FittedSetFittedBody = {
+  key: string | null;
+  /** True also writes the serial or plate id the printer reports for this position onto the item, so the printer's report finds it next time. Ask the owner first, and only when canRemember is true. */
+  remember?: boolean;
+};
+
 export type PlatesListPlatesParams = {
   /**
    * @maxLength 100
@@ -3025,6 +3894,28 @@ export type PlatesListPlatesParams = {
    */
   designSlug?: string;
 };
+
+export type PlatesCreatePlateBodyNozzleDiameterMm = typeof PlatesCreatePlateBodyNozzleDiameterMm[keyof typeof PlatesCreatePlateBodyNozzleDiameterMm] | null;
+
+
+export const PlatesCreatePlateBodyNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type PlatesCreatePlateBodyBedType = typeof PlatesCreatePlateBodyBedType[keyof typeof PlatesCreatePlateBodyBedType] | null;
+
+
+export const PlatesCreatePlateBodyBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
 
 export type PlatesCreatePlateBodyOutputsItem = {
   /**
@@ -3071,11 +3962,35 @@ export type PlatesCreatePlateBody = {
   name: string;
   minutes?: number | null;
   notes?: string | null;
+  nozzleDiameterMm?: PlatesCreatePlateBodyNozzleDiameterMm;
+  bedType?: PlatesCreatePlateBodyBedType;
   /** What one run prints, each SKU once. A product made from several plates is listed on every one of them. */
   outputs: PlatesCreatePlateBodyOutputsItem[];
   /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
   filaments?: PlatesCreatePlateBodyFilamentsItem[];
 };
+
+export type PlatesUpdatePlateBodyNozzleDiameterMm = typeof PlatesUpdatePlateBodyNozzleDiameterMm[keyof typeof PlatesUpdatePlateBodyNozzleDiameterMm] | null;
+
+
+export const PlatesUpdatePlateBodyNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type PlatesUpdatePlateBodyBedType = typeof PlatesUpdatePlateBodyBedType[keyof typeof PlatesUpdatePlateBodyBedType] | null;
+
+
+export const PlatesUpdatePlateBodyBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
 
 export type PlatesUpdatePlateBodyOutputsItem = {
   /**
@@ -3117,6 +4032,8 @@ export type PlatesUpdatePlateBody = {
   name?: string;
   minutes?: number | null;
   notes?: string | null;
+  nozzleDiameterMm?: PlatesUpdatePlateBodyNozzleDiameterMm;
+  bedType?: PlatesUpdatePlateBodyBedType;
   /** What one run prints, each SKU once. A product made from several plates is listed on every one of them. */
   outputs?: PlatesUpdatePlateBodyOutputsItem[];
   /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
@@ -4305,8 +5222,13 @@ export type printJobsRecordPrintJobResponse201 = {
 }
 
 export type printJobsRecordPrintJobResponse404 = {
-  data: DesignNotFoundEncoded | ProductNotFoundEncoded | SpoolNotFoundEncoded
+  data: DesignNotFoundEncoded | ProductNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
   status: 404
+}
+
+export type printJobsRecordPrintJobResponse409 = {
+  data: NozzleDoesNotFitEncoded
+  status: 409
 }
 
 export type printJobsRecordPrintJobResponse422 = {
@@ -4317,7 +5239,7 @@ export type printJobsRecordPrintJobResponse422 = {
 export type printJobsRecordPrintJobResponseSuccess = (printJobsRecordPrintJobResponse201) & {
   headers: Headers;
 };
-export type printJobsRecordPrintJobResponseError = (printJobsRecordPrintJobResponse404 | printJobsRecordPrintJobResponse422) & {
+export type printJobsRecordPrintJobResponseError = (printJobsRecordPrintJobResponse404 | printJobsRecordPrintJobResponse409 | printJobsRecordPrintJobResponse422) & {
   headers: Headers;
 };
 
@@ -4390,14 +5312,19 @@ export type printJobsUpdatePrintJobResponse200 = {
 }
 
 export type printJobsUpdatePrintJobResponse404 = {
-  data: PrintJobNotFoundEncoded
+  data: PrintJobNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
   status: 404
+}
+
+export type printJobsUpdatePrintJobResponse409 = {
+  data: NozzleDoesNotFitEncoded
+  status: 409
 }
 
 export type printJobsUpdatePrintJobResponseSuccess = (printJobsUpdatePrintJobResponse200) & {
   headers: Headers;
 };
-export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404) & {
+export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404 | printJobsUpdatePrintJobResponse409) & {
   headers: Headers;
 };
 
@@ -5630,6 +6557,328 @@ export const printerSlotsLoadSpool = async (slot: string,
     method: 'PUT',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSlotsLoadSpoolBody)
+  }
+);}
+
+
+
+export type nozzlesListNozzlesResponse200 = {
+  data: NozzleEncoded[]
+  status: 200
+}
+
+export type nozzlesListNozzlesResponseSuccess = (nozzlesListNozzlesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type nozzlesListNozzlesResponse = (nozzlesListNozzlesResponseSuccess)
+
+export const getNozzlesListNozzlesUrl = () => {
+
+
+
+
+  return `/api/nozzles`
+}
+
+export const nozzlesListNozzles = async ( options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesListNozzlesResponse> => {
+
+  return apiFetch<nozzlesListNozzlesResponse>(getNozzlesListNozzlesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type nozzlesCreateNozzleResponse201 = {
+  data: NozzleEncoded
+  status: 201
+}
+
+export type nozzlesCreateNozzleResponse404 = {
+  data: WorkshopItemNotFoundEncoded
+  status: 404
+}
+
+export type nozzlesCreateNozzleResponse409 = {
+  data: DuplicateNozzleKeyEncoded | DuplicateNozzleSerialEncoded
+  status: 409
+}
+
+export type nozzlesCreateNozzleResponseSuccess = (nozzlesCreateNozzleResponse201) & {
+  headers: Headers;
+};
+export type nozzlesCreateNozzleResponseError = (nozzlesCreateNozzleResponse404 | nozzlesCreateNozzleResponse409) & {
+  headers: Headers;
+};
+
+export type nozzlesCreateNozzleResponse = (nozzlesCreateNozzleResponseSuccess | nozzlesCreateNozzleResponseError)
+
+export const getNozzlesCreateNozzleUrl = () => {
+
+
+
+
+  return `/api/nozzles`
+}
+
+export const nozzlesCreateNozzle = async (nozzlesCreateNozzleBody: NozzlesCreateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesCreateNozzleResponse> => {
+
+  return apiFetch<nozzlesCreateNozzleResponse>(getNozzlesCreateNozzleUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nozzlesCreateNozzleBody)
+  }
+);}
+
+
+
+export type nozzlesUpdateNozzleResponse200 = {
+  data: NozzleEncoded
+  status: 200
+}
+
+export type nozzlesUpdateNozzleResponse404 = {
+  data: NozzleNotFoundEncoded | WorkshopItemNotFoundEncoded
+  status: 404
+}
+
+export type nozzlesUpdateNozzleResponse409 = {
+  data: DuplicateNozzleSerialEncoded
+  status: 409
+}
+
+export type nozzlesUpdateNozzleResponseSuccess = (nozzlesUpdateNozzleResponse200) & {
+  headers: Headers;
+};
+export type nozzlesUpdateNozzleResponseError = (nozzlesUpdateNozzleResponse404 | nozzlesUpdateNozzleResponse409) & {
+  headers: Headers;
+};
+
+export type nozzlesUpdateNozzleResponse = (nozzlesUpdateNozzleResponseSuccess | nozzlesUpdateNozzleResponseError)
+
+export const getNozzlesUpdateNozzleUrl = (key: string,) => {
+
+
+
+
+  return `/api/nozzles/${key}`
+}
+
+export const nozzlesUpdateNozzle = async (key: string,
+    nozzlesUpdateNozzleBody: NozzlesUpdateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesUpdateNozzleResponse> => {
+
+  return apiFetch<nozzlesUpdateNozzleResponse>(getNozzlesUpdateNozzleUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(nozzlesUpdateNozzleBody)
+  }
+);}
+
+
+
+export type bedsListBedsResponse200 = {
+  data: BedEncoded[]
+  status: 200
+}
+
+export type bedsListBedsResponseSuccess = (bedsListBedsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type bedsListBedsResponse = (bedsListBedsResponseSuccess)
+
+export const getBedsListBedsUrl = () => {
+
+
+
+
+  return `/api/beds`
+}
+
+export const bedsListBeds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<bedsListBedsResponse> => {
+
+  return apiFetch<bedsListBedsResponse>(getBedsListBedsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type bedsCreateBedResponse201 = {
+  data: BedEncoded
+  status: 201
+}
+
+export type bedsCreateBedResponse404 = {
+  data: WorkshopItemNotFoundEncoded
+  status: 404
+}
+
+export type bedsCreateBedResponse409 = {
+  data: DuplicateBedKeyEncoded
+  status: 409
+}
+
+export type bedsCreateBedResponseSuccess = (bedsCreateBedResponse201) & {
+  headers: Headers;
+};
+export type bedsCreateBedResponseError = (bedsCreateBedResponse404 | bedsCreateBedResponse409) & {
+  headers: Headers;
+};
+
+export type bedsCreateBedResponse = (bedsCreateBedResponseSuccess | bedsCreateBedResponseError)
+
+export const getBedsCreateBedUrl = () => {
+
+
+
+
+  return `/api/beds`
+}
+
+export const bedsCreateBed = async (bedsCreateBedBody: BedsCreateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<bedsCreateBedResponse> => {
+
+  return apiFetch<bedsCreateBedResponse>(getBedsCreateBedUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bedsCreateBedBody)
+  }
+);}
+
+
+
+export type bedsUpdateBedResponse200 = {
+  data: BedEncoded
+  status: 200
+}
+
+export type bedsUpdateBedResponse404 = {
+  data: BedNotFoundEncoded | WorkshopItemNotFoundEncoded
+  status: 404
+}
+
+export type bedsUpdateBedResponseSuccess = (bedsUpdateBedResponse200) & {
+  headers: Headers;
+};
+export type bedsUpdateBedResponseError = (bedsUpdateBedResponse404) & {
+  headers: Headers;
+};
+
+export type bedsUpdateBedResponse = (bedsUpdateBedResponseSuccess | bedsUpdateBedResponseError)
+
+export const getBedsUpdateBedUrl = (key: string,) => {
+
+
+
+
+  return `/api/beds/${key}`
+}
+
+export const bedsUpdateBed = async (key: string,
+    bedsUpdateBedBody: BedsUpdateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<bedsUpdateBedResponse> => {
+
+  return apiFetch<bedsUpdateBedResponse>(getBedsUpdateBedUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(bedsUpdateBedBody)
+  }
+);}
+
+
+
+export type fittedGetFittedResponse200 = {
+  data: FittedEncoded
+  status: 200
+}
+
+export type fittedGetFittedResponseSuccess = (fittedGetFittedResponse200) & {
+  headers: Headers;
+};
+;
+
+export type fittedGetFittedResponse = (fittedGetFittedResponseSuccess)
+
+export const getFittedGetFittedUrl = () => {
+
+
+
+
+  return `/api/fitted`
+}
+
+export const fittedGetFitted = async ( options?: Parameters<typeof apiFetch>[1]): Promise<fittedGetFittedResponse> => {
+
+  return apiFetch<fittedGetFittedResponse>(getFittedGetFittedUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type fittedSetFittedResponse200 = {
+  data: FittedEncoded
+  status: 200
+}
+
+export type fittedSetFittedResponse404 = {
+  data: NozzleNotFoundEncoded | BedNotFoundEncoded
+  status: 404
+}
+
+export type fittedSetFittedResponse409 = {
+  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded | NothingToRememberEncoded
+  status: 409
+}
+
+export type fittedSetFittedResponseSuccess = (fittedSetFittedResponse200) & {
+  headers: Headers;
+};
+export type fittedSetFittedResponseError = (fittedSetFittedResponse404 | fittedSetFittedResponse409) & {
+  headers: Headers;
+};
+
+export type fittedSetFittedResponse = (fittedSetFittedResponseSuccess | fittedSetFittedResponseError)
+
+export const getFittedSetFittedUrl = (position: 'left-nozzle' | 'right-nozzle' | 'bed',) => {
+
+
+
+
+  return `/api/fitted/${position}`
+}
+
+export const fittedSetFitted = async (position: 'left-nozzle' | 'right-nozzle' | 'bed',
+    fittedSetFittedBody: FittedSetFittedBody, options?: Parameters<typeof apiFetch>[1]): Promise<fittedSetFittedResponse> => {
+
+  return apiFetch<fittedSetFittedResponse>(getFittedSetFittedUrl(position),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(fittedSetFittedBody)
   }
 );}
 

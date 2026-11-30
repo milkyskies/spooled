@@ -28,6 +28,7 @@ import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
 
 const sealedId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
@@ -123,6 +124,9 @@ const makeStore = (
 	}
 }
 
+const direct = nozzle(901, "direct-04", { fits: "left" })
+const textured = bed(903, "textured")
+
 const unused = () => Effect.die("not used")
 
 const makeTestLive = (
@@ -139,6 +143,7 @@ const makeTestLive = (
 		)
 
 	return Layer.mergeAll(
+		makeFittedLive(makeFittedStore([direct], [textured])),
 		Layer.succeed(IdGenerator, {
 			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
 		}),
@@ -291,6 +296,22 @@ const job = (fields: Partial<typeof RecordPrintJobInput.Encoded>) =>
 	})
 
 describe("recordPrintJob", () => {
+	it.effect("stores the nozzle and build plate it names and leaves the rest unknown", () => {
+		const store = makeStore()
+
+		return Effect.gen(function* () {
+			yield* recordPrintJob(
+				yield* job({ leftNozzleKey: direct.key, rightNozzleKey: null, bedKey: textured.key }),
+			)
+
+			expect(store.jobs[0]).toMatchObject({
+				leftNozzleId: Option.some(direct.id),
+				rightNozzleId: Option.none(),
+				bedId: Option.some(textured.id),
+			})
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
 	it.effect("takes the grams off each spool, stopping at zero, and opens a sealed spool", () => {
 		const store = makeStore()
 

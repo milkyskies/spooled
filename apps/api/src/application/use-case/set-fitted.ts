@@ -9,12 +9,10 @@ import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { NozzleRetired } from "../../domain/models/nozzle-retired"
 import { BedKey, FittedItemKey, NozzleKey } from "../../domain/models/values"
-import { BedRepository, type BedWriteError } from "../../domain/repositories/bed-repository"
+import { BedRepository } from "../../domain/repositories/bed-repository"
+import type { DbError } from "../../domain/repositories/db-error"
 import { FittedRepository } from "../../domain/repositories/fitted-repository"
-import {
-	NozzleRepository,
-	type NozzleWriteError,
-} from "../../domain/repositories/nozzle-repository"
+import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { allNozzlePositions, bedPosition } from "../../domain/services/match-fitted"
 import { fitsPosition } from "../../domain/services/nozzle-side"
@@ -119,7 +117,13 @@ const rememberSerial = (position: NozzlePosition) =>
 			return yield* new NothingToRemember({ position })
 		}
 
-		yield* nozzles.update(at.nozzle.value.key, { serial })
+		// The lock is held and the serial is free, and the patch names no workshop item.
+		yield* nozzles.update(at.nozzle.value.key, { serial }).pipe(
+			Effect.catchTags({
+				DuplicateNozzleSerial: (error) => Effect.die(error),
+				WorkshopItemNotFound: (error) => Effect.die(error),
+			}),
+		)
 	})
 
 const rememberBedId = Effect.gen(function* () {
@@ -130,7 +134,9 @@ const rememberBedId = Effect.gen(function* () {
 		return yield* new NothingToRemember({ position: "bed" })
 	}
 
-	yield* beds.update(bed.bed.value.key, { reportedId: bed.reportedId })
+	yield* beds
+		.update(bed.bed.value.key, { reportedId: bed.reportedId })
+		.pipe(Effect.catchTag("WorkshopItemNotFound", (error) => Effect.die(error)))
 })
 
 const setNozzle = (position: NozzlePosition, input: SetFittedInput) =>
@@ -180,8 +186,7 @@ export const setFitted = (
 	input: SetFittedInput,
 ): Effect.Effect<
 	Fitted,
-	| NozzleWriteError
-	| BedWriteError
+	| DbError
 	| NozzleNotFound
 	| NozzleRetired
 	| NozzleDoesNotFit

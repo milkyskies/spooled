@@ -3,6 +3,7 @@ import { Effect, Layer, Option, Result, Schema } from "effect"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { Filament } from "../../domain/models/filament"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { CreateFilamentInput, createFilament } from "./create-filament"
 
@@ -33,7 +34,21 @@ const InMemoryFilamentRepository = Layer.sync(FilamentRepository, () => {
 	}
 })
 
-const TestLive = Layer.mergeAll(StubIdGenerator, InMemoryFilamentRepository)
+const TestLive = Layer.mergeAll(
+	StubIdGenerator,
+	InMemoryFilamentRepository,
+	Layer.succeed(Transactor, { run: (effect) => effect }),
+)
+
+const nozzleSetting = (fields: Record<string, unknown>) => ({
+	nozzleSettings: [
+		{ diameterMm: 0.4, slicerPreset: "Generic PLA", nozzleTemperatureC: null, ...fields },
+	],
+})
+
+const bedSetting = (fields: Record<string, unknown>) => ({
+	bedSettings: [{ bedType: "Textured PEI Plate", usable: true, bedTemperatureC: null, ...fields }],
+})
 
 const decode = (fields: Record<string, unknown>) =>
 	Schema.decodeUnknownEffect(CreateFilamentInput)({
@@ -66,7 +81,7 @@ describe("createFilament", () => {
 	it.effect("rejects a blank preset or note and a speckle colour that is not #rrggbb", () =>
 		Effect.gen(function* () {
 			for (const fields of [
-				{ slicerPreset: " " },
+				nozzleSetting({ slicerPreset: " " }),
 				{ notes: " \n " },
 				{ speckleColourHex: "grey" },
 			]) {
@@ -80,8 +95,8 @@ describe("createFilament", () => {
 	it.effect("accepts whole temperatures up to the edges of each range", () =>
 		Effect.gen(function* () {
 			for (const fields of [
-				{ nozzleTemperatureC: 150, bedTemperatureC: 20 },
-				{ nozzleTemperatureC: 350, bedTemperatureC: 120 },
+				{ ...nozzleSetting({ nozzleTemperatureC: 150 }), ...bedSetting({ bedTemperatureC: 20 }) },
+				{ ...nozzleSetting({ nozzleTemperatureC: 350 }), ...bedSetting({ bedTemperatureC: 120 }) },
 			]) {
 				const result = yield* Effect.result(decode(fields))
 
@@ -93,12 +108,30 @@ describe("createFilament", () => {
 	it.effect("rejects a temperature outside its range or with a fraction", () =>
 		Effect.gen(function* () {
 			for (const fields of [
-				{ nozzleTemperatureC: 149 },
-				{ nozzleTemperatureC: 351 },
-				{ nozzleTemperatureC: 230.5 },
-				{ bedTemperatureC: 19 },
-				{ bedTemperatureC: 121 },
-				{ bedTemperatureC: 60.5 },
+				nozzleSetting({ nozzleTemperatureC: 149 }),
+				nozzleSetting({ nozzleTemperatureC: 351 }),
+				nozzleSetting({ nozzleTemperatureC: 230.5 }),
+				bedSetting({ bedTemperatureC: 19 }),
+				bedSetting({ bedTemperatureC: 121 }),
+				bedSetting({ bedTemperatureC: 60.5 }),
+			]) {
+				const result = yield* Effect.result(decode(fields))
+
+				expect(Result.isFailure(result), JSON.stringify(fields)).toBe(true)
+			}
+		}),
+	)
+
+	it.effect("rejects a size nobody makes, an unknown build plate type and one listed twice", () =>
+		Effect.gen(function* () {
+			const [nozzleEntry] = nozzleSetting({}).nozzleSettings
+			const [bedEntry] = bedSetting({}).bedSettings
+
+			for (const fields of [
+				nozzleSetting({ diameterMm: 0.5 }),
+				bedSetting({ bedType: "textured pei plate" }),
+				{ nozzleSettings: [nozzleEntry, nozzleEntry] },
+				{ bedSettings: [bedEntry, bedEntry] },
 			]) {
 				const result = yield* Effect.result(decode(fields))
 

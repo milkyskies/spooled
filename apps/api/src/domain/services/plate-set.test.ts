@@ -20,6 +20,8 @@ const plate = (created: string, outputsChanged?: string) =>
 			Option.fromUndefinedOr(outputsChanged),
 			(changed) => new Date(changed),
 		),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		createdAt: new Date(created),
 		updatedAt: new Date(created),
 	})
