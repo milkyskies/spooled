@@ -2,11 +2,13 @@ import { env } from "@/config/env"
 import { ApiKeyRefused, apiKeyStore } from "@/services/api/api-key"
 
 const readBody = async (response: Response): Promise<unknown> => {
+	const contentType = response.headers.get("content-type") ?? ""
+
+	if (contentType.startsWith("image/")) return response.blob()
+
 	const text = await response.text()
 
 	if (!text) return undefined
-
-	const contentType = response.headers.get("content-type") ?? ""
 
 	if (!contentType.includes("json")) return text
 
