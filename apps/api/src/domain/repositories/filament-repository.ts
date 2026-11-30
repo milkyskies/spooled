@@ -16,6 +16,7 @@ export type NewFilament = Pick<
 	| "notes"
 	| "nozzleSettings"
 	| "bedSettings"
+	| "limits"
 >
 
 // An absent key keeps the stored value. A list replaces the stored one.

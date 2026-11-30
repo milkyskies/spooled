@@ -1,5 +1,6 @@
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
+import { FilamentWarnings } from "@/features/shared/components/filament-warnings"
 import { SetupWarning } from "@/features/shared/components/setup-warning"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
@@ -85,6 +86,7 @@ export function QueueTicket(props: QueueTicketProps) {
 				<p className="text-xs text-ticket-foreground/60">{entry.designSlug ?? "outside fab"}</p>
 			</div>
 			<SetupWarning changes={entry.setupChanges} className="mb-2" />
+			<FilamentWarnings warnings={entry.filamentWarnings} className="mb-2" />
 			<dl className="px-3">
 				<TicketRow label="For" value={entry.orderId ? "order" : entry.purpose} />
 				<TicketRow

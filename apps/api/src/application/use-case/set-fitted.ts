@@ -1,13 +1,13 @@
 import { Effect, Option, Schema } from "effect"
-import { BedNotFound } from "../../domain/models/bed-not-found"
-import { BedRetired } from "../../domain/models/bed-retired"
+import type { BedNotFound } from "../../domain/models/bed-not-found"
+import type { BedRetired } from "../../domain/models/bed-retired"
 import { type Fitted, StoredBedPosition, StoredNozzlePosition } from "../../domain/models/fitted"
 import { FittedPosition, type NozzlePosition } from "../../domain/models/fitted-position"
 import { NothingToRemember } from "../../domain/models/nothing-to-remember"
 import type { Nozzle } from "../../domain/models/nozzle"
-import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
-import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
-import { NozzleRetired } from "../../domain/models/nozzle-retired"
+import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
+import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
+import type { NozzleRetired } from "../../domain/models/nozzle-retired"
 import { BedKey, FittedItemKey, NozzleKey } from "../../domain/models/values"
 import { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DbError } from "../../domain/repositories/db-error"
@@ -15,7 +15,7 @@ import { FittedRepository } from "../../domain/repositories/fitted-repository"
 import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { allNozzlePositions, bedPosition } from "../../domain/services/match-fitted"
-import { fitsPosition } from "../../domain/services/nozzle-side"
+import { bedToFit, nozzleToFit } from "./find-item-to-fit"
 import { readFitted } from "./read-fitted"
 import { refitOpenNozzles } from "./refit-open-positions"
 
@@ -42,42 +42,6 @@ export const SetFittedInput = Schema.Struct({
 	...SetFittedChanges.fields,
 })
 export type SetFittedInput = typeof SetFittedInput.Type
-
-const nozzleToFit = (position: NozzlePosition, key: NozzleKey) =>
-	Effect.gen(function* () {
-		const nozzles = yield* NozzleRepository
-		const found = yield* nozzles.findByKey(key)
-
-		if (Option.isNone(found)) {
-			return yield* new NozzleNotFound({ key })
-		}
-
-		if (Option.isSome(found.value.retiredAt)) {
-			return yield* new NozzleRetired({ key })
-		}
-
-		if (!fitsPosition(found.value, position)) {
-			return yield* new NozzleDoesNotFit({ key, position, fits: found.value.fits })
-		}
-
-		return found.value
-	})
-
-const bedToFit = (key: BedKey) =>
-	Effect.gen(function* () {
-		const beds = yield* BedRepository
-		const found = yield* beds.findByKey(key)
-
-		if (Option.isNone(found)) {
-			return yield* new BedNotFound({ key })
-		}
-
-		if (Option.isSome(found.value.retiredAt)) {
-			return yield* new BedRetired({ key })
-		}
-
-		return found.value
-	})
 
 // One nozzle sits in one place, so fitting it also empties the position it was recorded in before.
 const fitNozzle = (position: NozzlePosition, nozzle: Option.Option<Nozzle>) =>

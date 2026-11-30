@@ -1,6 +1,6 @@
 import { Context, type Effect } from "effect"
 import type { OrderId } from "../models/order"
-import type { PrintJobId } from "../models/print-job"
+import type { PrintJobId } from "../models/print-job-id"
 import type { ProductId } from "../models/product"
 import type { ProductStock, StockMovement, StockReason } from "../models/stock"
 import type { DbError } from "./db-error"

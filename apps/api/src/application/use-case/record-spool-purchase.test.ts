@@ -20,6 +20,8 @@ const white = new Filament({
 	speckleColourHex: Option.none(),
 	notes: Option.none(),
 	bedSettings: [],
+	limits: Option.none(),
+	tests: [],
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })

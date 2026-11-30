@@ -116,6 +116,7 @@ describe("queue order", () => {
 			],
 			now,
 			nothingFitted,
+			() => [],
 		)
 
 		expect(
@@ -137,7 +138,7 @@ describe("queue order", () => {
 				bedType: Option.some("Textured PEI Plate"),
 			})
 		const changes = (record: QueueEntryRecord, setup: CurrentSetup) =>
-			estimateQueue([record], new Date(0), setup)[0]?.setupChanges
+			estimateQueue([record], new Date(0), setup, () => [])[0]?.setupChanges
 		const fitted: CurrentSetup = {
 			leftDiameterMm: Option.some(0.4),
 			rightDiameterMm: Option.some(0.6),

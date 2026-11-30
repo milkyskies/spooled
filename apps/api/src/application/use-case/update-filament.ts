@@ -7,11 +7,14 @@ import {
 	MaterialInput,
 	SpeckleColourHex,
 } from "../../domain/models/filament"
+import { FilamentLimits } from "../../domain/models/filament-limits"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import type { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
 import { FilamentKey, Name } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { temperatureOutsideLimits } from "../../domain/services/filament-limits"
 import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
 export const UpdateFilamentChanges = Schema.Struct({
@@ -54,6 +57,14 @@ export const UpdateFilamentChanges = Schema.Struct({
 				"Replaces the whole list of build plate settings, one per build plate type. An empty list clears it. Omit to keep the current list.",
 		}),
 	),
+	limits: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			FilamentLimits.annotate({
+				description:
+					"What is safe for the filament. Replaces the whole object. Omit to keep the current limits. Pass null to clear them.",
+			}),
+		),
+	),
 })
 
 export const UpdateFilamentInput = Schema.Struct({
@@ -62,17 +73,34 @@ export const UpdateFilamentInput = Schema.Struct({
 })
 export type UpdateFilamentInput = typeof UpdateFilamentInput.Type
 
-export const updateFilament = (
-	input: UpdateFilamentInput,
-): Effect.Effect<Filament, DbError | FilamentNotFound, FilamentRepository | Transactor> =>
+// The whole filament is checked after the write, which holds its row, so a change of the limits and one of the settings at the same moment cannot both pass. A refusal rolls the write back.
+const store = (input: UpdateFilamentInput) =>
 	Effect.gen(function* () {
 		const filaments = yield* FilamentRepository
-		const transactor = yield* Transactor
-		const updated = yield* transactor.run(filaments.update(input.key, Struct.omit(input, ["key"])))
+		const updated = yield* filaments.update(input.key, Struct.omit(input, ["key"]))
 
 		if (Option.isNone(updated)) {
 			return yield* new FilamentNotFound({ key: input.key })
 		}
 
+		const outside = temperatureOutsideLimits(updated.value)
+
+		if (Option.isSome(outside)) {
+			return yield* outside.value
+		}
+
 		return updated.value
+	})
+
+export const updateFilament = (
+	input: UpdateFilamentInput,
+): Effect.Effect<
+	Filament,
+	DbError | FilamentNotFound | TemperatureOutsideLimits,
+	FilamentRepository | Transactor
+> =>
+	Effect.gen(function* () {
+		const transactor = yield* Transactor
+
+		return yield* transactor.run(store(input))
 	}).pipe(Effect.withSpan("updateFilament", { attributes: { "filament.key": input.key } }))

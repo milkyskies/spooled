@@ -1,11 +1,10 @@
-import { flowLabels, nozzleFacts } from "@/features/shared/printer-setup"
+import { fitsSide, flowLabels, nozzleFacts } from "@/features/shared/printer-setup"
 import type { Bed } from "@/models/bed"
 import type {
 	FittedBed,
 	FittedMismatch,
 	FittedNozzle,
 	FittedPosition,
-	NozzlePosition,
 	ReportedNozzle,
 } from "@/models/fitted"
 import type { Nozzle } from "@/models/nozzle"
@@ -74,9 +73,6 @@ const mismatchText = (mismatch: FittedMismatch) => {
 
 	return `The printer reports ${mismatchFields[mismatch.field]} ${reported}, recorded is ${recorded}.`
 }
-
-const fitsSide = (nozzle: Nozzle, position: NozzlePosition) =>
-	nozzle.fits === "either" || nozzle.fits === (position === "left-nozzle" ? "left" : "right")
 
 export const nozzleView = (fitted: FittedNozzle, nozzles: ReadonlyArray<Nozzle>): FittedView => ({
 	position: fitted.position,

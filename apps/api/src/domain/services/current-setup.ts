@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import type { BedType } from "../models/bed"
+import type { FittedSetup } from "../models/filament-warning"
 import type { Fitted, FittedNozzle } from "../models/fitted"
 import type { NozzleDiameterMm } from "../models/nozzle"
 import type { PrintSetup, SetupChange } from "../models/print-setup"
@@ -21,6 +22,20 @@ export const currentSetup = (fitted: Fitted): CurrentSetup => ({
 	rightDiameterMm: Option.map(trusted(fitted.rightNozzle), (nozzle) => nozzle.diameterMm),
 	bedType: Option.map(trustedBed(fitted), (bed) => bed.bedType),
 })
+
+// Each side whose nozzle is known, with the build plate, when that is known too.
+export const fittedSetups = (fitted: Fitted): ReadonlyArray<FittedSetup> =>
+	[fitted.leftNozzle, fitted.rightNozzle].flatMap((side) =>
+		Option.toArray(Option.all({ nozzle: trusted(side), bed: trustedBed(fitted) })).map(
+			({ nozzle, bed }) => ({
+				position: side.position,
+				nozzleKey: nozzle.key,
+				nozzleName: nozzle.name,
+				bedKey: bed.key,
+				bedName: bed.name,
+			}),
+		),
+	)
 
 export const printSetup = (fitted: Fitted): PrintSetup => ({
 	leftNozzleId: Option.map(trusted(fitted.leftNozzle), (nozzle) => nozzle.id),

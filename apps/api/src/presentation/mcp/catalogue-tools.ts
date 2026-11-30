@@ -12,6 +12,7 @@ import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { Product } from "../../domain/models/product"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
@@ -28,18 +29,18 @@ const CreateProductTool = Tool.make("CreateProduct", {
 
 const CreateFilamentTool = Tool.make("CreateFilament", {
 	description:
-		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, speckleColourHex, notes, nozzleSettings and bedSettings. nozzleSettings holds one Bambu Studio preset per nozzle diameter, and bedSettings one entry per build plate type, where usable false means the filament must not print on it. A null temperature prints with the slicer preset's own. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
+		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. nozzleSettings holds one Bambu Studio preset per nozzle diameter, and bedSettings one entry per build plate type, where usable false means the filament must not print on it. A null temperature prints with the slicer preset's own. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
 	parameters: CreateFilamentInput,
 	success: Filament,
-	failure: DuplicateFilamentKey,
+	failure: Schema.Union([DuplicateFilamentKey, TemperatureOutsideLimits]),
 })
 
 const UpdateFilamentTool = Tool.make("UpdateFilament", {
 	description:
-		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, speckleColourHex, notes, nozzleSettings and bedSettings. Only the fields you pass change, and null clears colourHex, speckleColourHex or notes. A list you pass replaces the whole stored list, so read the filament first and send back the entries to keep. Every roll of the filament shows the new values.",
+		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. Only the fields you pass change, and null clears colourHex, speckleColourHex, notes or limits. A list you pass replaces the whole stored list, so read the filament first and send back the entries to keep. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused, whichever of the two changes. Every roll of the filament shows the new values.",
 	parameters: UpdateFilamentInput,
 	success: Filament,
-	failure: FilamentNotFound,
+	failure: Schema.Union([FilamentNotFound, TemperatureOutsideLimits]),
 })
 
 const SetStockTargetTool = Tool.make("SetStockTarget", {
@@ -52,7 +53,7 @@ const SetStockTargetTool = Tool.make("SetStockTarget", {
 
 const ListCatalogueTool = Tool.make("ListCatalogue", {
 	description:
-		"Read the whole catalogue the business has recorded: every design with its products, its number of open tasks and its first open task (the next step), and every kind of filament with its key. Use it to find slugs, SKUs and filament keys. Use ListSpools for the physical rolls.",
+		"Read the whole catalogue the business has recorded: every design with its products, its number of open tasks and its first open task (the next step), and every kind of filament with its key, settings, limits and test prints. Use it to find slugs, SKUs and filament keys. Use ListSpools for the physical rolls.",
 	success: Catalogue,
 }).annotate(Tool.Readonly, true)
 

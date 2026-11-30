@@ -23,6 +23,7 @@ const InMemoryFilamentRepository = Layer.sync(FilamentRepository, () => {
 
 				const inserted = new Filament({
 					...filament,
+					tests: [],
 					createdAt: new Date(0),
 					updatedAt: new Date(0),
 				})
@@ -138,6 +139,29 @@ describe("createFilament", () => {
 				expect(Result.isFailure(result), JSON.stringify(fields)).toBe(true)
 			}
 		}),
+	)
+
+	it.effect("refuses a temperature outside the limits and stores nothing", () =>
+		Effect.gen(function* () {
+			const input = yield* decode({
+				...nozzleSetting({ nozzleTemperatureC: 270 }),
+				limits: {
+					nozzleMinC: 230,
+					nozzleMaxC: 260,
+					bedMinC: 60,
+					bedMaxC: 80,
+					maxFlowMm3PerS: null,
+					basis: "maker",
+					source: "The label on the spool.",
+				},
+			})
+			const filaments = yield* FilamentRepository
+
+			const error = yield* Effect.flip(createFilament(input))
+
+			expect(error._tag).toBe("TemperatureOutsideLimits")
+			expect(yield* filaments.findAll()).toEqual([])
+		}).pipe(Effect.provide(TestLive)),
 	)
 
 	it.effect("rejects a key that is already recorded as a conflict", () =>

@@ -212,6 +212,58 @@ export type QueuedEntrySetupChangesItem = {
   neededBedType: 'Cool Plate' | 'Engineering Plate' | 'High Temp Plate' | 'Textured PEI Plate' | 'Supertack Plate' | '3D Effect Plate';
 };
 
+export type QueuedEntryFilamentWarningsItemUntestedOnItemPosition = typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition[keyof typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition];
+
+
+export const QueuedEntryFilamentWarningsItemUntestedOnItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+export type QueuedEntryFilamentWarningsItemUntestedOnItem = {
+  position: QueuedEntryFilamentWarningsItemUntestedOnItemPosition;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  nozzleKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  nozzleName: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  bedKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  bedName: string;
+};
+
+export type QueuedEntryFilamentWarningsItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /** True when the filament has no limits, so nothing says what is safe for it. */
+  noLimits: boolean;
+  /** The fitted nozzles on which the filament has no passed current test with the fitted build plate. */
+  untestedOn: QueuedEntryFilamentWarningsItemUntestedOnItem[];
+};
+
 export interface QueuedEntry {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -241,6 +293,8 @@ export interface QueuedEntry {
   minutesUnknown: boolean;
   /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees. */
   setupChanges: QueuedEntrySetupChangesItem[];
+  /** The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning. */
+  filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
 
 export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
@@ -1930,6 +1984,176 @@ export interface ListedSpool {
   filamentKey: string;
 }
 
+export type _FilamentTestNotFoundEncodedTag = typeof _FilamentTestNotFoundEncodedTag[keyof typeof _FilamentTestNotFoundEncodedTag];
+
+
+export const _FilamentTestNotFoundEncodedTag = {
+  FilamentTestNotFound: 'FilamentTestNotFound',
+} as const;
+
+export interface FilamentTestNotFoundEncoded {
+  _tag: _FilamentTestNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type FilamentTestEncodedPosition = typeof FilamentTestEncodedPosition[keyof typeof FilamentTestEncodedPosition];
+
+
+export const FilamentTestEncodedPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+export interface FilamentTestEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  position: FilamentTestEncodedPosition;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  nozzleKey: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  bedKey: string;
+  testedAt: string;
+  passed: boolean;
+  notes: string | null;
+  printJobId: string | null;
+  /**
+     * The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  slicerPreset: string;
+  nozzleTemperatureC: number | null;
+  bedTemperatureC: number | null;
+  createdAt: string;
+  updatedAt: string;
+  /** True while the filament's settings for the nozzle's diameter and the build plate's type still equal the ones the test was printed with. */
+  current: boolean;
+}
+
+export type _FilamentNotUsableOnBedEncodedTag = typeof _FilamentNotUsableOnBedEncodedTag[keyof typeof _FilamentNotUsableOnBedEncodedTag];
+
+
+export const _FilamentNotUsableOnBedEncodedTag = {
+  FilamentNotUsableOnBed: 'FilamentNotUsableOnBed',
+} as const;
+
+/**
+ * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
+ */
+export type FilamentNotUsableOnBedEncodedBedType = typeof FilamentNotUsableOnBedEncodedBedType[keyof typeof FilamentNotUsableOnBedEncodedBedType];
+
+
+export const FilamentNotUsableOnBedEncodedBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export interface FilamentNotUsableOnBedEncoded {
+  _tag: _FilamentNotUsableOnBedEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
+  bedType: FilamentNotUsableOnBedEncodedBedType;
+}
+
+export type _FilamentHasNoSettingsEncodedTag = typeof _FilamentHasNoSettingsEncodedTag[keyof typeof _FilamentHasNoSettingsEncodedTag];
+
+
+export const _FilamentHasNoSettingsEncodedTag = {
+  FilamentHasNoSettings: 'FilamentHasNoSettings',
+} as const;
+
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type FilamentHasNoSettingsEncodedDiameterMm = typeof FilamentHasNoSettingsEncodedDiameterMm[keyof typeof FilamentHasNoSettingsEncodedDiameterMm];
+
+
+export const FilamentHasNoSettingsEncodedDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export interface FilamentHasNoSettingsEncoded {
+  _tag: _FilamentHasNoSettingsEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: FilamentHasNoSettingsEncodedDiameterMm;
+}
+
+export type _TemperatureOutsideLimitsEncodedTag = typeof _TemperatureOutsideLimitsEncodedTag[keyof typeof _TemperatureOutsideLimitsEncodedTag];
+
+
+export const _TemperatureOutsideLimitsEncodedTag = {
+  TemperatureOutsideLimits: 'TemperatureOutsideLimits',
+} as const;
+
+export type TemperatureOutsideLimitsEncodedSetting = typeof TemperatureOutsideLimitsEncodedSetting[keyof typeof TemperatureOutsideLimitsEncodedSetting];
+
+
+export const TemperatureOutsideLimitsEncodedSetting = {
+  nozzleTemperatureC: 'nozzleTemperatureC',
+  bedTemperatureC: 'bedTemperatureC',
+} as const;
+
+export type TemperatureOutsideLimitsEncodedLimit = typeof TemperatureOutsideLimitsEncodedLimit[keyof typeof TemperatureOutsideLimitsEncodedLimit];
+
+
+export const TemperatureOutsideLimitsEncodedLimit = {
+  nozzleMinC: 'nozzleMinC',
+  nozzleMaxC: 'nozzleMaxC',
+  bedMinC: 'bedMinC',
+  bedMaxC: 'bedMaxC',
+} as const;
+
+export interface TemperatureOutsideLimitsEncoded {
+  _tag: _TemperatureOutsideLimitsEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  setting: TemperatureOutsideLimitsEncodedSetting;
+  settingFor: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  temperatureC: number;
+  limit: TemperatureOutsideLimitsEncodedLimit;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  limitC: number;
+}
+
 /**
  * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
  */
@@ -1979,6 +2203,53 @@ export type FilamentEncodedBedSettingsItem = {
   bedTemperatureC: number | null;
 };
 
+/**
+ * Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one.
+ */
+export type FilamentEncodedLimitsBasis = typeof FilamentEncodedLimitsBasis[keyof typeof FilamentEncodedLimitsBasis];
+
+
+export const FilamentEncodedLimitsBasis = {
+  maker: 'maker',
+  other: 'other',
+  owner: 'owner',
+} as const;
+
+export type FilamentEncodedLimits = {
+  /**
+     * The lowest safe nozzle temperature in °C, a whole number from 150 to 350.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMinC: number;
+  /**
+     * The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMaxC: number;
+  /**
+     * The lowest safe bed temperature in °C, a whole number from 20 to 120.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMinC: number;
+  /**
+     * The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMaxC: number;
+  maxFlowMm3PerS: number | null;
+  /** Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one. */
+  basis: FilamentEncodedLimitsBasis;
+  /**
+     * Where each number comes from, such as the label on the spool or a web page.
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
 export interface FilamentEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2011,6 +2282,9 @@ export interface FilamentEncoded {
   notes: string | null;
   nozzleSettings: FilamentEncodedNozzleSettingsItem[];
   bedSettings: FilamentEncodedBedSettingsItem[];
+  limits: FilamentEncodedLimits;
+  /** The test prints of the filament, newest first. It is tested on a position, nozzle and build plate when its newest current test there passed. */
+  tests: FilamentTestEncoded[];
   createdAt: string;
   updatedAt: string;
 }
@@ -2741,6 +3015,53 @@ export type FilamentsCreateFilamentBodyBedSettingsItem = {
   bedTemperatureC: number | null;
 };
 
+/**
+ * Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one.
+ */
+export type FilamentsCreateFilamentBodyLimitsBasis = typeof FilamentsCreateFilamentBodyLimitsBasis[keyof typeof FilamentsCreateFilamentBodyLimitsBasis];
+
+
+export const FilamentsCreateFilamentBodyLimitsBasis = {
+  maker: 'maker',
+  other: 'other',
+  owner: 'owner',
+} as const;
+
+export type FilamentsCreateFilamentBodyLimits = {
+  /**
+     * The lowest safe nozzle temperature in °C, a whole number from 150 to 350.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMinC: number;
+  /**
+     * The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMaxC: number;
+  /**
+     * The lowest safe bed temperature in °C, a whole number from 20 to 120.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMinC: number;
+  /**
+     * The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMaxC: number;
+  maxFlowMm3PerS: number | null;
+  /** Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one. */
+  basis: FilamentsCreateFilamentBodyLimitsBasis;
+  /**
+     * Where each number comes from, such as the label on the spool or a web page.
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
 export type FilamentsCreateFilamentBody = {
   /**
      * The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament.
@@ -2770,6 +3091,7 @@ export type FilamentsCreateFilamentBody = {
   nozzleSettings?: FilamentsCreateFilamentBodyNozzleSettingsItem[];
   /** The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed. */
   bedSettings?: FilamentsCreateFilamentBodyBedSettingsItem[];
+  limits?: FilamentsCreateFilamentBodyLimits;
 };
 
 /**
@@ -2821,6 +3143,53 @@ export type FilamentsUpdateFilamentBodyBedSettingsItem = {
   bedTemperatureC: number | null;
 };
 
+/**
+ * Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one.
+ */
+export type FilamentsUpdateFilamentBodyLimitsBasis = typeof FilamentsUpdateFilamentBodyLimitsBasis[keyof typeof FilamentsUpdateFilamentBodyLimitsBasis];
+
+
+export const FilamentsUpdateFilamentBodyLimitsBasis = {
+  maker: 'maker',
+  other: 'other',
+  owner: 'owner',
+} as const;
+
+export type FilamentsUpdateFilamentBodyLimits = {
+  /**
+     * The lowest safe nozzle temperature in °C, a whole number from 150 to 350.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMinC: number;
+  /**
+     * The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC.
+     * @minimum 150
+     * @maximum 350
+     */
+  nozzleMaxC: number;
+  /**
+     * The lowest safe bed temperature in °C, a whole number from 20 to 120.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMinC: number;
+  /**
+     * The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC.
+     * @minimum 20
+     * @maximum 120
+     */
+  bedMaxC: number;
+  maxFlowMm3PerS: number | null;
+  /** Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one. */
+  basis: FilamentsUpdateFilamentBodyLimitsBasis;
+  /**
+     * Where each number comes from, such as the label on the spool or a web page.
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
 export type FilamentsUpdateFilamentBody = {
   /**
      * @minLength 1
@@ -2845,6 +3214,69 @@ export type FilamentsUpdateFilamentBody = {
   nozzleSettings?: FilamentsUpdateFilamentBodyNozzleSettingsItem[];
   /** The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed. */
   bedSettings?: FilamentsUpdateFilamentBodyBedSettingsItem[];
+  limits?: FilamentsUpdateFilamentBodyLimits;
+};
+
+export type FilamentTestsListFilamentTestsParams = {
+  /**
+   * Only the tests of this filament. Leave it out for every filament's.
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  filamentKey?: string;
+};
+
+/**
+ * The side of the toolhead that printed the filament.
+ */
+export type FilamentTestsRecordFilamentTestBodyPosition = typeof FilamentTestsRecordFilamentTestBodyPosition[keyof typeof FilamentTestsRecordFilamentTestBodyPosition];
+
+
+export const FilamentTestsRecordFilamentTestBodyPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+export type FilamentTestsRecordFilamentTestBody = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /** The side of the toolhead that printed the filament. */
+  position: FilamentTestsRecordFilamentTestBodyPosition;
+  /**
+     * The nozzle that was in that position.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  nozzleKey: string;
+  /**
+     * The build plate it was printed on.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  bedKey: string;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  testedAt?: string;
+  /** True when the print came out well, so the settings work on this setup. */
+  passed: boolean;
+  notes?: string | null;
+  printJobId?: string | null;
+};
+
+export type FilamentTestsUpdateFilamentTestBody = {
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  testedAt?: string;
+  passed?: boolean;
+  notes?: string | null;
+  printJobId?: string | null;
 };
 
 export type SpoolsListSpoolsParams = {
@@ -4970,10 +5402,15 @@ export type filamentsCreateFilamentResponse409 = {
   status: 409
 }
 
+export type filamentsCreateFilamentResponse422 = {
+  data: TemperatureOutsideLimitsEncoded
+  status: 422
+}
+
 export type filamentsCreateFilamentResponseSuccess = (filamentsCreateFilamentResponse201) & {
   headers: Headers;
 };
-export type filamentsCreateFilamentResponseError = (filamentsCreateFilamentResponse409) & {
+export type filamentsCreateFilamentResponseError = (filamentsCreateFilamentResponse409 | filamentsCreateFilamentResponse422) & {
   headers: Headers;
 };
 
@@ -5010,10 +5447,15 @@ export type filamentsUpdateFilamentResponse404 = {
   status: 404
 }
 
+export type filamentsUpdateFilamentResponse422 = {
+  data: TemperatureOutsideLimitsEncoded
+  status: 422
+}
+
 export type filamentsUpdateFilamentResponseSuccess = (filamentsUpdateFilamentResponse200) & {
   headers: Headers;
 };
-export type filamentsUpdateFilamentResponseError = (filamentsUpdateFilamentResponse404) & {
+export type filamentsUpdateFilamentResponseError = (filamentsUpdateFilamentResponse404 | filamentsUpdateFilamentResponse422) & {
   headers: Headers;
 };
 
@@ -5036,6 +5478,184 @@ export const filamentsUpdateFilament = async (key: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(filamentsUpdateFilamentBody)
+  }
+);}
+
+
+
+export type filamentTestsListFilamentTestsResponse200 = {
+  data: FilamentTestEncoded[]
+  status: 200
+}
+
+export type filamentTestsListFilamentTestsResponse404 = {
+  data: FilamentNotFoundEncoded
+  status: 404
+}
+
+export type filamentTestsListFilamentTestsResponseSuccess = (filamentTestsListFilamentTestsResponse200) & {
+  headers: Headers;
+};
+export type filamentTestsListFilamentTestsResponseError = (filamentTestsListFilamentTestsResponse404) & {
+  headers: Headers;
+};
+
+export type filamentTestsListFilamentTestsResponse = (filamentTestsListFilamentTestsResponseSuccess | filamentTestsListFilamentTestsResponseError)
+
+export const getFilamentTestsListFilamentTestsUrl = (params?: FilamentTestsListFilamentTestsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/filament-tests?${stringifiedParams}` : `/api/filament-tests`
+}
+
+export const filamentTestsListFilamentTests = async (params?: FilamentTestsListFilamentTestsParams, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsListFilamentTestsResponse> => {
+
+  return apiFetch<filamentTestsListFilamentTestsResponse>(getFilamentTestsListFilamentTestsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type filamentTestsRecordFilamentTestResponse201 = {
+  data: FilamentTestEncoded
+  status: 201
+}
+
+export type filamentTestsRecordFilamentTestResponse404 = {
+  data: FilamentNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded | PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type filamentTestsRecordFilamentTestResponse409 = {
+  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded
+  status: 409
+}
+
+export type filamentTestsRecordFilamentTestResponse422 = {
+  data: FilamentHasNoSettingsEncoded | FilamentNotUsableOnBedEncoded
+  status: 422
+}
+
+export type filamentTestsRecordFilamentTestResponseSuccess = (filamentTestsRecordFilamentTestResponse201) & {
+  headers: Headers;
+};
+export type filamentTestsRecordFilamentTestResponseError = (filamentTestsRecordFilamentTestResponse404 | filamentTestsRecordFilamentTestResponse409 | filamentTestsRecordFilamentTestResponse422) & {
+  headers: Headers;
+};
+
+export type filamentTestsRecordFilamentTestResponse = (filamentTestsRecordFilamentTestResponseSuccess | filamentTestsRecordFilamentTestResponseError)
+
+export const getFilamentTestsRecordFilamentTestUrl = () => {
+
+
+
+
+  return `/api/filament-tests`
+}
+
+export const filamentTestsRecordFilamentTest = async (filamentTestsRecordFilamentTestBody: FilamentTestsRecordFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsRecordFilamentTestResponse> => {
+
+  return apiFetch<filamentTestsRecordFilamentTestResponse>(getFilamentTestsRecordFilamentTestUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(filamentTestsRecordFilamentTestBody)
+  }
+);}
+
+
+
+export type filamentTestsUpdateFilamentTestResponse200 = {
+  data: FilamentTestEncoded
+  status: 200
+}
+
+export type filamentTestsUpdateFilamentTestResponse404 = {
+  data: FilamentTestNotFoundEncoded | PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type filamentTestsUpdateFilamentTestResponseSuccess = (filamentTestsUpdateFilamentTestResponse200) & {
+  headers: Headers;
+};
+export type filamentTestsUpdateFilamentTestResponseError = (filamentTestsUpdateFilamentTestResponse404) & {
+  headers: Headers;
+};
+
+export type filamentTestsUpdateFilamentTestResponse = (filamentTestsUpdateFilamentTestResponseSuccess | filamentTestsUpdateFilamentTestResponseError)
+
+export const getFilamentTestsUpdateFilamentTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/filament-tests/${id}`
+}
+
+export const filamentTestsUpdateFilamentTest = async (id: string,
+    filamentTestsUpdateFilamentTestBody: FilamentTestsUpdateFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsUpdateFilamentTestResponse> => {
+
+  return apiFetch<filamentTestsUpdateFilamentTestResponse>(getFilamentTestsUpdateFilamentTestUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(filamentTestsUpdateFilamentTestBody)
+  }
+);}
+
+
+
+export type filamentTestsDeleteFilamentTestResponse200 = {
+  data: FilamentTestEncoded
+  status: 200
+}
+
+export type filamentTestsDeleteFilamentTestResponse404 = {
+  data: FilamentTestNotFoundEncoded
+  status: 404
+}
+
+export type filamentTestsDeleteFilamentTestResponseSuccess = (filamentTestsDeleteFilamentTestResponse200) & {
+  headers: Headers;
+};
+export type filamentTestsDeleteFilamentTestResponseError = (filamentTestsDeleteFilamentTestResponse404) & {
+  headers: Headers;
+};
+
+export type filamentTestsDeleteFilamentTestResponse = (filamentTestsDeleteFilamentTestResponseSuccess | filamentTestsDeleteFilamentTestResponseError)
+
+export const getFilamentTestsDeleteFilamentTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/filament-tests/${id}`
+}
+
+export const filamentTestsDeleteFilamentTest = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsDeleteFilamentTestResponse> => {
+
+  return apiFetch<filamentTestsDeleteFilamentTestResponse>(getFilamentTestsDeleteFilamentTestUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
   }
 );}
 

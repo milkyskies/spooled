@@ -1,5 +1,6 @@
 import { Effect, Option } from "effect"
-import type { PrintJobId, PrintOutcome } from "../../domain/models/print-job"
+import type { PrintOutcome } from "../../domain/models/print-job"
+import type { PrintJobId } from "../../domain/models/print-job-id"
 import type { QueueEntryRecord } from "../../domain/models/queue-entry"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { PrintJobId, PrintJobRecord } from "../models/print-job"
+import { PrintJobRecord } from "../models/print-job"
+import { PrintJobId } from "../models/print-job-id"
 import { defaultSettings } from "../models/settings"
 import { SpoolId } from "../models/spool"
 import { FilamentKey, PositiveGrams, Yen } from "../models/values"

@@ -4,10 +4,10 @@ import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import {
 	type PrintJobDetail,
-	PrintJobId,
 	type PrintJobRecord,
 	PrintPurpose,
 } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { StockMovementId } from "../../domain/models/stock"
 import { BedKey, NozzleKey } from "../../domain/models/values"

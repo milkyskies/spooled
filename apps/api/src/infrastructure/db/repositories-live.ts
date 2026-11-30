@@ -5,6 +5,7 @@ import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { ExpenseRepositoryLive } from "./expense-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
+import { FilamentTestRepositoryLive } from "./filament-test-repository"
 import { FittedRepositoryLive } from "./fitted-repository"
 import { ListingRepositoryLive } from "./listing-repository"
 import { NozzleRepositoryLive } from "./nozzle-repository"
@@ -30,6 +31,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	DesignPictureRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,
+	FilamentTestRepositoryLive,
 	SpoolRepositoryLive,
 	PrintJobRepositoryLive,
 	SettingRepositoryLive,

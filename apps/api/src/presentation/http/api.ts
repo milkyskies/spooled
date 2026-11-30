@@ -16,6 +16,7 @@ import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
+import { ListFilamentTestsInput } from "../../application/use-case/list-filament-tests"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
 import { ListPlatesInput } from "../../application/use-case/list-plates"
@@ -29,6 +30,7 @@ import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
+import { RecordFilamentTestInput } from "../../application/use-case/record-filament-test"
 import { RecordOrderInput } from "../../application/use-case/record-order"
 import { RecordPrintJobInput } from "../../application/use-case/record-print-job"
 import { RecordShipmentDetails } from "../../application/use-case/record-shipment"
@@ -42,6 +44,7 @@ import { UpdateBedChanges } from "../../application/use-case/update-bed"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
+import { UpdateFilamentTestChanges } from "../../application/use-case/update-filament-test"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateNozzleChanges } from "../../application/use-case/update-nozzle"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
@@ -74,7 +77,11 @@ import { Expense, ExpenseId } from "../../domain/models/expense"
 import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
+import { FilamentHasNoSettings } from "../../domain/models/filament-has-no-settings"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { FilamentNotUsableOnBed } from "../../domain/models/filament-not-usable-on-bed"
+import { FilamentTest, FilamentTestId } from "../../domain/models/filament-test"
+import { FilamentTestNotFound } from "../../domain/models/filament-test-not-found"
 import { Fitted } from "../../domain/models/fitted"
 import { FittedPosition } from "../../domain/models/fitted-position"
 import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
@@ -101,7 +108,8 @@ import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
-import { PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
+import { PrintJobDetail } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
@@ -116,6 +124,7 @@ import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
+import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
@@ -258,13 +267,56 @@ const FilamentsGroup = HttpApiGroup.make("filaments").add(
 	HttpApiEndpoint.post("createFilament", "/filaments", {
 		payload: CreateFilamentInput,
 		success: Filament.pipe(HttpApiSchema.status(201)),
-		error: DuplicateFilamentKey.pipe(HttpApiSchema.status(409)),
+		error: [
+			DuplicateFilamentKey.pipe(HttpApiSchema.status(409)),
+			TemperatureOutsideLimits.pipe(HttpApiSchema.status(422)),
+		],
 	}),
 	HttpApiEndpoint.patch("updateFilament", "/filaments/:key", {
 		params: { key: FilamentKey },
 		payload: UpdateFilamentChanges,
 		success: Filament,
+		error: [
+			FilamentNotFound.pipe(HttpApiSchema.status(404)),
+			TemperatureOutsideLimits.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+)
+
+const FilamentTestsGroup = HttpApiGroup.make("filamentTests").add(
+	HttpApiEndpoint.get("listFilamentTests", "/filament-tests", {
+		query: ListFilamentTestsInput,
+		success: Schema.Array(FilamentTest),
 		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("recordFilamentTest", "/filament-tests", {
+		payload: RecordFilamentTestInput,
+		success: FilamentTest.pipe(HttpApiSchema.status(201)),
+		error: [
+			FilamentNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleRetired.pipe(HttpApiSchema.status(409)),
+			BedRetired.pipe(HttpApiSchema.status(409)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
+			FilamentHasNoSettings.pipe(HttpApiSchema.status(422)),
+			FilamentNotUsableOnBed.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateFilamentTest", "/filament-tests/:id", {
+		params: { id: FilamentTestId },
+		payload: UpdateFilamentTestChanges,
+		success: FilamentTest,
+		error: [
+			FilamentTestNotFound.pipe(HttpApiSchema.status(404)),
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.delete("deleteFilamentTest", "/filament-tests/:id", {
+		params: { id: FilamentTestId },
+		success: FilamentTest,
+		error: FilamentTestNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -664,6 +716,7 @@ export class Api extends HttpApi.make("api")
 		TasksGroup,
 		ProductsGroup,
 		FilamentsGroup,
+		FilamentTestsGroup,
 		SpoolsGroup,
 		PrintJobsGroup,
 		SettingsGroup,

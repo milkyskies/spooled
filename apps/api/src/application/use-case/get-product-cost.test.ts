@@ -2,12 +2,8 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { DesignId } from "../../domain/models/design"
 import { PlateId } from "../../domain/models/plate-id"
-import {
-	PrintJobId,
-	PrintJobRecord,
-	type PrintOutcome,
-	type PrintPurpose,
-} from "../../domain/models/print-job"
+import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { Product, ProductId } from "../../domain/models/product"
 import { SpoolId } from "../../domain/models/spool"
 import { FilamentKey, PositiveGrams, Sku, Yen } from "../../domain/models/values"

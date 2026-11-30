@@ -1,13 +1,11 @@
 import { Schema } from "effect"
 import { DesignId } from "./design"
 import { PlateId } from "./plate-id"
+import { PrintJobId } from "./print-job-id"
 import { PrintSetup } from "./print-setup"
 import { ProductId } from "./product"
 import { SpoolId } from "./spool"
 import { BedKey, FilamentKey, Name, NozzleKey, PositiveGrams, Sku, Slug, Yen } from "./values"
-
-export const PrintJobId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("PrintJobId"))
-export type PrintJobId = typeof PrintJobId.Type
 
 export const PrintOutcome = Schema.Literals(["success", "failed", "cancelled"])
 export type PrintOutcome = typeof PrintOutcome.Type

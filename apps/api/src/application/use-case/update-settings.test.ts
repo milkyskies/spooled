@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
-import { PrintJobId, PrintJobRecord } from "../../domain/models/print-job"
+import { PrintJobRecord } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { ElectricityYenPerKwh, type StoredSettings } from "../../domain/models/settings"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"

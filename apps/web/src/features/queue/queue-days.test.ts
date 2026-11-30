@@ -19,6 +19,7 @@ const entry = (id: string, dueOn: string | undefined, priority = 0) =>
 		estimatedFinishAt: new Date(0),
 		late: false,
 		setupChanges: [],
+		filamentWarnings: [],
 	})
 
 describe("groupByDueDay", () => {

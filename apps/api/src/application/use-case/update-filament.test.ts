@@ -1,14 +1,19 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
+import type { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import {
 	type FilamentPatch,
 	FilamentRepository,
 } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { exampleFilament } from "../../domain/services/example-filament"
 import { UpdateFilamentInput, updateFilament } from "./update-filament"
 
-const makeTestLive = (patches: Array<FilamentPatch>) =>
+const makeTestLive = (
+	patches: Array<FilamentPatch>,
+	updated: Option.Option<Filament> = Option.none(),
+) =>
 	Layer.mergeAll(
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(FilamentRepository, {
@@ -19,7 +24,7 @@ const makeTestLive = (patches: Array<FilamentPatch>) =>
 				Effect.sync(() => {
 					patches.push(patch)
 
-					return Option.none()
+					return updated
 				}),
 		}),
 	)
@@ -115,6 +120,55 @@ describe("updateFilament", () => {
 				{ brand: "ELEGOO" },
 			])
 		}).pipe(Effect.provide(makeTestLive(patches)))
+	})
+
+	it.effect("sets, clears and keeps the limits", () => {
+		const patches: Array<FilamentPatch> = []
+		const key = "elegoo-rapid-petg-white"
+		const limits = {
+			nozzleMinC: 230,
+			nozzleMaxC: 260,
+			bedMinC: 60,
+			bedMaxC: 80,
+			maxFlowMm3PerS: null,
+			basis: "maker",
+			source: "The label on the spool.",
+		}
+
+		return Effect.gen(function* () {
+			yield* Effect.flip(updateFilament(yield* decode({ key, limits })))
+			yield* Effect.flip(updateFilament(yield* decode({ key, limits: null })))
+			yield* Effect.flip(updateFilament(yield* decode({ key, brand: "ELEGOO" })))
+
+			expect(patches).toStrictEqual([
+				{ limits: Option.some({ ...limits, maxFlowMm3PerS: Option.none() }) },
+				{ limits: Option.none() },
+				{ brand: "ELEGOO" },
+			])
+		}).pipe(Effect.provide(makeTestLive(patches)))
+	})
+
+	it.effect("refuses a change that leaves a temperature outside the limits", () => {
+		const limits = {
+			nozzleMinC: 200,
+			nozzleMaxC: 240,
+			bedMinC: 60,
+			bedMaxC: 80,
+			maxFlowMm3PerS: Option.none(),
+			basis: "maker" as const,
+			source: "The label on the spool.",
+		}
+		const updated = exampleFilament({ limits: Option.some(limits) })
+
+		return Effect.gen(function* () {
+			const error = yield* Effect.flip(updateFilament(yield* decode({ key: updated.key })))
+
+			expect(error).toMatchObject({
+				_tag: "TemperatureOutsideLimits",
+				temperatureC: 245,
+				limitC: 240,
+			})
+		}).pipe(Effect.provide(makeTestLive([], Option.some(updated))))
 	})
 
 	it.effect("clears the colour on null and leaves it alone when omitted", () => {

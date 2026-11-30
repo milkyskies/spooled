@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { FilamentWarnings } from "@/features/shared/components/filament-warnings"
 import { Panel } from "@/features/shared/components/panel"
 import { SetupWarning } from "@/features/shared/components/setup-warning"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
@@ -32,6 +33,7 @@ export function NextUp() {
 						</div>
 					</div>
 					<SetupWarning changes={next.setupChanges} />
+					<FilamentWarnings warnings={next.filamentWarnings} />
 				</>
 			) : (
 				<p className="text-sm text-muted-foreground">Nothing queued.</p>

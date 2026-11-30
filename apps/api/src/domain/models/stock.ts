@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { OrderId } from "./order"
-import { PrintJobId } from "./print-job"
+import { PrintJobId } from "./print-job-id"
 import { ProductId } from "./product"
 import { Name, Sku } from "./values"
 

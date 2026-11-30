@@ -1284,6 +1284,16 @@
 								}
 							}
 						}
+					},
+					"422": {
+						"description": "TemperatureOutsideLimits",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TemperatureOutsideLimitsEncoded"
+								}
+							}
+						}
 					}
 				},
 				"requestBody": {
@@ -1471,6 +1481,81 @@
 											"additionalProperties": false
 										},
 										"description": "The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed."
+									},
+									"limits": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"nozzleMinC": {
+														"type": "integer",
+														"minimum": 150,
+														"maximum": 350,
+														"description": "The lowest safe nozzle temperature in °C, a whole number from 150 to 350."
+													},
+													"nozzleMaxC": {
+														"type": "integer",
+														"minimum": 150,
+														"maximum": 350,
+														"description": "The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC."
+													},
+													"bedMinC": {
+														"type": "integer",
+														"minimum": 20,
+														"maximum": 120,
+														"description": "The lowest safe bed temperature in °C, a whole number from 20 to 120."
+													},
+													"bedMaxC": {
+														"type": "integer",
+														"minimum": 20,
+														"maximum": 120,
+														"description": "The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC."
+													},
+													"maxFlowMm3PerS": {
+														"anyOf": [
+															{
+																"type": "number",
+																"exclusiveMinimum": 0,
+																"maximum": 60
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"basis": {
+														"type": "string",
+														"enum": [
+															"maker",
+															"other",
+															"owner"
+														],
+														"description": "Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one."
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"description": "Where each number comes from, such as the label on the spool or a web page."
+													}
+												},
+												"required": [
+													"nozzleMinC",
+													"nozzleMaxC",
+													"bedMinC",
+													"bedMaxC",
+													"maxFlowMm3PerS",
+													"basis",
+													"source"
+												],
+												"additionalProperties": false
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -1523,6 +1608,16 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "TemperatureOutsideLimits",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TemperatureOutsideLimitsEncoded"
 								}
 							}
 						}
@@ -1688,6 +1783,78 @@
 											"additionalProperties": false
 										},
 										"description": "The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed."
+									},
+									"limits": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"nozzleMinC": {
+														"type": "integer",
+														"minimum": 150,
+														"maximum": 350,
+														"description": "The lowest safe nozzle temperature in °C, a whole number from 150 to 350."
+													},
+													"nozzleMaxC": {
+														"type": "integer",
+														"minimum": 150,
+														"maximum": 350,
+														"description": "The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC."
+													},
+													"bedMinC": {
+														"type": "integer",
+														"minimum": 20,
+														"maximum": 120,
+														"description": "The lowest safe bed temperature in °C, a whole number from 20 to 120."
+													},
+													"bedMaxC": {
+														"type": "integer",
+														"minimum": 20,
+														"maximum": 120,
+														"description": "The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC."
+													},
+													"maxFlowMm3PerS": {
+														"anyOf": [
+															{
+																"type": "number",
+																"exclusiveMinimum": 0,
+																"maximum": 60
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"basis": {
+														"type": "string",
+														"enum": [
+															"maker",
+															"other",
+															"owner"
+														],
+														"description": "Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one."
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"description": "Where each number comes from, such as the label on the spool or a web page."
+													}
+												},
+												"required": [
+													"nozzleMinC",
+													"nozzleMaxC",
+													"bedMinC",
+													"bedMaxC",
+													"maxFlowMm3PerS",
+													"basis",
+													"source"
+												],
+												"additionalProperties": false
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"additionalProperties": false
@@ -1695,6 +1862,355 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/filament-tests": {
+			"get": {
+				"tags": [
+					"filamentTests"
+				],
+				"operationId": "filamentTests.listFilamentTests",
+				"parameters": [
+					{
+						"name": "filamentKey",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100,
+							"description": "Only the tests of this filament. Leave it out for every filament's."
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/FilamentTestEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"filamentTests"
+				],
+				"operationId": "filamentTests.recordFilamentTest",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "FilamentTest",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentTestEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentNotFound | NozzleNotFound | BedNotFound | PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "NozzleRetired | BedRetired | NozzleDoesNotFit",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleRetiredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedRetiredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "FilamentHasNoSettings | FilamentNotUsableOnBed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/FilamentHasNoSettingsEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/FilamentNotUsableOnBedEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"filamentKey": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100
+									},
+									"position": {
+										"type": "string",
+										"enum": [
+											"left-nozzle",
+											"right-nozzle"
+										],
+										"description": "The side of the toolhead that printed the filament."
+									},
+									"nozzleKey": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The nozzle that was in that position."
+									},
+									"bedKey": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The build plate it was printed on."
+									},
+									"testedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"passed": {
+										"type": "boolean",
+										"description": "True when the print came out well, so the settings work on this setup."
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"printJobId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"filamentKey",
+									"position",
+									"nozzleKey",
+									"bedKey",
+									"passed"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/filament-tests/{id}": {
+			"patch": {
+				"tags": [
+					"filamentTests"
+				],
+				"operationId": "filamentTests.updateFilamentTest",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "FilamentTest",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentTestEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentTestNotFound | PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/FilamentTestNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"testedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"passed": {
+										"type": "boolean"
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"printJobId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "Omit to keep the current print job. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"filamentTests"
+				],
+				"operationId": "filamentTests.deleteFilamentTest",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "FilamentTest",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentTestEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "FilamentTestNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FilamentTestNotFoundEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -7287,6 +7803,83 @@
 							]
 						},
 						"description": "What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees."
+					},
+					"filamentWarnings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"filamentName": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"noLimits": {
+									"type": "boolean",
+									"description": "True when the filament has no limits, so nothing says what is safe for it."
+								},
+								"untestedOn": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"position": {
+												"type": "string",
+												"enum": [
+													"left-nozzle",
+													"right-nozzle"
+												]
+											},
+											"nozzleKey": {
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											"nozzleName": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											"bedKey": {
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											"bedName": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											}
+										},
+										"required": [
+											"position",
+											"nozzleKey",
+											"nozzleName",
+											"bedKey",
+											"bedName"
+										],
+										"additionalProperties": false
+									},
+									"description": "The fitted nozzles on which the filament has no passed current test with the fitted build plate."
+								}
+							},
+							"required": [
+								"filamentKey",
+								"filamentName",
+								"noLimits",
+								"untestedOn"
+							],
+							"additionalProperties": false
+						},
+						"description": "The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning."
 					}
 				},
 				"required": [
@@ -7310,7 +7903,8 @@
 					"estimatedFinishAt",
 					"late",
 					"minutesUnknown",
-					"setupChanges"
+					"setupChanges",
+					"filamentWarnings"
 				],
 				"additionalProperties": false
 			},
@@ -10596,6 +11190,270 @@
 				],
 				"additionalProperties": false
 			},
+			"FilamentTestNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"FilamentTestNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"FilamentTestEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"position": {
+						"type": "string",
+						"enum": [
+							"left-nozzle",
+							"right-nozzle"
+						]
+					},
+					"nozzleKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"bedKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"testedAt": {
+						"type": "string"
+					},
+					"passed": {
+						"type": "boolean"
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"slicerPreset": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200,
+						"description": "The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle."
+					},
+					"nozzleTemperatureC": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 150,
+								"maximum": 350,
+								"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedTemperatureC": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 20,
+								"maximum": 120,
+								"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"current": {
+						"type": "boolean",
+						"description": "True while the filament's settings for the nozzle's diameter and the build plate's type still equal the ones the test was printed with."
+					}
+				},
+				"required": [
+					"id",
+					"filamentKey",
+					"position",
+					"nozzleKey",
+					"bedKey",
+					"testedAt",
+					"passed",
+					"notes",
+					"printJobId",
+					"slicerPreset",
+					"nozzleTemperatureC",
+					"bedTemperatureC",
+					"createdAt",
+					"updatedAt",
+					"current"
+				],
+				"additionalProperties": false
+			},
+			"FilamentNotUsableOnBedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"FilamentNotUsableOnBed"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"bedType": {
+						"type": "string",
+						"enum": [
+							"Cool Plate",
+							"Engineering Plate",
+							"High Temp Plate",
+							"Textured PEI Plate",
+							"Supertack Plate",
+							"3D Effect Plate"
+						],
+						"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+					}
+				},
+				"required": [
+					"_tag",
+					"key",
+					"bedType"
+				],
+				"additionalProperties": false
+			},
+			"FilamentHasNoSettingsEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"FilamentHasNoSettings"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"diameterMm": {
+						"type": "number",
+						"enum": [
+							0.2,
+							0.4,
+							0.6,
+							0.8
+						],
+						"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+					}
+				},
+				"required": [
+					"_tag",
+					"key",
+					"diameterMm"
+				],
+				"additionalProperties": false
+			},
+			"TemperatureOutsideLimitsEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"TemperatureOutsideLimits"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"setting": {
+						"type": "string",
+						"enum": [
+							"nozzleTemperatureC",
+							"bedTemperatureC"
+						]
+					},
+					"settingFor": {
+						"type": "string"
+					},
+					"temperatureC": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"limit": {
+						"type": "string",
+						"enum": [
+							"nozzleMinC",
+							"nozzleMaxC",
+							"bedMinC",
+							"bedMaxC"
+						]
+					},
+					"limitC": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"key",
+					"setting",
+					"settingFor",
+					"temperatureC",
+					"limit",
+					"limitC"
+				],
+				"additionalProperties": false
+			},
 			"FilamentEncoded": {
 				"type": "object",
 				"properties": {
@@ -10762,6 +11620,85 @@
 							"additionalProperties": false
 						}
 					},
+					"limits": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"nozzleMinC": {
+										"type": "integer",
+										"minimum": 150,
+										"maximum": 350,
+										"description": "The lowest safe nozzle temperature in °C, a whole number from 150 to 350."
+									},
+									"nozzleMaxC": {
+										"type": "integer",
+										"minimum": 150,
+										"maximum": 350,
+										"description": "The highest safe nozzle temperature in °C, a whole number from 150 to 350 and at least nozzleMinC."
+									},
+									"bedMinC": {
+										"type": "integer",
+										"minimum": 20,
+										"maximum": 120,
+										"description": "The lowest safe bed temperature in °C, a whole number from 20 to 120."
+									},
+									"bedMaxC": {
+										"type": "integer",
+										"minimum": 20,
+										"maximum": 120,
+										"description": "The highest safe bed temperature in °C, a whole number from 20 to 120 and at least bedMinC."
+									},
+									"maxFlowMm3PerS": {
+										"anyOf": [
+											{
+												"type": "number",
+												"exclusiveMinimum": 0,
+												"maximum": 60
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"basis": {
+										"type": "string",
+										"enum": [
+											"maker",
+											"other",
+											"owner"
+										],
+										"description": "Who says so. maker is the filament's maker, other a database or a shop, and owner a range the owner approved because no source gives one."
+									},
+									"source": {
+										"type": "string",
+										"pattern": "\\S",
+										"description": "Where each number comes from, such as the label on the spool or a web page."
+									}
+								},
+								"required": [
+									"nozzleMinC",
+									"nozzleMaxC",
+									"bedMinC",
+									"bedMaxC",
+									"maxFlowMm3PerS",
+									"basis",
+									"source"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"tests": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/FilamentTestEncoded"
+						},
+						"description": "The test prints of the filament, newest first. It is tested on a position, nozzle and build plate when its newest current test there passed."
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -10781,6 +11718,8 @@
 					"notes",
 					"nozzleSettings",
 					"bedSettings",
+					"limits",
+					"tests",
 					"createdAt",
 					"updatedAt"
 				],
@@ -11730,6 +12669,9 @@
 		},
 		{
 			"name": "filaments"
+		},
+		{
+			"name": "filamentTests"
 		},
 		{
 			"name": "spools"

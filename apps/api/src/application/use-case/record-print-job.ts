@@ -7,13 +7,13 @@ import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require
 import {
 	PrinterJobId,
 	type PrintJobDetail,
-	PrintJobId,
 	PrintMinutes,
 	PrintOutcome,
 	PrintPurpose,
 	PrintSource,
 	Quantity,
 } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolId } from "../../domain/models/spool"

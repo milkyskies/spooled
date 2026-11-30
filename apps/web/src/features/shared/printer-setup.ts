@@ -1,5 +1,5 @@
 import type { BedType } from "@/models/bed"
-import type { FittedPosition } from "@/models/fitted"
+import type { FittedPosition, NozzlePosition } from "@/models/fitted"
 import type { Nozzle, NozzleFits, NozzleFlow } from "@/models/nozzle"
 import type { SetupChange } from "@/models/queue-entry"
 
@@ -20,6 +20,9 @@ export const fitsLabels: Record<NozzleFits, string> = {
 	right: "Right only",
 	either: "Either side",
 }
+
+export const fitsSide = (nozzle: Pick<Nozzle, "fits">, position: NozzlePosition) =>
+	nozzle.fits === "either" || nozzle.fits === (position === "left-nozzle" ? "left" : "right")
 
 // From the not_support_bed_type list of the Bambu Lab X2D in Bambu Studio.
 const refusedBedTypes: ReadonlySet<BedType> = new Set(["Cool Plate", "3D Effect Plate"])

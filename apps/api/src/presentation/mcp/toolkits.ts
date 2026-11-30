@@ -5,6 +5,7 @@ import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
 import { CostToolHandlersLive, CostToolkit } from "./cost-tools"
 import { DesignsToolHandlersLive, DesignsToolkit } from "./design-tools"
 import { ExpensesToolHandlersLive, ExpensesToolkit } from "./expense-tools"
+import { FilamentTestsToolHandlersLive, FilamentTestsToolkit } from "./filament-test-tools"
 import { FittedToolHandlersLive, FittedToolkit } from "./fitted-tools"
 import { ListingsToolHandlersLive, ListingsToolkit } from "./listing-tools"
 import { NozzlesToolHandlersLive, NozzlesToolkit } from "./nozzle-tools"
@@ -26,6 +27,7 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(DesignsToolkit).pipe(Layer.provide(DesignsToolHandlersLive)),
 	McpServer.toolkit(TasksToolkit).pipe(Layer.provide(TasksToolHandlersLive)),
 	McpServer.toolkit(CatalogueToolkit).pipe(Layer.provide(CatalogueToolHandlersLive)),
+	McpServer.toolkit(FilamentTestsToolkit).pipe(Layer.provide(FilamentTestsToolHandlersLive)),
 	McpServer.toolkit(SpoolsToolkit).pipe(Layer.provide(SpoolsToolHandlersLive)),
 	McpServer.toolkit(PrintJobsToolkit).pipe(Layer.provide(PrintJobsToolHandlersLive)),
 	McpServer.toolkit(CostToolkit).pipe(Layer.provide(CostToolHandlersLive)),
