@@ -27,11 +27,13 @@ import { ReportsHandlersLive } from "./report-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
+import { TasksHandlersLive } from "./task-handlers"
 import { WorkshopItemsHandlersLive } from "./workshop-item-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
 	Layer.provide([
 		DesignsHandlersLive,
+		TasksHandlersLive,
 		ProductsHandlersLive,
 		FilamentsHandlersLive,
 		SpoolsHandlersLive,

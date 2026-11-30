@@ -19,6 +19,7 @@ import { QueueRepositoryLive } from "./queue-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
+import { TaskRepositoryLive } from "./task-repository"
 import { TransactorLive } from "./transactor"
 import { TrayProfileRepositoryLive } from "./tray-profile-repository"
 import { WorkshopItemRepositoryLive } from "./workshop-item-repository"
@@ -46,5 +47,6 @@ export const RepositoriesLive = Layer.mergeAll(
 	NozzleRepositoryLive,
 	BedRepositoryLive,
 	FittedRepositoryLive,
+	TaskRepositoryLive,
 	TransactorLive,
 )

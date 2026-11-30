@@ -255,3 +255,19 @@ The owner prints for the business and for themselves on one printer, and one des
 - Actual unit cost: `GetProductCost` over all time.
 - Spent: the cost of every print job of the design, every outcome and purpose, in total and by purpose. `printsMissingRecords` counts the jobs without grams or without minutes, whose missing cost the total leaves out. The total is null when no job of the design has either.
 - Per listing: price, the platform fee in force today in Japan, packaging, unit cost (`unitCostBasis` is `actual` when an actual cost exists, else `estimate`) and what is left. Any unknown piece makes `leftYen` null and names itself in `gaps`: `fee_rule`, `packaging` or `unit_cost`. A product without packaging lines has unknown packaging. Shipping is not included.
+
+## K. Tasks
+The only to-do list, shared by the owner and the agents. The owner ticks on a phone, agents read and tick over MCP.
+
+### task
+- `id`, `designId` (nullable FK design, null for a task of no design), `text` (1 to 1000 characters after trimming), `who`: `owner | agent`, `doneAt` (null while open), `position` (int, the order within the design, or among the tasks of no design), `createdAt`, `updatedAt`.
+- The API writes `designSlug` and `designName` in place of `designId`.
+
+### Rules
+- `CreateTasks` takes a list and stores all of it or none. Each task goes last in its design, or before the task named in `beforeTaskId`, which must be of the same design. Several tasks before one task keep the order of the list.
+- `UpdateTask` changes text, `who`, design or place. A null `beforeTaskId` moves the task last. A task moved to another design goes last there unless `beforeTaskId` names a task of that design.
+- A done task keeps its position, so a reopened task returns to its place. `CompleteTask` on a done task keeps the first `doneAt`.
+- `ListTasks` returns everything in one answer, by design name with tasks of no design last, then by position. It filters by `designSlug`, `who` and `state` (`open`, `done` or `all`, open by default).
+- `DeleteTask` is for a task added by mistake. A finished task is marked done.
+- HTTP: `GET` and `POST /api/tasks`, `PATCH` and `DELETE /api/tasks/:id`, `POST /api/tasks/:id/complete` and `POST /api/tasks/:id/reopen`.
+- The migration turned each stored `nextStep` into the design's first task, for `owner`, and dropped the column.

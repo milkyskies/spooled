@@ -39,6 +39,7 @@ import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
+import { maxTaskText, TaskWho } from "../../domain/models/task"
 import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
@@ -79,7 +80,6 @@ export const designTable = pgTable(
 		slug: text("slug").notNull().unique(),
 		name: text("name").notNull(),
 		status: text("status").notNull(),
-		nextStep: text("next_step"),
 		notes: text("notes"),
 		...timestamps(),
 	},
@@ -99,6 +99,27 @@ export const designPictureTable = pgTable(
 	},
 	(table) => [
 		check("design_picture_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
+export const taskTable = pgTable(
+	"task",
+	{
+		id: uuid("id").primaryKey(),
+		designId: uuid("design_id").references(() => designTable.id),
+		text: text("text").notNull(),
+		who: text("who").notNull(),
+		doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }),
+		position: integer("position").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("task_design_id_position_idx").on(table.designId, table.position),
+		check("task_who_check", isOneOf(table.who, TaskWho.literals)),
+		check(
+			"task_text_check",
+			sql`btrim(${table.text}) <> '' and char_length(${table.text}) <= ${sql.raw(String(maxTaskText))}`,
+		),
 	],
 )
 

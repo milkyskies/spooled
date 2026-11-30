@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest"
 import { arrangeDesigns } from "@/features/designs/design-groups"
 import { Design, type DesignStatus } from "@/models/design"
 
-const design = (name: string, status: DesignStatus, nextStep?: string) =>
+const design = (name: string, status: DesignStatus, firstOpenTask?: string) =>
 	new Design({
 		slug: name.toLowerCase(),
 		name,
 		status,
-		nextStep,
+		openTaskCount: firstOpenTask === undefined ? 0 : 1,
+		firstOpenTask,
 		notes: undefined,
 		pictureUpdatedAt: undefined,
 	})
@@ -29,7 +30,7 @@ describe("arrangeDesigns", () => {
 		expect(names(arranged.retired)).toEqual(["Old"])
 	})
 
-	it("puts designs with a next step first inside a status, then goes by name", () => {
+	it("puts designs with an open task first inside a status, then goes by name", () => {
 		const arranged = arrangeDesigns([
 			design("B", "printed"),
 			design("C", "printed", "Print the coupon"),

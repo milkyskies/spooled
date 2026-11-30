@@ -98,23 +98,6 @@
 											}
 										]
 									},
-									"nextStep": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-												"minLength": 1,
-												"maxLength": 200,
-												"description": "The one thing to do next on the design, in a few words, such as Print the coupon."
-											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
-									},
 									"notes": {
 										"anyOf": [
 											{
@@ -244,20 +227,6 @@
 											"printed",
 											"selling",
 											"retired"
-										]
-									},
-									"nextStep": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-												"minLength": 1,
-												"maxLength": 200,
-												"description": "The one thing to do next on the design, in a few words, such as Print the coupon. Omit to keep the current one. Pass null to clear it."
-											},
-											{
-												"type": "null"
-											}
 										]
 									},
 									"notes": {
@@ -512,6 +481,443 @@
 									"items": {
 										"$ref": "#/components/schemas/DesignCostsEncoded"
 									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/tasks": {
+			"get": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.listTasks",
+				"parameters": [
+					{
+						"name": "designSlug",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100,
+							"description": "Only the tasks of this design. Omit for every design's."
+						},
+						"required": false
+					},
+					{
+						"name": "who",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"owner",
+								"agent"
+							],
+							"description": "Only the tasks of owner (the person) or agent (an AI assistant). Omit for both."
+						},
+						"required": false
+					},
+					{
+						"name": "state",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"open",
+								"done",
+								"all"
+							],
+							"description": "open, done, or all for both. Defaults to open."
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/TaskEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.createTasks",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/TaskEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound | TaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/TaskNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "TaskInAnotherDesign",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskInAnotherDesignEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"tasks": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"text": {
+													"type": "string",
+													"description": "What to do, such as Measure the tank rim. 1 to 1000 characters."
+												},
+												"who": {
+													"type": "string",
+													"enum": [
+														"owner",
+														"agent"
+													],
+													"description": "Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording."
+												},
+												"designSlug": {
+													"anyOf": [
+														{
+															"type": "string",
+															"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+															"maxLength": 100,
+															"description": "The design the task belongs to. Leave out for a task of no design."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"beforeTaskId": {
+													"anyOf": [
+														{
+															"type": "string",
+															"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+															"format": "uuid",
+															"description": "Put the task directly before this one, an id from ListTasks with the same designSlug. Leave out to add it last."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"text",
+												"who"
+											],
+											"additionalProperties": false
+										},
+										"minItems": 1,
+										"description": "The tasks in the order to do them. If one is refused, none is added."
+									}
+								},
+								"required": [
+									"tasks"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/tasks/{id}": {
+			"patch": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.updateTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Task",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "TaskNotFound | DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/TaskNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "TaskInAnotherDesign",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskInAnotherDesignEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"text": {
+										"type": "string",
+										"description": "What to do, such as Measure the tank rim. 1 to 1000 characters."
+									},
+									"who": {
+										"type": "string",
+										"enum": [
+											"owner",
+											"agent"
+										],
+										"description": "Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording."
+									},
+									"designSlug": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "Move the task to this design, last unless beforeTaskId is passed. Omit to keep its design. Pass null for no design."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"beforeTaskId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "Move the task directly before this one of the same design, an id from ListTasks. Pass null to move it last. Omit to keep its place."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.deleteTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Task",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "TaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/tasks/{id}/complete": {
+			"post": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.completeTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Task",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "TaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/tasks/{id}/reopen": {
+			"post": {
+				"tags": [
+					"tasks"
+				],
+				"operationId": "tasks.reopenTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Task",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "TaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TaskNotFoundEncoded"
 								}
 							}
 						}
@@ -8390,6 +8796,130 @@
 				],
 				"additionalProperties": false
 			},
+			"TaskNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"TaskNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"TaskEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designName": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"text": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 1000
+					},
+					"who": {
+						"type": "string",
+						"enum": [
+							"owner",
+							"agent"
+						],
+						"description": "Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording."
+					},
+					"doneAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"position": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"designSlug",
+					"designName",
+					"text",
+					"who",
+					"doneAt",
+					"position",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"TaskInAnotherDesignEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"TaskInAnotherDesign"
+						]
+					},
+					"beforeTaskId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"beforeTaskId"
+				],
+				"additionalProperties": false
+			},
 			"DesignCostsEncoded": {
 				"type": "object",
 				"properties": {
@@ -8885,14 +9415,42 @@
 							"retired"
 						]
 					},
-					"nextStep": {
+					"openTaskCount": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"firstOpenTask": {
 						"anyOf": [
 							{
-								"type": "string",
-								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-								"minLength": 1,
-								"maxLength": 200,
-								"description": "The one thing to do next on the design, in a few words, such as Print the coupon."
+								"type": "object",
+								"properties": {
+									"id": {
+										"type": "string",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+										"format": "uuid"
+									},
+									"text": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 1000
+									},
+									"who": {
+										"type": "string",
+										"enum": [
+											"owner",
+											"agent"
+										],
+										"description": "Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording."
+									}
+								},
+								"required": [
+									"id",
+									"text",
+									"who"
+								],
+								"additionalProperties": false
 							},
 							{
 								"type": "null"
@@ -8931,7 +9489,8 @@
 					"slug",
 					"name",
 					"status",
-					"nextStep",
+					"openTaskCount",
+					"firstOpenTask",
 					"notes",
 					"pictureUpdatedAt",
 					"createdAt",
@@ -9015,6 +9574,9 @@
 	"tags": [
 		{
 			"name": "designs"
+		},
+		{
+			"name": "tasks"
 		},
 		{
 			"name": "products"
