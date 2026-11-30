@@ -1,7 +1,6 @@
 import type { BedType } from "@/models/bed"
 import type { FittedPosition, NozzlePosition } from "@/models/fitted"
 import type { Nozzle, NozzleFits, NozzleFlow } from "@/models/nozzle"
-import type { SetupChange } from "@/models/queue-entry"
 
 export const positionLabels: Record<FittedPosition, string> = {
 	"left-nozzle": "Left nozzle",
@@ -31,11 +30,6 @@ export const isRefusedOnX2d = (bedType: BedType) => refusedBedTypes.has(bedType)
 
 export const nozzleFacts = (nozzle: Pick<Nozzle, "diameterMm" | "flow" | "material">) =>
 	`${nozzle.diameterMm} mm, ${flowLabels[nozzle.flow]}, ${nozzle.material}`
-
-export const setupChangeText = (change: SetupChange) =>
-	change.position === "bed"
-		? `Build plate: ${change.fittedBedType} → ${change.neededBedType}`
-		: `${positionLabels[change.position]}: ${change.fittedDiameterMm} → ${change.neededDiameterMm} mm`
 
 export const slicedForText = (sliced: {
 	readonly nozzleDiameterMm: number | undefined

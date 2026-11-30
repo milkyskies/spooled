@@ -1,0 +1,31 @@
+import { QueueEntry } from "@/models/queue-entry"
+
+type QueueEntryFields = ConstructorParameters<typeof QueueEntry>[0]
+
+// For tests.
+export const exampleQueueEntry = (
+	fields: Partial<QueueEntryFields> & Pick<QueueEntryFields, "id">,
+) =>
+	new QueueEntry({
+		plateName: fields.id,
+		designSlug: undefined,
+		label: undefined,
+		minutes: 60,
+		minutesUnknown: false,
+		purpose: "stock",
+		orderId: undefined,
+		dueOn: undefined,
+		priority: 0,
+		status: "queued",
+		notes: undefined,
+		estimatedFinishAt: new Date(0),
+		late: false,
+		readiness: undefined,
+		printAnyway: false,
+		plateWashed: false,
+		rightPlateOn: false,
+		levelingOn: false,
+		firstLayerWatched: false,
+		readyToStart: false,
+		...fields,
+	})

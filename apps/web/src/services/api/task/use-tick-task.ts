@@ -2,6 +2,8 @@ import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-q
 import { Task, TaskTick } from "@/models/task"
 import { tasksCompleteTask, tasksReopenTask } from "@/services/api/_generated/spooled"
 import { designKeys } from "@/services/api/design/design-keys"
+import { plateKeys } from "@/services/api/plate/plate-keys"
+import { queueKeys } from "@/services/api/queue/queue-keys"
 import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { taskKeys } from "./task-keys"
 
@@ -42,6 +44,9 @@ export const useTickTask = (options: TickTaskOptions) => {
 
 			void queryClient.invalidateQueries({ queryKey: taskKeys.list() })
 			void queryClient.invalidateQueries({ queryKey: designKeys.list() })
+			// Open tasks decide whether a plate is ready.
+			void queryClient.invalidateQueries({ queryKey: plateKeys.all })
+			void queryClient.invalidateQueries({ queryKey: queueKeys.list() })
 		},
 	})
 }

@@ -1,12 +1,13 @@
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
-import { FilamentWarnings } from "@/features/shared/components/filament-warnings"
-import { SetupWarning } from "@/features/shared/components/setup-warning"
+import { useRunChanges } from "@/features/queue/use-run-changes"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { RunReadiness } from "./run-readiness"
+import { RunTicks } from "./run-ticks"
 
 interface QueueCardProps {
 	entry: QueueEntry
@@ -33,7 +34,8 @@ function CardRow(props: CardRowProps) {
 }
 
 export function QueueCard(props: QueueCardProps) {
-	const entry = props.entry
+	const run = useRunChanges(props.entry)
+	const entry = run.entry
 	const printing = entry.status === "printing"
 	const sortable = useSortable({
 		id: entry.id,
@@ -47,7 +49,8 @@ export function QueueCard(props: QueueCardProps) {
 
 	return (
 		<li
-			ref={sortable.ref}
+			// A draggable without a handle becomes a disabled button around its content, so a printing card is only a drop target.
+			ref={printing ? sortable.targetRef : sortable.ref}
 			className={cn(
 				"relative flex w-full flex-col tile sm:w-60",
 				entry.late && "border-l-4 border-late",
@@ -76,8 +79,7 @@ export function QueueCard(props: QueueCardProps) {
 				<h3 className="type-title break-words">{entry.title}</h3>
 				<p className="text-xs text-muted-foreground">{entry.designSlug ?? "outside fab"}</p>
 			</div>
-			<SetupWarning changes={entry.setupChanges} className="mx-3 mb-2" />
-			<FilamentWarnings warnings={entry.filamentWarnings} className="mx-3 mb-2" />
+			<RunReadiness entry={entry} onChange={run.change} />
 			<dl className="px-3">
 				<CardRow label="For" value={entry.orderId ? "order" : entry.purpose} />
 				<CardRow label="Due" value={entry.dueOn ? formatDay(entry.dueOn) : "—"} late={entry.late} />
@@ -88,6 +90,12 @@ export function QueueCard(props: QueueCardProps) {
 				/>
 			</dl>
 			{entry.notes && <p className="px-3 pt-1 text-xs text-muted-foreground">{entry.notes}</p>}
+			<RunTicks entry={entry} number={props.number} onChange={run.change} />
+			{run.failed && (
+				<p role="alert" className="px-3 pt-1 text-sm font-medium text-late">
+					The change was not saved. Try again.
+				</p>
+			)}
 			<div className="mt-auto grid grid-cols-2 gap-2 p-3">
 				<Button
 					variant="outline"

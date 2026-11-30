@@ -3,6 +3,7 @@ import type { FittedPosition } from "@/models/fitted"
 import { fittedSetFitted } from "@/services/api/_generated/spooled"
 import { bedKeys } from "@/services/api/bed/bed-keys"
 import { nozzleKeys } from "@/services/api/nozzle/nozzle-keys"
+import { plateKeys } from "@/services/api/plate/plate-keys"
 import { queueKeys } from "@/services/api/queue/queue-keys"
 import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { fittedKeys } from "./fitted-keys"
@@ -24,6 +25,12 @@ export const useSetFitted = createMutationHook<void, SetFittedVariables>({
 			throw new UnexpectedResponse("SetFitted", response.status, response.data)
 		}
 	},
-	// The queue warns by what is fitted, and remembering writes onto the item.
-	invalidateKeys: () => [fittedKeys.all, queueKeys.list(), nozzleKeys.all, bedKeys.all],
+	// Whether a plate is ready depends on what is fitted, and remembering writes onto the item.
+	invalidateKeys: () => [
+		fittedKeys.all,
+		queueKeys.list(),
+		plateKeys.all,
+		nozzleKeys.all,
+		bedKeys.all,
+	],
 })

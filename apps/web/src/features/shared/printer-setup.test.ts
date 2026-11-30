@@ -1,23 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isRefusedOnX2d, setupChangeText, slicedForText } from "./printer-setup"
-
-describe("setupChangeText", () => {
-	it("names the nozzle and both diameters", () => {
-		expect(
-			setupChangeText({ position: "left-nozzle", fittedDiameterMm: 0.4, neededDiameterMm: 0.6 }),
-		).toBe("Left nozzle: 0.4 → 0.6 mm")
-	})
-
-	it("names both build plate types", () => {
-		expect(
-			setupChangeText({
-				position: "bed",
-				fittedBedType: "High Temp Plate",
-				neededBedType: "Textured PEI Plate",
-			}),
-		).toBe("Build plate: High Temp Plate → Textured PEI Plate")
-	})
-})
+import { isRefusedOnX2d, slicedForText } from "./printer-setup"
 
 describe("slicedForText", () => {
 	it("leaves out what is unknown", () => {

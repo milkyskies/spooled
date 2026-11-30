@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { CostLine } from "@/features/designs/components/cost-line"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { ReadinessMark } from "@/features/shared/components/readiness-mark"
 import { slicedForText } from "@/features/shared/printer-setup"
 import { formatMinutes } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
@@ -56,6 +57,7 @@ function PlateSheet(props: PlateSheetProps) {
 	return (
 		<li className="flex flex-col gap-2 tile px-3 py-2">
 			<h3 className="type-title wrap-anywhere">{plate.name}</h3>
+			<ReadinessMark readiness={plate.readiness} name={plate.name} className="-my-2" />
 			{plate.filaments.length > 0 && (
 				<ul className="flex flex-col gap-1">
 					{plate.filaments.map((estimated) => (

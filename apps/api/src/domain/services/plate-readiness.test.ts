@@ -441,6 +441,17 @@ describe("plateReadiness", () => {
 			)
 		})
 
+		it("adds no second full stop to a task whose text already ends a sentence", () => {
+			const texts = ["Measure the gap, about 1.5 mm.", "Does the lid fit?", "Print the coupon"]
+			const tasks = texts.map((text) => ({ ...waitingTask(), text }))
+
+			expect(checkOf("tasks", plate(), books({ tasks }))).toStrictEqual(
+				fails(
+					"Open task: Measure the gap, about 1.5 mm. Open task: Does the lid fit? Open task: Print the coupon.",
+				),
+			)
+		})
+
 		it("passes once the task is done, and for a task of another plate", () => {
 			const tasks = [waitingTask({ done: true }), waitingTask({ plateSuffix: "d9" })]
 

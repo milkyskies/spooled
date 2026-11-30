@@ -1,6 +1,7 @@
 import { Data } from "effect"
 import type { BedType } from "@/models/bed"
-import type { PlateRecord } from "@/services/api/_generated/spooled"
+import { Readiness } from "@/models/readiness"
+import type { ListedPlate } from "@/services/api/_generated/spooled"
 
 export interface PlateFilament {
 	readonly filamentKey: string
@@ -14,6 +15,7 @@ export interface PlateOutput {
 
 export class Plate extends Data.Class<{
 	readonly id: string
+	readonly designSlug: string
 	readonly name: string
 	readonly minutes: number | undefined
 	readonly notes: string | undefined
@@ -21,10 +23,12 @@ export class Plate extends Data.Class<{
 	readonly bedType: BedType | undefined
 	readonly filaments: ReadonlyArray<PlateFilament>
 	readonly outputs: ReadonlyArray<PlateOutput>
+	readonly readiness: Readiness
 }> {
-	static fromApi(dto: PlateRecord): Plate {
+	static fromApi(dto: ListedPlate): Plate {
 		return new Plate({
 			id: dto.id,
+			designSlug: dto.designSlug,
 			name: dto.name,
 			minutes: dto.minutes ?? undefined,
 			notes: dto.notes ?? undefined,
@@ -32,6 +36,7 @@ export class Plate extends Data.Class<{
 			bedType: dto.bedType ?? undefined,
 			filaments: dto.filaments,
 			outputs: dto.outputs,
+			readiness: Readiness.fromApi(dto.readiness),
 		})
 	}
 }

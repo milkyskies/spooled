@@ -3,6 +3,8 @@ import type { TaskEncoded } from "@/services/api/_generated/spooled"
 
 export type TaskWho = TaskEncoded["who"]
 
+export type NeededBeforePlate = TaskEncoded["neededBeforePlates"][number]
+
 export class Task extends Data.Class<{
 	readonly id: string
 	readonly designSlug: string | undefined
@@ -10,6 +12,7 @@ export class Task extends Data.Class<{
 	readonly text: string
 	readonly who: TaskWho
 	readonly doneAt: string | undefined
+	readonly neededBeforePlates: ReadonlyArray<NeededBeforePlate>
 }> {
 	static fromApi(dto: TaskEncoded): Task {
 		return new Task({
@@ -19,6 +22,7 @@ export class Task extends Data.Class<{
 			text: dto.text,
 			who: dto.who,
 			doneAt: dto.doneAt ?? undefined,
+			neededBeforePlates: dto.neededBeforePlates,
 		})
 	}
 }

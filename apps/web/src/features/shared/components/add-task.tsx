@@ -34,7 +34,12 @@ export function AddTask(props: AddTaskProps) {
 	return (
 		<div className={cn("w-full", props.formClassName)}>
 			<TaskForm
-				start={{ text: "", who: props.who, designSlug: props.designSlug }}
+				start={{
+					text: "",
+					who: props.who,
+					designSlug: props.designSlug,
+					neededBeforePlateIds: [],
+				}}
 				fixedDesign={props.designSlug !== undefined}
 				submitLabel="Add"
 				cancelLabel="Close"

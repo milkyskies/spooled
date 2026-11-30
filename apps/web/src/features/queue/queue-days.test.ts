@@ -1,26 +1,9 @@
 import { describe, expect, it } from "vitest"
-import { QueueEntry } from "@/models/queue-entry"
+import { exampleQueueEntry } from "./example-queue-entry"
 import { groupByDueDay, prioritiesAfterMove } from "./queue-days"
 
 const entry = (id: string, dueOn: string | undefined, priority = 0) =>
-	new QueueEntry({
-		id,
-		plateName: id,
-		designSlug: undefined,
-		label: undefined,
-		minutes: 60,
-		minutesUnknown: false,
-		purpose: "stock",
-		orderId: undefined,
-		dueOn,
-		priority,
-		status: "queued",
-		notes: undefined,
-		estimatedFinishAt: new Date(0),
-		late: false,
-		setupChanges: [],
-		filamentWarnings: [],
-	})
+	exampleQueueEntry({ id, dueOn, priority })
 
 describe("groupByDueDay", () => {
 	it("keeps queue order and starts a new day when the due date changes", () => {
