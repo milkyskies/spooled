@@ -6,9 +6,7 @@ import type { CalendarDate } from "../models/values"
 import { YearReport } from "../models/year-report"
 import { depreciationInYear } from "./depreciation"
 import { japanDate } from "./japan-date"
-
-const total = <A>(items: ReadonlyArray<A>, yen: (item: A) => number): number =>
-	items.reduce((sum, item) => sum + yen(item), 0)
+import { isSale, total } from "./yen-totals"
 
 export const yearReport = ({
 	year,
@@ -23,12 +21,7 @@ export const yearReport = ({
 	readonly expenses: ReadonlyArray<Expense>
 }): YearReport => {
 	const inYear = (date: CalendarDate) => Number(date.slice(0, 4)) === year
-	const sales = orders.filter(
-		(order) =>
-			order.status !== "cancelled" &&
-			order.status !== "refunded" &&
-			inYear(japanDate(order.orderedAt)),
-	)
+	const sales = orders.filter((order) => isSale(order) && inYear(japanDate(order.orderedAt)))
 	// Postage was paid whatever happened to the order afterwards, in the year the parcel was sent.
 	const parcels = orders
 		.flatMap((order) => order.shipments)

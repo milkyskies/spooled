@@ -400,6 +400,24 @@ export interface YearReportEncoded {
   profitYen: number;
 }
 
+export interface CashTotalEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  inYen: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  outYen: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  netYen: number;
+}
+
 export type ExpenseEncodedCategory = typeof ExpenseEncodedCategory[keyof typeof ExpenseEncodedCategory];
 
 
@@ -3787,6 +3805,39 @@ export const expensesRecordExpense = async (expensesRecordExpenseBody: ExpensesR
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(expensesRecordExpenseBody)
+  }
+);}
+
+
+
+export type reportsGetCashTotalResponse200 = {
+  data: CashTotalEncoded
+  status: 200
+}
+
+export type reportsGetCashTotalResponseSuccess = (reportsGetCashTotalResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reportsGetCashTotalResponse = (reportsGetCashTotalResponseSuccess)
+
+export const getReportsGetCashTotalUrl = () => {
+
+
+
+
+  return `/api/reports/cash`
+}
+
+export const reportsGetCashTotal = async ( options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetCashTotalResponse> => {
+
+  return apiFetch<reportsGetCashTotalResponse>(getReportsGetCashTotalUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

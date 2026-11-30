@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router"
 import { getYear } from "date-fns"
+import { CashTotalPanel } from "@/features/money/components/cash-total-panel"
 import { Margins } from "@/features/money/components/margins"
 import { YearReportTable } from "@/features/money/components/year-report-table"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
@@ -30,6 +31,9 @@ function MoneyPage() {
 
 	return (
 		<div className="flex flex-col gap-8">
+			<PanelBoundary>
+				<CashTotalPanel />
+			</PanelBoundary>
 			<nav aria-label="Year" className="flex flex-wrap gap-2">
 				{years.map((year) => (
 					<Link
