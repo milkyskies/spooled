@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { type FormEvent, type KeyboardEvent, type ReactNode, useId, useState } from "react"
+import { PlatePicker } from "@/features/shared/components/plate-picker"
 import { WhoPicker } from "@/features/shared/components/who-picker"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldError, FieldLabel } from "@/features/shared/ui/field"
@@ -34,6 +35,7 @@ export function TaskForm(props: TaskFormProps) {
 	const [text, setText] = useState(props.start.text)
 	const [who, setWho] = useState(props.start.who)
 	const [designSlug, setDesignSlug] = useState(props.start.designSlug)
+	const [plateIds, setPlateIds] = useState(props.start.neededBeforePlateIds)
 
 	const choices = designs
 		.filter((design) => design.status !== "retired" || design.slug === props.start.designSlug)
@@ -42,7 +44,10 @@ export function TaskForm(props: TaskFormProps) {
 	const submit = () => {
 		if (!text.trim() || props.busy) return
 
-		props.onSubmit({ text: text.trim(), who, designSlug }, () => setText(props.start.text))
+		props.onSubmit({ text: text.trim(), who, designSlug, neededBeforePlateIds: plateIds }, () => {
+			setText(props.start.text)
+			setPlateIds(props.start.neededBeforePlateIds)
+		})
 	}
 
 	const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
@@ -94,6 +99,7 @@ export function TaskForm(props: TaskFormProps) {
 				</Field>
 			)}
 			<WhoPicker legend="Who does it" options={whoOptions} value={who} onChange={setWho} />
+			<PlatePicker designSlug={designSlug} plateIds={plateIds} onChange={setPlateIds} />
 			{props.children}
 			<div className="grid grid-cols-2 gap-2">
 				<Button variant="outline" disabled={props.busy} onClick={props.onCancel}>

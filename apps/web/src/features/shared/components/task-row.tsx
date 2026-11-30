@@ -1,6 +1,7 @@
 import { Pencil } from "lucide-react"
 import { useState } from "react"
 import { EditTask } from "@/features/shared/components/edit-task"
+import { NeededBefore } from "@/features/shared/components/needed-before"
 import { Button } from "@/features/shared/ui/button"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import type { FailedTick } from "@/features/shared/use-task-ticks"
@@ -67,6 +68,7 @@ export function TaskRow(props: TaskRowProps) {
 								{details.join(", ")}
 							</span>
 						)}
+						{!done && <NeededBefore task={task} />}
 					</span>
 				</label>
 				{done ? (

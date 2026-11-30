@@ -189,6 +189,8 @@ const testFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray<
 	return [...untested, ...unchecked]
 }
 
+const asSentence = (text: string): string => (/[.!?。！？]$/u.test(text) ? text : `${text}.`)
+
 const taskFindings = (plate: PlateRecord, { tasks }: ReadinessBooks): ReadonlyArray<Finding> =>
 	tasks
 		.filter(
@@ -196,7 +198,7 @@ const taskFindings = (plate: PlateRecord, { tasks }: ReadinessBooks): ReadonlyAr
 				Option.isNone(task.doneAt) &&
 				task.neededBeforePlates.some((waiting) => waiting.id === plate.id),
 		)
-		.map((task) => fail(`Open task: ${task.text}.`))
+		.map((task) => fail(`Open task: ${asSentence(task.text)}`))
 
 // A test print is how a filament gets tested, so a test run does not wait for the tested check.
 export const plateReadiness = (

@@ -1,7 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { FilamentWarnings } from "@/features/shared/components/filament-warnings"
 import { Panel } from "@/features/shared/components/panel"
-import { SetupWarning } from "@/features/shared/components/setup-warning"
+import { PrintAnywayMark } from "@/features/shared/components/print-anyway-mark"
+import { ReadinessMark } from "@/features/shared/components/readiness-mark"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
@@ -32,8 +32,8 @@ export function NextUp() {
 							<p>finish {formatClock(next.estimatedFinishAt)}</p>
 						</div>
 					</div>
-					<SetupWarning changes={next.setupChanges} />
-					<FilamentWarnings warnings={next.filamentWarnings} />
+					{next.readiness && <ReadinessMark readiness={next.readiness} name={next.title} />}
+					{next.printAnyway && <PrintAnywayMark />}
 				</>
 			) : (
 				<p className="text-sm text-muted-foreground">Nothing queued.</p>

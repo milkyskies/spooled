@@ -1,5 +1,6 @@
 import { ArrowDown, ArrowUp } from "lucide-react"
 import { TaskForm } from "@/features/shared/components/task-form"
+import { samePlates } from "@/features/shared/needed-before"
 import { type MoveDirection, moveTarget } from "@/features/shared/task-list"
 import { Button } from "@/features/shared/ui/button"
 import type { Task } from "@/models/task"
@@ -22,8 +23,13 @@ const moves = [
 export function EditTask(props: EditTaskProps) {
 	const update = useUpdateTask()
 
-	const save = (values: TaskValues) => {
-		update.mutate({ id: props.task.id, values }, { onSuccess: props.onClose })
+	const linked = props.task.neededBeforePlates.map((plate) => plate.id)
+
+	const save = ({ neededBeforePlateIds, ...values }: TaskValues) => {
+		// Untouched links are not sent, so a link an agent adds meanwhile is not taken away.
+		const links = samePlates(neededBeforePlateIds, linked) ? {} : { neededBeforePlateIds }
+
+		update.mutate({ id: props.task.id, values, ...links }, { onSuccess: props.onClose })
 	}
 
 	const target = (direction: MoveDirection) =>
@@ -43,6 +49,7 @@ export function EditTask(props: EditTaskProps) {
 				text: props.task.text,
 				who: props.task.who,
 				designSlug: props.task.designSlug,
+				neededBeforePlateIds: linked,
 			}}
 			submitLabel="Save"
 			cancelLabel="Close"

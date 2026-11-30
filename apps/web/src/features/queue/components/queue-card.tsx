@@ -1,12 +1,13 @@
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
-import { FilamentWarnings } from "@/features/shared/components/filament-warnings"
-import { SetupWarning } from "@/features/shared/components/setup-warning"
+import { useRunChanges } from "@/features/queue/use-run-changes"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { RunReadiness } from "./run-readiness"
+import { RunTicks } from "./run-ticks"
 
 interface QueueCardProps {
 	entry: QueueEntry
@@ -33,7 +34,8 @@ function CardRow(props: CardRowProps) {
 }
 
 export function QueueCard(props: QueueCardProps) {
-	const entry = props.entry
+	const run = useRunChanges(props.entry)
+	const entry = run.entry
 	const printing = entry.status === "printing"
 	const sortable = useSortable({
 		id: entry.id,
@@ -41,7 +43,7 @@ export function QueueCard(props: QueueCardProps) {
 		group: props.group,
 		type: props.group,
 		accept: props.group,
-		disabled: printing,
+		disabled: { draggable: printing, droppable: false },
 	})
 	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
 
@@ -58,26 +60,24 @@ export function QueueCard(props: QueueCardProps) {
 				<span className="type-sheet">{props.number}</span>
 				<div className="flex items-center gap-2">
 					{entry.late && <span className="text-sm font-medium text-late">Late</span>}
-					{printing ? (
-						<span className="text-sm font-medium text-live">On the bed</span>
-					) : (
-						<button
-							type="button"
-							ref={sortable.handleRef}
-							className="-mr-2 -mt-1 flex size-11 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
-							aria-label={`Drag ${entry.title} to reorder`}
-						>
-							<GripVertical className="size-5" />
-						</button>
-					)}
+					{printing && <span className="text-sm font-medium text-live">On the bed</span>}
+					{/* The handle stays mounted while printing because dnd-kit turns a card without one into a disabled button around its ticks. */}
+					<button
+						type="button"
+						ref={sortable.handleRef}
+						hidden={printing}
+						className="-mr-2 -mt-1 flex size-11 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+						aria-label={`Drag ${entry.title} to reorder`}
+					>
+						<GripVertical className="size-5" />
+					</button>
 				</div>
 			</div>
 			<div className="px-3 pb-2">
 				<h3 className="type-title break-words">{entry.title}</h3>
 				<p className="text-xs text-muted-foreground">{entry.designSlug ?? "outside fab"}</p>
 			</div>
-			<SetupWarning changes={entry.setupChanges} className="mx-3 mb-2" />
-			<FilamentWarnings warnings={entry.filamentWarnings} className="mx-3 mb-2" />
+			<RunReadiness entry={entry} onChange={run.change} />
 			<dl className="px-3">
 				<CardRow label="For" value={entry.orderId ? "order" : entry.purpose} />
 				<CardRow label="Due" value={entry.dueOn ? formatDay(entry.dueOn) : "—"} late={entry.late} />
@@ -88,6 +88,12 @@ export function QueueCard(props: QueueCardProps) {
 				/>
 			</dl>
 			{entry.notes && <p className="px-3 pt-1 text-xs text-muted-foreground">{entry.notes}</p>}
+			<RunTicks entry={entry} number={props.number} onChange={run.change} />
+			{run.failed && (
+				<p role="alert" className="px-3 pt-1 text-sm font-medium text-late">
+					The change was not saved. Try again.
+				</p>
+			)}
 			<div className="mt-auto grid grid-cols-2 gap-2 p-3">
 				<Button
 					variant="outline"

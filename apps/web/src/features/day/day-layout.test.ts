@@ -1,28 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { QueueEntry } from "@/models/queue-entry"
+import { exampleQueueEntry } from "@/features/queue/example-queue-entry"
 import { dayWindow, layoutBlocks, layoutPins } from "./day-layout"
 
 const now = new Date(2026, 10, 30, 0, 30)
 
 const entry = (id: string, minutes: number, finish: Date, dueOn?: string, late = false) =>
-	new QueueEntry({
-		id,
-		plateName: id,
-		designSlug: undefined,
-		label: undefined,
-		minutes,
-		minutesUnknown: false,
-		purpose: "stock",
-		orderId: undefined,
-		dueOn,
-		priority: 0,
-		status: "queued",
-		notes: undefined,
-		estimatedFinishAt: finish,
-		late,
-		setupChanges: [],
-		filamentWarnings: [],
-	})
+	exampleQueueEntry({ id, minutes, estimatedFinishAt: finish, dueOn, late })
 
 describe("dayWindow", () => {
 	it("starts at the top of the current hour and spans 48 hours", () => {

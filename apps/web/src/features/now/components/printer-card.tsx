@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { AmsStrip } from "./ams-strip"
+import { PrintingWarning } from "./printing-warning"
 
 const stateLabel: Record<PrinterState, string> = {
 	offline: "Offline",
@@ -99,6 +100,7 @@ export function PrinterCard() {
 		>
 			<div className="flex flex-col gap-4 tile p-4">
 				<PrinterBody status={status} />
+				<PrintingWarning />
 				<AmsStrip />
 			</div>
 		</Panel>

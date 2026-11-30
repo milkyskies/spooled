@@ -1,13 +1,31 @@
 import { Data } from "effect"
-import type { QueuedEntry } from "@/services/api/_generated/spooled"
+import { Readiness } from "@/models/readiness"
+import type { CheckedQueueEntry, QueuedEntry } from "@/services/api/_generated/spooled"
 
 export type QueuePurpose = "stock" | "personal" | "test" | "gift"
 
-export type SetupChange = QueuedEntry["setupChanges"][number]
-
-export type FilamentWarning = QueuedEntry["filamentWarnings"][number]
-
 export type QueueStatus = "queued" | "printing" | "done" | "cancelled"
+
+export type RunTick = "plateWashed" | "rightPlateOn" | "levelingOn" | "firstLayerWatched"
+
+// What the owner changes on one run. A field left out keeps its value.
+export class RunChange extends Data.Class<{
+	readonly printAnyway?: boolean
+	readonly plateWashed?: boolean
+	readonly rightPlateOn?: boolean
+	readonly levelingOn?: boolean
+	readonly firstLayerWatched?: boolean
+}> {}
+
+const checkedFields = (dto: CheckedQueueEntry) => ({
+	readiness: dto.readiness ? Readiness.fromApi(dto.readiness) : undefined,
+	printAnyway: dto.printAnyway,
+	plateWashed: dto.plateWashed,
+	rightPlateOn: dto.rightPlateOn,
+	levelingOn: dto.levelingOn,
+	firstLayerWatched: dto.firstLayerWatched,
+	readyToStart: dto.readyToStart,
+})
 
 export class QueueEntry extends Data.Class<{
 	readonly id: string
@@ -24,8 +42,14 @@ export class QueueEntry extends Data.Class<{
 	readonly notes: string | undefined
 	readonly estimatedFinishAt: Date
 	readonly late: boolean
-	readonly setupChanges: ReadonlyArray<SetupChange>
-	readonly filamentWarnings: ReadonlyArray<FilamentWarning>
+	// Undefined for a run without a plate, which has nothing to check.
+	readonly readiness: Readiness | undefined
+	readonly printAnyway: boolean
+	readonly plateWashed: boolean
+	readonly rightPlateOn: boolean
+	readonly levelingOn: boolean
+	readonly firstLayerWatched: boolean
+	readonly readyToStart: boolean
 }> {
 	static fromApi(dto: QueuedEntry): QueueEntry {
 		return new QueueEntry({
@@ -43,9 +67,13 @@ export class QueueEntry extends Data.Class<{
 			notes: dto.notes ?? undefined,
 			estimatedFinishAt: new Date(dto.estimatedFinishAt),
 			late: dto.late,
-			setupChanges: dto.setupChanges,
-			filamentWarnings: dto.filamentWarnings,
+			...checkedFields(dto),
 		})
+	}
+
+	// The answer to a change leaves out where the run stands in the queue.
+	withStored(dto: CheckedQueueEntry): QueueEntry {
+		return new QueueEntry({ ...this, status: dto.status, ...checkedFields(dto) })
 	}
 
 	get title(): string {
