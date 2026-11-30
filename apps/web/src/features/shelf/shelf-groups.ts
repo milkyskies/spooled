@@ -1,4 +1,4 @@
-import type { Filament, FilamentMaterial } from "@/models/filament"
+import type { Filament } from "@/models/filament"
 import type { PrinterSlot } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
 
@@ -9,19 +9,25 @@ export interface ShelfSpool {
 }
 
 export interface MaterialGroup {
-	readonly material: FilamentMaterial | "UNKNOWN"
+	readonly material: string
 	readonly spools: ReadonlyArray<ShelfSpool>
 	readonly grams: number
 }
 
-const materialOrder: ReadonlyArray<MaterialGroup["material"]> = [
-	"PLA",
-	"PETG",
-	"TPU",
-	"PLA_SUPPORT",
-	"OTHER",
-	"UNKNOWN",
-]
+const leadingMaterials: ReadonlyArray<string> = ["PLA", "PETG", "TPU", "PLA_SUPPORT"]
+const trailingMaterials: ReadonlyArray<string> = ["OTHER", "UNKNOWN"]
+
+const materialOf = (item: ShelfSpool) => item.filament?.material ?? "UNKNOWN"
+
+const orderMaterials = (shelf: ReadonlyArray<ShelfSpool>) => {
+	const others = [...new Set(shelf.map(materialOf))]
+		.filter(
+			(material) => !leadingMaterials.includes(material) && !trailingMaterials.includes(material),
+		)
+		.toSorted((left, right) => left.localeCompare(right))
+
+	return [...leadingMaterials, ...others, ...trailingMaterials]
+}
 
 export const groupShelf = (
 	spools: ReadonlyArray<Spool>,
@@ -41,9 +47,9 @@ export const groupShelf = (
 			slot: slotsBySpool.get(spool.id),
 		}))
 
-	return materialOrder.flatMap((material) => {
+	return orderMaterials(shelf).flatMap((material) => {
 		const members = shelf
-			.filter((item) => (item.filament?.material ?? "UNKNOWN") === material)
+			.filter((item) => materialOf(item) === material)
 			.toSorted((left, right) =>
 				(left.filament?.name ?? left.spool.filamentKey).localeCompare(
 					right.filament?.name ?? right.spool.filamentKey,

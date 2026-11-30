@@ -33,6 +33,41 @@ describe("updateFilament", () => {
 		}).pipe(Effect.provide(makeTestLive([]))),
 	)
 
+	it.effect("sets, clears and keeps the slicer preset, speckle colour and notes", () => {
+		const patches: Array<FilamentPatch> = []
+		const key = "elegoo-pla-marble"
+
+		return Effect.gen(function* () {
+			const set = yield* decode({
+				key,
+				slicerPreset: "Generic PLA @BBL X2D 0.4 nozzle",
+				speckleColourHex: "#333333",
+				notes: "Dry before printing.",
+			})
+			const cleared = yield* decode({
+				key,
+				slicerPreset: null,
+				speckleColourHex: null,
+				notes: null,
+			})
+			const kept = yield* decode({ key, material: " pla " })
+
+			yield* Effect.flip(updateFilament(set))
+			yield* Effect.flip(updateFilament(cleared))
+			yield* Effect.flip(updateFilament(kept))
+
+			expect(patches).toStrictEqual([
+				{
+					slicerPreset: Option.some("Generic PLA @BBL X2D 0.4 nozzle"),
+					speckleColourHex: Option.some("#333333"),
+					notes: Option.some("Dry before printing."),
+				},
+				{ slicerPreset: Option.none(), speckleColourHex: Option.none(), notes: Option.none() },
+				{ material: "PLA" },
+			])
+		}).pipe(Effect.provide(makeTestLive(patches)))
+	})
+
 	it.effect("clears the colour on null and leaves it alone when omitted", () => {
 		const patches: Array<FilamentPatch> = []
 

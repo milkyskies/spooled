@@ -19,7 +19,7 @@ import {
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
 import { ExpenseCategory } from "../../domain/models/expense"
-import { Material } from "../../domain/models/filament"
+import { materialPattern } from "../../domain/models/filament"
 import { ListingStatus } from "../../domain/models/listing"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
@@ -34,6 +34,9 @@ import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/worksho
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
 const isOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>): SQL =>
 	sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`
+
+const matches = (column: AnyPgColumn, pattern: RegExp): SQL =>
+	sql`${column} ~ ${sql.raw(`'${pattern.source}'`)}`
 
 const grams = (name: string) => numeric(name, { precision: 10, scale: 2, mode: "number" })
 
@@ -94,9 +97,12 @@ export const filamentTable = pgTable(
 		material: text("material").notNull(),
 		colourHex: text("colour_hex"),
 		diameterMm: numeric("diameter_mm", { mode: "number" }).notNull().default(1.75),
+		slicerPreset: text("slicer_preset"),
+		speckleColourHex: text("speckle_colour_hex"),
+		notes: text("notes"),
 		...timestamps(),
 	},
-	(table) => [check("filament_material_check", isOneOf(table.material, Material.literals))],
+	(table) => [check("filament_material_check", matches(table.material, materialPattern))],
 )
 
 export const spoolTable = pgTable(

@@ -27,7 +27,7 @@ const CreateProductTool = Tool.make("CreateProduct", {
 
 const CreateFilamentTool = Tool.make("CreateFilament", {
 	description:
-		"Record a new kind of filament: its key, name, brand, material, colour and diameter. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
+		"Record a new kind of filament: its key, name, brand, material, colour and diameter, and optionally its slicer preset, speckle colour and notes. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
 	parameters: CreateFilamentInput,
 	success: Filament,
 	failure: DuplicateFilamentKey,
@@ -35,7 +35,7 @@ const CreateFilamentTool = Tool.make("CreateFilament", {
 
 const UpdateFilamentTool = Tool.make("UpdateFilament", {
 	description:
-		"Record a correction to one kind of filament, found by its key: its name, brand, material, colour or diameter. Only the fields you pass change. Every roll of the filament shows the new values.",
+		"Record a correction to one kind of filament, found by its key: its name, brand, material, colour, diameter, slicer preset, speckle colour or notes. Only the fields you pass change. Every roll of the filament shows the new values.",
 	parameters: UpdateFilamentInput,
 	success: Filament,
 	failure: FilamentNotFound,

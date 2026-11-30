@@ -25,9 +25,13 @@ One sellable variant of a design: a colour, size or bundle.
 - `id`, `designId` (FK design), `sku` (unique, such as `SHRIMP-HOTEL-MARBLE`), `name`, `variant` (nullable text, such as "marble grey"), `status`: `active | retired`.
 
 ### filament
-A kind of filament, not a physical roll. `key` matches a table key in `fab/tools/print/filaments.toml`, such as `elegoo-rapid-petg-white`.
+A kind of filament, not a physical roll. Spooled owns every fact about a filament, and other tools read the facts from `GET /api/filaments`. `key` is the filament's lasting short name, lowercase with hyphens, such as `elegoo-rapid-petg-white`. Designs use the key to name a filament.
 
-- `id`, `key` (unique), `name`, `brand`, `material`: `PETG | TPU | PLA | PLA_SUPPORT | OTHER`, `colourHex` (nullable, `#rrggbb`), `diameterMm` (numeric, default 1.75).
+- `id`, `key` (unique), `name`, `brand`, `material`, `colourHex` (nullable, `#rrggbb`), `diameterMm` (numeric, default 1.75), `slicerPreset` (nullable), `speckleColourHex` (nullable, `#rrggbb`), `notes` (nullable).
+- `material` is any plastic, written in capitals and matching `^[A-Z][A-Z0-9+-]*(_SUPPORT)?$`, such as `PETG`, `ASA`, `PA-CF` or `PLA_SUPPORT`. `OTHER` stands for a plastic with no name of its own. Create and update trim and capitalise what they receive.
+- `slicerPreset` is the Bambu Studio filament preset name, including the nozzle, such as `Generic PETG @BBL X2D 0.4 nozzle`.
+- `speckleColourHex` is the fleck colour of a flecked filament such as marble.
+- `slicerPreset` and `notes` are free text and never blank. On update, an omitted optional field keeps its value and `null` clears it.
 
 ### spool
 One physical roll bought from a shop.

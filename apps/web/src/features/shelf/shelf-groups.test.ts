@@ -5,7 +5,16 @@ import { Spool } from "@/models/spool"
 import { groupShelf } from "./shelf-groups"
 
 const filament = (key: string, name: string, material: Filament["material"]) =>
-	new Filament({ key, name, brand: "Bambu", material, colourHex: "#ffffff" })
+	new Filament({
+		key,
+		name,
+		brand: "Bambu",
+		material,
+		colourHex: "#ffffff",
+		speckleColourHex: undefined,
+		slicerPreset: undefined,
+		notes: undefined,
+	})
 
 const spool = (
 	id: string,
@@ -53,6 +62,26 @@ describe("groupShelf", () => {
 		).toEqual([
 			["PLA", 500, ["3", "2"]],
 			["PETG", 500, ["1"]],
+		])
+	})
+
+	it("puts other materials alphabetically after the usual ones, before other and unknown", () => {
+		const materials = ["OTHER", "PC", "TPU", "ASA", "PLA", "PA-CF"]
+
+		const groups = groupShelf(
+			[...materials, "gone"].map((key) => spool(key, key, 100)),
+			materials.map((material) => filament(material, material, material)),
+			[],
+		)
+
+		expect(groups.map((group) => group.material)).toEqual([
+			"PLA",
+			"TPU",
+			"ASA",
+			"PA-CF",
+			"PC",
+			"OTHER",
+			"UNKNOWN",
 		])
 	})
 

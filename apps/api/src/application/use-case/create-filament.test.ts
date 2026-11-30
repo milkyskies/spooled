@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Option, Schema } from "effect"
+import { Effect, Layer, Option, Result, Schema } from "effect"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { Filament } from "../../domain/models/filament"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -35,7 +35,48 @@ const InMemoryFilamentRepository = Layer.sync(FilamentRepository, () => {
 
 const TestLive = Layer.mergeAll(StubIdGenerator, InMemoryFilamentRepository)
 
+const decode = (fields: Record<string, unknown>) =>
+	Schema.decodeUnknownEffect(CreateFilamentInput)({
+		key: "polymaker-asa-white",
+		name: "PolyLite ASA White",
+		brand: "Polymaker",
+		material: "ASA",
+		...fields,
+	})
+
 describe("createFilament", () => {
+	it.effect("stores a material trimmed and in capitals", () =>
+		Effect.gen(function* () {
+			const filament = yield* createFilament(yield* decode({ material: " pa-cf " }))
+
+			expect(filament.material).toBe("PA-CF")
+		}).pipe(Effect.provide(TestLive)),
+	)
+
+	it.effect("rejects a material that is not one word of a plastic's name", () =>
+		Effect.gen(function* () {
+			for (const material of ["", "  ", "PA CF", "3D-PLA", "PLA_CF", "_SUPPORT"]) {
+				const result = yield* Effect.result(decode({ material }))
+
+				expect(Result.isFailure(result), material).toBe(true)
+			}
+		}),
+	)
+
+	it.effect("rejects a blank preset or note and a speckle colour that is not #rrggbb", () =>
+		Effect.gen(function* () {
+			for (const fields of [
+				{ slicerPreset: " " },
+				{ notes: " \n " },
+				{ speckleColourHex: "grey" },
+			]) {
+				const result = yield* Effect.result(decode(fields))
+
+				expect(Result.isFailure(result), JSON.stringify(fields)).toBe(true)
+			}
+		}),
+	)
+
 	it.effect("rejects a key that is already recorded as a conflict", () =>
 		Effect.gen(function* () {
 			const input = yield* Schema.decodeUnknownEffect(CreateFilamentInput)({
