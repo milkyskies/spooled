@@ -17,8 +17,9 @@ Spooled records a one-person 3D print business in Japan. Phase 1 covers the cata
 ### design
 One printable design. `slug` matches the folder name `projects/<slug>/` in the separate `fab` repository, such as `shrimp-hotel`.
 
-- `id`, `slug` (unique), `name`, `status`: `idea | drafting | modelled | printed | selling | retired`, `nextStep` (nullable, the one thing to do next, at most 200 characters and never blank), `notes` (nullable).
-- On update, an omitted `nextStep` or `notes` keeps its value and `null` clears it.
+- `id`, `slug` (unique), `name`, `status`: `idea | drafting | modelled | printed | selling | retired`, `notes` (nullable).
+- On update, an omitted `notes` keeps its value and `null` clears it.
+- The next step of a design is its first open task (part K of `data-model-phase-2.md`). A design read back carries `openTaskCount` and `firstOpenTask` (`id`, `text` and `who`, or null).
 - Nothing marks a design as sold or as the owner's own. A design that sells has products.
 - CAD files, drafts and measurements stay out of spooled.
 

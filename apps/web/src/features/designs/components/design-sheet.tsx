@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
 import { DesignCostsSection } from "@/features/designs/components/design-costs-section"
-import { NextStepForm } from "@/features/designs/components/next-step-form"
+import { DesignTasks } from "@/features/designs/components/design-tasks"
 import { PictureEditor } from "@/features/designs/components/picture-editor"
 import { StatusPicker } from "@/features/designs/components/status-picker"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
@@ -48,7 +48,9 @@ export function DesignSheet(props: DesignSheetProps) {
 					<PictureEditor key={design.slug} design={design} />
 					<div className="flex flex-col gap-4 border-t border-dashed border-ticket-foreground/25 p-3">
 						<StatusPicker design={design} />
-						<NextStepForm key={design.slug} design={design} />
+						<PanelBoundary>
+							<DesignTasks key={design.slug} design={design} />
+						</PanelBoundary>
 						{design.notes && (
 							<div>
 								<h2 className="text-sm font-medium">Notes</h2>

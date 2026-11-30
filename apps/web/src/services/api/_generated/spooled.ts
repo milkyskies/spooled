@@ -1536,6 +1536,66 @@ export interface DuplicateProductSkuEncoded {
   sku: string;
 }
 
+export type _TaskNotFoundEncodedTag = typeof _TaskNotFoundEncodedTag[keyof typeof _TaskNotFoundEncodedTag];
+
+
+export const _TaskNotFoundEncodedTag = {
+  TaskNotFound: 'TaskNotFound',
+} as const;
+
+export interface TaskNotFoundEncoded {
+  _tag: _TaskNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+/**
+ * Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording.
+ */
+export type TaskEncodedWho = typeof TaskEncodedWho[keyof typeof TaskEncodedWho];
+
+
+export const TaskEncodedWho = {
+  owner: 'owner',
+  agent: 'agent',
+} as const;
+
+export interface TaskEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  designSlug: string | null;
+  designName: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  text: string;
+  /** Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording. */
+  who: TaskEncodedWho;
+  doneAt: string | null;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  position: number;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type _TaskInAnotherDesignEncodedTag = typeof _TaskInAnotherDesignEncodedTag[keyof typeof _TaskInAnotherDesignEncodedTag];
+
+
+export const _TaskInAnotherDesignEncodedTag = {
+  TaskInAnotherDesign: 'TaskInAnotherDesign',
+} as const;
+
+export interface TaskInAnotherDesignEncoded {
+  _tag: _TaskInAnotherDesignEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  beforeTaskId: string;
+}
+
 export type DesignCostsEncodedPlatesItemEstimateGapsItem = typeof DesignCostsEncodedPlatesItemEstimateGapsItem[keyof typeof DesignCostsEncodedPlatesItemEstimateGapsItem];
 
 
@@ -1782,6 +1842,30 @@ export const DesignEncodedStatus = {
   retired: 'retired',
 } as const;
 
+/**
+ * Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording.
+ */
+export type DesignEncodedFirstOpenTaskWho = typeof DesignEncodedFirstOpenTaskWho[keyof typeof DesignEncodedFirstOpenTaskWho];
+
+
+export const DesignEncodedFirstOpenTaskWho = {
+  owner: 'owner',
+  agent: 'agent',
+} as const;
+
+export type DesignEncodedFirstOpenTask = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 1000
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  text: string;
+  /** Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording. */
+  who: DesignEncodedFirstOpenTaskWho;
+} | null;
+
 export interface DesignEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -1797,7 +1881,12 @@ export interface DesignEncoded {
      */
   name: string;
   status: DesignEncodedStatus;
-  nextStep: string | null;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  openTaskCount: number;
+  firstOpenTask: DesignEncodedFirstOpenTask;
   notes: string | null;
   pictureUpdatedAt: string | null;
   createdAt: string;
@@ -1883,7 +1972,6 @@ export type DesignsCreateDesignBody = {
      */
   name: string;
   status?: DesignsCreateDesignBodyStatus;
-  nextStep?: string | null;
   notes?: string | null;
 };
 
@@ -1907,8 +1995,85 @@ export type DesignsUpdateDesignBody = {
      */
   name?: string;
   status?: DesignsUpdateDesignBodyStatus;
-  nextStep?: string | null;
   notes?: string | null;
+};
+
+export type TasksListTasksParams = {
+  /**
+   * Only the tasks of this design. Omit for every design's.
+   * @maxLength 100
+   * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+   */
+  designSlug?: string;
+  /** Only the tasks of owner (the person) or agent (an AI assistant). Omit for both. */
+  who?: TasksListTasksWho;
+  /** open, done, or all for both. Defaults to open. */
+  state?: TasksListTasksState;
+};
+
+export type TasksListTasksWho = typeof TasksListTasksWho[keyof typeof TasksListTasksWho];
+
+
+export const TasksListTasksWho = {
+  owner: 'owner',
+  agent: 'agent',
+} as const;
+
+export type TasksListTasksState = typeof TasksListTasksState[keyof typeof TasksListTasksState];
+
+
+export const TasksListTasksState = {
+  open: 'open',
+  done: 'done',
+  all: 'all',
+} as const;
+
+/**
+ * Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording.
+ */
+export type TasksCreateTasksBodyTasksItemWho = typeof TasksCreateTasksBodyTasksItemWho[keyof typeof TasksCreateTasksBodyTasksItemWho];
+
+
+export const TasksCreateTasksBodyTasksItemWho = {
+  owner: 'owner',
+  agent: 'agent',
+} as const;
+
+export type TasksCreateTasksBodyTasksItem = {
+  /** What to do, such as Measure the tank rim. 1 to 1000 characters. */
+  text: string;
+  /** Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording. */
+  who: TasksCreateTasksBodyTasksItemWho;
+  designSlug?: string | null;
+  beforeTaskId?: string | null;
+};
+
+export type TasksCreateTasksBody = {
+  /**
+     * The tasks in the order to do them. If one is refused, none is added.
+     * @minItems 1
+     */
+  tasks: TasksCreateTasksBodyTasksItem[];
+};
+
+/**
+ * Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording.
+ */
+export type TasksUpdateTaskBodyWho = typeof TasksUpdateTaskBodyWho[keyof typeof TasksUpdateTaskBodyWho];
+
+
+export const TasksUpdateTaskBodyWho = {
+  owner: 'owner',
+  agent: 'agent',
+} as const;
+
+export type TasksUpdateTaskBody = {
+  /** What to do, such as Measure the tank rim. 1 to 1000 characters. */
+  text?: string;
+  /** Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording. */
+  who?: TasksUpdateTaskBodyWho;
+  designSlug?: string | null;
+  beforeTaskId?: string | null;
 };
 
 export type ProductsListProductsParams = {
@@ -3398,6 +3563,264 @@ export const designsListDesignCosts = async ( options?: Parameters<typeof apiFet
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export type tasksListTasksResponse200 = {
+  data: TaskEncoded[]
+  status: 200
+}
+
+export type tasksListTasksResponse404 = {
+  data: DesignNotFoundEncoded
+  status: 404
+}
+
+export type tasksListTasksResponseSuccess = (tasksListTasksResponse200) & {
+  headers: Headers;
+};
+export type tasksListTasksResponseError = (tasksListTasksResponse404) & {
+  headers: Headers;
+};
+
+export type tasksListTasksResponse = (tasksListTasksResponseSuccess | tasksListTasksResponseError)
+
+export const getTasksListTasksUrl = (params?: TasksListTasksParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tasks?${stringifiedParams}` : `/api/tasks`
+}
+
+export const tasksListTasks = async (params?: TasksListTasksParams, options?: Parameters<typeof apiFetch>[1]): Promise<tasksListTasksResponse> => {
+
+  return apiFetch<tasksListTasksResponse>(getTasksListTasksUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type tasksCreateTasksResponse201 = {
+  data: TaskEncoded[]
+  status: 201
+}
+
+export type tasksCreateTasksResponse404 = {
+  data: DesignNotFoundEncoded | TaskNotFoundEncoded
+  status: 404
+}
+
+export type tasksCreateTasksResponse422 = {
+  data: TaskInAnotherDesignEncoded
+  status: 422
+}
+
+export type tasksCreateTasksResponseSuccess = (tasksCreateTasksResponse201) & {
+  headers: Headers;
+};
+export type tasksCreateTasksResponseError = (tasksCreateTasksResponse404 | tasksCreateTasksResponse422) & {
+  headers: Headers;
+};
+
+export type tasksCreateTasksResponse = (tasksCreateTasksResponseSuccess | tasksCreateTasksResponseError)
+
+export const getTasksCreateTasksUrl = () => {
+
+
+
+
+  return `/api/tasks`
+}
+
+export const tasksCreateTasks = async (tasksCreateTasksBody: TasksCreateTasksBody, options?: Parameters<typeof apiFetch>[1]): Promise<tasksCreateTasksResponse> => {
+
+  return apiFetch<tasksCreateTasksResponse>(getTasksCreateTasksUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tasksCreateTasksBody)
+  }
+);}
+
+
+
+export type tasksUpdateTaskResponse200 = {
+  data: TaskEncoded
+  status: 200
+}
+
+export type tasksUpdateTaskResponse404 = {
+  data: TaskNotFoundEncoded | DesignNotFoundEncoded
+  status: 404
+}
+
+export type tasksUpdateTaskResponse422 = {
+  data: TaskInAnotherDesignEncoded
+  status: 422
+}
+
+export type tasksUpdateTaskResponseSuccess = (tasksUpdateTaskResponse200) & {
+  headers: Headers;
+};
+export type tasksUpdateTaskResponseError = (tasksUpdateTaskResponse404 | tasksUpdateTaskResponse422) & {
+  headers: Headers;
+};
+
+export type tasksUpdateTaskResponse = (tasksUpdateTaskResponseSuccess | tasksUpdateTaskResponseError)
+
+export const getTasksUpdateTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/tasks/${id}`
+}
+
+export const tasksUpdateTask = async (id: string,
+    tasksUpdateTaskBody: TasksUpdateTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<tasksUpdateTaskResponse> => {
+
+  return apiFetch<tasksUpdateTaskResponse>(getTasksUpdateTaskUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(tasksUpdateTaskBody)
+  }
+);}
+
+
+
+export type tasksDeleteTaskResponse200 = {
+  data: TaskEncoded
+  status: 200
+}
+
+export type tasksDeleteTaskResponse404 = {
+  data: TaskNotFoundEncoded
+  status: 404
+}
+
+export type tasksDeleteTaskResponseSuccess = (tasksDeleteTaskResponse200) & {
+  headers: Headers;
+};
+export type tasksDeleteTaskResponseError = (tasksDeleteTaskResponse404) & {
+  headers: Headers;
+};
+
+export type tasksDeleteTaskResponse = (tasksDeleteTaskResponseSuccess | tasksDeleteTaskResponseError)
+
+export const getTasksDeleteTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/tasks/${id}`
+}
+
+export const tasksDeleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksDeleteTaskResponse> => {
+
+  return apiFetch<tasksDeleteTaskResponse>(getTasksDeleteTaskUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type tasksCompleteTaskResponse200 = {
+  data: TaskEncoded
+  status: 200
+}
+
+export type tasksCompleteTaskResponse404 = {
+  data: TaskNotFoundEncoded
+  status: 404
+}
+
+export type tasksCompleteTaskResponseSuccess = (tasksCompleteTaskResponse200) & {
+  headers: Headers;
+};
+export type tasksCompleteTaskResponseError = (tasksCompleteTaskResponse404) & {
+  headers: Headers;
+};
+
+export type tasksCompleteTaskResponse = (tasksCompleteTaskResponseSuccess | tasksCompleteTaskResponseError)
+
+export const getTasksCompleteTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/tasks/${id}/complete`
+}
+
+export const tasksCompleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksCompleteTaskResponse> => {
+
+  return apiFetch<tasksCompleteTaskResponse>(getTasksCompleteTaskUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type tasksReopenTaskResponse200 = {
+  data: TaskEncoded
+  status: 200
+}
+
+export type tasksReopenTaskResponse404 = {
+  data: TaskNotFoundEncoded
+  status: 404
+}
+
+export type tasksReopenTaskResponseSuccess = (tasksReopenTaskResponse200) & {
+  headers: Headers;
+};
+export type tasksReopenTaskResponseError = (tasksReopenTaskResponse404) & {
+  headers: Headers;
+};
+
+export type tasksReopenTaskResponse = (tasksReopenTaskResponseSuccess | tasksReopenTaskResponseError)
+
+export const getTasksReopenTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/tasks/${id}/reopen`
+}
+
+export const tasksReopenTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksReopenTaskResponse> => {
+
+  return apiFetch<tasksReopenTaskResponse>(getTasksReopenTaskUrl(id),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

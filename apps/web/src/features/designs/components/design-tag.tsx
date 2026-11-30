@@ -73,10 +73,13 @@ export function DesignTag(props: DesignTagProps) {
 							{statusLabels[design.status]}
 						</p>
 					</div>
-					{design.nextStep && (
-						<p className="border-l-[6px] border-rail pl-2 text-sm font-medium wrap-anywhere">
-							{design.nextStep}
-						</p>
+					{design.firstOpenTask !== undefined && (
+						<div className="border-l-[6px] border-rail pl-2 text-sm">
+							<p className="line-clamp-4 font-medium wrap-anywhere">{design.firstOpenTask}</p>
+							<p className="text-ticket-foreground/70">
+								{design.openTaskCount === 1 ? "1 open task" : `${design.openTaskCount} open tasks`}
+							</p>
+						</div>
 					)}
 					<div className="mt-auto">
 						{props.costs && <TagCosts costs={props.costs} filamentName={props.filamentName} />}

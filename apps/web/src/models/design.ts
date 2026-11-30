@@ -7,7 +7,8 @@ export class Design extends Data.Class<{
 	readonly slug: string
 	readonly name: string
 	readonly status: DesignStatus
-	readonly nextStep: string | undefined
+	readonly openTaskCount: number
+	readonly firstOpenTask: string | undefined
 	readonly notes: string | undefined
 	readonly pictureUpdatedAt: string | undefined
 }> {
@@ -16,7 +17,8 @@ export class Design extends Data.Class<{
 			slug: dto.slug,
 			name: dto.name,
 			status: dto.status,
-			nextStep: dto.nextStep ?? undefined,
+			openTaskCount: dto.openTaskCount,
+			firstOpenTask: dto.firstOpenTask?.text,
 			notes: dto.notes ?? undefined,
 			pictureUpdatedAt: dto.pictureUpdatedAt ?? undefined,
 		})

@@ -5,8 +5,7 @@ import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { designKeys } from "./design-keys"
 
 interface DesignChange {
-	readonly status?: DesignStatus
-	readonly nextStep?: string | undefined
+	readonly status: DesignStatus
 }
 
 interface UpdateDesignVariables {
@@ -21,11 +20,6 @@ const withChange = (
 ) =>
 	designs?.map((design) => (design.slug === slug ? new Design({ ...design, ...change }) : design))
 
-const toBody = (change: DesignChange) => ({
-	...(change.status && { status: change.status }),
-	...("nextStep" in change && { nextStep: change.nextStep ?? null }),
-})
-
 export const useUpdateDesign = createOptimisticMutationHook<
 	void,
 	UpdateDesignVariables,
@@ -33,7 +27,7 @@ export const useUpdateDesign = createOptimisticMutationHook<
 	ReadonlyArray<Design> | undefined
 >({
 	mutationFn: async (variables) => {
-		const response = await designsUpdateDesign(variables.slug, toBody(variables.change))
+		const response = await designsUpdateDesign(variables.slug, variables.change)
 
 		if (response.status !== 200) {
 			throw new UnexpectedResponse("UpdateDesign", response.status, response.data)
@@ -49,17 +43,13 @@ export const useUpdateDesign = createOptimisticMutationHook<
 
 			return current
 		},
-		// Only the failed field goes back, so the other field changed in the meantime keeps its new value.
 		rollbackCache: (client, saved, variables) => {
 			const before = saved?.find((design) => design.slug === variables.slug)
 
 			if (!before) return
 
 			client.setQueryData<ReadonlyArray<Design>>(designKeys.list(), (designs) =>
-				withChange(designs, variables.slug, {
-					...(variables.change.status && { status: before.status }),
-					...("nextStep" in variables.change && { nextStep: before.nextStep }),
-				}),
+				withChange(designs, variables.slug, { status: before.status }),
 			)
 		},
 	},
