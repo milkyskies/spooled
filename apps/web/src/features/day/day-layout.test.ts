@@ -21,6 +21,7 @@ const entry = (id: string, minutes: number, finish: Date, dueOn?: string, late =
 		estimatedFinishAt: finish,
 		late,
 		setupChanges: [],
+		filamentWarnings: [],
 	})
 
 describe("dayWindow", () => {

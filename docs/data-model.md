@@ -46,8 +46,21 @@ A kind of filament, not a physical roll. Spooled owns every fact about a filamen
 - On update, a list that is passed replaces the stored list, and an omitted list keeps it.
 - `speckleColourHex` is the fleck colour of a flecked filament such as marble.
 - Both temperatures are whole °C that replace the slicer preset's temperatures on every layer, the first included. A preset's temperature can fall outside the filament maker's range. `null` means the preset's own temperature is used.
+- `limits` says what is safe for the filament, on any printer. It is null until someone sets it, stored in `filament_limits`. `nozzleMinC` and `nozzleMaxC` are whole, 150 to 350. `bedMinC` and `bedMaxC` are whole, 20 to 120. Each minimum is at most its maximum. `maxFlowMm3PerS` is above 0 and at most 60, or null when no source gives one. `basis` is `maker`, `other` (a database or a shop) or `owner` (the owner approved a range because no source gives one). `source` says where each number comes from.
+- Create and update take the whole `limits` object. Update keeps it when omitted, and null clears it. A set `nozzleTemperatureC`, or a set `bedTemperatureC` of a usable build plate type, outside the limits is refused with both numbers, whichever side changes.
+- `tests` lists the filament's test prints, newest first.
 - `slicerPreset` and `notes` are free text and never blank. On update, an omitted optional field keeps its value and `null` clears it.
 - The migration turned each stored preset into the 0.4 entry with its nozzle temperature, and each bed temperature into a usable `Textured PEI Plate` entry. A nozzle temperature without a preset became a sentence at the end of `notes`, because an entry needs a preset.
+
+### filament_test
+A test print says the settings work on this printer. Limits say what is safe.
+
+- `filamentKey`, `position` (`left-nozzle | right-nozzle`), `nozzleKey`, `bedKey`, `testedAt` (default now), `passed`, `notes` (nullable), `printJobId` (nullable).
+- `slicerPreset`, `nozzleTemperatureC` and `bedTemperatureC` are the server's copy of the settings it was printed with, for that nozzle's diameter and that build plate's type. A build plate type with no entry in `bedSettings` copies null.
+- `current` is computed: true while the filament's settings for that diameter and build plate type still equal the copy. Changing them back makes the test current again.
+- A filament is tested on a position, nozzle and build plate when its newest current test there passed. A newer current failure makes it untested there. An outdated failure counts for nothing.
+- A test needs an owned nozzle and build plate that exist and fit, and a filament with settings for that diameter that may print on that build plate type. A retired nozzle or build plate keeps its tests and takes no new ones.
+- A correction changes `testedAt`, `passed`, `notes` and `printJobId`. The copied settings belong to the filament, position, nozzle and build plate, so a test with a wrong one is deleted and recorded again. Delete is for a test recorded by mistake.
 
 ### spool
 One physical roll bought from a shop.

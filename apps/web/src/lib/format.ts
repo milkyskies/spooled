@@ -15,6 +15,8 @@ export const formatDay = (isoDate: string) => format(parseISO(isoDate), "EEE d M
 
 export const formatDate = (isoDate: string) => format(parseISO(isoDate), "d MMM")
 
+export const formatDateOf = (moment: Date) => format(moment, "d MMM")
+
 export const formatClock = (moment: Date, now: Date = new Date()) =>
 	isSameDay(moment, now) ? format(moment, "HH:mm") : format(moment, "EEE HH:mm")
 

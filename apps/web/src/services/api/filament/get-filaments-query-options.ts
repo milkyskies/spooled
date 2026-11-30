@@ -11,5 +11,5 @@ export const getFilamentsQueryOptions = () =>
 
 			return response.data.map(Filament.fromApi)
 		},
-		staleTime: 1000 * 60 * 10,
+		staleTime: 1000 * 60,
 	})

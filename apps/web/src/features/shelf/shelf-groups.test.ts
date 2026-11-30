@@ -15,6 +15,8 @@ const filament = (key: string, name: string, material: Filament["material"]) =>
 		notes: undefined,
 		nozzleSettings: [],
 		bedSettings: [],
+		limits: undefined,
+		tests: [],
 	})
 
 const spool = (

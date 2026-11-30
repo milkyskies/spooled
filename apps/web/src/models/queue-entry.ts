@@ -5,6 +5,8 @@ export type QueuePurpose = "stock" | "personal" | "test" | "gift"
 
 export type SetupChange = QueuedEntry["setupChanges"][number]
 
+export type FilamentWarning = QueuedEntry["filamentWarnings"][number]
+
 export type QueueStatus = "queued" | "printing" | "done" | "cancelled"
 
 export class QueueEntry extends Data.Class<{
@@ -24,6 +26,7 @@ export class QueueEntry extends Data.Class<{
 	readonly late: boolean
 	// What to change on the printer before this plate, which never blocks it.
 	readonly setupChanges: ReadonlyArray<SetupChange>
+	readonly filamentWarnings: ReadonlyArray<FilamentWarning>
 }> {
 	static fromApi(dto: QueuedEntry): QueueEntry {
 		return new QueueEntry({
@@ -42,6 +45,7 @@ export class QueueEntry extends Data.Class<{
 			estimatedFinishAt: new Date(dto.estimatedFinishAt),
 			late: dto.late,
 			setupChanges: dto.setupChanges,
+			filamentWarnings: dto.filamentWarnings,
 		})
 	}
 
