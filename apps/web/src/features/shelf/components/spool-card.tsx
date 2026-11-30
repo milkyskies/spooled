@@ -1,8 +1,33 @@
+import { bedSettingText, nozzleSettingText } from "@/features/shelf/filament-settings"
 import type { ShelfSpool } from "@/features/shelf/shelf-groups"
 import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
+import type { Filament } from "@/models/filament"
 
 const lowGrams = 150
+
+interface FilamentSettingsProps {
+	filament: Filament
+}
+
+function FilamentSettings(props: FilamentSettingsProps) {
+	const { nozzleSettings, bedSettings } = props.filament
+
+	if (nozzleSettings.length === 0 && bedSettings.length === 0) return null
+
+	return (
+		<ul className="text-xs leading-snug wrap-anywhere text-ticket-foreground/70">
+			{nozzleSettings.map((setting) => (
+				<li key={setting.diameterMm}>{nozzleSettingText(setting)}</li>
+			))}
+			{bedSettings.map((setting) => (
+				<li key={setting.bedType} className={cn(!setting.usable && "font-medium text-late")}>
+					{bedSettingText(setting)}
+				</li>
+			))}
+		</ul>
+	)
+}
 
 interface SpoolCardProps {
 	item: ShelfSpool
@@ -42,11 +67,7 @@ export function SpoolCard(props: SpoolCardProps) {
 						{filament?.brand ?? "Unknown filament"}
 					</p>
 				</div>
-				{filament?.slicerPreset && (
-					<p className="text-xs leading-snug break-words text-ticket-foreground/60">
-						Preset: {filament.slicerPreset}
-					</p>
-				)}
+				{filament && <FilamentSettings filament={filament} />}
 				{filament?.notes && (
 					<p className="text-xs leading-snug break-words whitespace-pre-wrap">{filament.notes}</p>
 				)}

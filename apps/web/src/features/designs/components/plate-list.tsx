@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { CostLine } from "@/features/designs/components/cost-line"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { slicedForText } from "@/features/shared/printer-setup"
 import { formatMinutes } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { DesignCosts } from "@/models/design-costs"
@@ -49,6 +50,7 @@ function FilamentLine(props: FilamentLineProps) {
 function PlateSheet(props: PlateSheetProps) {
 	const plate = props.plate
 	const estimate = props.costs.plates.find((entry) => entry.plateId === plate.id)?.estimate
+	const slicedFor = slicedForText(plate)
 	const wording = estimate && estimateWording(estimate, props.filamentName)
 
 	return (
@@ -70,6 +72,7 @@ function PlateSheet(props: PlateSheetProps) {
 					label="Time"
 					value={plate.minutes === undefined ? "Unknown" : formatMinutes(plate.minutes)}
 				/>
+				{slicedFor && <CostLine label="Sliced for" value={slicedFor} />}
 				{plate.outputs.length > 0 && (
 					<CostLine
 						label="Makes"

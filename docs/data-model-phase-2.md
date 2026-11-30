@@ -126,7 +126,7 @@ Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When
 Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.
 
 ### plate
-- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable), `outputsChangedAt` (nullable).
+- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable), `outputsChangedAt` (nullable), `nozzleDiameterMm` (nullable) and `bedType` (nullable). The last two are the setup the plate was sliced for.
 
 ### plate_filament
 - `plateId`, `filamentId`, `grams` (numeric > 0): the slicer's estimate for one run. Primary key `(plateId, filamentId)`. A plate reads it as `filaments`, a list of `{ filamentKey, grams }`, empty by default.
@@ -137,7 +137,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate joined the set: when the plate was created, or at `outputsChangedAt` when its outputs changed later. Stock runs are counted apart from all other runs, so a part printed for something else never completes an item for stock.
 
 ### Changing and removing a plate
-- `UpdatePlate` (`PATCH /api/plates/:id`) changes the name, minutes, notes, filaments and outputs. An omitted field keeps its value, and null clears minutes or notes. A list of filaments or outputs replaces the whole list.
+- `UpdatePlate` (`PATCH /api/plates/:id`) changes the name, minutes, notes, filaments, outputs, nozzle diameter and bed type. An omitted field keeps its value, and null clears minutes, notes, nozzle diameter or bed type. A list of filaments or outputs replaces the whole list.
 - The outputs of a plate that has print jobs cannot change: 409 `PlateHasPrintJobs`. A job belongs to the plate by `plateId`, or by the plate's name on the same design. Past unit costs split over the plate's outputs, so a change would rewrite past costs. Sending the outputs the plate already has is allowed.
 - A change never touches stock or stock movements. A plate that joins a set restarts the count of the set's runs, so an item already in stock is never counted twice.
 - `DeletePlate` (`DELETE /api/plates/:id`) removes a plate that no print job and no queue entry of any status uses. Any other plate answers 409 `PlateInUse`.
@@ -271,3 +271,29 @@ The only to-do list, shared by the owner and the agents. The owner ticks on a ph
 - `DeleteTask` is for a task added by mistake. A finished task is marked done.
 - HTTP: `GET` and `POST /api/tasks`, `PATCH` and `DELETE /api/tasks/:id`, `POST /api/tasks/:id/complete` and `POST /api/tasks/:id/reopen`.
 - The migration turned each stored `nextStep` into the design's first task, for `owner`, and dropped the column.
+
+## L. Nozzles and build plates
+The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle (bowden) and a removable build plate. Code and the API call the removable build plate a `bed`, because a `plate` is the layout of one print job. On screen it is "Build plate".
+
+### nozzle
+- `id`, `key` (unique slug, never changes), `name`, `diameterMm` (0.2, 0.4, 0.6 or 0.8), `flow`: `standard | high_flow | e3d_high_flow`, `material` (free text), `fits`: `left | right | either`, `serial` (nullable, unique), `workshopItemId` (nullable FK workshop_item), `notes` (nullable), `retiredAt` (nullable).
+
+### bed
+- `id`, `key` (unique slug, never changes), `name`, `bedType`, `reportedId` (nullable), `workshopItemId` (nullable FK workshop_item), `notes` (nullable), `retiredAt` (nullable).
+- `bedType` is the exact `curr_bed_type` text of Bambu Studio: `Cool Plate`, `Engineering Plate`, `High Temp Plate`, `Textured PEI Plate`, `Supertack Plate` or `3D Effect Plate` (BambuStudio `b3a27f6`, `src/libslic3r/PrintConfig.cpp:2089-2106`). The X2D refuses `Cool Plate` and `3D Effect Plate` (`resources/profiles/BBL/machine/Bambu Lab X2D.json:16`).
+- Several beds can share one `reportedId`, because the printer reports `P0101` for more than one build plate.
+- A worn nozzle or bed is retired with `retiredAt` and never deleted. Retiring it empties the position it is in.
+
+### fitted_nozzle and fitted_bed
+- Three positions: `left-nozzle`, `right-nozzle` and `bed`. A position holds at most one item, and an item is in at most one position. `assignment`: `manual | auto | asked`, as on printer_slot. The reported values are stored beside each position.
+- The report's `device.nozzle.info` names both nozzles: id 1 is the left nozzle and id 0 is the right nozzle (ha-bambulab `544f80b`, `pybambu/const.py:257-260`; BambuStudio `b3a27f6`, `resources/profiles/BBL/machine/fdm_bbl_3dp_002_common.json:272-275`). Ids from 16 up are rack nozzles and are ignored.
+- A nozzle type code is `H`, a flow letter and two material digits (`src/slic3r/GUI/DeviceCore/DevNozzleSystem.cpp:853-868` and `:899-965`). `S`, `A` and `X` are standard flow, `H` and `E` high flow, `B` E3D high flow. `00` is stainless steel, `01` hardened steel, `05` tungsten carbide. Any other code stays as reported and fits nothing.
+- `device.plate.cur_id` stays as reported, because neither source reads it.
+
+### Behaviour
+- A nozzle matches by its serial. Otherwise the only owned nozzle that fits the side and agrees with the reported diameter and flow is fitted. A bed matches only by `reportedId`. An empty serial or plate id matches nothing. Several candidates ask the owner.
+- A manual choice stays until a report contradicts it. One item that agrees then replaces it, several ask, and with none the choice stays and is shown as `contradicted` with its `mismatches`. A report that repeats the stored values changes nothing.
+- `canRemember` is true when a fitted item lacks the serial or plate id that the printer reports. `SetFitted` with `remember: true` writes it onto the item.
+- A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. `RecordPrintJob` and `UpdatePrintJob` set them by key.
+- A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no warning. A warning never blocks.
+- Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key, remember }` and a null `key` empties the position.

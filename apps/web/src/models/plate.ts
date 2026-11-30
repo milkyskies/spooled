@@ -1,4 +1,5 @@
 import { Data } from "effect"
+import type { BedType } from "@/models/bed"
 import type { PlateRecord } from "@/services/api/_generated/spooled"
 
 export interface PlateFilament {
@@ -16,6 +17,8 @@ export class Plate extends Data.Class<{
 	readonly name: string
 	readonly minutes: number | undefined
 	readonly notes: string | undefined
+	readonly nozzleDiameterMm: number | undefined
+	readonly bedType: BedType | undefined
 	readonly filaments: ReadonlyArray<PlateFilament>
 	readonly outputs: ReadonlyArray<PlateOutput>
 }> {
@@ -25,6 +28,8 @@ export class Plate extends Data.Class<{
 			name: dto.name,
 			minutes: dto.minutes ?? undefined,
 			notes: dto.notes ?? undefined,
+			nozzleDiameterMm: dto.nozzleDiameterMm ?? undefined,
+			bedType: dto.bedType ?? undefined,
 			filaments: dto.filaments,
 			outputs: dto.outputs,
 		})

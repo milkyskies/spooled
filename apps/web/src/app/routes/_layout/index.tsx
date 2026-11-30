@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { FittedPanel } from "@/features/now/components/fitted-panel"
 import { LateEntries } from "@/features/now/components/late-entries"
 import { NextUp } from "@/features/now/components/next-up"
 import { OrdersToShip } from "@/features/now/components/orders-to-ship"
@@ -16,6 +17,9 @@ function NowPage() {
 			<div className="flex flex-col gap-7">
 				<PanelBoundary>
 					<PrinterCard />
+				</PanelBoundary>
+				<PanelBoundary>
+					<FittedPanel />
 				</PanelBoundary>
 				<PanelBoundary>
 					<NextUp />

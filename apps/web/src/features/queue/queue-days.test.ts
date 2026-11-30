@@ -18,6 +18,7 @@ const entry = (id: string, dueOn: string | undefined, priority = 0) =>
 		notes: undefined,
 		estimatedFinishAt: new Date(0),
 		late: false,
+		setupChanges: [],
 	})
 
 describe("groupByDueDay", () => {
