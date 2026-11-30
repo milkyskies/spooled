@@ -25,7 +25,7 @@ export function OrdersToShip() {
 			{orders.length === 0 ? (
 				<p className="text-sm text-muted-foreground">No paid orders waiting.</p>
 			) : (
-				<ul className="flex flex-col divide-y divide-border">
+				<ul className="flex flex-col divide-y">
 					{orders.map((order) => {
 						const urgent = order.shipBy !== undefined && order.shipBy <= today
 
@@ -39,7 +39,7 @@ export function OrdersToShip() {
 										{order.platformKey} {order.platformOrderId}
 									</p>
 								</div>
-								<span className={cn("shrink-0", urgent && "font-semibold text-late")}>
+								<span className={cn("shrink-0", urgent && "font-medium text-late")}>
 									{shipLabel(order.shipBy, today)}
 								</span>
 							</li>

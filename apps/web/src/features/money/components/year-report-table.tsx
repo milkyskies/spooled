@@ -46,11 +46,11 @@ export function YearReportTable(props: YearReportTableProps) {
 				</Button>
 			}
 		>
-			<dl className="flex max-w-md flex-col bg-ticket px-4 py-2 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+			<dl className="flex max-w-md flex-col tile px-4 py-2">
 				{lines.map((line) => (
 					<div
 						key={line.label}
-						className="flex items-baseline justify-between gap-3 border-b border-dashed border-ticket-foreground/25 py-1.5"
+						className="flex items-baseline justify-between gap-3 border-b py-1.5"
 					>
 						<dt className="text-sm">{line.label}</dt>
 						<dd className="text-sm font-medium">
@@ -60,10 +60,8 @@ export function YearReportTable(props: YearReportTableProps) {
 					</div>
 				))}
 				<div className="flex items-baseline justify-between gap-3 pt-2">
-					<dt className="font-heading text-xl font-bold uppercase">Profit</dt>
-					<dd
-						className={cn("font-heading text-2xl font-bold", report.profitYen < 0 && "text-late")}
-					>
+					<dt className="type-heading">Profit</dt>
+					<dd className={cn("type-title", report.profitYen < 0 && "text-late")}>
 						{formatYen(report.profitYen)}
 					</dd>
 				</div>

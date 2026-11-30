@@ -1,8 +1,7 @@
-import { Check } from "lucide-react"
-import { Button } from "@/features/shared/ui/button"
+import { ChoiceButton } from "@/features/shared/components/choice-button"
 import { ItemText } from "@/features/workshop/components/item-text"
+import { levelMarks } from "@/features/workshop/level-mark"
 import { levelLabels } from "@/features/workshop/workshop-groups"
-import { cn } from "@/lib/utils"
 import type { SupplyLevel, WorkshopItem } from "@/models/workshop-item"
 import { useSetSupplyLevel } from "@/services/api/workshop-item/use-set-supply-level"
 
@@ -13,10 +12,10 @@ interface SupplyRowProps {
 
 const levels = ["have", "low", "out"] as const
 
-const pressedClass: Record<SupplyLevel, string> = {
-	have: "border-2 border-ticket-foreground/60 text-ticket-foreground",
-	low: "bg-foreground text-background hover:bg-foreground hover:text-background",
-	out: "bg-late text-background hover:bg-late hover:text-background",
+const pressedClasses: Record<SupplyLevel, string> = {
+	have: "border-input bg-transparent text-foreground hover:bg-transparent hover:text-foreground",
+	low: `${levelMarks.low} hover:bg-late/15 hover:text-foreground`,
+	out: `${levelMarks.out} hover:bg-late hover:text-background`,
 }
 
 export function SupplyRow(props: SupplyRowProps) {
@@ -33,7 +32,7 @@ export function SupplyRow(props: SupplyRowProps) {
 	}
 
 	return (
-		<li className="break-inside-avoid border-b border-dashed border-ticket-foreground/25 py-0.5">
+		<li className="break-inside-avoid border-b py-0.5">
 			<div className="grid items-center gap-x-3 sm:grid-cols-[minmax(0,1fr)_auto]">
 				<ItemText item={props.item} />
 				<fieldset className="grid grid-cols-3 sm:w-48">
@@ -42,19 +41,14 @@ export function SupplyRow(props: SupplyRowProps) {
 						const pressed = props.item.level === level
 
 						return (
-							<Button
+							<ChoiceButton
 								key={level}
-								variant="ghost"
-								aria-pressed={pressed}
-								className={cn(
-									"relative gap-1 rounded-none px-1 focus-visible:z-10 font-heading text-lg font-semibold uppercase text-ticket-foreground/70",
-									pressed && ["font-bold", pressedClass[level]],
-								)}
+								pressed={pressed}
+								pressedClassName={pressedClasses[level]}
 								onClick={() => choose(level)}
 							>
-								{pressed && <Check aria-hidden strokeWidth={3} />}
 								{levelLabels[level]}
-							</Button>
+							</ChoiceButton>
 						)
 					})}
 				</fieldset>

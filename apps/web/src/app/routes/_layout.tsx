@@ -10,9 +10,9 @@ export const Route = createFileRoute("/_layout")({
 function LayoutComponent() {
 	return (
 		<div className="flex min-h-dvh flex-col pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)]">
-			<header className="border-b bg-card pt-[env(safe-area-inset-top)]">
+			<header className="border-b pt-[env(safe-area-inset-top)]">
 				<div className="mx-auto flex max-w-[1680px] flex-wrap items-center gap-x-6 px-4 lg:px-6">
-					<span className="order-first font-heading text-3xl font-bold leading-none">spooled</span>
+					<span className="order-first type-large font-semibold">spooled</span>
 					<AppNav />
 					<Button
 						variant="ghost"

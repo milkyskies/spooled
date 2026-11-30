@@ -4,9 +4,9 @@ import { formatDay, todayIso } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { useReorderQueue } from "@/services/api/queue/use-reorder-queue"
 import { prioritiesAfterMove, type QueueDay } from "../queue-days"
-import { QueueTicket } from "./queue-ticket"
+import { QueueCard } from "./queue-card"
 
-interface QueueDayRailProps {
+interface QueueDayGroupProps {
 	day: QueueDay
 	firstNumber: number
 }
@@ -19,7 +19,7 @@ const dayHeading = (dueOn: string | undefined, today: string) => {
 	return formatDay(dueOn)
 }
 
-export function QueueDayRail(props: QueueDayRailProps) {
+export function QueueDayGroup(props: QueueDayGroupProps) {
 	const reorder = useReorderQueue({ optimistic: true })
 	const group = props.day.dueOn ?? "no-date"
 	const today = todayIso()
@@ -27,18 +27,9 @@ export function QueueDayRail(props: QueueDayRailProps) {
 
 	return (
 		<section className="flex min-w-0 flex-col gap-2">
-			<h3
-				className={cn(
-					"font-heading text-lg font-semibold uppercase tracking-wide",
-					overdue && "text-late",
-				)}
-			>
+			<h3 className={cn("text-sm font-medium", overdue && "text-late")}>
 				{dayHeading(props.day.dueOn, today)}
 			</h3>
-			<div
-				className="h-2 rounded-full bg-rail shadow-[inset_0_-2px_0_rgb(0_0_0/0.25)]"
-				aria-hidden
-			/>
 			<DragDropProvider
 				onDragEnd={(event) => {
 					if (event.canceled) return
@@ -52,9 +43,9 @@ export function QueueDayRail(props: QueueDayRailProps) {
 					if (changes.length > 0) reorder.mutate({ changes })
 				}}
 			>
-				<ol className="-mt-1 flex flex-wrap items-start gap-3">
+				<ol className="flex flex-wrap items-start gap-3">
 					{props.day.entries.map((entry, index) => (
-						<QueueTicket
+						<QueueCard
 							key={entry.id}
 							entry={entry}
 							number={props.firstNumber + index}

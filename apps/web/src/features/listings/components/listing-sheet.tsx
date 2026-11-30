@@ -45,7 +45,7 @@ export function ListingSheet(props: ListingSheetProps) {
 		<div className="flex flex-col gap-3">
 			<BackToListings />
 			<div lang="ja" className="[line-break:strict] [word-break:auto-phrase] wrap-anywhere">
-				<h1 className="font-heading text-3xl font-bold leading-tight">{listing.productName}</h1>
+				<h1 className="type-large">{listing.productName}</h1>
 				{listing.productVariant && <p className="text-sm">{listing.productVariant}</p>}
 			</div>
 			<ShopSwitcher listings={shops} />
@@ -54,9 +54,9 @@ export function ListingSheet(props: ListingSheetProps) {
 				key={listing.id}
 				className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]"
 			>
-				<article className="flex min-w-0 flex-col bg-ticket text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+				<article className="flex min-w-0 flex-col tile">
 					<div className="flex flex-wrap items-center justify-between gap-x-3 px-3 pt-2 pb-1">
-						<h2 className="font-heading text-2xl font-bold leading-tight">{listing.shopName}</h2>
+						<h2 className="type-title">{listing.shopName}</h2>
 						<div className="flex flex-wrap gap-x-4">
 							<Link
 								to="/designs/$slug"

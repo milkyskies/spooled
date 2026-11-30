@@ -177,9 +177,9 @@ export function ListingFields(props: ListingFieldsProps) {
 			</ListingField>
 			<section
 				aria-label="Price"
-				className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-ticket-foreground/25 px-3 py-3"
+				className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t px-3 py-3"
 			>
-				<h2 className="font-heading text-lg font-semibold leading-tight">Price</h2>
+				<h2 className="text-sm font-medium">Price</h2>
 				<p className="text-lg font-medium">{formatYen(listing.priceYen)}</p>
 				<CopyButton
 					className="ml-auto"

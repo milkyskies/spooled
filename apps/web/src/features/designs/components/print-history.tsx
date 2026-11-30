@@ -32,7 +32,7 @@ export function PrintHistory(props: PrintHistoryProps) {
 
 	return (
 		<Panel title="Prints" aside={jobs.data.length}>
-			<ul className="max-w-xl divide-y divide-dashed divide-ticket-foreground/25 bg-ticket px-3 py-1 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+			<ul className="max-w-xl divide-y tile px-3 py-1">
 				{shown.map((job) => (
 					<li key={job.id} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] gap-x-3 py-2">
 						<time className="text-sm" dateTime={job.startedAt.toISOString()}>
@@ -43,7 +43,7 @@ export function PrintHistory(props: PrintHistoryProps) {
 							<p className={cn("text-xs", job.outcome === "failed" && "text-late")}>
 								{printFacts(job)}
 							</p>
-							<p className="text-xs text-ticket-foreground/70">
+							<p className="text-xs text-muted-foreground">
 								{printSetupText(job, nozzles.data, beds.data)}
 							</p>
 						</div>

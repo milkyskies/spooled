@@ -21,9 +21,7 @@ interface TaskRowProps {
 }
 
 export const failedTickWording = (failed: FailedTick) =>
-	failed.done
-		? "The task was not marked done. Try again."
-		: "The task was not opened again. Try again."
+	failed.done ? "The task was not marked done. Try again." : "The task was not opened again. Try"
 
 export function TaskRow(props: TaskRowProps) {
 	const [editing, setEditing] = useState(false)
@@ -38,7 +36,7 @@ export function TaskRow(props: TaskRowProps) {
 
 	if (editing && !done) {
 		return (
-			<li className="border-b border-dashed border-ticket-foreground/25 py-3 last:border-b-0">
+			<li className="border-b py-3 last:border-b-0">
 				<EditTask
 					task={task}
 					designTasks={props.designTasks}
@@ -50,7 +48,7 @@ export function TaskRow(props: TaskRowProps) {
 	}
 
 	return (
-		<li className="border-b border-dashed border-ticket-foreground/25 last:border-b-0">
+		<li className="border-b last:border-b-0">
 			<div className="flex items-start gap-1">
 				{/* biome-ignore lint/a11y/noLabelWithoutControl: Base UI renders the checkbox input inside this label. */}
 				<label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-start gap-3 py-2.5 pr-1">
@@ -59,13 +57,13 @@ export function TaskRow(props: TaskRowProps) {
 						<span
 							className={cn(
 								"pt-0.5 whitespace-pre-wrap wrap-anywhere",
-								done && "text-ticket-foreground/60 line-through",
+								done && "text-muted-foreground line-through",
 							)}
 						>
 							{task.text}
 						</span>
 						{details.length > 0 && (
-							<span className="text-xs text-ticket-foreground/70 wrap-anywhere">
+							<span className="text-xs text-muted-foreground wrap-anywhere">
 								{details.join(", ")}
 							</span>
 						)}
@@ -78,7 +76,7 @@ export function TaskRow(props: TaskRowProps) {
 				) : (
 					<Button
 						variant="ghost"
-						className="w-11 px-0 text-ticket-foreground/60"
+						className="w-11 px-0 text-muted-foreground"
 						aria-label={`Edit ${task.text}`}
 						onClick={() => setEditing(true)}
 					>

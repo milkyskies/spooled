@@ -41,9 +41,7 @@ export function AmsStrip() {
 						<div
 							className="h-10 rounded-sm border border-foreground/20"
 							style={{
-								background: colour
-									? swatchBackground(colour, filament?.speckleColourHex)
-									: "repeating-linear-gradient(45deg, transparent 0 6px, var(--muted) 6px 12px)",
+								background: swatchBackground(colour, filament?.speckleColourHex),
 							}}
 							title={filament ? `${filament.brand} ${filament.name}` : "Empty"}
 						/>

@@ -10,7 +10,7 @@ import { WhoPicker } from "@/features/shared/components/who-picker"
 import { countOpen, groupByDesign, splitTasks, type TaskView } from "@/features/shared/task-list"
 import { useTaskTicks } from "@/features/shared/use-task-ticks"
 import { NothingOpen } from "@/features/tasks/components/nothing-open"
-import { TaskTicket } from "@/features/tasks/components/task-ticket"
+import { TaskCard } from "@/features/tasks/components/task-card"
 import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
 import { getTasksQueryOptions } from "@/services/api/task/get-tasks-query-options"
 
@@ -34,10 +34,7 @@ export function TaskBoard() {
 		<Panel title="Tasks" aside={open > 0 && `${open} open`} className="min-w-0">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<WhoPicker legend="Whose tasks" options={views} value={view} onChange={setView} />
-				<AddTask
-					who={view === "agent" ? "agent" : "owner"}
-					formClassName="max-w-xl bg-ticket p-3 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]"
-				/>
+				<AddTask who={view === "agent" ? "agent" : "owner"} formClassName="max-w-xl tile p-3" />
 			</div>
 			<LostTicks ticks={ticks} />
 			{groups.length === 0 ? (
@@ -49,7 +46,7 @@ export function TaskBoard() {
 			) : (
 				<div className="gap-6 lg:columns-2 2xl:columns-3">
 					{groups.map((group) => (
-						<TaskTicket
+						<TaskCard
 							key={group.designSlug ?? ""}
 							aside={`${countOpen(group.tasks, "all")} open`}
 							title={
@@ -81,12 +78,12 @@ export function TaskBoard() {
 									/>
 								))}
 							</ul>
-						</TaskTicket>
+						</TaskCard>
 					))}
 				</div>
 			)}
 			<DoneTasks count={done.length}>
-				<ul className="max-w-3xl bg-ticket px-3 py-1 text-ticket-foreground">
+				<ul className="max-w-3xl tile px-3 py-1">
 					{done.map((task) => (
 						<TaskRow
 							key={task.id}

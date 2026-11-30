@@ -58,10 +58,7 @@ export function PictureEditor(props: PictureEditorProps) {
 
 	return (
 		<div className="flex flex-col">
-			<PictureBoard
-				design={props.design}
-				className="aspect-[4/3] border-b border-ticket-foreground/20"
-			/>
+			<PictureBoard design={props.design} fit="contain" className="aspect-[4/3] border-b" />
 			<div className="flex flex-col gap-2 p-3">
 				<Input
 					ref={fileInput}

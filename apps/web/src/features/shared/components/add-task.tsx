@@ -24,11 +24,7 @@ export function AddTask(props: AddTaskProps) {
 
 	if (!open) {
 		return (
-			<Button
-				variant="outline"
-				className={cn("border-ticket-foreground/30", props.className)}
-				onClick={() => setOpen(true)}
-			>
+			<Button variant="outline" className={props.className} onClick={() => setOpen(true)}>
 				<Plus aria-hidden />
 				Add a task
 			</Button>

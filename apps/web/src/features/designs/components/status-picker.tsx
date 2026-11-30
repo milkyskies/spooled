@@ -1,7 +1,5 @@
-import { Check } from "lucide-react"
 import { lifecycle, statusLabels } from "@/features/designs/design-groups"
-import { Button } from "@/features/shared/ui/button"
-import { cn } from "@/lib/utils"
+import { ChoiceButton } from "@/features/shared/components/choice-button"
 import type { Design } from "@/models/design"
 import { useUpdateDesign } from "@/services/api/design/use-update-design"
 
@@ -27,20 +25,9 @@ export function StatusPicker(props: StatusPickerProps) {
 					const pressed = props.design.status === status
 
 					return (
-						<Button
-							key={status}
-							variant="ghost"
-							aria-pressed={pressed}
-							className={cn(
-								"gap-1 rounded-none px-1 font-heading text-lg font-semibold uppercase text-ticket-foreground/70 focus-visible:z-10",
-								pressed &&
-									"bg-foreground font-bold text-background hover:bg-foreground hover:text-background",
-							)}
-							onClick={() => choose(status)}
-						>
-							{pressed && <Check aria-hidden strokeWidth={3} />}
+						<ChoiceButton key={status} pressed={pressed} onClick={() => choose(status)}>
 							{statusLabels[status]}
-						</Button>
+						</ChoiceButton>
 					)
 				})}
 			</fieldset>

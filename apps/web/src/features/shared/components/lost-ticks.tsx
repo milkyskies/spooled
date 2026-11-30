@@ -17,7 +17,7 @@ export function LostTicks(props: LostTicksProps) {
 	return (
 		<div
 			role="alert"
-			className="sticky top-2 z-10 flex flex-col gap-1 border-2 border-late bg-background pl-3 text-sm font-medium text-late"
+			className="sticky top-2 z-10 flex flex-col gap-1 rounded-md border border-late bg-background pl-3 text-sm font-medium text-late"
 		>
 			{lost.map(([id, failed]) => (
 				<div key={id} className="flex items-start justify-between gap-2">

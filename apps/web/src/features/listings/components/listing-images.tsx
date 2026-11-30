@@ -22,14 +22,11 @@ export function ListingImages(props: ListingImagesProps) {
 		reorder.mutate({ listingId: listing.id, imageIds: moved(ids, from, to) })
 
 	return (
-		<section
-			aria-label="Images"
-			className="flex min-w-0 flex-col bg-ticket text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]"
-		>
+		<section aria-label="Images" className="flex min-w-0 flex-col tile">
 			<header className="flex flex-col gap-1 px-3 py-3">
 				<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-					<h2 className="font-heading text-2xl font-bold leading-tight">Images</h2>
-					<p className="text-sm text-ticket-foreground/70">
+					<h2 className="type-title">Images</h2>
+					<p className="text-sm text-muted-foreground">
 						{imagesWording(listing)}
 						{limit !== undefined && (
 							<span className={cn(listing.counts.images > limit && "font-medium text-late")}>
@@ -42,7 +39,7 @@ export function ListingImages(props: ListingImagesProps) {
 				<FieldFindings listing={listing} field="images" />
 			</header>
 			{listing.images.length === 0 && (
-				<p className="mx-3 mb-3 flex min-h-32 items-center justify-center border-2 border-dashed border-ticket-foreground/30 p-3 text-center text-sm text-balance text-ticket-foreground/70">
+				<p className="mx-3 mb-3 flex min-h-32 items-center justify-center rounded-md bg-muted p-3 text-center text-sm text-balance text-muted-foreground">
 					Add each image the shop's form needs, made or not. The pictures come later.
 				</p>
 			)}

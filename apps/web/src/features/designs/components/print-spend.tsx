@@ -18,7 +18,7 @@ export function PrintSpend(props: PrintSpendProps) {
 			{costs.printCount === 0 ? (
 				<p className="text-sm text-muted-foreground">Not printed yet.</p>
 			) : (
-				<dl className="max-w-xl bg-ticket px-3 py-1 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+				<dl className="max-w-xl tile px-3 py-1">
 					{costs.spentByPurpose
 						.filter((spend) => spend.printCount > 0)
 						.map((spend) => (

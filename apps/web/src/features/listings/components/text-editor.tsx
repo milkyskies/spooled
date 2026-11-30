@@ -76,17 +76,14 @@ export function TextEditor(props: TextEditorProps) {
 			/>
 			<p
 				id={`${id}-count`}
-				className={cn(
-					"text-sm",
-					count.isPast ? "font-medium text-late" : "text-ticket-foreground/70",
-				)}
+				className={cn("text-sm", count.isPast ? "font-medium text-late" : "text-muted-foreground")}
 			>
 				{count.text}
 			</p>
-			{props.hint && <p className="text-sm text-ticket-foreground/70">{props.hint}</p>}
+			{props.hint && <p className="text-sm text-muted-foreground">{props.hint}</p>}
 			{props.sizes && props.sizes.length > 0 && (
 				<div className="flex flex-col gap-1">
-					<p className="text-sm text-ticket-foreground/70">Put in a size of the design</p>
+					<p className="text-sm text-muted-foreground">Put in a size of the design</p>
 					<ul className="flex flex-wrap gap-2">
 						{props.sizes.map((size) => (
 							<li key={size.key} className="max-w-full">

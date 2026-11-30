@@ -18,7 +18,7 @@ export function FieldFindings(props: FieldFindingsProps) {
 					key={finding.message}
 					className={cn(
 						"text-sm wrap-anywhere",
-						finding.blocksLive ? "font-medium text-late" : "text-ticket-foreground/70",
+						finding.blocksLive ? "font-medium text-late" : "text-muted-foreground",
 					)}
 				>
 					{finding.message}

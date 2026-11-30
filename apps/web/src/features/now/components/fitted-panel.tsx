@@ -19,7 +19,7 @@ export function FittedPanel() {
 
 	return (
 		<Panel title="On the printer">
-			<ul className="divide-y rounded-md border bg-card px-4">
+			<ul className="tile divide-y px-4">
 				{views.map((view) => (
 					<FittedRow key={view.position} view={view} />
 				))}

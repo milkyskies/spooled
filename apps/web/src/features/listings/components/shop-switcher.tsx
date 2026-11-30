@@ -8,22 +8,20 @@ interface ShopSwitcherProps {
 
 export function ShopSwitcher(props: ShopSwitcherProps) {
 	return (
-		<nav aria-label="Shops of this product" className="flex flex-wrap border-2 border-foreground">
+		<nav aria-label="Shops of this product" className="flex flex-wrap pt-px pl-px">
 			{props.listings.map((listing) => (
 				<Link
 					key={listing.id}
 					to="/listings/$id"
 					params={{ id: listing.id }}
 					replace
-					className="flex min-h-12 flex-1 basis-26 flex-col items-center justify-center px-2 py-1 text-center text-foreground hover:bg-muted"
+					className="-mt-px -ml-px flex min-h-12 flex-1 basis-26 flex-col items-center justify-center border border-input px-2 py-1 text-center first:rounded-l-md last:rounded-r-md hover:bg-muted"
 					activeProps={{
-						className: "bg-foreground! text-background!",
+						className: "relative z-10 border-foreground! bg-selected! text-selected-foreground!",
 						"aria-current": "page",
 					}}
 				>
-					<span className="font-heading text-lg font-semibold leading-none">
-						{listing.shopName}
-					</span>
+					<span className="text-sm font-medium">{listing.shopName}</span>
 					<span className="text-xs">{statusLabels[listing.status]}</span>
 				</Link>
 			))}

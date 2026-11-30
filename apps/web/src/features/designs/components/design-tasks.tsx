@@ -34,17 +34,15 @@ export function DesignTasks(props: DesignTasksProps) {
 		<section className="flex min-w-0 flex-col gap-2">
 			<div className="flex items-baseline justify-between gap-3">
 				<h2 className="text-sm font-medium">Tasks</h2>
-				{open > 0 && <p className="text-xs text-ticket-foreground/70">{open} open</p>}
+				{open > 0 && <p className="text-xs text-muted-foreground">{open} open</p>}
 			</div>
 			<LostTicks ticks={ticks} />
 			{listed.length === 0 ? (
-				<p className="border-2 border-dashed border-ticket-foreground/25 px-3 py-4 text-center text-sm text-ticket-foreground/70">
+				<p className="rounded-md bg-muted px-3 py-4 text-center text-sm text-muted-foreground">
 					{done.length === 0 ? "No tasks yet" : "Every task is done"}
 				</p>
 			) : (
-				<ul className="border-y border-dashed border-ticket-foreground/25">
-					{listed.map(row(false))}
-				</ul>
+				<ul className="border-y">{listed.map(row(false))}</ul>
 			)}
 			<AddTask designSlug={props.design.slug} who="owner" />
 			<DoneTasks count={done.length}>

@@ -27,7 +27,7 @@ export function KeyPrompt(props: KeyPromptProps) {
 	return (
 		<main className="flex min-h-dvh items-center justify-center px-4 py-[max(1.5rem,env(safe-area-inset-top))]">
 			<form onSubmit={handleSubmit} className="flex w-full max-w-md flex-col gap-5">
-				<h1 className="font-heading text-5xl font-bold uppercase leading-none">spooled</h1>
+				<h1 className="type-figure font-semibold">spooled</h1>
 				<Field data-invalid={props.refused || undefined}>
 					<FieldLabel htmlFor="api-key">API key</FieldLabel>
 					<Input

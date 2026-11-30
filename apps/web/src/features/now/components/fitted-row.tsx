@@ -61,7 +61,7 @@ export function FittedRow(props: FittedRowProps) {
 		<li className="flex flex-col gap-2 py-3">
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0 wrap-anywhere">
-					<h3 className="font-heading text-xl font-semibold leading-tight">{label}</h3>
+					<h3 className="type-heading">{label}</h3>
 					<p
 						className={cn(
 							!view.item && !view.asked && "text-muted-foreground",
@@ -87,7 +87,9 @@ export function FittedRow(props: FittedRowProps) {
 				)}
 			</div>
 			{view.mismatches.length > 0 && (
-				<div className={cn("border-l-4 pl-3 text-sm", view.contradicted && "border-late")}>
+				<div
+					className={cn("border-l-2 pl-3 text-sm", view.contradicted && "border-l-4 border-late")}
+				>
 					<p className="font-medium">
 						{view.contradicted
 							? "The printer says something else is fitted."
@@ -109,7 +111,7 @@ export function FittedRow(props: FittedRowProps) {
 				</div>
 			)}
 			{view.item && view.rememberedValue && !changing && (
-				<div className="flex flex-wrap items-center justify-between gap-2 border-l-4 pl-3">
+				<div className="flex flex-wrap items-center justify-between gap-2 border-l-2 pl-3">
 					<p className="min-w-0 flex-1 basis-40 text-sm wrap-anywhere">
 						Remember {view.rememberedValue} for {view.item.name}, so the printer&rsquo;s report
 						finds it next time?
