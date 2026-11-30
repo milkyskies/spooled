@@ -1,5 +1,8 @@
 import { Effect, Option, Schema } from "effect"
+import type { BedNotFound } from "../../domain/models/bed-not-found"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
+import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
+import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import {
 	PrinterJobId,
@@ -11,13 +14,24 @@ import {
 	PrintSource,
 	Quantity,
 } from "../../domain/models/print-job"
+import type { PrintSetup } from "../../domain/models/print-setup"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { StockMovementId } from "../../domain/models/stock"
-import { Moment, Name, PositiveGrams, Sku, Slug } from "../../domain/models/values"
+import {
+	BedKey,
+	Moment,
+	Name,
+	NozzleKey,
+	PositiveGrams,
+	Sku,
+	Slug,
+} from "../../domain/models/values"
+import type { BedRepository } from "../../domain/repositories/bed-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
@@ -38,6 +52,7 @@ import { getSettings } from "./get-settings"
 import { matchPrintedPlate } from "./match-printed-plate"
 import { matchRunEntry } from "./match-run-entry"
 import { readPlateOutputs } from "./read-plate-outputs"
+import { resolvePrintBed, resolvePrintNozzle } from "./resolve-print-setup"
 
 const FilamentUsage = Schema.Struct({
 	spoolId: SpoolId.annotate({ description: "The id of the physical spool, from the spool list." }),
@@ -96,6 +111,24 @@ export const RecordPrintJobInput = Schema.Struct({
 	reviewNote: Schema.OptionFromOptionalNullOr(
 		Schema.String.annotate({ description: "What is missing or estimated about the job." }),
 	),
+	leftNozzleKey: Schema.OptionFromOptionalNullOr(
+		NozzleKey.annotate({
+			description:
+				"The key of the nozzle that was on the left, the direct drive, when the print started. Omit when it is unknown.",
+		}),
+	),
+	rightNozzleKey: Schema.OptionFromOptionalNullOr(
+		NozzleKey.annotate({
+			description:
+				"The key of the nozzle that was on the right, the bowden, when the print started. Omit when it is unknown.",
+		}),
+	),
+	bedKey: Schema.OptionFromOptionalNullOr(
+		BedKey.annotate({
+			description:
+				"The key of the build plate that was on the printer when the print started. Omit when it is unknown.",
+		}),
+	),
 	filaments: Schema.Array(FilamentUsage)
 		.annotate({
 			description:
@@ -113,8 +146,14 @@ export const RecordPrintJobInput = Schema.Struct({
 })
 export type RecordPrintJobInput = typeof RecordPrintJobInput.Type
 
-// A job the printer reports names no purpose.
-type PrintJobToStore = Omit<RecordPrintJobInput, "purpose"> & {
+type SetupKey = "leftNozzleKey" | "rightNozzleKey" | "bedKey"
+
+// What the printer reports about a print. It names no purpose, and its setup is what spooled had stored as fitted.
+type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
+	readonly setup: PrintSetup
+}
+
+type PrintJobToStore = ReportedPrint & {
 	readonly purpose: Option.Option<PrintPurpose>
 }
 
@@ -221,6 +260,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 				printerJobId: input.printerJobId,
 				...reviewOf(input, match),
 				plateId: Option.map(printedPlate, (plate) => plate.id),
+				...input.setup,
 			},
 			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
 			outputs,
@@ -268,11 +308,14 @@ const storePrintJob = (input: PrintJobToStore) =>
 		return stored.value
 	})
 
-const record = (
-	input: PrintJobToStore,
-): Effect.Effect<
-	PrintJobDetail,
-	DbError | DesignNotFound | ProductNotFound | SpoolNotFound | OutputsRequireSuccessfulJob,
+type RecordError =
+	| DbError
+	| DesignNotFound
+	| ProductNotFound
+	| SpoolNotFound
+	| OutputsRequireSuccessfulJob
+
+type RecordServices =
 	| PrintJobRepository
 	| DesignRepository
 	| ProductRepository
@@ -284,7 +327,10 @@ const record = (
 	| OrderRepository
 	| Transactor
 	| IdGenerator
-> =>
+
+const record = (
+	input: PrintJobToStore,
+): Effect.Effect<PrintJobDetail, RecordError, RecordServices> =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
 		const hasOutputs = Option.exists(input.outputs, (outputs) => outputs.length > 0)
@@ -299,9 +345,23 @@ const record = (
 		return withCosts(stored, settings)
 	}).pipe(Effect.withSpan("recordPrintJob", { attributes: { "print_job.outcome": input.outcome } }))
 
-export const recordPrintJob = (input: RecordPrintJobInput) =>
-	record({ ...input, purpose: Option.some(input.purpose) })
+export const recordPrintJob = (
+	input: RecordPrintJobInput,
+): Effect.Effect<
+	PrintJobDetail,
+	RecordError | NozzleNotFound | NozzleDoesNotFit | BedNotFound,
+	RecordServices | NozzleRepository | BedRepository
+> =>
+	Effect.gen(function* () {
+		const setup: PrintSetup = {
+			leftNozzleId: yield* resolvePrintNozzle("left-nozzle", input.leftNozzleKey),
+			rightNozzleId: yield* resolvePrintNozzle("right-nozzle", input.rightNozzleKey),
+			bedId: yield* resolvePrintBed(input.bedKey),
+		}
+
+		return yield* record({ ...input, setup, purpose: Option.some(input.purpose) })
+	})
 
 // The printer cannot say why it printed, so the job takes the purpose of the queue entry of its run, and is stock without one.
-export const recordReportedPrint = (print: Omit<RecordPrintJobInput, "purpose">) =>
+export const recordReportedPrint = (print: ReportedPrint) =>
 	record({ ...print, purpose: Option.none() })

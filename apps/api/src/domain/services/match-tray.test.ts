@@ -14,11 +14,10 @@ const filament = (n: number, colourHex: string | null, material = "PETG") =>
 		material: Material.make(material),
 		colourHex: Option.fromNullishOr(colourHex),
 		diameterMm: 1.75,
-		slicerPreset: Option.none(),
+		nozzleSettings: [],
 		speckleColourHex: Option.none(),
 		notes: Option.none(),
-		nozzleTemperatureC: Option.none(),
-		bedTemperatureC: Option.none(),
+		bedSettings: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

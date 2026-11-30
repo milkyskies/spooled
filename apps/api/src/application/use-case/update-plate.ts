@@ -14,9 +14,11 @@ import type { ProductRepository } from "../../domain/repositories/product-reposi
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import {
+	PlateBedTypeInput,
 	PlateFilamentsInput,
 	PlateMinutesInput,
 	PlateNameInput,
+	PlateNozzleDiameterInput,
 	type PlateOutputLine,
 	PlateOutputsInput,
 } from "./plate-inputs"
@@ -37,6 +39,22 @@ export const UpdatePlateChanges = Schema.Struct({
 		Schema.OptionFromNullOr(
 			Schema.String.annotate({
 				description: "Omit to keep the current notes. Pass null to clear them.",
+			}),
+		),
+	),
+	nozzleDiameterMm: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			PlateNozzleDiameterInput.annotate({
+				description:
+					"The nozzle diameter in mm the plate was sliced for: 0.2, 0.4, 0.6 or 0.8. Omit to keep the current one. Pass null when it is unknown.",
+			}),
+		),
+	),
+	bedType: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			PlateBedTypeInput.annotate({
+				description:
+					"The build plate type the plate was sliced for, as Bambu Studio's exact curr_bed_type text. Omit to keep the current one. Pass null when it is unknown.",
 			}),
 		),
 	),

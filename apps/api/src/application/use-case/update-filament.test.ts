@@ -5,20 +5,24 @@ import {
 	type FilamentPatch,
 	FilamentRepository,
 } from "../../domain/repositories/filament-repository"
+import { Transactor } from "../../domain/repositories/transactor"
 import { UpdateFilamentInput, updateFilament } from "./update-filament"
 
 const makeTestLive = (patches: Array<FilamentPatch>) =>
-	Layer.succeed(FilamentRepository, {
-		findAll: () => Effect.die("not used"),
-		findByKey: () => Effect.die("not used"),
-		insert: () => Effect.die("not used"),
-		update: (_key, patch) =>
-			Effect.sync(() => {
-				patches.push(patch)
+	Layer.mergeAll(
+		Layer.succeed(Transactor, { run: (effect) => effect }),
+		Layer.succeed(FilamentRepository, {
+			findAll: () => Effect.die("not used"),
+			findByKey: () => Effect.die("not used"),
+			insert: () => Effect.die("not used"),
+			update: (_key, patch) =>
+				Effect.sync(() => {
+					patches.push(patch)
 
-				return Option.none()
-			}),
-	})
+					return Option.none()
+				}),
+		}),
+	)
 
 const decode = Schema.decodeUnknownEffect(UpdateFilamentInput)
 
@@ -33,20 +37,18 @@ describe("updateFilament", () => {
 		}).pipe(Effect.provide(makeTestLive([]))),
 	)
 
-	it.effect("sets, clears and keeps the slicer preset, speckle colour and notes", () => {
+	it.effect("sets, clears and keeps the speckle colour and notes", () => {
 		const patches: Array<FilamentPatch> = []
 		const key = "elegoo-pla-marble"
 
 		return Effect.gen(function* () {
 			const set = yield* decode({
 				key,
-				slicerPreset: "Generic PLA @BBL X2D 0.4 nozzle",
 				speckleColourHex: "#333333",
 				notes: "Dry before printing.",
 			})
 			const cleared = yield* decode({
 				key,
-				slicerPreset: null,
 				speckleColourHex: null,
 				notes: null,
 			})
@@ -58,23 +60,32 @@ describe("updateFilament", () => {
 
 			expect(patches).toStrictEqual([
 				{
-					slicerPreset: Option.some("Generic PLA @BBL X2D 0.4 nozzle"),
 					speckleColourHex: Option.some("#333333"),
 					notes: Option.some("Dry before printing."),
 				},
-				{ slicerPreset: Option.none(), speckleColourHex: Option.none(), notes: Option.none() },
+				{ speckleColourHex: Option.none(), notes: Option.none() },
 				{ material: "PLA" },
 			])
 		}).pipe(Effect.provide(makeTestLive(patches)))
 	})
 
-	it.effect("sets, clears and keeps the nozzle and bed temperatures", () => {
+	it.effect("replaces, empties and keeps the nozzle and build plate settings", () => {
 		const patches: Array<FilamentPatch> = []
 		const key = "elegoo-rapid-petg-white"
 
 		return Effect.gen(function* () {
-			const set = yield* decode({ key, nozzleTemperatureC: 245, bedTemperatureC: 75 })
-			const cleared = yield* decode({ key, nozzleTemperatureC: null, bedTemperatureC: null })
+			const set = yield* decode({
+				key,
+				nozzleSettings: [
+					{ diameterMm: 0.4, slicerPreset: "Generic PETG @BBL X2D", nozzleTemperatureC: 245 },
+					{ diameterMm: 0.6, slicerPreset: "Generic PETG @BBL X2D 0.6", nozzleTemperatureC: null },
+				],
+				bedSettings: [
+					{ bedType: "Textured PEI Plate", usable: true, bedTemperatureC: 75 },
+					{ bedType: "Supertack Plate", usable: false, bedTemperatureC: null },
+				],
+			})
+			const cleared = yield* decode({ key, nozzleSettings: [], bedSettings: [] })
 			const kept = yield* decode({ key, brand: "ELEGOO" })
 
 			yield* Effect.flip(updateFilament(set))
@@ -82,8 +93,25 @@ describe("updateFilament", () => {
 			yield* Effect.flip(updateFilament(kept))
 
 			expect(patches).toStrictEqual([
-				{ nozzleTemperatureC: Option.some(245), bedTemperatureC: Option.some(75) },
-				{ nozzleTemperatureC: Option.none(), bedTemperatureC: Option.none() },
+				{
+					nozzleSettings: [
+						{
+							diameterMm: 0.4,
+							slicerPreset: "Generic PETG @BBL X2D",
+							nozzleTemperatureC: Option.some(245),
+						},
+						{
+							diameterMm: 0.6,
+							slicerPreset: "Generic PETG @BBL X2D 0.6",
+							nozzleTemperatureC: Option.none(),
+						},
+					],
+					bedSettings: [
+						{ bedType: "Textured PEI Plate", usable: true, bedTemperatureC: Option.some(75) },
+						{ bedType: "Supertack Plate", usable: false, bedTemperatureC: Option.none() },
+					],
+				},
+				{ nozzleSettings: [], bedSettings: [] },
 				{ brand: "ELEGOO" },
 			])
 		}).pipe(Effect.provide(makeTestLive(patches)))

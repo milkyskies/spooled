@@ -30,6 +30,14 @@ export type NewPrintJob = Pick<
 	| "needsReview"
 	| "reviewNote"
 	| "plateId"
+	| "leftNozzleId"
+	| "rightNozzleId"
+	| "bedId"
+>
+
+// An absent key keeps the stored value.
+export type PrintJobPatch = Partial<
+	Pick<PrintJob, "purpose" | "leftNozzleId" | "rightNozzleId" | "bedId">
 >
 
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
@@ -66,7 +74,7 @@ export class PrintJobRepository extends Context.Service<
 			filaments: ReadonlyArray<NewPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) => Effect.Effect<boolean, DbError>
-		readonly setPurpose: (id: PrintJobId, purpose: PrintPurpose) => Effect.Effect<void, DbError>
+		readonly update: (id: PrintJobId, patch: PrintJobPatch) => Effect.Effect<void, DbError>
 		// Successful jobs recorded for each of the plates at or after a moment. A plate with none is absent. forStock counts the stock jobs, and false counts all the others.
 		readonly countPlateRuns: (filter: {
 			readonly plateIds: ReadonlyArray<PlateId>

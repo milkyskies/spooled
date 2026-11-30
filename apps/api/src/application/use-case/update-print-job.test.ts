@@ -3,13 +3,14 @@ import { Effect, Layer, Option } from "effect"
 import { PrintJobId, PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
 import { ProductId } from "../../domain/models/product"
 import { StockMovement, StockMovementId } from "../../domain/models/stock"
-import { Sku } from "../../domain/models/values"
+import { BedKey, NozzleKey, Sku } from "../../domain/models/values"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import { updatePrintJob } from "./update-print-job"
 
 const jobId = PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
@@ -42,6 +43,12 @@ const printed = (purpose: PrintPurpose) =>
 		filaments: [],
 		outputs,
 		plateOutputs: [],
+		leftNozzleId: Option.none(),
+		rightNozzleId: Option.none(),
+		bedId: Option.none(),
+		leftNozzleKey: Option.none(),
+		rightNozzleKey: Option.none(),
+		bedKey: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -61,6 +68,10 @@ const movement = (productId: ProductId, quantity: number, index: number) =>
 		updatedAt: new Date(0),
 	})
 
+const direct = nozzle(901, "direct-04", { fits: "left" })
+const bowden = nozzle(902, "bowden-06", { diameterMm: 0.6, fits: "right" })
+const textured = bed(903, "textured")
+
 const unused = () => Effect.die("not used")
 
 const makeStore = (purpose: PrintPurpose, movements: ReadonlyArray<StockMovement>) => ({
@@ -79,6 +90,7 @@ const makeTestLive = (store: ReturnType<typeof makeStore>) => {
 	let nextId = 0
 
 	return Layer.mergeAll(
+		makeFittedLive(makeFittedStore([direct, bowden], [textured])),
 		Layer.succeed(IdGenerator, {
 			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
 		}),
@@ -100,9 +112,9 @@ const makeTestLive = (store: ReturnType<typeof makeStore>) => {
 				Effect.sync(() => Option.liftPredicate(store.job, (stored) => stored.id === id)),
 			findByPrinterJobId: unused,
 			insert: unused,
-			setPurpose: (_id, purpose) =>
+			update: (_id, patch) =>
 				Effect.sync(() => {
-					store.job = new PrintJobRecord({ ...store.job, purpose })
+					store.job = new PrintJobRecord({ ...store.job, ...patch })
 				}),
 		}),
 		Layer.succeed(StockRepository, {
@@ -166,6 +178,58 @@ describe("updatePrintJob", () => {
 			yield* updatePrintJob({ id: jobId, purpose: "gift" })
 
 			expect(inStock(store)).toStrictEqual([0, 0])
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("sets, keeps and clears the nozzles and build plate, and moves no stock", () => {
+		const store = makeStore("stock", [movement(clipId, 4, 1), movement(hookId, 1, 2)])
+		const setup = () => [store.job.leftNozzleId, store.job.rightNozzleId, store.job.bedId]
+
+		return Effect.gen(function* () {
+			yield* updatePrintJob({
+				id: jobId,
+				leftNozzleKey: Option.some(direct.key),
+				rightNozzleKey: Option.some(bowden.key),
+				bedKey: Option.some(textured.key),
+			})
+
+			expect(setup()).toStrictEqual([
+				Option.some(direct.id),
+				Option.some(bowden.id),
+				Option.some(textured.id),
+			])
+
+			yield* updatePrintJob({ id: jobId, rightNozzleKey: Option.none() })
+
+			expect(setup()).toStrictEqual([
+				Option.some(direct.id),
+				Option.none(),
+				Option.some(textured.id),
+			])
+			expect(store.job.purpose).toBe("stock")
+			expect(store.movements).toHaveLength(2)
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("refuses a nozzle that does not fit the side and a key nothing has", () => {
+		const store = makeStore("stock", [])
+
+		return Effect.gen(function* () {
+			const wrongSide = yield* Effect.flip(
+				updatePrintJob({ id: jobId, leftNozzleKey: Option.some(bowden.key) }),
+			)
+			const noNozzle = yield* Effect.flip(
+				updatePrintJob({ id: jobId, leftNozzleKey: Option.some(NozzleKey.make("none")) }),
+			)
+			const noBed = yield* Effect.flip(
+				updatePrintJob({ id: jobId, bedKey: Option.some(BedKey.make("none")) }),
+			)
+
+			expect([wrongSide._tag, noNozzle._tag, noBed._tag]).toStrictEqual([
+				"NozzleDoesNotFit",
+				"NozzleNotFound",
+				"BedNotFound",
+			])
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 

@@ -6,6 +6,7 @@ import { PlatformId } from "../models/platform"
 import { ProductId } from "../models/product"
 import { QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import { CalendarDate, Sku, Yen } from "../models/values"
+import type { CurrentSetup } from "./current-setup"
 import { estimateQueue, inQueueOrder, withDueDates } from "./queue-order"
 
 const uuid = (suffix: string) => `01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`
@@ -24,6 +25,8 @@ const entry = (
 		id: QueueEntryId.make(uuid(suffix)),
 		plateId: Option.none(),
 		plateName: Option.none(),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		designSlug: Option.none(),
 		label: Option.some(suffix),
 		minutes: Option.fromNullishOr(fields.minutes),
@@ -37,6 +40,12 @@ const entry = (
 		createdAt: new Date(fields.createdAt ?? 0),
 		updatedAt: new Date(0),
 	})
+
+const nothingFitted: CurrentSetup = {
+	leftDiameterMm: Option.none(),
+	rightDiameterMm: Option.none(),
+	bedType: Option.none(),
+}
 
 const labelsOf = (entries: ReadonlyArray<QueueEntryRecord>) =>
 	entries.map((each) => Option.getOrThrow(each.label))
@@ -106,6 +115,7 @@ describe("queue order", () => {
 				entry("a4", { minutes: 60 }),
 			],
 			now,
+			nothingFitted,
 		)
 
 		expect(
@@ -116,5 +126,34 @@ describe("queue order", () => {
 			["2026-12-01T15:00:00.000Z", true, false],
 			["2026-12-01T16:00:00.000Z", false, false],
 		])
+	})
+
+	it("names what to change for a queued plate, and nothing when either side is unknown", () => {
+		const sliced = (status: "queued" | "printing") =>
+			new QueueEntryRecord({
+				...entry("a1"),
+				status,
+				nozzleDiameterMm: Option.some(0.6),
+				bedType: Option.some("Textured PEI Plate"),
+			})
+		const changes = (record: QueueEntryRecord, setup: CurrentSetup) =>
+			estimateQueue([record], new Date(0), setup)[0]?.setupChanges
+		const fitted: CurrentSetup = {
+			leftDiameterMm: Option.some(0.4),
+			rightDiameterMm: Option.some(0.6),
+			bedType: Option.some("Supertack Plate"),
+		}
+
+		expect(changes(sliced("queued"), fitted)).toStrictEqual([
+			{ position: "left-nozzle", fittedDiameterMm: 0.4, neededDiameterMm: 0.6 },
+			{
+				position: "bed",
+				fittedBedType: "Supertack Plate",
+				neededBedType: "Textured PEI Plate",
+			},
+		])
+		expect(changes(sliced("queued"), nothingFitted)).toStrictEqual([])
+		expect(changes(entry("a1"), fitted)).toStrictEqual([])
+		expect(changes(sliced("printing"), fitted)).toStrictEqual([])
 	})
 })

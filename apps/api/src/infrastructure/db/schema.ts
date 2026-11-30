@@ -18,6 +18,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
 import { ExpenseCategory } from "../../domain/models/expense"
@@ -26,7 +27,10 @@ import {
 	materialPattern,
 	nozzleTemperatureRangeC,
 } from "../../domain/models/filament"
+import { FittedAssignment } from "../../domain/models/fitted"
+import { NozzlePosition } from "../../domain/models/fitted-position"
 import { ListingStatus } from "../../domain/models/listing"
+import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
@@ -42,11 +46,16 @@ import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/worksho
 const isOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>): SQL =>
 	sql`${column} in (${sql.raw(values.map((value) => `'${value}'`).join(", "))})`
 
+const isOneNumberOf = (column: AnyPgColumn, values: ReadonlyArray<number>): SQL =>
+	sql`${column} in (${sql.raw(values.join(", "))})`
+
 const matches = (column: AnyPgColumn, pattern: RegExp): SQL =>
 	sql`${column} ~ ${sql.raw(`'${pattern.source}'`)}`
 
 const isWithin = (column: AnyPgColumn, range: { minimum: number; maximum: number }): SQL =>
 	sql`${column} between ${sql.raw(`${range.minimum} and ${range.maximum}`)}`
+
+const nozzleDiameter = (name: string) => numeric(name, { precision: 2, scale: 1, mode: "number" })
 
 const grams = (name: string) => numeric(name, { precision: 10, scale: 2, mode: "number" })
 
@@ -144,21 +153,53 @@ export const filamentTable = pgTable(
 		material: text("material").notNull(),
 		colourHex: text("colour_hex"),
 		diameterMm: numeric("diameter_mm", { mode: "number" }).notNull().default(1.75),
-		slicerPreset: text("slicer_preset"),
 		speckleColourHex: text("speckle_colour_hex"),
 		notes: text("notes"),
+		...timestamps(),
+	},
+	(table) => [check("filament_material_check", matches(table.material, materialPattern))],
+)
+
+export const filamentNozzleSettingTable = pgTable(
+	"filament_nozzle_setting",
+	{
+		filamentId: uuid("filament_id")
+			.notNull()
+			.references(() => filamentTable.id, { onDelete: "cascade" }),
+		diameterMm: nozzleDiameter("diameter_mm").notNull(),
+		slicerPreset: text("slicer_preset").notNull(),
 		nozzleTemperatureC: integer("nozzle_temperature_c"),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.filamentId, table.diameterMm] }),
+		check(
+			"filament_nozzle_setting_diameter_check",
+			isOneNumberOf(table.diameterMm, NozzleDiameterMm.literals),
+		),
+		check(
+			"filament_nozzle_setting_temperature_check",
+			isWithin(table.nozzleTemperatureC, nozzleTemperatureRangeC),
+		),
+	],
+)
+
+export const filamentBedSettingTable = pgTable(
+	"filament_bed_setting",
+	{
+		filamentId: uuid("filament_id")
+			.notNull()
+			.references(() => filamentTable.id, { onDelete: "cascade" }),
+		bedType: text("bed_type").notNull(),
+		usable: boolean("usable").notNull(),
 		bedTemperatureC: integer("bed_temperature_c"),
 		...timestamps(),
 	},
 	(table) => [
-		check("filament_material_check", matches(table.material, materialPattern)),
+		primaryKey({ columns: [table.filamentId, table.bedType] }),
+		check("filament_bed_setting_bed_type_check", isOneOf(table.bedType, BedType.literals)),
 		check(
-			"filament_nozzle_temperature_c_check",
-			isWithin(table.nozzleTemperatureC, nozzleTemperatureRangeC),
-		),
-		check(
-			"filament_bed_temperature_c_check",
+			"filament_bed_setting_temperature_check",
 			isWithin(table.bedTemperatureC, bedTemperatureRangeC),
 		),
 	],
@@ -193,10 +234,19 @@ export const plateTable = pgTable(
 		name: text("name").notNull(),
 		minutes: integer("minutes"),
 		notes: text("notes"),
+		nozzleDiameterMm: nozzleDiameter("nozzle_diameter_mm"),
+		bedType: text("bed_type"),
 		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
-	(table) => [unique().on(table.designId, table.name)],
+	(table) => [
+		unique().on(table.designId, table.name),
+		check(
+			"plate_nozzle_diameter_check",
+			isOneNumberOf(table.nozzleDiameterMm, NozzleDiameterMm.literals),
+		),
+		check("plate_bed_type_check", isOneOf(table.bedType, BedType.literals)),
+	],
 )
 
 export const plateOutputTable = pgTable(
@@ -253,6 +303,9 @@ export const printJobTable = pgTable(
 		needsReview: boolean("needs_review").notNull().default(false),
 		reviewNote: text("review_note"),
 		plateId: uuid("plate_id").references(() => plateTable.id),
+		leftNozzleId: uuid("left_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
+		rightNozzleId: uuid("right_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
+		bedId: uuid("bed_id").references((): AnyPgColumn => bedTable.id),
 		...timestamps(),
 	},
 	(table) => [
@@ -523,6 +576,107 @@ export const workshopItemTable = pgTable(
 			"workshop_item_supply_level_check",
 			sql`(${table.kind} = 'supply') = (${table.level} is not null)`,
 		),
+	],
+)
+
+export const nozzleKeyConstraint = "nozzle_key_unique"
+export const nozzleSerialConstraint = "nozzle_serial_unique"
+export const nozzleWorkshopItemKey = "nozzle_workshop_item_id_fkey"
+
+export const nozzleTable = pgTable(
+	"nozzle",
+	{
+		id: uuid("id").primaryKey(),
+		key: text("key").notNull(),
+		name: text("name").notNull(),
+		diameterMm: nozzleDiameter("diameter_mm").notNull(),
+		flow: text("flow").notNull(),
+		material: text("material").notNull(),
+		fits: text("fits").notNull(),
+		serial: text("serial"),
+		workshopItemId: uuid("workshop_item_id"),
+		notes: text("notes"),
+		retiredAt: timestamp("retired_at", { withTimezone: true, mode: "date" }),
+		...timestamps(),
+	},
+	(table) => [
+		unique(nozzleKeyConstraint).on(table.key),
+		unique(nozzleSerialConstraint).on(table.serial),
+		foreignKey({
+			name: nozzleWorkshopItemKey,
+			columns: [table.workshopItemId],
+			foreignColumns: [workshopItemTable.id],
+		}).onDelete("set null"),
+		check("nozzle_diameter_check", isOneNumberOf(table.diameterMm, NozzleDiameterMm.literals)),
+		check("nozzle_flow_check", isOneOf(table.flow, NozzleFlow.literals)),
+		check("nozzle_fits_check", isOneOf(table.fits, NozzleFits.literals)),
+	],
+)
+
+export const bedKeyConstraint = "bed_key_unique"
+export const bedWorkshopItemKey = "bed_workshop_item_id_fkey"
+
+export const bedTable = pgTable(
+	"bed",
+	{
+		id: uuid("id").primaryKey(),
+		key: text("key").notNull(),
+		name: text("name").notNull(),
+		bedType: text("bed_type").notNull(),
+		reportedId: text("reported_id"),
+		workshopItemId: uuid("workshop_item_id"),
+		notes: text("notes"),
+		retiredAt: timestamp("retired_at", { withTimezone: true, mode: "date" }),
+		...timestamps(),
+	},
+	(table) => [
+		unique(bedKeyConstraint).on(table.key),
+		foreignKey({
+			name: bedWorkshopItemKey,
+			columns: [table.workshopItemId],
+			foreignColumns: [workshopItemTable.id],
+		}).onDelete("set null"),
+		check("bed_bed_type_check", isOneOf(table.bedType, BedType.literals)),
+	],
+)
+
+// One nozzle is in at most one position.
+export const fittedNozzleTable = pgTable(
+	"fitted_nozzle",
+	{
+		position: text("position").primaryKey(),
+		nozzleId: uuid("nozzle_id")
+			.unique()
+			.references(() => nozzleTable.id),
+		reportedDiameterMm: numeric("reported_diameter_mm", { mode: "number" }),
+		reportedType: text("reported_type"),
+		reportedSerial: text("reported_serial"),
+		reportedWear: numeric("reported_wear", { mode: "number" }),
+		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		assignment: text("assignment").notNull(),
+		candidateNozzleIds: uuid("candidate_nozzle_ids").array().notNull().default(sql`'{}'`),
+		...timestamps(),
+	},
+	(table) => [
+		check("fitted_nozzle_position_check", isOneOf(table.position, NozzlePosition.literals)),
+		check("fitted_nozzle_assignment_check", isOneOf(table.assignment, FittedAssignment.literals)),
+	],
+)
+
+export const fittedBedTable = pgTable(
+	"fitted_bed",
+	{
+		position: text("position").primaryKey(),
+		bedId: uuid("bed_id").references(() => bedTable.id),
+		reportedId: text("reported_id"),
+		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		assignment: text("assignment").notNull(),
+		candidateBedIds: uuid("candidate_bed_ids").array().notNull().default(sql`'{}'`),
+		...timestamps(),
+	},
+	(table) => [
+		check("fitted_bed_position_check", isOneOf(table.position, ["bed"])),
+		check("fitted_bed_assignment_check", isOneOf(table.assignment, FittedAssignment.literals)),
 	],
 )
 

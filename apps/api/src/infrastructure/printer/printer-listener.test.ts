@@ -5,10 +5,24 @@ import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import {
+	bed,
+	makeFittedLive,
+	makeFittedStore,
+	nozzle,
+} from "../../application/use-case/in-memory-fitted"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
+import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
+import {
+	type FittedBed,
+	type FittedNozzle,
+	StoredBedPosition,
+	StoredNozzlePosition,
+} from "../../domain/models/fitted"
 import type { PrinterReading } from "../../domain/models/live-printer-status"
+import type { NozzleId } from "../../domain/models/nozzle"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import { PrintJobId, PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
@@ -41,11 +55,14 @@ import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
+import { unknownSetup } from "../../domain/services/current-setup"
+import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { productCost } from "../../domain/services/product-cost"
+import recordedFitted from "./fixtures/x2d-fitted.json"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
 import { printedPlate, readSlicedPlates } from "./slice-info"
@@ -96,6 +113,8 @@ const clipsPlate = new PlateRecord({
 	outputs: [],
 	filaments: [],
 	outputsChangedAt: Option.none(),
+	nozzleDiameterMm: Option.none(),
+	bedType: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -109,6 +128,8 @@ const queueEntry = (
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
 		plateId: Option.some(clipsPlateId),
 		plateName: Option.some(clipsPlate.name),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		designSlug: Option.some(clipsPlate.designSlug),
 		label: Option.none(),
 		minutes: Option.some(60),
@@ -153,6 +174,12 @@ const earlierSuccess = new PrintJobRecord({
 	],
 	outputs: [{ productId: clipId, productSku: Sku.make("CLIP"), quantity: 1 }],
 	plateOutputs: [],
+	leftNozzleId: Option.none(),
+	rightNozzleId: Option.none(),
+	bedId: Option.none(),
+	leftNozzleKey: Option.none(),
+	rightNozzleKey: Option.none(),
+	bedKey: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -189,6 +216,7 @@ const makeStore = () => {
 		plates,
 		queue,
 		readings,
+		fitted: makeFittedStore(),
 	}
 }
 
@@ -227,6 +255,7 @@ const makeTestLive = (
 	let nextId = 0
 
 	return Layer.mergeAll(
+		makeFittedLive(store.fitted),
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
@@ -354,7 +383,7 @@ const makeTestLive = (
 		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,
-			setPurpose: unused,
+			update: unused,
 			countPlateRuns: unused,
 			findAll: unused,
 			findById: (id) =>
@@ -379,6 +408,9 @@ const makeTestLive = (
 							})),
 							outputs: [],
 							plateOutputs: [],
+							leftNozzleKey: Option.none(),
+							rightNozzleKey: Option.none(),
+							bedKey: Option.none(),
 							createdAt: new Date(0),
 							updatedAt: new Date(0),
 						}),
@@ -737,6 +769,7 @@ describe("printer listener", () => {
 				reviewNote: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
+				setup: unknownSetup,
 			}).pipe(Effect.provide(makeTestLive(store, Stream.empty)))
 
 			const cost = productCost({
@@ -749,6 +782,296 @@ describe("printer listener", () => {
 			expect(store.jobs[0]?.purpose).toBe(lost.purpose)
 			expect(store.queue.map((entry) => entry.status)).toEqual(lost.statuses)
 			expect(cost.unitCostYen).toEqual(Option.some(lost.unitCostYen))
+		}),
+	)
+})
+
+// Both nozzles of the recorded report are HS01 at 0.4 mm with a blank serial, and the build plate is P0101.
+describe("printer listener, nozzles and build plate", () => {
+	const left = nozzle(801, "left-04", { fits: "left" })
+	const right = nozzle(802, "right-04", { fits: "right" })
+	const spare = nozzle(803, "spare-04", { fits: "left" })
+	const left06 = nozzle(804, "left-06", { fits: "left", diameterMm: 0.6 })
+	const textured = bed(811, "textured", { reportedId: Option.some("P0101") })
+	const secondTextured = bed(812, "textured-2", { reportedId: Option.some("P0101") })
+	const smooth = bed(813, "smooth", { bedType: "High Temp Plate" })
+
+	type FittedStore = ReturnType<typeof makeFittedStore>
+
+	const manualLeft = (nozzleId: NozzleId) =>
+		new StoredNozzlePosition({
+			position: "left-nozzle",
+			nozzleId: Option.some(nozzleId),
+			reportedDiameterMm: Option.none(),
+			reportedType: Option.none(),
+			reportedSerial: Option.none(),
+			reportedWear: Option.none(),
+			reportedAt: Option.none(),
+			assignment: "manual",
+			candidateNozzleIds: [],
+		})
+
+	const manualBed = (bedId: BedId) =>
+		new StoredBedPosition({
+			position: "bed",
+			bedId: Option.some(bedId),
+			reportedId: Option.none(),
+			reportedAt: Option.none(),
+			assignment: "manual",
+			candidateBedIds: [],
+		})
+
+	const report = message(recordedFitted.print)
+	const deviceReport = (device: Record<string, unknown>) => delta({ device })
+	const nozzleReport = (fields: Record<string, unknown>) =>
+		deviceReport({ nozzle: { info: [fields] } })
+
+	const fittedAfter = (fitted: FittedStore, events: ReadonlyArray<PrinterEvent>) =>
+		follow(
+			[later(0, PrinterEvent.Connected()), ...events.map((event) => later("1 minute", event))],
+			{ ...makeStore(), fitted },
+		).pipe(
+			Effect.map(() => {
+				const bedStored = fitted.bedPositions[0]
+
+				if (bedStored === undefined) throw new Error("the bed position was not stored")
+
+				return describeFitted(
+					{ nozzles: fitted.nozzlePositions, bed: bedStored },
+					fitted.nozzles,
+					fitted.beds,
+				)
+			}),
+		)
+
+	const keyOf = (position: FittedNozzle | FittedBed): Option.Option<string> =>
+		"bed" in position
+			? Option.map(position.bed, ({ key }) => key)
+			: Option.map(position.nozzle, ({ key }) => key)
+
+	const brief = (position: FittedNozzle | FittedBed) => ({
+		fitted: Option.getOrNull(keyOf(position)),
+		assignment: position.assignment,
+		candidates: [...position.candidateKeys],
+		contradicted: position.contradicted,
+	})
+
+	const nothing = { fitted: null, assignment: "auto", candidates: [], contradicted: false }
+
+	it.effect("stores the report beside each position when nothing is recorded", () =>
+		Effect.gen(function* () {
+			const fitted = yield* fittedAfter(makeFittedStore(), [report])
+
+			expect([fitted.leftNozzle, fitted.rightNozzle, fitted.bed].map(brief)).toEqual([
+				nothing,
+				nothing,
+				nothing,
+			])
+			expect(fitted.leftNozzle.reported).toEqual(
+				Option.some({
+					diameterMm: Option.some(0.4),
+					type: Option.some("HS01"),
+					flow: Option.some("standard"),
+					material: Option.some("Hardened steel"),
+					serial: Option.none(),
+					wear: Option.some(0),
+				}),
+			)
+			expect(fitted.bed.reportedId).toEqual(Option.some("P0101"))
+		}),
+	)
+
+	it.effect("fits the only item that agrees", () =>
+		Effect.gen(function* () {
+			const fitted = yield* fittedAfter(
+				makeFittedStore([left, right, left06], [textured, smooth]),
+				[report],
+			)
+
+			expect([fitted.leftNozzle, fitted.rightNozzle, fitted.bed].map(brief)).toEqual([
+				{ ...nothing, fitted: "left-04" },
+				{ ...nothing, fitted: "right-04" },
+				{ ...nothing, fitted: "textured" },
+			])
+		}),
+	)
+
+	it.effect("asks when two items agree", () =>
+		Effect.gen(function* () {
+			const fitted = yield* fittedAfter(
+				makeFittedStore([left, spare, right], [textured, secondTextured]),
+				[report],
+			)
+
+			expect([fitted.leftNozzle, fitted.rightNozzle, fitted.bed].map(brief)).toEqual([
+				{ ...nothing, assignment: "asked", candidates: ["left-04", "spare-04"] },
+				{ ...nothing, fitted: "right-04" },
+				{ ...nothing, assignment: "asked", candidates: ["textured", "textured-2"] },
+			])
+		}),
+	)
+
+	it.effect("asks on both sides about one nozzle that could be on either", () =>
+		Effect.gen(function* () {
+			const fitted = yield* fittedAfter(makeFittedStore([nozzle(805, "either-04")]), [report])
+
+			expect([fitted.leftNozzle, fitted.rightNozzle].map(brief)).toEqual([
+				{ ...nothing, assignment: "asked", candidates: ["either-04"] },
+				{ ...nothing, assignment: "asked", candidates: ["either-04"] },
+			])
+		}),
+	)
+
+	it.effect("shows a manual choice the report contradicts when nothing else can be it", () =>
+		Effect.gen(function* () {
+			const store = makeFittedStore(
+				[left06],
+				[bed(814, "other", { reportedId: Option.some("P9") })],
+			)
+			store.nozzlePositions.push(manualLeft(left06.id))
+			store.bedPositions.push(manualBed(store.beds[0]?.id ?? textured.id))
+			const fitted = yield* fittedAfter(store, [report])
+
+			expect([fitted.leftNozzle, fitted.bed].map(brief)).toEqual([
+				{ ...nothing, fitted: "left-06", assignment: "manual", contradicted: true },
+				{ ...nothing, fitted: "other", assignment: "manual", contradicted: true },
+			])
+			expect(fitted.leftNozzle.mismatches).toEqual([
+				{ field: "diameterMm", fitted: "0.6", reported: "0.4" },
+			])
+			expect(fitted.bed.mismatches).toEqual([
+				{ field: "reportedId", fitted: "P9", reported: "P0101" },
+			])
+		}),
+	)
+
+	it.effect("replaces a contradicted manual choice with the only item that agrees", () =>
+		Effect.gen(function* () {
+			const store = makeFittedStore([left, left06], [textured, smooth])
+			store.nozzlePositions.push(manualLeft(left06.id))
+			store.bedPositions.push(manualBed(smooth.id))
+			const fitted = yield* fittedAfter(store, [report])
+
+			expect([fitted.leftNozzle, fitted.bed].map(brief)).toEqual([
+				{ ...nothing, fitted: "left-04" },
+				{ ...nothing, fitted: "textured" },
+			])
+		}),
+	)
+
+	it.effect("keeps a manual choice the report agrees with over a second candidate", () =>
+		Effect.gen(function* () {
+			const store = makeFittedStore([left, spare], [textured, secondTextured])
+			store.nozzlePositions.push(manualLeft(spare.id))
+			store.bedPositions.push(manualBed(secondTextured.id))
+			const fitted = yield* fittedAfter(store, [report, report])
+
+			expect([fitted.leftNozzle, fitted.bed].map(brief)).toEqual([
+				{ ...nothing, fitted: "spare-04", assignment: "manual" },
+				{ ...nothing, fitted: "textured-2", assignment: "manual" },
+			])
+		}),
+	)
+
+	it.effect("fits the nozzle whose serial the printer reports before any other", () =>
+		Effect.gen(function* () {
+			const known = nozzle(806, "known", {
+				fits: "left",
+				diameterMm: 0.6,
+				serial: Option.some("N-1"),
+			})
+			const fitted = yield* fittedAfter(makeFittedStore([left, known]), [
+				report,
+				nozzleReport({ id: 1, diameter: 0.4, type: "HS01", sn: "N-1" }),
+			])
+
+			expect(brief(fitted.leftNozzle)).toEqual({ ...nothing, fitted: "known" })
+			expect(fitted.leftNozzle.mismatches).toEqual([
+				{ field: "diameterMm", fitted: "0.6", reported: "0.4" },
+			])
+		}),
+	)
+
+	it.effect("shows a type code it cannot place as reported, and fits nothing", () =>
+		Effect.gen(function* () {
+			const fitted = yield* fittedAfter(makeFittedStore([left]), [
+				report,
+				nozzleReport({ id: 1, diameter: 0.4, type: "ZZ99", sn: "" }),
+			])
+
+			expect(brief(fitted.leftNozzle)).toEqual(nothing)
+			expect(Option.getOrThrow(fitted.leftNozzle.reported)).toMatchObject({
+				type: Option.some("ZZ99"),
+				flow: Option.none(),
+				material: Option.none(),
+			})
+		}),
+	)
+
+	it.effect("ignores a nozzle in a rack and matches no build plate to a blank id", () =>
+		Effect.gen(function* () {
+			const store = makeFittedStore([left], [smooth])
+			const fitted = yield* fittedAfter(store, [
+				report,
+				deviceReport({
+					nozzle: { info: [{ id: 16, diameter: 0.8, type: "HH01", sn: "" }] },
+					plate: { cur_id: "" },
+				}),
+			])
+
+			expect(brief(fitted.leftNozzle)).toEqual({ ...nothing, fitted: "left-04" })
+			expect(brief(fitted.bed)).toEqual(nothing)
+			expect(fitted.bed.reportedId).toEqual(Option.none())
+		}),
+	)
+
+	it.effect("records the setup a print started with, not the one it ended with", () =>
+		Effect.gen(function* () {
+			const store = { ...makeStore(), fitted: makeFittedStore([left, right, left06], [textured]) }
+
+			yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					later(0, report),
+					...printStart(bothMapped).slice(1),
+					later("1 hour", nozzleReport({ id: 1, diameter: 0.6, type: "HS01", sn: "" })),
+					later("1 minute", finished),
+				],
+				store,
+			)
+
+			expect(store.fitted.nozzlePositions.map((position) => position.nozzleId)).toEqual([
+				Option.some(left06.id),
+				Option.some(right.id),
+			])
+			expect(store.jobs[0]).toMatchObject({
+				leftNozzleId: Option.some(left.id),
+				rightNozzleId: Option.some(right.id),
+				bedId: Option.some(textured.id),
+			})
+		}),
+	)
+
+	it.effect("records no nozzle that the report contradicts", () =>
+		Effect.gen(function* () {
+			const store = { ...makeStore(), fitted: makeFittedStore([left06]) }
+			store.fitted.nozzlePositions.push(manualLeft(left06.id))
+
+			yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					later(0, report),
+					...printStart(bothMapped).slice(1),
+					later("1 hour", finished),
+				],
+				store,
+			)
+
+			expect(store.jobs[0]).toMatchObject({
+				leftNozzleId: Option.none(),
+				rightNozzleId: Option.none(),
+				bedId: Option.none(),
+			})
 		}),
 	)
 })

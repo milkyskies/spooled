@@ -1,9 +1,10 @@
 import { Schema } from "effect"
 import { DesignId } from "./design"
 import { PlateId } from "./plate-id"
+import { PrintSetup } from "./print-setup"
 import { ProductId } from "./product"
 import { SpoolId } from "./spool"
-import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "./values"
+import { BedKey, FilamentKey, Name, NozzleKey, PositiveGrams, Sku, Slug, Yen } from "./values"
 
 export const PrintJobId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("PrintJobId"))
 export type PrintJobId = typeof PrintJobId.Type
@@ -47,6 +48,8 @@ export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
 	reviewNote: Schema.OptionFromNullOr(Schema.String),
 	// The plate this run printed, set only when the job's outputs were worked out from it.
 	plateId: Schema.OptionFromNullOr(PlateId),
+	// What was fitted when the print started.
+	...PrintSetup.fields,
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
@@ -69,6 +72,9 @@ export type PrintJobOutput = typeof PrintJobOutput.Type
 
 export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRecord")({
 	designSlug: Schema.OptionFromNullOr(Slug),
+	leftNozzleKey: Schema.OptionFromNullOr(NozzleKey),
+	rightNozzleKey: Schema.OptionFromNullOr(NozzleKey),
+	bedKey: Schema.OptionFromNullOr(BedKey),
 	filaments: Schema.Array(PrintJobFilament),
 	outputs: Schema.Array(PrintJobOutput),
 	// What one run of that plate prints, which decides how the job's cost is split. Empty without a plateId.

@@ -1,0 +1,48 @@
+{
+	"print": {
+		"command": "push_status",
+		"msg": 0,
+		"device": {
+			"nozzle": {
+				"exist": 3,
+				"hc": 0,
+				"info": [
+					{
+						"color_m": "00000000",
+						"diameter": 0.4,
+						"fila_id": "",
+						"id": 0,
+						"p_t": 0,
+						"sn": "",
+						"stat": 0,
+						"tm": 0,
+						"type": "HS01",
+						"wear": 0.0
+					},
+					{
+						"color_m": "00000000",
+						"diameter": 0.4,
+						"fila_id": "",
+						"id": 1,
+						"p_t": 0,
+						"sn": "",
+						"stat": 0,
+						"tm": 0,
+						"type": "HS01",
+						"wear": 0.0
+					}
+				],
+				"src_id": 0,
+				"state": 0,
+				"tar_id": 0
+			},
+			"plate": {
+				"base": 4,
+				"cali2d_id": "",
+				"cur_id": "P0101",
+				"mat": 1,
+				"tar_id": ""
+			}
+		}
+	}
+}

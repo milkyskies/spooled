@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { PlateList } from "@/features/designs/components/plate-list"
+import { PrintHistory } from "@/features/designs/components/print-history"
 import { PrintSpend } from "@/features/designs/components/print-spend"
 import { ProductList } from "@/features/designs/components/product-list"
 import { useFilamentName } from "@/features/designs/use-filament-name"
@@ -27,6 +28,7 @@ export function DesignCostsSection(props: DesignCostsSectionProps) {
 				<ProductList products={costs.products} filamentName={filamentName} />
 			)}
 			<PrintSpend costs={costs} />
+			<PrintHistory designSlug={props.slug} />
 		</div>
 	)
 }

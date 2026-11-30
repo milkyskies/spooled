@@ -3,6 +3,8 @@ import type { QueuedEntry } from "@/services/api/_generated/spooled"
 
 export type QueuePurpose = "stock" | "personal" | "test" | "gift"
 
+export type SetupChange = QueuedEntry["setupChanges"][number]
+
 export type QueueStatus = "queued" | "printing" | "done" | "cancelled"
 
 export class QueueEntry extends Data.Class<{
@@ -20,6 +22,8 @@ export class QueueEntry extends Data.Class<{
 	readonly notes: string | undefined
 	readonly estimatedFinishAt: Date
 	readonly late: boolean
+	// What to change on the printer before this plate, which never blocks it.
+	readonly setupChanges: ReadonlyArray<SetupChange>
 }> {
 	static fromApi(dto: QueuedEntry): QueueEntry {
 		return new QueueEntry({
@@ -37,6 +41,7 @@ export class QueueEntry extends Data.Class<{
 			notes: dto.notes ?? undefined,
 			estimatedFinishAt: new Date(dto.estimatedFinishAt),
 			late: dto.late,
+			setupChanges: dto.setupChanges,
 		})
 	}
 

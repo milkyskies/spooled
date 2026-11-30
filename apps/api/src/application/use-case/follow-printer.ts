@@ -1,7 +1,9 @@
-import { DateTime, Effect, Schedule, Stream } from "effect"
+import { DateTime, Effect, Option, Schedule, Stream } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import { blankReading } from "../../domain/models/live-printer-status"
+import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
+import { printSetup, unknownSetup } from "../../domain/services/current-setup"
 import {
 	newPrintTracker,
 	PrintChange,
@@ -11,7 +13,9 @@ import {
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { readingOf } from "../../domain/services/printer-reading"
+import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { readFitted } from "./read-fitted"
 import { recordFinishedPrint } from "./record-finished-print"
 import { startQueuedPlate } from "./start-queued-plate"
 
@@ -19,8 +23,8 @@ import { startQueuedPlate } from "./start-queued-plate"
 const backoff = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("1 minute")])
 
 // A failure is logged with the whole print, so it can be entered by hand, and the listener carries on.
-const record = (print: FinishedPrint) =>
-	recordFinishedPrint(print).pipe(
+const record = (print: FinishedPrint, setup: PrintSetup) =>
+	recordFinishedPrint(print, setup).pipe(
 		Effect.retry({ schedule: backoff, times: 10 }),
 		Effect.flatMap((job) =>
 			Effect.logInfo("recorded a finished print").pipe(
@@ -45,20 +49,44 @@ const startQueued = (plateName: string) =>
 		),
 	)
 
-const act = PrintChange.$match({
-	Started: ({ plateName }) => startQueued(plateName),
-	Finished: ({ print }) => record(print),
-})
+type ChangeWithSetup = { readonly change: PrintChange; readonly setup: PrintSetup }
 
-const track = (tracker: PrintTracker, event: PrinterEvent) =>
+const act = ({ change, setup }: ChangeWithSetup) =>
+	PrintChange.$match(change, {
+		Started: ({ plateName }) => startQueued(plateName),
+		Finished: ({ print }) => record(print, setup),
+	})
+
+// A print whose setup cannot be read is recorded without one.
+const readSetup = readFitted.pipe(
+	Effect.map(printSetup),
+	Effect.catchCause((cause) =>
+		Effect.logError("could not read what is fitted", cause).pipe(Effect.as(unknownSetup)),
+	),
+)
+
+type Followed = { readonly tracker: PrintTracker; readonly setup: PrintSetup }
+
+const startsRun = (before: PrintTracker, after: PrintTracker) =>
+	Option.isSome(after.run) &&
+	!Option.exists(before.run, ({ firstSeenAt }) =>
+		Option.exists(after.run, (run) => run.firstSeenAt === firstSeenAt),
+	)
+
+// The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it.
+const track = ({ tracker, setup }: Followed, event: PrinterEvent) =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const now = yield* DateTime.nowAsDate
 		const [next, changes] = trackPrint(tracker, event, now)
+		const runSetup = startsRun(tracker, next) ? yield* readSetup : setup
 
 		yield* monitor.publish(readingOf(next))
 
-		return [next, changes] as const
+		return [
+			{ tracker: next, setup: runSetup },
+			changes.map((change) => ({ change, setup: runSetup })),
+		] as const
 	})
 
 // The last report's time stays, so a reader can tell how long the printer has been out of reach.
@@ -78,6 +106,14 @@ const updateSlots = (event: PrinterEvent) => {
 	)
 }
 
+const updateFitted = (event: PrinterEvent) => {
+	if (event._tag !== "Reported" || event.fitted === undefined) return Effect.void
+
+	return applyFittedReport(event.fitted).pipe(
+		Effect.catchCause((cause) => Effect.logError("could not update what is fitted", cause)),
+	)
+}
+
 // Runs until interrupted, reconnecting whenever the printer is unreachable.
 export const followPrinter = Effect.gen(function* () {
 	const feed = yield* PrinterFeed
@@ -92,7 +128,11 @@ export const followPrinter = Effect.gen(function* () {
 		// The tracker sits after the retry, so it remembers a running print across reconnects.
 		Stream.retry(backoff),
 		Stream.tap(updateSlots),
-		Stream.mapAccumEffect(() => newPrintTracker, track),
+		Stream.tap(updateFitted),
+		Stream.mapAccumEffect(
+			(): Followed => ({ tracker: newPrintTracker, setup: unknownSetup }),
+			track,
+		),
 		// Recording downloads a file, and reports keep arriving while it does. Changes are still handled one at a time and in order, so a run is recorded before the next one takes a queue entry.
 		Stream.buffer({ capacity: "unbounded" }),
 		Stream.runForEach(act),

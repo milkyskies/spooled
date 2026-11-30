@@ -1,19 +1,18 @@
 import { Effect, Option, Schema, Struct } from "effect"
 import {
-	BedTemperatureC,
 	ColourHex,
 	DiameterMm,
 	type Filament,
 	FilamentNotes,
 	MaterialInput,
-	NozzleTemperatureC,
-	SlicerPreset,
 	SpeckleColourHex,
 } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { FilamentKey, Name } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { Transactor } from "../../domain/repositories/transactor"
+import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
 export const UpdateFilamentChanges = Schema.Struct({
 	name: Schema.optionalKey(Name),
@@ -27,14 +26,6 @@ export const UpdateFilamentChanges = Schema.Struct({
 		),
 	),
 	diameterMm: Schema.optionalKey(DiameterMm),
-	slicerPreset: Schema.optionalKey(
-		Schema.OptionFromNullOr(
-			SlicerPreset.annotate({
-				description:
-					"The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle. Omit to keep the current one. Pass null to clear it.",
-			}),
-		),
-	),
 	speckleColourHex: Schema.optionalKey(
 		Schema.OptionFromNullOr(
 			SpeckleColourHex.annotate({
@@ -51,21 +42,17 @@ export const UpdateFilamentChanges = Schema.Struct({
 			}),
 		),
 	),
-	nozzleTemperatureC: Schema.optionalKey(
-		Schema.OptionFromNullOr(
-			NozzleTemperatureC.annotate({
-				description:
-					"The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature.",
-			}),
-		),
+	nozzleSettings: Schema.optionalKey(
+		FilamentNozzleSettingsInput.annotate({
+			description:
+				"Replaces the whole list of slicer presets, one per nozzle diameter. An empty list clears it. Omit to keep the current list.",
+		}),
 	),
-	bedTemperatureC: Schema.optionalKey(
-		Schema.OptionFromNullOr(
-			BedTemperatureC.annotate({
-				description:
-					"The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature.",
-			}),
-		),
+	bedSettings: Schema.optionalKey(
+		FilamentBedSettingsInput.annotate({
+			description:
+				"Replaces the whole list of build plate settings, one per build plate type. An empty list clears it. Omit to keep the current list.",
+		}),
 	),
 })
 
@@ -77,10 +64,11 @@ export type UpdateFilamentInput = typeof UpdateFilamentInput.Type
 
 export const updateFilament = (
 	input: UpdateFilamentInput,
-): Effect.Effect<Filament, DbError | FilamentNotFound, FilamentRepository> =>
+): Effect.Effect<Filament, DbError | FilamentNotFound, FilamentRepository | Transactor> =>
 	Effect.gen(function* () {
 		const filaments = yield* FilamentRepository
-		const updated = yield* filaments.update(input.key, Struct.omit(input, ["key"]))
+		const transactor = yield* Transactor
+		const updated = yield* transactor.run(filaments.update(input.key, Struct.omit(input, ["key"])))
 
 		if (Option.isNone(updated)) {
 			return yield* new FilamentNotFound({ key: input.key })

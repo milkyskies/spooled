@@ -1,10 +1,13 @@
 import { Layer } from "effect"
 import { McpServer } from "effect/ai"
+import { BedsToolHandlersLive, BedsToolkit } from "./bed-tools"
 import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
 import { CostToolHandlersLive, CostToolkit } from "./cost-tools"
 import { DesignsToolHandlersLive, DesignsToolkit } from "./design-tools"
 import { ExpensesToolHandlersLive, ExpensesToolkit } from "./expense-tools"
+import { FittedToolHandlersLive, FittedToolkit } from "./fitted-tools"
 import { ListingsToolHandlersLive, ListingsToolkit } from "./listing-tools"
+import { NozzlesToolHandlersLive, NozzlesToolkit } from "./nozzle-tools"
 import { OrdersToolHandlersLive, OrdersToolkit } from "./order-tools"
 import { PackagingToolHandlersLive, PackagingToolkit } from "./packaging-tools"
 import { PlatesToolHandlersLive, PlatesToolkit } from "./plate-tools"
@@ -35,6 +38,9 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(WorkshopItemsToolkit).pipe(Layer.provide(WorkshopItemsToolHandlersLive)),
 	McpServer.toolkit(ReportsToolkit).pipe(Layer.provide(ReportsToolHandlersLive)),
 	McpServer.toolkit(PrinterSlotsToolkit).pipe(Layer.provide(PrinterSlotsToolHandlersLive)),
+	McpServer.toolkit(NozzlesToolkit).pipe(Layer.provide(NozzlesToolHandlersLive)),
+	McpServer.toolkit(BedsToolkit).pipe(Layer.provide(BedsToolHandlersLive)),
+	McpServer.toolkit(FittedToolkit).pipe(Layer.provide(FittedToolHandlersLive)),
 	McpServer.toolkit(PlatesToolkit).pipe(Layer.provide(PlatesToolHandlersLive)),
 	McpServer.toolkit(QueueToolkit).pipe(Layer.provide(QueueToolHandlersLive)),
 	McpServer.toolkit(PrinterToolkit).pipe(Layer.provide(PrinterToolHandlersLive)),

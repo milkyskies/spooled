@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { PrinterParts } from "@/features/workshop/components/printer-parts"
 import { Workshop } from "@/features/workshop/components/workshop"
 
 export const Route = createFileRoute("/_layout/tools")({
@@ -8,8 +9,13 @@ export const Route = createFileRoute("/_layout/tools")({
 
 function ToolsPage() {
 	return (
-		<PanelBoundary>
-			<Workshop />
-		</PanelBoundary>
+		<div className="flex flex-col gap-6">
+			<PanelBoundary>
+				<Workshop />
+			</PanelBoundary>
+			<PanelBoundary>
+				<PrinterParts />
+			</PanelBoundary>
+		</div>
 	)
 }

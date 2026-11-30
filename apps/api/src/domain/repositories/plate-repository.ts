@@ -6,14 +6,19 @@ import type { PlateId } from "../models/plate-id"
 import type { PrintJobOutput } from "../models/print-job"
 import type { DbError } from "./db-error"
 
-export type NewPlate = Pick<Plate, "id" | "designId" | "name" | "minutes" | "notes">
+export type NewPlate = Pick<
+	Plate,
+	"id" | "designId" | "name" | "minutes" | "notes" | "nozzleDiameterMm" | "bedType"
+>
 
 export type NewPlateOutput = Pick<PrintJobOutput, "productId" | "quantity">
 
 export type NewPlateFilament = Pick<PlateFilament, "grams"> & { readonly filamentId: FilamentId }
 
 // An absent key keeps the stored value. A list replaces the stored one.
-export type PlatePatch = Partial<Pick<Plate, "name" | "minutes" | "notes">> & {
+export type PlatePatch = Partial<
+	Pick<Plate, "name" | "minutes" | "notes" | "nozzleDiameterMm" | "bedType">
+> & {
 	readonly outputs?: ReadonlyArray<NewPlateOutput>
 	readonly filaments?: ReadonlyArray<NewPlateFilament>
 }

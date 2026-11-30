@@ -30,6 +30,8 @@ export const QueueRepositoryLive = Layer.effect(
 						...getColumns(queueEntryTable),
 						plateName: plateTable.name,
 						designSlug: designTable.slug,
+						nozzleDiameterMm: plateTable.nozzleDiameterMm,
+						bedType: plateTable.bedType,
 					})
 					.from(queueEntryTable)
 					.leftJoin(plateTable, eq(queueEntryTable.plateId, plateTable.id))

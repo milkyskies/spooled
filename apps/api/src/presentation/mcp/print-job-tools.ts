@@ -4,13 +4,18 @@ import { GetPrintJobInput, getPrintJob } from "../../application/use-case/get-pr
 import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import { BedNotFound } from "../../domain/models/bed-not-found"
 import { DesignNotFound } from "../../domain/models/design-not-found"
+import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
+import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import { PrintJobDetail } from "../../domain/models/print-job"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
@@ -32,6 +37,9 @@ const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 		ProductNotFound,
 		SpoolNotFound,
 		OutputsRequireSuccessfulJob,
+		NozzleNotFound,
+		NozzleDoesNotFit,
+		BedNotFound,
 	]),
 })
 
@@ -53,10 +61,10 @@ const GetPrintJobTool = Tool.make("GetPrintJob", {
 
 const UpdatePrintJobTool = Tool.make("UpdatePrintJob", {
 	description:
-		"Change why one recorded print job was printed, found by its id from ListPrintJobs. Use it when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. Spool grams never change. Setting the purpose a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item.",
+		"Change why one recorded print job was printed, or the nozzles and the build plate that were on the printer when it started, found by its id from ListPrintJobs. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. Spool grams never change. Setting the purpose a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item.",
 	parameters: UpdatePrintJobInput,
 	success: PrintJobDetail,
-	failure: PrintJobNotFound,
+	failure: Schema.Union([PrintJobNotFound, NozzleNotFound, NozzleDoesNotFit, BedNotFound]),
 })
 
 export const PrintJobsToolkit = Toolkit.make(
@@ -78,6 +86,8 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| PlateRepository
 			| QueueRepository
 			| OrderRepository
+			| NozzleRepository
+			| BedRepository
 			| Transactor
 			| IdGenerator
 		>()

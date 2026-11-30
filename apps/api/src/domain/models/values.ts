@@ -24,6 +24,19 @@ export const FilamentKey = Schema.String.check(kebabCase, Schema.isMaxLength(100
 )
 export type FilamentKey = typeof FilamentKey.Type
 
+export const NozzleKey = Schema.String.check(kebabCase, Schema.isMaxLength(100)).pipe(
+	Schema.brand("NozzleKey"),
+)
+export type NozzleKey = typeof NozzleKey.Type
+
+export const BedKey = Schema.String.check(kebabCase, Schema.isMaxLength(100)).pipe(
+	Schema.brand("BedKey"),
+)
+export type BedKey = typeof BedKey.Type
+
+// A key whose position says whether it names a nozzle or a build plate.
+export const FittedItemKey = Schema.String.check(kebabCase, Schema.isMaxLength(100))
+
 export const ApiKeyName = Schema.String.check(kebabCase, Schema.isMaxLength(100)).pipe(
 	Schema.brand("ApiKeyName"),
 )

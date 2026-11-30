@@ -20,6 +20,7 @@ const entry = (id: string, minutes: number, finish: Date, dueOn?: string, late =
 		notes: undefined,
 		estimatedFinishAt: finish,
 		late,
+		setupChanges: [],
 	})
 
 describe("dayWindow", () => {

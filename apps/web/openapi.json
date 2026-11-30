@@ -1353,23 +1353,6 @@
 											}
 										]
 									},
-									"slicerPreset": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-												"minLength": 1,
-												"maxLength": 200,
-												"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle."
-											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
-									},
 									"speckleColourHex": {
 										"anyOf": [
 											{
@@ -1400,37 +1383,94 @@
 											}
 										]
 									},
-									"nozzleTemperatureC": {
-										"anyOf": [
-											{
-												"type": "integer",
-												"minimum": 150,
-												"maximum": 350,
-												"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+									"nozzleSettings": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"diameterMm": {
+													"type": "number",
+													"enum": [
+														0.2,
+														0.4,
+														0.6,
+														0.8
+													],
+													"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+												},
+												"slicerPreset": {
+													"type": "string",
+													"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+													"minLength": 1,
+													"maxLength": 200,
+													"description": "The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle."
+												},
+												"nozzleTemperatureC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 150,
+															"maximum": 350,
+															"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
 											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
+											"required": [
+												"diameterMm",
+												"slicerPreset",
+												"nozzleTemperatureC"
+											],
+											"additionalProperties": false
+										},
+										"description": "The Bambu Studio filament preset for each nozzle diameter, each diameter once. A diameter that is not listed has no preset recorded."
 									},
-									"bedTemperatureC": {
-										"anyOf": [
-											{
-												"type": "integer",
-												"minimum": 20,
-												"maximum": 120,
-												"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+									"bedSettings": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"bedType": {
+													"type": "string",
+													"enum": [
+														"Cool Plate",
+														"Engineering Plate",
+														"High Temp Plate",
+														"Textured PEI Plate",
+														"Supertack Plate",
+														"3D Effect Plate"
+													],
+													"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+												},
+												"usable": {
+													"type": "boolean",
+													"description": "False means the filament must not print on this build plate type."
+												},
+												"bedTemperatureC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 20,
+															"maximum": 120,
+															"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
 											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
+											"required": [
+												"bedType",
+												"usable",
+												"bedTemperatureC"
+											],
+											"additionalProperties": false
+										},
+										"description": "The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed."
 									}
 								},
 								"required": [
@@ -1536,20 +1576,6 @@
 										"type": "number",
 										"exclusiveMinimum": 0
 									},
-									"slicerPreset": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-												"minLength": 1,
-												"maxLength": 200,
-												"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle. Omit to keep the current one. Pass null to clear it."
-											},
-											{
-												"type": "null"
-											}
-										]
-									},
 									"speckleColourHex": {
 										"anyOf": [
 											{
@@ -1574,31 +1600,94 @@
 											}
 										]
 									},
-									"nozzleTemperatureC": {
-										"anyOf": [
-											{
-												"type": "integer",
-												"minimum": 150,
-												"maximum": 350,
-												"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature."
+									"nozzleSettings": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"diameterMm": {
+													"type": "number",
+													"enum": [
+														0.2,
+														0.4,
+														0.6,
+														0.8
+													],
+													"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+												},
+												"slicerPreset": {
+													"type": "string",
+													"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+													"minLength": 1,
+													"maxLength": 200,
+													"description": "The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle."
+												},
+												"nozzleTemperatureC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 150,
+															"maximum": 350,
+															"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
 											},
-											{
-												"type": "null"
-											}
-										]
+											"required": [
+												"diameterMm",
+												"slicerPreset",
+												"nozzleTemperatureC"
+											],
+											"additionalProperties": false
+										},
+										"description": "The Bambu Studio filament preset for each nozzle diameter, each diameter once. A diameter that is not listed has no preset recorded."
 									},
-									"bedTemperatureC": {
-										"anyOf": [
-											{
-												"type": "integer",
-												"minimum": 20,
-												"maximum": 120,
-												"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature."
+									"bedSettings": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"bedType": {
+													"type": "string",
+													"enum": [
+														"Cool Plate",
+														"Engineering Plate",
+														"High Temp Plate",
+														"Textured PEI Plate",
+														"Supertack Plate",
+														"3D Effect Plate"
+													],
+													"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+												},
+												"usable": {
+													"type": "boolean",
+													"description": "False means the filament must not print on this build plate type."
+												},
+												"bedTemperatureC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 20,
+															"maximum": 120,
+															"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
 											},
-											{
-												"type": "null"
-											}
-										]
+											"required": [
+												"bedType",
+												"usable",
+												"bedTemperatureC"
+											],
+											"additionalProperties": false
+										},
+										"description": "The build plate types the filament prints on or must not print on, each type once. Nothing is known about a type that is not listed."
 									}
 								},
 								"additionalProperties": false
@@ -1968,7 +2057,7 @@
 						}
 					},
 					"404": {
-						"description": "DesignNotFound | ProductNotFound | SpoolNotFound",
+						"description": "DesignNotFound | ProductNotFound | SpoolNotFound | NozzleNotFound | BedNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -1981,8 +2070,24 @@
 										},
 										{
 											"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
 										}
 									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "NozzleDoesNotFit",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
 								}
 							}
 						}
@@ -2182,6 +2287,54 @@
 											}
 										]
 									},
+									"leftNozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the nozzle that was on the left, the direct drive, when the print started. Omit when it is unknown."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"rightNozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the nozzle that was on the right, the bowden, when the print started. Omit when it is unknown."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the build plate that was on the printer when the print started. Omit when it is unknown."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
 									"filaments": {
 										"type": "array",
 										"items": {
@@ -2331,11 +2484,31 @@
 						}
 					},
 					"404": {
-						"description": "PrintJobNotFound",
+						"description": "PrintJobNotFound | NozzleNotFound | BedNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "NozzleDoesNotFit",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
 								}
 							}
 						}
@@ -2356,11 +2529,47 @@
 											"gift"
 										],
 										"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+									},
+									"leftNozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the nozzle that was on the left, the direct drive, when the print started. Omit to keep the current one. Pass null when it is unknown."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"rightNozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the nozzle that was on the right, the bowden, when the print started. Omit to keep the current one. Pass null when it is unknown."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the build plate that was on the printer when the print started. Omit to keep the current one. Pass null when it is unknown."
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
-								"required": [
-									"purpose"
-								],
 								"additionalProperties": false
 							}
 						}
@@ -4701,6 +4910,777 @@
 				}
 			}
 		},
+		"/api/nozzles": {
+			"get": {
+				"tags": [
+					"nozzles"
+				],
+				"operationId": "nozzles.listNozzles",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/NozzleEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"nozzles"
+				],
+				"operationId": "nozzles.createNozzle",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Nozzle",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NozzleEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "WorkshopItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateNozzleKey | DuplicateNozzleSerial",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DuplicateNozzleKeyEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/DuplicateNozzleSerialEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"key": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The nozzle's lasting short name, lowercase with hyphens, such as left-04-hardened. It cannot be changed later."
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"diameterMm": {
+										"type": "number",
+										"enum": [
+											0.2,
+											0.4,
+											0.6,
+											0.8
+										],
+										"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+									},
+									"flow": {
+										"type": "string",
+										"enum": [
+											"standard",
+											"high_flow",
+											"e3d_high_flow"
+										],
+										"description": "standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow."
+									},
+									"material": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "What the nozzle is made of, in free text, such as Hardened steel."
+									},
+									"fits": {
+										"type": "string",
+										"enum": [
+											"left",
+											"right",
+											"either"
+										],
+										"description": "Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden."
+									},
+									"serial": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"workshopItemId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The workshop item this nozzle is, an id from ListWorkshopItems."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"key",
+									"name",
+									"diameterMm",
+									"flow",
+									"material",
+									"fits"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/nozzles/{key}": {
+			"patch": {
+				"tags": [
+					"nozzles"
+				],
+				"operationId": "nozzles.updateNozzle",
+				"parameters": [
+					{
+						"name": "key",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Nozzle",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NozzleEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "NozzleNotFound | WorkshopItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateNozzleSerial",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateNozzleSerialEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"diameterMm": {
+										"type": "number",
+										"enum": [
+											0.2,
+											0.4,
+											0.6,
+											0.8
+										],
+										"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+									},
+									"flow": {
+										"type": "string",
+										"enum": [
+											"standard",
+											"high_flow",
+											"e3d_high_flow"
+										],
+										"description": "standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow."
+									},
+									"material": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "What the nozzle is made of, in free text, such as Hardened steel."
+									},
+									"fits": {
+										"type": "string",
+										"enum": [
+											"left",
+											"right",
+											"either"
+										],
+										"description": "Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden."
+									},
+									"serial": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"workshopItemId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The workshop item this nozzle is, an id from ListWorkshopItems. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"retiredAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/beds": {
+			"get": {
+				"tags": [
+					"beds"
+				],
+				"operationId": "beds.listBeds",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/BedEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"beds"
+				],
+				"operationId": "beds.createBed",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Bed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BedEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "WorkshopItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateBedKey",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateBedKeyEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"key": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The build plate's lasting short name, lowercase with hyphens, such as textured-pei. It cannot be changed later."
+									},
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"bedType": {
+										"type": "string",
+										"enum": [
+											"Cool Plate",
+											"Engineering Plate",
+											"High Temp Plate",
+											"Textured PEI Plate",
+											"Supertack Plate",
+											"3D Effect Plate"
+										],
+										"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+									},
+									"reportedId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"workshopItemId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The workshop item this build plate is, an id from ListWorkshopItems."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"key",
+									"name",
+									"bedType"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/beds/{key}": {
+			"patch": {
+				"tags": [
+					"beds"
+				],
+				"operationId": "beds.updateBed",
+				"parameters": [
+					{
+						"name": "key",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Bed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BedEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "BedNotFound | WorkshopItemNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/WorkshopItemNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"bedType": {
+										"type": "string",
+										"enum": [
+											"Cool Plate",
+											"Engineering Plate",
+											"High Temp Plate",
+											"Textured PEI Plate",
+											"Supertack Plate",
+											"3D Effect Plate"
+										],
+										"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+									},
+									"reportedId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The plate id the printer reports while this build plate is on it, such as P0101. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"workshopItemId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "The workshop item this build plate is, an id from ListWorkshopItems. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"retiredAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/fitted": {
+			"get": {
+				"tags": [
+					"fitted"
+				],
+				"operationId": "fitted.getFitted",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Fitted",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FittedEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/fitted/{position}": {
+			"put": {
+				"tags": [
+					"fitted"
+				],
+				"operationId": "fitted.setFitted",
+				"parameters": [
+					{
+						"name": "position",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"left-nozzle",
+								"right-nozzle",
+								"bed"
+							]
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Fitted",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/FittedEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "NozzleNotFound | BedNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "NozzleRetired | BedRetired | NozzleDoesNotFit | NothingToRemember",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleRetiredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedRetiredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NothingToRememberEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"key": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The key of the nozzle or build plate now in the position. Pass null when the position is empty. An item fitted in another position moves."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"remember": {
+										"type": "boolean",
+										"description": "True also writes the serial or plate id the printer reports for this position onto the item, so the printer's report finds it next time. Ask the owner first, and only when canRemember is true."
+									}
+								},
+								"required": [
+									"key"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/plates": {
 			"get": {
 				"tags": [
@@ -4843,6 +5823,48 @@
 										"anyOf": [
 											{
 												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"nozzleDiameterMm": {
+										"anyOf": [
+											{
+												"type": "number",
+												"enum": [
+													0.2,
+													0.4,
+													0.6,
+													0.8
+												],
+												"description": "The nozzle diameter in mm the plate was sliced for: 0.2, 0.4, 0.6 or 0.8. Null means it is unknown."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedType": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"Cool Plate",
+													"Engineering Plate",
+													"High Temp Plate",
+													"Textured PEI Plate",
+													"Supertack Plate",
+													"3D Effect Plate"
+												],
+												"description": "The build plate type the plate was sliced for, as Bambu Studio's exact curr_bed_type text. Null means it is unknown."
 											},
 											{
 												"type": "null"
@@ -5027,6 +6049,42 @@
 											{
 												"type": "string",
 												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"nozzleDiameterMm": {
+										"anyOf": [
+											{
+												"type": "number",
+												"enum": [
+													0.2,
+													0.4,
+													0.6,
+													0.8
+												],
+												"description": "The nozzle diameter in mm the plate was sliced for: 0.2, 0.4, 0.6 or 0.8. Omit to keep the current one. Pass null when it is unknown."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedType": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"Cool Plate",
+													"Engineering Plate",
+													"High Temp Plate",
+													"Textured PEI Plate",
+													"Supertack Plate",
+													"3D Effect Plate"
+												],
+												"description": "The build plate type the plate was sliced for, as Bambu Studio's exact curr_bed_type text. Omit to keep the current one. Pass null when it is unknown."
 											},
 											{
 												"type": "null"
@@ -5851,6 +6909,42 @@
 								"type": "null"
 							}
 						]
+					},
+					"nozzleDiameterMm": {
+						"anyOf": [
+							{
+								"type": "number",
+								"enum": [
+									0.2,
+									0.4,
+									0.6,
+									0.8
+								],
+								"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedType": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"Cool Plate",
+									"Engineering Plate",
+									"High Temp Plate",
+									"Textured PEI Plate",
+									"Supertack Plate",
+									"3D Effect Plate"
+								],
+								"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+							},
+							{
+								"type": "null"
+							}
+						]
 					}
 				},
 				"required": [
@@ -5868,7 +6962,9 @@
 					"createdAt",
 					"updatedAt",
 					"plateName",
-					"designSlug"
+					"designSlug",
+					"nozzleDiameterMm",
+					"bedType"
 				],
 				"additionalProperties": false
 			},
@@ -6060,6 +7156,42 @@
 							}
 						]
 					},
+					"nozzleDiameterMm": {
+						"anyOf": [
+							{
+								"type": "number",
+								"enum": [
+									0.2,
+									0.4,
+									0.6,
+									0.8
+								],
+								"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedType": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"Cool Plate",
+									"Engineering Plate",
+									"High Temp Plate",
+									"Textured PEI Plate",
+									"Supertack Plate",
+									"3D Effect Plate"
+								],
+								"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"estimatedFinishAt": {
 						"type": "string"
 					},
@@ -6068,6 +7200,93 @@
 					},
 					"minutesUnknown": {
 						"type": "boolean"
+					},
+					"setupChanges": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"position": {
+											"type": "string",
+											"enum": [
+												"left-nozzle",
+												"right-nozzle"
+											]
+										},
+										"fittedDiameterMm": {
+											"type": "number",
+											"enum": [
+												0.2,
+												0.4,
+												0.6,
+												0.8
+											],
+											"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+										},
+										"neededDiameterMm": {
+											"type": "number",
+											"enum": [
+												0.2,
+												0.4,
+												0.6,
+												0.8
+											],
+											"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+										}
+									},
+									"required": [
+										"position",
+										"fittedDiameterMm",
+										"neededDiameterMm"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"position": {
+											"type": "string",
+											"enum": [
+												"bed"
+											]
+										},
+										"fittedBedType": {
+											"type": "string",
+											"enum": [
+												"Cool Plate",
+												"Engineering Plate",
+												"High Temp Plate",
+												"Textured PEI Plate",
+												"Supertack Plate",
+												"3D Effect Plate"
+											],
+											"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+										},
+										"neededBedType": {
+											"type": "string",
+											"enum": [
+												"Cool Plate",
+												"Engineering Plate",
+												"High Temp Plate",
+												"Textured PEI Plate",
+												"Supertack Plate",
+												"3D Effect Plate"
+											],
+											"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+										}
+									},
+									"required": [
+										"position",
+										"fittedBedType",
+										"neededBedType"
+									],
+									"additionalProperties": false
+								}
+							]
+						},
+						"description": "What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees."
 					}
 				},
 				"required": [
@@ -6086,9 +7305,12 @@
 					"updatedAt",
 					"plateName",
 					"designSlug",
+					"nozzleDiameterMm",
+					"bedType",
 					"estimatedFinishAt",
 					"late",
-					"minutesUnknown"
+					"minutesUnknown",
+					"setupChanges"
 				],
 				"additionalProperties": false
 			},
@@ -6163,6 +7385,42 @@
 						"anyOf": [
 							{
 								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleDiameterMm": {
+						"anyOf": [
+							{
+								"type": "number",
+								"enum": [
+									0.2,
+									0.4,
+									0.6,
+									0.8
+								],
+								"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedType": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"Cool Plate",
+									"Engineering Plate",
+									"High Temp Plate",
+									"Textured PEI Plate",
+									"Supertack Plate",
+									"3D Effect Plate"
+								],
+								"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
 							},
 							{
 								"type": "null"
@@ -6249,6 +7507,8 @@
 					"name",
 					"minutes",
 					"notes",
+					"nozzleDiameterMm",
+					"bedType",
 					"outputsChangedAt",
 					"createdAt",
 					"updatedAt",
@@ -6414,6 +7674,790 @@
 				"required": [
 					"_tag",
 					"slug"
+				],
+				"additionalProperties": false
+			},
+			"NothingToRememberEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NothingToRemember"
+						]
+					},
+					"position": {
+						"type": "string",
+						"enum": [
+							"left-nozzle",
+							"right-nozzle",
+							"bed"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"position"
+				],
+				"additionalProperties": false
+			},
+			"NozzleDoesNotFitEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NozzleDoesNotFit"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"position": {
+						"type": "string",
+						"enum": [
+							"left-nozzle",
+							"right-nozzle"
+						]
+					},
+					"fits": {
+						"type": "string",
+						"enum": [
+							"left",
+							"right",
+							"either"
+						],
+						"description": "Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden."
+					}
+				},
+				"required": [
+					"_tag",
+					"key",
+					"position",
+					"fits"
+				],
+				"additionalProperties": false
+			},
+			"BedRetiredEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"BedRetired"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"NozzleRetiredEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NozzleRetired"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"BedNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"BedNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"NozzleNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NozzleNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"FittedEncoded": {
+				"type": "object",
+				"properties": {
+					"leftNozzle": {
+						"$ref": "#/components/schemas/FittedNozzleEncoded"
+					},
+					"rightNozzle": {
+						"$ref": "#/components/schemas/FittedNozzleEncoded"
+					},
+					"bed": {
+						"$ref": "#/components/schemas/FittedBedEncoded"
+					}
+				},
+				"required": [
+					"leftNozzle",
+					"rightNozzle",
+					"bed"
+				],
+				"additionalProperties": false
+			},
+			"FittedBedEncoded": {
+				"type": "object",
+				"properties": {
+					"position": {
+						"type": "string",
+						"enum": [
+							"bed"
+						]
+					},
+					"assignment": {
+						"type": "string",
+						"enum": [
+							"manual",
+							"auto",
+							"asked"
+						],
+						"description": "manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is."
+					},
+					"reportedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"mismatches": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"field": {
+									"type": "string",
+									"enum": [
+										"serial",
+										"diameterMm",
+										"flow",
+										"reportedId"
+									]
+								},
+								"fitted": {
+									"anyOf": [
+										{
+											"type": "string"
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"reported": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"field",
+								"fitted",
+								"reported"
+							],
+							"additionalProperties": false
+						},
+						"description": "Where the printer's report contradicts the fitted item. An empty list means the report agrees or says nothing."
+					},
+					"contradicted": {
+						"type": "boolean",
+						"description": "True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong."
+					},
+					"canRemember": {
+						"type": "boolean",
+						"description": "True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true."
+					},
+					"bed": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/BedEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reportedId": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"candidateKeys": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						}
+					}
+				},
+				"required": [
+					"position",
+					"assignment",
+					"reportedAt",
+					"mismatches",
+					"contradicted",
+					"canRemember",
+					"bed",
+					"reportedId",
+					"candidateKeys"
+				],
+				"additionalProperties": false
+			},
+			"BedEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"bedType": {
+						"type": "string",
+						"enum": [
+							"Cool Plate",
+							"Engineering Plate",
+							"High Temp Plate",
+							"Textured PEI Plate",
+							"Supertack Plate",
+							"3D Effect Plate"
+						],
+						"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+					},
+					"reportedId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200,
+								"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"workshopItemId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"retiredAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"key",
+					"name",
+					"bedType",
+					"reportedId",
+					"workshopItemId",
+					"notes",
+					"retiredAt",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"FittedNozzleEncoded": {
+				"type": "object",
+				"properties": {
+					"position": {
+						"type": "string",
+						"enum": [
+							"left-nozzle",
+							"right-nozzle"
+						]
+					},
+					"assignment": {
+						"type": "string",
+						"enum": [
+							"manual",
+							"auto",
+							"asked"
+						],
+						"description": "manual is a choice made with SetFitted, auto one made from what the printer reports, and asked means several recorded items agree with the report, so the owner has to say which one it is."
+					},
+					"reportedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"mismatches": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"field": {
+									"type": "string",
+									"enum": [
+										"serial",
+										"diameterMm",
+										"flow",
+										"reportedId"
+									]
+								},
+								"fitted": {
+									"anyOf": [
+										{
+											"type": "string"
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"reported": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"field",
+								"fitted",
+								"reported"
+							],
+							"additionalProperties": false
+						},
+						"description": "Where the printer's report contradicts the fitted item. An empty list means the report agrees or says nothing."
+					},
+					"contradicted": {
+						"type": "boolean",
+						"description": "True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong."
+					},
+					"canRemember": {
+						"type": "boolean",
+						"description": "True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true."
+					},
+					"nozzle": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/NozzleEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reported": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"diameterMm": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"type": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"flow": {
+										"anyOf": [
+											{
+												"type": "string",
+												"enum": [
+													"standard",
+													"high_flow",
+													"e3d_high_flow"
+												],
+												"description": "standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"material": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"serial": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"wear": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"diameterMm",
+									"type",
+									"flow",
+									"material",
+									"serial",
+									"wear"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"candidateKeys": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						}
+					}
+				},
+				"required": [
+					"position",
+					"assignment",
+					"reportedAt",
+					"mismatches",
+					"contradicted",
+					"canRemember",
+					"nozzle",
+					"reported",
+					"candidateKeys"
+				],
+				"additionalProperties": false
+			},
+			"NozzleEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"diameterMm": {
+						"type": "number",
+						"enum": [
+							0.2,
+							0.4,
+							0.6,
+							0.8
+						],
+						"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+					},
+					"flow": {
+						"type": "string",
+						"enum": [
+							"standard",
+							"high_flow",
+							"e3d_high_flow"
+						],
+						"description": "standard, high_flow or e3d_high_flow, which Bambu Studio calls Standard, High Flow and E3D High Flow."
+					},
+					"material": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"fits": {
+						"type": "string",
+						"enum": [
+							"left",
+							"right",
+							"either"
+						],
+						"description": "Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden."
+					},
+					"serial": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200,
+								"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"workshopItemId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"retiredAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"key",
+					"name",
+					"diameterMm",
+					"flow",
+					"material",
+					"fits",
+					"serial",
+					"workshopItemId",
+					"notes",
+					"retiredAt",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"WorkshopItemNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"WorkshopItemNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateBedKeyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateBedKey"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateNozzleSerialEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateNozzleSerial"
+						]
+					},
+					"serial": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200,
+						"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+					}
+				},
+				"required": [
+					"_tag",
+					"serial"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateNozzleKeyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateNozzleKey"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
 				],
 				"additionalProperties": false
 			},
@@ -6749,27 +8793,6 @@
 					"inYen",
 					"outYen",
 					"netYen"
-				],
-				"additionalProperties": false
-			},
-			"WorkshopItemNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"WorkshopItemNotFound"
-						]
-					},
-					"id": {
-						"type": "string",
-						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-						"format": "uuid"
-					}
-				},
-				"required": [
-					"_tag",
-					"id"
 				],
 				"additionalProperties": false
 			},
@@ -8139,6 +10162,42 @@
 							}
 						]
 					},
+					"leftNozzleId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rightNozzleId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -8146,6 +10205,42 @@
 						"type": "string"
 					},
 					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"leftNozzleKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rightNozzleKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedKey": {
 						"anyOf": [
 							{
 								"type": "string",
@@ -8295,9 +10390,15 @@
 					"needsReview",
 					"reviewNote",
 					"plateId",
+					"leftNozzleId",
+					"rightNozzleId",
+					"bedId",
 					"createdAt",
 					"updatedAt",
 					"designSlug",
+					"leftNozzleKey",
+					"rightNozzleKey",
+					"bedKey",
 					"filaments",
 					"outputs",
 					"plateOutputs",
@@ -8550,20 +10651,6 @@
 						"type": "number",
 						"exclusiveMinimum": 0
 					},
-					"slicerPreset": {
-						"anyOf": [
-							{
-								"type": "string",
-								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-								"minLength": 1,
-								"maxLength": 200,
-								"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle."
-							},
-							{
-								"type": "null"
-							}
-						]
-					},
 					"speckleColourHex": {
 						"anyOf": [
 							{
@@ -8588,31 +10675,92 @@
 							}
 						]
 					},
-					"nozzleTemperatureC": {
-						"anyOf": [
-							{
-								"type": "integer",
-								"minimum": 150,
-								"maximum": 350,
-								"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+					"nozzleSettings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"diameterMm": {
+									"type": "number",
+									"enum": [
+										0.2,
+										0.4,
+										0.6,
+										0.8
+									],
+									"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+								},
+								"slicerPreset": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200,
+									"description": "The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle."
+								},
+								"nozzleTemperatureC": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": 150,
+											"maximum": 350,
+											"description": "The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used."
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
 							},
-							{
-								"type": "null"
-							}
-						]
+							"required": [
+								"diameterMm",
+								"slicerPreset",
+								"nozzleTemperatureC"
+							],
+							"additionalProperties": false
+						}
 					},
-					"bedTemperatureC": {
-						"anyOf": [
-							{
-								"type": "integer",
-								"minimum": 20,
-								"maximum": 120,
-								"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+					"bedSettings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"bedType": {
+									"type": "string",
+									"enum": [
+										"Cool Plate",
+										"Engineering Plate",
+										"High Temp Plate",
+										"Textured PEI Plate",
+										"Supertack Plate",
+										"3D Effect Plate"
+									],
+									"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+								},
+								"usable": {
+									"type": "boolean",
+									"description": "False means the filament must not print on this build plate type."
+								},
+								"bedTemperatureC": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": 20,
+											"maximum": 120,
+											"description": "The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used."
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
 							},
-							{
-								"type": "null"
-							}
-						]
+							"required": [
+								"bedType",
+								"usable",
+								"bedTemperatureC"
+							],
+							"additionalProperties": false
+						}
 					},
 					"createdAt": {
 						"type": "string"
@@ -8629,11 +10777,10 @@
 					"material",
 					"colourHex",
 					"diameterMm",
-					"slicerPreset",
 					"speckleColourHex",
 					"notes",
-					"nozzleTemperatureC",
-					"bedTemperatureC",
+					"nozzleSettings",
+					"bedSettings",
 					"createdAt",
 					"updatedAt"
 				],
@@ -9619,6 +11766,15 @@
 		},
 		{
 			"name": "printerSlots"
+		},
+		{
+			"name": "nozzles"
+		},
+		{
+			"name": "beds"
+		},
+		{
+			"name": "fitted"
 		},
 		{
 			"name": "plates"

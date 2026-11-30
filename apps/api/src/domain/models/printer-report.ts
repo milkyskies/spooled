@@ -1,4 +1,5 @@
 import { Data } from "effect"
+import type { FittedReport } from "./fitted-report"
 import type { AmsReport } from "./tray-report"
 
 // What one message from the printer carries. A field the message omits keeps its earlier value, because the printer sends only what changed.
@@ -24,7 +25,11 @@ export type PrinterStatus = {
 export type PrinterEvent = Data.TaggedEnum<{
 	// The first event of every connection. Anything may have happened on the printer since the one before.
 	Connected: object
-	Reported: { readonly status: PrinterStatus; readonly ams?: AmsReport }
+	Reported: {
+		readonly status: PrinterStatus
+		readonly ams?: AmsReport
+		readonly fitted?: FittedReport
+	}
 	// The printer repeating the command that starts a print, which names the file it prints.
 	PrintRequested: { readonly fileUrl: string }
 }>

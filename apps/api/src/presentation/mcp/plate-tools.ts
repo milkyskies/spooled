@@ -23,7 +23,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreatePlateTool = Tool.make("CreatePlate", {
 	description:
-		"Record one build plate of a design, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, and what one run prints by product SKU. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
+		"Record one plate of a design, the layout one print job prints, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, the nozzle diameter and build plate type it was sliced for, and what one run prints by product SKU. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
 	parameters: CreatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([
@@ -37,7 +37,7 @@ const CreatePlateTool = Tool.make("CreatePlate", {
 
 const UpdatePlateTool = Tool.make("UpdatePlate", {
 	description:
-		"Change one build plate, found by its id from ListPlates: its name, the slicer's minutes, notes, the slicer's grams by filament key, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
+		"Change one plate, the layout one print job prints, found by its id from ListPlates: its name, the slicer's minutes, notes, the nozzle diameter and build plate type it was sliced for, the slicer's grams by filament key, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
 	parameters: UpdatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([
@@ -52,7 +52,7 @@ const UpdatePlateTool = Tool.make("UpdatePlate", {
 
 const DeletePlateTool = Tool.make("DeletePlate", {
 	description:
-		"Remove one build plate for good, found by its id from ListPlates. Only a plate that no print job and no queue entry uses, finished and cancelled entries included, can be removed. Returns the removed plate.",
+		"Remove one plate, the layout one print job prints, for good, found by its id from ListPlates. Only a plate that no print job and no queue entry uses, finished and cancelled entries included, can be removed. Returns the removed plate.",
 	parameters: DeletePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([PlateNotFound, PlateInUse]),
@@ -60,7 +60,7 @@ const DeletePlateTool = Tool.make("DeletePlate", {
 
 const ListPlatesTool = Tool.make("ListPlates", {
 	description:
-		"Read the recorded plates with their ids, design slugs, names, minutes, estimated grams by filament key and what one run prints. Filter by design slug.",
+		"Read the recorded plates with their ids, design slugs, names, minutes, the setup they were sliced for, estimated grams by filament key and what one run prints. Filter by design slug.",
 	parameters: ListPlatesInput,
 	success: Schema.Struct({ plates: Schema.Array(PlateRecord) }),
 	failure: DesignNotFound,

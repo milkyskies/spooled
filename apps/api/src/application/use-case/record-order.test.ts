@@ -89,7 +89,7 @@ const makeTestLive = (
 		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,
-			setPurpose: unused,
+			update: unused,
 			countPlateRuns: unused,
 			findAll: () => Effect.succeed([]),
 			findById: unused,

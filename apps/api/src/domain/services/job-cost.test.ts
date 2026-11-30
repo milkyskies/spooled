@@ -35,6 +35,12 @@ const job = (minutes: Option.Option<number>) =>
 		outputs: [],
 		plateId: Option.none(),
 		plateOutputs: [],
+		leftNozzleId: Option.none(),
+		rightNozzleId: Option.none(),
+		bedId: Option.none(),
+		leftNozzleKey: Option.none(),
+		rightNozzleKey: Option.none(),
+		bedKey: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

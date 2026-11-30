@@ -1,7 +1,10 @@
 import { Schema } from "effect"
+import { BedType } from "./bed"
+import { NozzleDiameterMm } from "./nozzle"
 import { OrderId } from "./order"
 import { PlateId } from "./plate-id"
 import { PrintJobId, PrintMinutes, PrintPurpose } from "./print-job"
+import { SetupChange } from "./print-setup"
 import { CalendarDate, Name, Slug } from "./values"
 
 export const QueueEntryId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("QueueEntryId"))
@@ -35,6 +38,9 @@ export class QueueEntry extends Schema.Class<QueueEntry>("QueueEntry")({
 export class QueueEntryRecord extends QueueEntry.extend<QueueEntryRecord>("QueueEntryRecord")({
 	plateName: Schema.OptionFromNullOr(Name),
 	designSlug: Schema.OptionFromNullOr(Slug),
+	// The setup the entry's plate was sliced for. Null without a plate, or when the plate says nothing about it.
+	nozzleDiameterMm: Schema.OptionFromNullOr(NozzleDiameterMm),
+	bedType: Schema.OptionFromNullOr(BedType),
 }) {}
 
 export class QueuedEntry extends QueueEntryRecord.extend<QueuedEntry>("QueuedEntry")({
@@ -43,4 +49,8 @@ export class QueuedEntry extends QueueEntryRecord.extend<QueuedEntry>("QueuedEnt
 	late: Schema.Boolean,
 	// True when the entry has no minutes, so it adds nothing to the estimates.
 	minutesUnknown: Schema.Boolean,
+	setupChanges: Schema.Array(SetupChange).annotate({
+		description:
+			"What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees.",
+	}),
 }) {}

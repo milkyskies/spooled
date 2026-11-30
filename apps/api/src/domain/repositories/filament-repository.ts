@@ -12,13 +12,13 @@ export type NewFilament = Pick<
 	| "material"
 	| "colourHex"
 	| "diameterMm"
-	| "slicerPreset"
 	| "speckleColourHex"
 	| "notes"
-	| "nozzleTemperatureC"
-	| "bedTemperatureC"
+	| "nozzleSettings"
+	| "bedSettings"
 >
 
+// An absent key keeps the stored value. A list replaces the stored one.
 export type FilamentPatch = Partial<Omit<NewFilament, "id" | "key">>
 
 export class FilamentRepository extends Context.Service<

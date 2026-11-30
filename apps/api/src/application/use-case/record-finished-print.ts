@@ -1,5 +1,6 @@
 import { Effect, Option } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
+import type { PrintSetup } from "../../domain/models/print-setup"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { attributePrint } from "../../domain/services/attribute-print"
 import { printedPlateName } from "../../domain/services/printed-plate-name"
@@ -9,7 +10,7 @@ import { recordReportedPrint } from "./record-print-job"
 const minutesBetween = (from: Date, to: Date) =>
 	Math.max(0, Math.round((to.getTime() - from.getTime()) / 60_000))
 
-export const recordFinishedPrint = (print: FinishedPrint) =>
+export const recordFinishedPrint = (print: FinishedPrint, setup: PrintSetup) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
 		const slots = yield* PrinterSlotRepository
@@ -38,6 +39,7 @@ export const recordFinishedPrint = (print: FinishedPrint) =>
 			reviewNote: attribution.reviewNote,
 			filaments: attribution.filaments,
 			outputs: Option.none(),
+			setup,
 		})
 	}).pipe(
 		Effect.withSpan("recordFinishedPrint", {

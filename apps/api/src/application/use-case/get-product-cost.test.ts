@@ -81,6 +81,12 @@ const job = (fields: {
 			() => fields.plate !== undefined,
 		),
 		plateOutputs: outputsOf(fields.plate ?? []),
+		leftNozzleId: Option.none(),
+		rightNozzleId: Option.none(),
+		bedId: Option.none(),
+		leftNozzleKey: Option.none(),
+		rightNozzleKey: Option.none(),
+		bedKey: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -101,7 +107,7 @@ const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
 				}),
 				Layer.succeed(PrintJobRepository, {
 					findForUpdate: unused,
-					setPurpose: unused,
+					update: unused,
 					countPlateRuns: unused,
 					findAll: () => Effect.succeed(jobs),
 					findById: unused,

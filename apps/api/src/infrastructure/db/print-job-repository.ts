@@ -14,6 +14,7 @@ import {
 	sql,
 } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
+import { alias } from "drizzle-orm/pg-core"
 import { Effect, Layer, Option, Schema, Struct } from "effect"
 import { PlateId } from "../../domain/models/plate-id"
 import {
@@ -23,20 +24,22 @@ import {
 	PrintJobId,
 	PrintJobOutput,
 	PrintJobRecord,
-	type PrintPurpose,
 } from "../../domain/models/print-job"
-import { Slug } from "../../domain/models/values"
+import { BedKey, NozzleKey, Slug } from "../../domain/models/values"
 import {
 	type NewPrintJob,
 	type NewPrintJobFilament,
 	type NewPrintJobOutput,
 	type PrintJobFilter,
+	type PrintJobPatch,
 	PrintJobRepository,
 } from "../../domain/repositories/print-job-repository"
 import { rowReaders, wrapDbError } from "./query"
 import {
+	bedTable,
 	designTable,
 	filamentTable,
+	nozzleTable,
 	plateOutputTable,
 	printJobFilamentTable,
 	printJobOutputTable,
@@ -46,7 +49,13 @@ import {
 } from "./schema"
 
 const jobs = rowReaders(
-	Schema.Struct({ ...PrintJob.fields, designSlug: Schema.OptionFromNullOr(Slug) }),
+	Schema.Struct({
+		...PrintJob.fields,
+		designSlug: Schema.OptionFromNullOr(Slug),
+		leftNozzleKey: Schema.OptionFromNullOr(NozzleKey),
+		rightNozzleKey: Schema.OptionFromNullOr(NozzleKey),
+		bedKey: Schema.OptionFromNullOr(BedKey),
+	}),
 )
 const jobFilaments = rowReaders(
 	Schema.Struct({ printJobId: PrintJobId, ...PrintJobFilament.fields }),
@@ -54,6 +63,10 @@ const jobFilaments = rowReaders(
 const jobOutputs = rowReaders(Schema.Struct({ printJobId: PrintJobId, ...PrintJobOutput.fields }))
 const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PrintJobOutput.fields }))
 const plateRuns = rowReaders(Schema.Struct({ plateId: PlateId, runs: Schema.Int }))
+
+// Both joins read the same table, so each needs a name of its own.
+const leftNozzle = alias(nozzleTable, "left_nozzle")
+const rightNozzle = alias(nozzleTable, "right_nozzle")
 
 export const PrintJobRepositoryLive = Layer.effect(
 	PrintJobRepository,
@@ -64,9 +77,18 @@ export const PrintJobRepositoryLive = Layer.effect(
 			Effect.gen(function* () {
 				const found = yield* jobs.many(
 					db
-						.select({ ...getColumns(printJobTable), designSlug: designTable.slug })
+						.select({
+							...getColumns(printJobTable),
+							designSlug: designTable.slug,
+							leftNozzleKey: leftNozzle.key,
+							rightNozzleKey: rightNozzle.key,
+							bedKey: bedTable.key,
+						})
 						.from(printJobTable)
 						.leftJoin(designTable, eq(printJobTable.designId, designTable.id))
+						.leftJoin(leftNozzle, eq(printJobTable.leftNozzleId, leftNozzle.id))
+						.leftJoin(rightNozzle, eq(printJobTable.rightNozzleId, rightNozzle.id))
+						.leftJoin(bedTable, eq(printJobTable.bedId, bedTable.id))
 						.where(condition)
 						.orderBy(desc(printJobTable.startedAt), desc(printJobTable.id)),
 				)
@@ -166,11 +188,18 @@ export const PrintJobRepositoryLive = Layer.effect(
 					.for("update"),
 			).pipe(Effect.andThen(findById(id)))
 
-		const setPurpose = (id: PrintJobId, purpose: PrintPurpose) =>
+		// Drizzle leaves a column untouched when its value is undefined.
+		const update = (id: PrintJobId, patch: PrintJobPatch) =>
 			wrapDbError(
 				db
 					.update(printJobTable)
-					.set({ purpose, updatedAt: sql`now()` })
+					.set({
+						purpose: patch.purpose,
+						leftNozzleId: patch.leftNozzleId && Option.getOrNull(patch.leftNozzleId),
+						rightNozzleId: patch.rightNozzleId && Option.getOrNull(patch.rightNozzleId),
+						bedId: patch.bedId && Option.getOrNull(patch.bedId),
+						updatedAt: sql`now()`,
+					})
 					.where(eq(printJobTable.id, id)),
 			).pipe(Effect.asVoid)
 
@@ -199,6 +228,9 @@ export const PrintJobRepositoryLive = Layer.effect(
 							printerJobId: Option.getOrNull(job.printerJobId),
 							reviewNote: Option.getOrNull(job.reviewNote),
 							plateId: Option.getOrNull(job.plateId),
+							leftNozzleId: Option.getOrNull(job.leftNozzleId),
+							rightNozzleId: Option.getOrNull(job.rightNozzleId),
+							bedId: Option.getOrNull(job.bedId),
 						})
 						.onConflictDoNothing({ target: printJobTable.printerJobId })
 						.returning({ id: printJobTable.id })
@@ -255,7 +287,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 			findForUpdate,
 			findByPrinterJobId,
 			insert,
-			setPurpose,
+			update,
 			countPlateRuns,
 		})
 	}),
