@@ -43,14 +43,13 @@ export function QueueCard(props: QueueCardProps) {
 		group: props.group,
 		type: props.group,
 		accept: props.group,
-		disabled: printing,
+		disabled: { draggable: printing, droppable: false },
 	})
 	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
 
 	return (
 		<li
-			// A draggable without a handle becomes a disabled button around its content, so a printing card is only a drop target.
-			ref={printing ? sortable.targetRef : sortable.ref}
+			ref={sortable.ref}
 			className={cn(
 				"relative flex w-full flex-col tile sm:w-60",
 				entry.late && "border-l-4 border-late",
@@ -61,18 +60,17 @@ export function QueueCard(props: QueueCardProps) {
 				<span className="type-sheet">{props.number}</span>
 				<div className="flex items-center gap-2">
 					{entry.late && <span className="text-sm font-medium text-late">Late</span>}
-					{printing ? (
-						<span className="text-sm font-medium text-live">On the bed</span>
-					) : (
-						<button
-							type="button"
-							ref={sortable.handleRef}
-							className="-mr-2 -mt-1 flex size-11 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
-							aria-label={`Drag ${entry.title} to reorder`}
-						>
-							<GripVertical className="size-5" />
-						</button>
-					)}
+					{printing && <span className="text-sm font-medium text-live">On the bed</span>}
+					{/* The handle stays mounted while printing because dnd-kit turns a card without one into a disabled button around its ticks. */}
+					<button
+						type="button"
+						ref={sortable.handleRef}
+						hidden={printing}
+						className="-mr-2 -mt-1 flex size-11 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
+						aria-label={`Drag ${entry.title} to reorder`}
+					>
+						<GripVertical className="size-5" />
+					</button>
 				</div>
 			</div>
 			<div className="px-3 pb-2">
