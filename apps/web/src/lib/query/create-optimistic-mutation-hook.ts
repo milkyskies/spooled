@@ -53,7 +53,7 @@ export function createOptimisticMutationHook<
 
 			onError: (error, variables, context, mutationContext) => {
 				if (context?.savedData) {
-					config.optimistic.rollbackCache(queryClient, context.savedData)
+					config.optimistic.rollbackCache(queryClient, context.savedData, variables)
 				}
 
 				userOnError?.(error, variables, context?.userContext, mutationContext)

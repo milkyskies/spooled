@@ -5,6 +5,7 @@ const screens = [
 	{ to: "/day", label: "Day strip" },
 	{ to: "/shelf", label: "Shelf" },
 	{ to: "/money", label: "Money" },
+	{ to: "/tools", label: "Tools" },
 ] as const
 
 export function AppNav() {

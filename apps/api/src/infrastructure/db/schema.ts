@@ -4,6 +4,7 @@ import {
 	boolean,
 	check,
 	date,
+	foreignKey,
 	integer,
 	jsonb,
 	numeric,
@@ -12,6 +13,7 @@ import {
 	text,
 	timestamp,
 	unique,
+	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
@@ -26,6 +28,7 @@ import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
+import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
 const isOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>): SQL =>
@@ -404,6 +407,37 @@ export const expenseTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [check("expense_category_check", isOneOf(table.category, ExpenseCategory.literals))],
+)
+
+export const workshopItemNameIndex = "workshop_item_name_unique"
+export const workshopItemExpenseKey = "workshop_item_expense_id_fkey"
+
+export const workshopItemTable = pgTable(
+	"workshop_item",
+	{
+		id: uuid("id").primaryKey(),
+		kind: text("kind").notNull(),
+		name: text("name").notNull(),
+		place: text("place"),
+		note: text("note"),
+		level: text("level"),
+		expenseId: uuid("expense_id"),
+		...timestamps(),
+	},
+	(table) => [
+		uniqueIndex(workshopItemNameIndex).on(sql`lower(btrim(${table.name}))`),
+		foreignKey({
+			name: workshopItemExpenseKey,
+			columns: [table.expenseId],
+			foreignColumns: [expenseTable.id],
+		}).onDelete("set null"),
+		check("workshop_item_kind_check", isOneOf(table.kind, WorkshopItemKind.literals)),
+		check("workshop_item_level_check", isOneOf(table.level, WorkshopItemLevel.literals)),
+		check(
+			"workshop_item_supply_level_check",
+			sql`(${table.kind} = 'supply') = (${table.level} is not null)`,
+		),
+	],
 )
 
 // A spool is in at most one slot, because a stale second slot would charge a print to filament that has moved.

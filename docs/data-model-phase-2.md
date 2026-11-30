@@ -199,3 +199,18 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - In production the API serves `apps/web/dist` at `/` when the folder exists, with `index.html` for any path that is not `/api/*`, `/mcp` or a file. One origin, so no CORS.
 - The built files and `index.html` answer `GET` and `HEAD` without a key. Any spelling of an `/api` or `/mcp` path still needs one.
 - In development Vite proxies `/api` to the API.
+
+## I. Workshop items
+
+The inventory behind the Tools page. Expenses are receipts, and one receipt can hold many things, so the inventory is its own table. It carries no money and changes no cash total, yearly report or cost.
+
+### workshop_item
+- `id`, `kind`: `equipment | tool | supply`, `name`, `place` (nullable), `note` (nullable), `level`: `have | low | out` (null unless `kind` is `supply`, and never null for a supply), `expenseId` (nullable), timestamps.
+- `name` is trimmed and unique regardless of case, across all kinds.
+- `expenseId` is the receipt the item came from. Several items can share one. Deleting the expense sets it to null and keeps the item.
+
+### Behaviour
+- A supply created without a level starts at `have`. An item that becomes a supply starts at `have` unless a level is sent with the change. An item that stops being a supply loses its level.
+- A level sent for equipment or a tool answers 400 `LevelRequiresSupply`. A name already taken answers 409 `DuplicateWorkshopItemName`. An unknown item or expense answers 404.
+- Lists come in name order and can be narrowed by kind and level.
+- Tools: `ListWorkshopItems`, `CreateWorkshopItem`, `UpdateWorkshopItem`, `DeleteWorkshopItem`. REST under `/api/workshop-items`.

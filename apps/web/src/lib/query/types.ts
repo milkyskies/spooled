@@ -26,7 +26,7 @@ export type QueryOptions<TData> = Omit<UseSuspenseQueryOptions<TData>, "queryKey
 export type OptimisticConfig<TVariables, TSavedData = unknown> = {
 	getCacheData: (queryClient: QueryClient) => TSavedData
 	updateCache: (queryClient: QueryClient, variables: TVariables, current: TSavedData) => TSavedData
-	rollbackCache: (queryClient: QueryClient, saved: TSavedData) => void
+	rollbackCache: (queryClient: QueryClient, saved: TSavedData, variables: TVariables) => void
 	cancelQueries?: QueryKey[] | undefined
 }
 

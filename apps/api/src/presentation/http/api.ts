@@ -8,6 +8,7 @@ import { CreateListingInput } from "../../application/use-case/create-listing"
 import { CreatePackagingItemInput } from "../../application/use-case/create-packaging-item"
 import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
+import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
@@ -19,6 +20,7 @@ import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { ListStockInput } from "../../application/use-case/list-stock"
 import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
+import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop-items"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
@@ -37,6 +39,7 @@ import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
+import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
 import { CashTotal } from "../../domain/models/cash-total"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
@@ -47,11 +50,13 @@ import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key
 import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
+import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-workshop-item-name"
 import { Expense, ExpenseId } from "../../domain/models/expense"
 import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
 import { ListingId, ListingRecord } from "../../domain/models/listing"
 import { ListingMismatch } from "../../domain/models/listing-mismatch"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
@@ -78,6 +83,8 @@ import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { FilamentKey, Sku, Slug } from "../../domain/models/values"
+import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
+import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import { YearReport } from "../../domain/models/year-report"
 
 const DesignsGroup = HttpApiGroup.make("designs").add(
@@ -321,6 +328,38 @@ const ExpensesGroup = HttpApiGroup.make("expenses").add(
 	}),
 )
 
+const WorkshopItemsGroup = HttpApiGroup.make("workshopItems").add(
+	HttpApiEndpoint.get("listWorkshopItems", "/workshop-items", {
+		query: ListWorkshopItemsInput,
+		success: Schema.Array(WorkshopItem),
+	}),
+	HttpApiEndpoint.post("createWorkshopItem", "/workshop-items", {
+		payload: CreateWorkshopItemInput,
+		success: WorkshopItem.pipe(HttpApiSchema.status(201)),
+		error: [
+			LevelRequiresSupply.pipe(HttpApiSchema.status(400)),
+			ExpenseNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateWorkshopItemName.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateWorkshopItem", "/workshop-items/:id", {
+		params: { id: WorkshopItemId },
+		payload: UpdateWorkshopItemChanges,
+		success: WorkshopItem,
+		error: [
+			LevelRequiresSupply.pipe(HttpApiSchema.status(400)),
+			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+			ExpenseNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateWorkshopItemName.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.delete("deleteWorkshopItem", "/workshop-items/:id", {
+		params: { id: WorkshopItemId },
+		success: WorkshopItem,
+		error: WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
 const ReportsGroup = HttpApiGroup.make("reports").add(
 	HttpApiEndpoint.get("getCashTotal", "/reports/cash", {
 		success: CashTotal,
@@ -412,6 +451,7 @@ export class Api extends HttpApi.make("api")
 		StockGroup,
 		PackagingGroup,
 		ExpensesGroup,
+		WorkshopItemsGroup,
 		ReportsGroup,
 		PrinterSlotsGroup,
 		PlatesGroup,
