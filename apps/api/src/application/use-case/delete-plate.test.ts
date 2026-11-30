@@ -17,6 +17,7 @@ const body = new PlateRecord({
 	notes: Option.none(),
 	outputs: [],
 	filaments: [],
+	slice: Option.none(),
 	outputsChangedAt: Option.none(),
 	nozzleDiameterMm: Option.none(),
 	bedType: Option.none(),

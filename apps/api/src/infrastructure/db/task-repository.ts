@@ -1,8 +1,9 @@
-import { and, asc, eq, getColumns, isNotNull, isNull, type SQL, sql } from "drizzle-orm"
+import { and, asc, eq, getColumns, inArray, isNotNull, isNull, type SQL, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Effect, Layer, Option } from "effect"
+import { Effect, Layer, Option, Schema, Struct } from "effect"
 import type { DesignId } from "../../domain/models/design"
-import { Task, type TaskId } from "../../domain/models/task"
+import type { PlateId } from "../../domain/models/plate-id"
+import { Task, TaskId, WaitingPlate } from "../../domain/models/task"
 import {
 	type NewTask,
 	type TaskFilter,
@@ -11,9 +12,12 @@ import {
 	type TaskState,
 } from "../../domain/repositories/task-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { designTable, taskTable } from "./schema"
+import { designTable, plateTable, taskNeededBeforePlateTable, taskTable } from "./schema"
 
-const tasks = rowReaders(Task)
+const TaskRow = Schema.Struct(Struct.omit(Task.fields, ["neededBeforePlates"]))
+
+const tasks = rowReaders(TaskRow)
+const waitingPlates = rowReaders(Schema.Struct({ taskId: TaskId, ...WaitingPlate.fields }))
 
 const inState: Record<TaskState, SQL | undefined> = {
 	open: isNull(taskTable.doneAt),
@@ -42,26 +46,65 @@ export const TaskRepositoryLive = Layer.effect(
 				.from(taskTable)
 				.leftJoin(designTable, eq(taskTable.designId, designTable.id))
 
-		const findAll = (filter: TaskFilter) =>
-			tasks.many(
-				selectTasks()
-					.where(
-						and(
-							filter.designSlug && eq(designTable.slug, filter.designSlug),
-							filter.who && eq(taskTable.who, filter.who),
-							inState[filter.state],
-						),
-					)
-					// Postgres sorts nulls last, so the tasks of no design come after every design's.
-					.orderBy(
-						asc(sql`lower(${designTable.name})`),
-						asc(designTable.slug),
-						asc(taskTable.position),
-						asc(taskTable.id),
-					),
-			)
+		const withWaitingPlates = (found: ReadonlyArray<typeof TaskRow.Type>) =>
+			Effect.gen(function* () {
+				const links = yield* waitingPlates.many(
+					db
+						.select({
+							taskId: taskNeededBeforePlateTable.taskId,
+							id: plateTable.id,
+							name: plateTable.name,
+							designSlug: designTable.slug,
+						})
+						.from(taskNeededBeforePlateTable)
+						.innerJoin(plateTable, eq(taskNeededBeforePlateTable.plateId, plateTable.id))
+						.innerJoin(designTable, eq(plateTable.designId, designTable.id))
+						.where(
+							inArray(
+								taskNeededBeforePlateTable.taskId,
+								found.map((task) => task.id),
+							),
+						)
+						.orderBy(asc(designTable.slug), asc(plateTable.name)),
+				)
 
-		const findById = (id: TaskId) => tasks.first(selectTasks().where(eq(taskTable.id, id)))
+				return found.map(
+					(task) =>
+						new Task({
+							...task,
+							neededBeforePlates: links
+								.filter((link) => link.taskId === task.id)
+								.map(Struct.omit(["taskId"])),
+						}),
+				)
+			})
+
+		const findAll = (filter: TaskFilter) =>
+			tasks
+				.many(
+					selectTasks()
+						.where(
+							and(
+								filter.designSlug && eq(designTable.slug, filter.designSlug),
+								filter.who && eq(taskTable.who, filter.who),
+								inState[filter.state],
+							),
+						)
+						// Postgres sorts nulls last, so the tasks of no design come after every design's.
+						.orderBy(
+							asc(sql`lower(${designTable.name})`),
+							asc(designTable.slug),
+							asc(taskTable.position),
+							asc(taskTable.id),
+						),
+				)
+				.pipe(Effect.flatMap(withWaitingPlates))
+
+		const findById = (id: TaskId) =>
+			tasks.many(selectTasks().where(eq(taskTable.id, id))).pipe(
+				Effect.flatMap(withWaitingPlates),
+				Effect.map((found) => Option.fromNullishOr(found[0])),
+			)
 
 		const findOrder = (designId: Option.Option<DesignId>) =>
 			tasks
@@ -77,27 +120,45 @@ export const TaskRepositoryLive = Layer.effect(
 				)
 				.pipe(Effect.map((found) => found.map((task) => task.id)))
 
-		const insert = (task: NewTask) =>
+		// Drizzle rejects an insert with no rows.
+		const insertWaitingPlates = (taskId: TaskId, plateIds: ReadonlyArray<PlateId>) =>
+			plateIds.length === 0
+				? Effect.void
+				: db
+						.insert(taskNeededBeforePlateTable)
+						.values(plateIds.map((plateId) => ({ taskId, plateId })))
+
+		const insert = ({ neededBeforePlateIds, ...task }: NewTask) =>
 			wrapDbError(
-				db
-					.insert(taskTable)
-					.values({ ...task, designId: Option.getOrNull(task.designId), position: 0 })
-					.pipe(Effect.asVoid),
+				Effect.gen(function* () {
+					yield* db
+						.insert(taskTable)
+						.values({ ...task, designId: Option.getOrNull(task.designId), position: 0 })
+					yield* insertWaitingPlates(task.id, neededBeforePlateIds)
+				}),
 			)
 
 		// Drizzle leaves a column untouched when its value is undefined.
 		const update = (id: TaskId, patch: TaskPatch) =>
 			wrapDbError(
-				db
-					.update(taskTable)
-					.set({
-						text: patch.text,
-						who: patch.who,
-						designId: patch.designId && Option.getOrNull(patch.designId),
-						updatedAt: sql`now()`,
-					})
-					.where(eq(taskTable.id, id))
-					.pipe(Effect.asVoid),
+				Effect.gen(function* () {
+					yield* db
+						.update(taskTable)
+						.set({
+							text: patch.text,
+							who: patch.who,
+							designId: patch.designId && Option.getOrNull(patch.designId),
+							updatedAt: sql`now()`,
+						})
+						.where(eq(taskTable.id, id))
+
+					if (patch.neededBeforePlateIds !== undefined) {
+						yield* db
+							.delete(taskNeededBeforePlateTable)
+							.where(eq(taskNeededBeforePlateTable.taskId, id))
+						yield* insertWaitingPlates(id, patch.neededBeforePlateIds)
+					}
+				}),
 			)
 
 		// A task that moves along because of another keeps its updatedAt.

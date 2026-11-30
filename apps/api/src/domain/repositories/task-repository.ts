@@ -1,5 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
 import type { DesignId } from "../models/design"
+import type { PlateId } from "../models/plate-id"
 import type { Task, TaskId, TaskWho } from "../models/task"
 import type { Slug } from "../models/values"
 import type { DbError } from "./db-error"
@@ -14,6 +15,7 @@ export type TaskFilter = {
 
 export type NewTask = Pick<Task, "id" | "text" | "who"> & {
 	readonly designId: Option.Option<DesignId>
+	readonly neededBeforePlateIds: ReadonlyArray<PlateId>
 }
 
 // An absent key keeps the stored value.
@@ -21,6 +23,8 @@ export type TaskPatch = {
 	readonly text?: string
 	readonly who?: TaskWho
 	readonly designId?: Option.Option<DesignId>
+	// Replaces the whole list.
+	readonly neededBeforePlateIds?: ReadonlyArray<PlateId>
 }
 
 export class TaskRepository extends Context.Service<

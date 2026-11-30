@@ -6,6 +6,7 @@ import { PlatformId } from "../models/platform"
 import { ProductId } from "../models/product"
 import { QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import { CalendarDate, Sku, Yen } from "../models/values"
+import { checkEntry } from "./check-queue-entry"
 import type { CurrentSetup } from "./current-setup"
 import { estimateQueue, inQueueOrder, withDueDates } from "./queue-order"
 
@@ -36,6 +37,11 @@ const entry = (
 		priority: fields.priority ?? 0,
 		status: "queued",
 		printJobId: Option.none(),
+		printAnyway: false,
+		plateWashed: false,
+		rightPlateOn: false,
+		levelingOn: false,
+		firstLayerWatched: false,
 		notes: Option.none(),
 		createdAt: new Date(fields.createdAt ?? 0),
 		updatedAt: new Date(0),
@@ -113,7 +119,7 @@ describe("queue order", () => {
 				entry("a2", { dueOn: "2026-12-01" }),
 				entry("a3", { dueOn: "2026-12-01", minutes: 1 }),
 				entry("a4", { minutes: 60 }),
-			],
+			].map((each) => checkEntry(each, Option.none())),
 			now,
 			nothingFitted,
 			() => [],
@@ -138,7 +144,8 @@ describe("queue order", () => {
 				bedType: Option.some("Textured PEI Plate"),
 			})
 		const changes = (record: QueueEntryRecord, setup: CurrentSetup) =>
-			estimateQueue([record], new Date(0), setup, () => [])[0]?.setupChanges
+			estimateQueue([checkEntry(record, Option.none())], new Date(0), setup, () => [])[0]
+				?.setupChanges
 		const fitted: CurrentSetup = {
 			leftDiameterMm: Option.some(0.4),
 			rightDiameterMm: Option.some(0.6),

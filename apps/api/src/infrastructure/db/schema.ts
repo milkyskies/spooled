@@ -290,10 +290,18 @@ export const plateTable = pgTable(
 		nozzleDiameterMm: nozzleDiameter("nozzle_diameter_mm"),
 		bedType: text("bed_type"),
 		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
+		sliceCurrent: boolean("slice_current"),
+		sliceChanged: text("slice_changed").array(),
+		sliceCheckedAt: timestamp("slice_checked_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [
 		unique().on(table.designId, table.name),
+		// A report is stored whole or not at all, and only a current slice has nothing changed.
+		check(
+			"plate_slice_check",
+			sql`num_nulls(${table.sliceCurrent}, ${table.sliceChanged}, ${table.sliceCheckedAt}) in (0, 3) and ${table.sliceCurrent} = (cardinality(${table.sliceChanged}) = 0)`,
+		),
 		check(
 			"plate_nozzle_diameter_check",
 			isOneNumberOf(table.nozzleDiameterMm, NozzleDiameterMm.literals),
@@ -330,11 +338,36 @@ export const plateFilamentTable = pgTable(
 			.notNull()
 			.references(() => filamentTable.id),
 		grams: grams("grams").notNull(),
+		nozzleMinC: integer("nozzle_min_c"),
+		nozzleMaxC: integer("nozzle_max_c"),
+		bedC: integer("bed_c"),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.filamentId] }),
 		check("plate_filament_grams_check", sql`${table.grams} > 0`),
+		// The nozzle range is stored whole or not at all, and a bed temperature only comes with it.
+		check(
+			"plate_filament_temperatures_check",
+			sql`num_nulls(${table.nozzleMinC}, ${table.nozzleMaxC}) in (0, 2) and ${table.nozzleMinC} <= ${table.nozzleMaxC} and (${table.bedC} is null or ${table.nozzleMinC} is not null)`,
+		),
+	],
+)
+
+export const taskNeededBeforePlateTable = pgTable(
+	"task_needed_before_plate",
+	{
+		taskId: uuid("task_id")
+			.notNull()
+			.references(() => taskTable.id, { onDelete: "cascade" }),
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.taskId, table.plateId] }),
+		index("task_needed_before_plate_plate_id_idx").on(table.plateId),
 	],
 )
 
@@ -888,6 +921,11 @@ export const queueEntryTable = pgTable(
 		priority: integer("priority").notNull().default(0),
 		status: text("status").notNull(),
 		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
+		printAnyway: boolean("print_anyway").notNull().default(false),
+		plateWashed: boolean("plate_washed").notNull().default(false),
+		rightPlateOn: boolean("right_plate_on").notNull().default(false),
+		levelingOn: boolean("leveling_on").notNull().default(false),
+		firstLayerWatched: boolean("first_layer_watched").notNull().default(false),
 		notes: text("notes"),
 		...timestamps(),
 	},

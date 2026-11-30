@@ -39,6 +39,7 @@ const plate = (suffix: string, name: string, quantity?: number) =>
 		outputs:
 			quantity === undefined ? [] : [{ productId: hotel.id, productSku: hotel.sku, quantity }],
 		filaments: [],
+		slice: Option.none(),
 		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),

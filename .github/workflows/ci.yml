@@ -19,6 +19,21 @@ jobs:
   check:
     name: Lint + typecheck
     runs-on: ubuntu-latest
+    services:
+      # The repository tests need a real Postgres, and empty the database they run in.
+      postgres:
+        image: pgvector/pgvector:pg18
+        env:
+          POSTGRES_USER: spooled
+          POSTGRES_PASSWORD: spooled
+          POSTGRES_DB: spooled_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U spooled -d spooled_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 30
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         # No later step pushes, so persisting the GITHUB_TOKEN in .git/config
@@ -69,4 +84,6 @@ jobs:
       - name: Test
         # No --if-present — every package must define `test`. The
         # check-package-scripts step above enforces that.
+        env:
+          TEST_DATABASE_URL: postgres://spooled:spooled@localhost:5432/spooled_test
         run: pnpm -r test

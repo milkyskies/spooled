@@ -1,7 +1,10 @@
 import { Effect, Layer, Option, Ref } from "effect"
 import type { Design } from "../../domain/models/design"
+import type { PlateRecord } from "../../domain/models/plate"
+import type { PlateId } from "../../domain/models/plate-id"
 import { Task, type TaskId } from "../../domain/models/task"
 import { DesignRepository } from "../../domain/repositories/design-repository"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { type TaskPatch, TaskRepository } from "../../domain/repositories/task-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
@@ -10,7 +13,11 @@ export const newTaskId = (count: number) =>
 	`01902d4e-7a1c-7c3f-bf2a-${count.toString().padStart(12, "0")}`
 
 // The transactor puts the tasks back when its effect fails, the way the database rolls a transaction back.
-export const makeTasksLive = (designs: ReadonlyArray<Design>, stored: ReadonlyArray<Task>) => {
+export const makeTasksLive = (
+	designs: ReadonlyArray<Design>,
+	stored: ReadonlyArray<Task>,
+	plates: ReadonlyArray<PlateRecord> = [],
+) => {
 	const rows = Ref.makeUnsafe<ReadonlyArray<Task>>(stored)
 	let made = 0
 
@@ -28,6 +35,11 @@ export const makeTasksLive = (designs: ReadonlyArray<Design>, stored: ReadonlyAr
 		}
 	}
 
+	const waiting = (plateIds: ReadonlyArray<PlateId>) =>
+		plates
+			.filter((plate) => plateIds.includes(plate.id))
+			.map(({ id, name, designSlug }) => ({ id, name, designSlug }))
+
 	const change = (id: TaskId, to: (task: Task) => Task) =>
 		Ref.update(rows, (tasks) => tasks.map((task) => (task.id === id ? to(task) : task)))
 
@@ -37,6 +49,9 @@ export const makeTasksLive = (designs: ReadonlyArray<Design>, stored: ReadonlyAr
 			...(patch.text !== undefined && { text: patch.text }),
 			...(patch.who && { who: patch.who }),
 			...(patch.designId && inDesign(patch.designId)),
+			...(patch.neededBeforePlateIds && {
+				neededBeforePlates: waiting(patch.neededBeforePlateIds),
+			}),
 		})
 
 	const inOrder = Ref.get(rows).pipe(
@@ -73,6 +88,7 @@ export const makeTasksLive = (designs: ReadonlyArray<Design>, stored: ReadonlyAr
 						...inDesign(task.designId),
 						doneAt: Option.none(),
 						position: 0,
+						neededBeforePlates: waiting(task.neededBeforePlateIds),
 						createdAt: new Date(0),
 						updatedAt: new Date(0),
 					}),
@@ -99,6 +115,15 @@ export const makeTasksLive = (designs: ReadonlyArray<Design>, stored: ReadonlyAr
 				Effect.succeed(Option.fromUndefinedOr(designs.find((design) => design.slug === slug))),
 			insert: () => Effect.die("not used"),
 			update: () => Effect.die("not used"),
+		}),
+		Layer.succeed(PlateRepository, {
+			findAll: () => Effect.succeed(plates),
+			findById: () => Effect.die("not used"),
+			insert: () => Effect.die("not used"),
+			update: () => Effect.die("not used"),
+			remove: () => Effect.die("not used"),
+			hasPrintJobs: () => Effect.die("not used"),
+			hasQueueEntries: () => Effect.die("not used"),
 		}),
 		Layer.succeed(Transactor, {
 			run: (effect) =>

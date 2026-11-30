@@ -36,6 +36,7 @@ const spool = (suffix: string, purchasedOn: string, priceYen: number, key = marb
 const uses = (key: FilamentKey, grams: number): PlateFilament => ({
 	filamentKey: key,
 	grams: PositiveGrams.make(grams),
+	temperatures: Option.none(),
 })
 
 const plate = ({
@@ -60,6 +61,7 @@ const plate = ({
 			quantity,
 		})),
 		filaments,
+		slice: Option.none(),
 		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),

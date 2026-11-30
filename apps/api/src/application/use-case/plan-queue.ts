@@ -1,6 +1,6 @@
 import { Effect, Option, Schema } from "effect"
 import { Quantity } from "../../domain/models/print-job"
-import { QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { CheckedQueueEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { Sku } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
@@ -10,13 +10,16 @@ import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { checkEntries } from "../../domain/services/check-queue-entry"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { planQueue as planRuns } from "../../domain/services/plan-queue"
 import { readPlateRuns } from "./read-plate-runs"
 import { readQueue } from "./read-queue"
+import { readReadinessBooks } from "./read-readiness-books"
+import type { ReadinessServices } from "./readiness-services"
 
 export const PlanQueueResult = Schema.Struct({
-	added: Schema.Array(QueueEntryRecord),
+	added: Schema.Array(CheckedQueueEntry),
 	unplanned: Schema.Array(Schema.Struct({ productSku: Sku, short: Quantity })),
 })
 export type PlanQueueResult = typeof PlanQueueResult.Type
@@ -61,6 +64,7 @@ const addPlannedRuns = Effect.gen(function* () {
 				dueOn: Option.none(),
 				priority: 0,
 				status: "queued" as const,
+				printAnyway: false,
 				notes: Option.none(),
 			})),
 		),
@@ -70,8 +74,10 @@ const addPlannedRuns = Effect.gen(function* () {
 
 	const addedIds = new Set(added.map((entry) => entry.id))
 
+	const stored = (yield* readQueue).filter((entry) => addedIds.has(entry.id))
+
 	return {
-		added: (yield* readQueue).filter((entry) => addedIds.has(entry.id)),
+		added: checkEntries(stored, plates, yield* readReadinessBooks),
 		unplanned: plan.unplanned,
 	}
 })
@@ -85,6 +91,7 @@ export const planQueue = (): Effect.Effect<
 	| PlateRepository
 	| OrderRepository
 	| PrintJobRepository
+	| ReadinessServices
 	| Transactor
 	| IdGenerator
 > =>

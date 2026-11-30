@@ -1,15 +1,24 @@
 import { Effect, Equal, Option, Schema } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
-import { type Task, TaskId, TaskText, TaskWho } from "../../domain/models/task"
+import type { PlateNotFound } from "../../domain/models/plate-not-found"
+import {
+	NeededBeforePlateIds,
+	type Task,
+	TaskId,
+	TaskText,
+	TaskWho,
+} from "../../domain/models/task"
 import type { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import type { TaskNotFound } from "../../domain/models/task-not-found"
 import { Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { TaskRepository } from "../../domain/repositories/task-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { getTask } from "./get-task"
 import { placeInDesign } from "./place-in-design"
+import { requirePlates } from "./require-plates"
 import { resolveTaskDesign } from "./resolve-task-design"
 
 export const UpdateTaskChanges = Schema.Struct({
@@ -31,6 +40,12 @@ export const UpdateTaskChanges = Schema.Struct({
 			}),
 		),
 	),
+	neededBeforePlateIds: Schema.optionalKey(
+		NeededBeforePlateIds.annotate({
+			description:
+				"Replaces the whole list of plates that wait for the task, ids from ListPlates. An empty list clears it. Omit to keep the current list.",
+		}),
+	),
 })
 
 export const UpdateTaskInput = Schema.Struct({
@@ -50,10 +65,13 @@ const storeChanges = (input: UpdateTaskInput) =>
 		const designId = yield* resolveTaskDesign(designSlug)
 		const changesDesign = !Equal.equals(designSlug, current.designSlug)
 
+		yield* requirePlates(input.neededBeforePlateIds ?? [])
+
 		yield* tasks.update(input.id, {
 			...(input.text !== undefined && { text: input.text }),
 			...(input.who && { who: input.who }),
 			...(changesDesign && { designId }),
+			...(input.neededBeforePlateIds && { neededBeforePlateIds: input.neededBeforePlateIds }),
 		})
 
 		if (changesDesign || input.beforeTaskId) {
@@ -67,8 +85,8 @@ export const updateTask = (
 	input: UpdateTaskInput,
 ): Effect.Effect<
 	Task,
-	DbError | TaskNotFound | DesignNotFound | TaskInAnotherDesign,
-	TaskRepository | DesignRepository | Transactor
+	DbError | TaskNotFound | DesignNotFound | PlateNotFound | TaskInAnotherDesign,
+	TaskRepository | DesignRepository | PlateRepository | Transactor
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

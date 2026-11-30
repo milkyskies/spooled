@@ -13,12 +13,24 @@ export type NewQueueEntry = Pick<
 	| "dueOn"
 	| "priority"
 	| "status"
+	| "printAnyway"
 	| "notes"
 >
 
 // An absent key keeps the stored value.
 export type QueueEntryPatch = Partial<
-	Pick<QueueEntry, "priority" | "dueOn" | "status" | "printJobId" | "notes">
+	Pick<
+		QueueEntry,
+		| "priority"
+		| "dueOn"
+		| "status"
+		| "printJobId"
+		| "notes"
+		| "plateWashed"
+		| "rightPlateOn"
+		| "levelingOn"
+		| "firstLayerWatched"
+	>
 >
 
 export class QueueRepository extends Context.Service<
@@ -29,6 +41,7 @@ export class QueueRepository extends Context.Service<
 		// Queued and printing entries, in no particular order, each with the due date stored on it.
 		readonly findActive: () => Effect.Effect<ReadonlyArray<QueueEntryRecord>, DbError>
 		readonly findById: (id: QueueEntryId) => Effect.Effect<Option.Option<QueueEntryRecord>, DbError>
+		// A new entry starts with nothing ticked.
 		readonly insert: (entries: ReadonlyArray<NewQueueEntry>) => Effect.Effect<void, DbError>
 		readonly update: (id: QueueEntryId, patch: QueueEntryPatch) => Effect.Effect<void, DbError>
 	}

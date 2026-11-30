@@ -7,6 +7,7 @@ import { PlateId } from "./plate-id"
 import { PrintMinutes, PrintPurpose } from "./print-job"
 import { PrintJobId } from "./print-job-id"
 import { SetupChange } from "./print-setup"
+import { Readiness } from "./readiness"
 import { CalendarDate, Name, Slug } from "./values"
 
 export const QueueEntryId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("QueueEntryId"))
@@ -20,6 +21,25 @@ export const QueuePriority = Schema.Int.check(
 	Schema.isBetween({ minimum: -2_147_483_648, maximum: 2_147_483_647 }),
 )
 
+// The checklist of one run. The first three are ticked before the print starts.
+export const runChecklist = {
+	plateWashed: Schema.Boolean.annotate({ description: "The build plate has been washed." }),
+	rightPlateOn: Schema.Boolean.annotate({
+		description: "The build plate the plate was sliced for is on the printer.",
+	}),
+	levelingOn: Schema.Boolean.annotate({
+		description: "Bed leveling is switched on for the print.",
+	}),
+	firstLayerWatched: Schema.Boolean.annotate({
+		description:
+			"The first layer was watched, ticked after the print starts. It does not count towards readyToStart.",
+	}),
+}
+
+const PrintAnyway = Schema.Boolean.annotate({
+	description: "True when the owner said to print the run although its plate is not ready.",
+})
+
 // One row is one run of the printer.
 export class QueueEntry extends Schema.Class<QueueEntry>("QueueEntry")({
 	id: QueueEntryId,
@@ -32,6 +52,8 @@ export class QueueEntry extends Schema.Class<QueueEntry>("QueueEntry")({
 	priority: QueuePriority,
 	status: QueueStatus,
 	printJobId: Schema.OptionFromNullOr(PrintJobId),
+	printAnyway: PrintAnyway,
+	...runChecklist,
 	notes: Schema.OptionFromNullOr(Schema.String),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
@@ -45,7 +67,21 @@ export class QueueEntryRecord extends QueueEntry.extend<QueueEntryRecord>("Queue
 	bedType: Schema.OptionFromNullOr(BedType),
 }) {}
 
-export class QueuedEntry extends QueueEntryRecord.extend<QueuedEntry>("QueuedEntry")({
+// An entry as it is read back, with what is worked out about its plate now.
+export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry>(
+	"CheckedQueueEntry",
+)({
+	readiness: Schema.OptionFromNullOr(Readiness).annotate({
+		description:
+			"Whether the entry's plate is ready to print now. A test run leaves out the tested check. Null for an entry without a plate.",
+	}),
+	readyToStart: Schema.Boolean.annotate({
+		description:
+			"True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer.",
+	}),
+}) {}
+
+export class QueuedEntry extends CheckedQueueEntry.extend<QueuedEntry>("QueuedEntry")({
 	// When this run would finish if the printer started now and ran the queue in order without a break.
 	estimatedFinishAt: Schema.Date,
 	late: Schema.Boolean,
@@ -53,10 +89,10 @@ export class QueuedEntry extends QueueEntryRecord.extend<QueuedEntry>("QueuedEnt
 	minutesUnknown: Schema.Boolean,
 	setupChanges: Schema.Array(SetupChange).annotate({
 		description:
-			"What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees.",
+			"What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known.",
 	}),
 	filamentWarnings: Schema.Array(FilamentWarning).annotate({
 		description:
-			"The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning.",
+			"The filaments of the plate that have no limits, or are not tested on what is fitted. An unknown or contradicted nozzle or build plate gives no test warning. The temperatures and tested checks of readiness cover the same filaments.",
 	}),
 }) {}

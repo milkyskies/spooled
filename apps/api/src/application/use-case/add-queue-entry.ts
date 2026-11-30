@@ -2,17 +2,28 @@ import { Effect, Option, Schema } from "effect"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { OrderId } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
+import type { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
+import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { PrintMinutes, PrintPurpose } from "../../domain/models/print-job"
-import { QueueEntryId, type QueueEntryRecord, QueuePriority } from "../../domain/models/queue-entry"
+import {
+	type CheckedQueueEntry,
+	QueueEntryId,
+	QueuePriority,
+} from "../../domain/models/queue-entry"
 import { CalendarDate, Name } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
+import { Transactor } from "../../domain/repositories/transactor"
+import { checkEntry } from "../../domain/services/check-queue-entry"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { getQueueEntry } from "./get-queue-entry"
+import { plateReadiness, type ReadinessBooks } from "../../domain/services/plate-readiness"
+import { findQueueEntry } from "./find-queue-entry"
+import { readReadinessBooks } from "./read-readiness-books"
+import type { ReadinessServices } from "./readiness-services"
 
 export const AddQueueEntryInput = Schema.Struct({
 	plateId: Schema.OptionFromOptionalNullOr(
@@ -42,6 +53,12 @@ export const AddQueueEntryInput = Schema.Struct({
 	priority: Schema.OptionFromOptionalNullOr(
 		QueuePriority.annotate({
 			description: "Higher prints first among entries due the same day. Defaults to 0.",
+		}),
+	),
+	printAnyway: Schema.OptionFromOptionalNullOr(
+		Schema.Boolean.annotate({
+			description:
+				"Add the run although its plate is not ready to print. Never pass it unless the owner said to print anyway. Defaults to false.",
 		}),
 	),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
@@ -76,16 +93,34 @@ const requireOrder = (id: OrderId) =>
 		}
 	})
 
-export const addQueueEntry = (
+// A test run is checked without the tested check.
+const checkPlate = (
+	plate: PlateRecord,
 	input: AddQueueEntryInput,
-): Effect.Effect<
-	QueueEntryRecord,
-	DbError | PlateNotFound | OrderNotFound | DueDateSetByOrder,
-	PlateRepository | OrderRepository | QueueRepository | IdGenerator
-> =>
+	books: ReadinessBooks,
+	printAnyway: boolean,
+) =>
+	Effect.gen(function* () {
+		const readiness = plateReadiness(plate, books, Option.some(input.purpose))
+
+		if (!readiness.ready && !printAnyway) {
+			return yield* new PlateNotReady({
+				id: plate.id,
+				name: plate.name,
+				checks: readiness.checks.filter((check) => check.state !== "pass"),
+			})
+		}
+
+		return readiness
+	})
+
+// Runs inside one transaction under the queue lock, so the plate cannot be changed between its check and the insert.
+const storeEntry = (input: AddQueueEntryInput) =>
 	Effect.gen(function* () {
 		const queue = yield* QueueRepository
 		const ids = yield* IdGenerator
+
+		yield* queue.lock()
 
 		if (Option.isSome(input.orderId)) {
 			if (Option.isSome(input.dueOn)) {
@@ -98,6 +133,15 @@ export const addQueueEntry = (
 		const plate = yield* Option.match(input.plateId, {
 			onNone: () => Effect.succeedNone,
 			onSome: (id) => findPlate(id).pipe(Effect.map(Option.some)),
+		})
+		const printAnyway = Option.getOrElse(input.printAnyway, () => false)
+		const readiness = yield* Option.match(plate, {
+			onNone: () => Effect.succeedNone,
+			onSome: (found) =>
+				readReadinessBooks.pipe(
+					Effect.flatMap((books) => checkPlate(found, input, books, printAnyway)),
+					Effect.map(Option.some),
+				),
 		})
 		const id = QueueEntryId.make(yield* ids.nextId())
 
@@ -114,11 +158,27 @@ export const addQueueEntry = (
 				dueOn: input.dueOn,
 				priority: Option.getOrElse(input.priority, () => 0),
 				status: "queued",
+				printAnyway,
 				notes: input.notes,
 			},
 		])
 
-		return yield* getQueueEntry(id).pipe(
+		const stored = yield* findQueueEntry(id).pipe(
 			Effect.catchTag("QueueEntryNotFound", (cause) => Effect.fail(new DbError({ cause }))),
 		)
+
+		return checkEntry(stored, readiness)
+	})
+
+export const addQueueEntry = (
+	input: AddQueueEntryInput,
+): Effect.Effect<
+	CheckedQueueEntry,
+	DbError | PlateNotFound | PlateNotReady | OrderNotFound | DueDateSetByOrder,
+	PlateRepository | OrderRepository | QueueRepository | ReadinessServices | Transactor | IdGenerator
+> =>
+	Effect.gen(function* () {
+		const transactor = yield* Transactor
+
+		return yield* transactor.run(storeEntry(input))
 	}).pipe(Effect.withSpan("addQueueEntry"))

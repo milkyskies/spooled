@@ -16,6 +16,7 @@ const plate = (created: string, outputsChanged?: string) =>
 		notes: Option.none(),
 		outputs: [],
 		filaments: [],
+		slice: Option.none(),
 		outputsChangedAt: Option.map(
 			Option.fromUndefinedOr(outputsChanged),
 			(changed) => new Date(changed),

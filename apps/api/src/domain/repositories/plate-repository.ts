@@ -3,22 +3,29 @@ import type { DesignId } from "../models/design"
 import type { FilamentId } from "../models/filament"
 import type { Plate, PlateFilament, PlateRecord } from "../models/plate"
 import type { PlateId } from "../models/plate-id"
+import type { SliceReport } from "../models/plate-slice"
 import type { PrintJobOutput } from "../models/print-job"
 import type { DbError } from "./db-error"
 
 export type NewPlate = Pick<
 	Plate,
 	"id" | "designId" | "name" | "minutes" | "notes" | "nozzleDiameterMm" | "bedType"
->
+> & {
+	// The store stamps the time it received the report.
+	readonly slice: Option.Option<SliceReport>
+}
 
 export type NewPlateOutput = Pick<PrintJobOutput, "productId" | "quantity">
 
-export type NewPlateFilament = Pick<PlateFilament, "grams"> & { readonly filamentId: FilamentId }
+export type NewPlateFilament = Pick<PlateFilament, "grams" | "temperatures"> & {
+	readonly filamentId: FilamentId
+}
 
 // An absent key keeps the stored value. A list replaces the stored one.
 export type PlatePatch = Partial<
 	Pick<Plate, "name" | "minutes" | "notes" | "nozzleDiameterMm" | "bedType">
 > & {
+	readonly slice?: SliceReport
 	readonly outputs?: ReadonlyArray<NewPlateOutput>
 	readonly filaments?: ReadonlyArray<NewPlateFilament>
 }

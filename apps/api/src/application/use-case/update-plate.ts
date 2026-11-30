@@ -21,6 +21,7 @@ import {
 	PlateNozzleDiameterInput,
 	type PlateOutputLine,
 	PlateOutputsInput,
+	PlateSliceInput,
 } from "./plate-inputs"
 import { resolvePlateFilaments } from "./resolve-plate-filaments"
 import { resolvePlateOutputs } from "./resolve-plate-outputs"
@@ -67,7 +68,13 @@ export const UpdatePlateChanges = Schema.Struct({
 	filaments: Schema.optionalKey(
 		PlateFilamentsInput.annotate({
 			description:
-				"Replaces the whole list of the slicer's estimated filament for one run, each key once. An empty list clears it. Omit to keep the current list.",
+				"Replaces the whole list of the slicer's estimated filament for one run, each key once, temperatures included. An empty list clears it. Omit to keep the current list.",
+		}),
+	),
+	slice: Schema.optionalKey(
+		PlateSliceInput.annotate({
+			description:
+				"Replaces the report of whether the finished slice is current, and records when it was received. Omit to keep the stored one.",
 		}),
 	),
 })
