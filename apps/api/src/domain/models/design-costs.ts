@@ -71,7 +71,8 @@ export type ProductCosts = typeof ProductCosts.Type
 export const PurposeSpend = Schema.Struct({
 	purpose: PrintPurpose,
 	printCount: Count,
-	spentYen: Yen,
+	// Null when not one of these prints has recorded filament or minutes.
+	spentYen: Schema.OptionFromNullOr(Yen),
 })
 export type PurposeSpend = typeof PurposeSpend.Type
 
@@ -83,8 +84,8 @@ export class DesignCosts extends Schema.Class<DesignCosts>("DesignCosts")({
 	allPlatesOnce: CostEstimate,
 	products: Schema.Array(ProductCosts),
 	printCount: Count,
-	// Every outcome and purpose.
-	spentYen: Yen,
+	// Every outcome and purpose. Null when not one print has recorded filament or minutes.
+	spentYen: Schema.OptionFromNullOr(Yen),
 	spentByPurpose: Schema.Array(PurposeSpend),
 	// Prints with no recorded filament or minutes, whose full cost is not known.
 	printsMissingRecords: Count,

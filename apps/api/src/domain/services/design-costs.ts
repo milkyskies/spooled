@@ -32,8 +32,14 @@ export type DesignCostBooks = EstimateBooks & {
 	readonly today: CalendarDate
 }
 
-const spent = (jobs: ReadonlyArray<PrintJobRecord>, books: DesignCostBooks): Yen =>
-	roundToYen(sum(jobs.map((job) => jobCost(job, books.settings))))
+const hasAnyRecord = (job: PrintJobRecord): boolean =>
+	job.filaments.length > 0 || Option.isSome(job.minutes)
+
+// Prints that were all recorded without filament and minutes cost an unknown amount, not nothing.
+const spent = (jobs: ReadonlyArray<PrintJobRecord>, books: DesignCostBooks): Option.Option<Yen> =>
+	jobs.length > 0 && !jobs.some(hasAnyRecord)
+		? Option.none()
+		: Option.some(roundToYen(sum(jobs.map((job) => jobCost(job, books.settings)))))
 
 const spendByPurpose = (
 	jobs: ReadonlyArray<PrintJobRecord>,

@@ -179,6 +179,87 @@ export interface QueuedEntry {
   minutesUnknown: boolean;
 }
 
+export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
+
+
+export const _PlateInUseEncodedTag = {
+  PlateInUse: 'PlateInUse',
+} as const;
+
+export type PlateInUseEncodedUsedBy = typeof PlateInUseEncodedUsedBy[keyof typeof PlateInUseEncodedUsedBy];
+
+
+export const PlateInUseEncodedUsedBy = {
+  print_job: 'print_job',
+  queue_entry: 'queue_entry',
+} as const;
+
+export interface PlateInUseEncoded {
+  _tag: _PlateInUseEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  usedBy: PlateInUseEncodedUsedBy;
+}
+
+export type PlateRecordOutputsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+export type PlateRecordFilamentsItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+};
+
+export interface PlateRecord {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  designId: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  minutes: number | null;
+  notes: string | null;
+  outputsChangedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+  outputs: PlateRecordOutputsItem[];
+  filaments: PlateRecordFilamentsItem[];
+}
+
 export type _PlateSetQuantityMismatchEncodedTag = typeof _PlateSetQuantityMismatchEncodedTag[keyof typeof _PlateSetQuantityMismatchEncodedTag];
 
 
@@ -211,6 +292,25 @@ export interface PlateSetQuantityMismatchEncoded {
   plateQuantity: number;
 }
 
+export type _PlateHasPrintJobsEncodedTag = typeof _PlateHasPrintJobsEncodedTag[keyof typeof _PlateHasPrintJobsEncodedTag];
+
+
+export const _PlateHasPrintJobsEncodedTag = {
+  PlateHasPrintJobs: 'PlateHasPrintJobs',
+} as const;
+
+export interface PlateHasPrintJobsEncoded {
+  _tag: _PlateHasPrintJobsEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+}
+
 export type _DuplicatePlateNameEncodedTag = typeof _DuplicatePlateNameEncodedTag[keyof typeof _DuplicatePlateNameEncodedTag];
 
 
@@ -231,6 +331,22 @@ export interface DuplicatePlateNameEncoded {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name: string;
+}
+
+export type _FilamentNotFoundEncodedTag = typeof _FilamentNotFoundEncodedTag[keyof typeof _FilamentNotFoundEncodedTag];
+
+
+export const _FilamentNotFoundEncodedTag = {
+  FilamentNotFound: 'FilamentNotFound',
+} as const;
+
+export interface FilamentNotFoundEncoded {
+  _tag: _FilamentNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
 }
 
 export type _ProductNotFoundEncodedTag = typeof _ProductNotFoundEncodedTag[keyof typeof _ProductNotFoundEncodedTag];
@@ -263,44 +379,6 @@ export interface DesignNotFoundEncoded {
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
   slug: string;
-}
-
-export type PlateRecordOutputsItem = {
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  productId: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  productSku: string;
-  /**
-     * @minimum 1
-     * @maximum 2147483647
-     */
-  quantity: number;
-};
-
-export interface PlateRecord {
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  designId: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-  minutes: number | null;
-  notes: string | null;
-  createdAt: string;
-  updatedAt: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  designSlug: string;
-  outputs: PlateRecordOutputsItem[];
 }
 
 export type _SpoolNotFoundEncodedTag = typeof _SpoolNotFoundEncodedTag[keyof typeof _SpoolNotFoundEncodedTag];
@@ -1291,22 +1369,6 @@ export interface SpoolEncoded {
   updatedAt: string;
 }
 
-export type _FilamentNotFoundEncodedTag = typeof _FilamentNotFoundEncodedTag[keyof typeof _FilamentNotFoundEncodedTag];
-
-
-export const _FilamentNotFoundEncodedTag = {
-  FilamentNotFound: 'FilamentNotFound',
-} as const;
-
-export interface FilamentNotFoundEncoded {
-  _tag: _FilamentNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
 export type ListedSpoolStatus = typeof ListedSpoolStatus[keyof typeof ListedSpoolStatus];
 
 
@@ -1472,10 +1534,245 @@ export interface DuplicateProductSkuEncoded {
   sku: string;
 }
 
+export type DesignCostsEncodedPlatesItemEstimateGapsItem = typeof DesignCostsEncodedPlatesItemEstimateGapsItem[keyof typeof DesignCostsEncodedPlatesItemEstimateGapsItem];
+
+
+export const DesignCostsEncodedPlatesItemEstimateGapsItem = {
+  no_plates: 'no_plates',
+  no_filaments: 'no_filaments',
+  filament_never_bought: 'filament_never_bought',
+} as const;
+
+export type DesignCostsEncodedPlatesItemEstimate = {
+  costYen: number | null;
+  gaps: DesignCostsEncodedPlatesItemEstimateGapsItem[];
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  neverBought: string[];
+  electricityIncluded: boolean;
+};
+
+export type DesignCostsEncodedPlatesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  plateId: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  estimate: DesignCostsEncodedPlatesItemEstimate;
+};
+
+export type DesignCostsEncodedAllPlatesOnceGapsItem = typeof DesignCostsEncodedAllPlatesOnceGapsItem[keyof typeof DesignCostsEncodedAllPlatesOnceGapsItem];
+
+
+export const DesignCostsEncodedAllPlatesOnceGapsItem = {
+  no_plates: 'no_plates',
+  no_filaments: 'no_filaments',
+  filament_never_bought: 'filament_never_bought',
+} as const;
+
+export type DesignCostsEncodedAllPlatesOnce = {
+  costYen: number | null;
+  gaps: DesignCostsEncodedAllPlatesOnceGapsItem[];
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  neverBought: string[];
+  electricityIncluded: boolean;
+};
+
+export type DesignCostsEncodedProductsItemStatus = typeof DesignCostsEncodedProductsItemStatus[keyof typeof DesignCostsEncodedProductsItemStatus];
+
+
+export const DesignCostsEncodedProductsItemStatus = {
+  active: 'active',
+  retired: 'retired',
+} as const;
+
+export type DesignCostsEncodedProductsItemEstimatedUnitCostGapsItem = typeof DesignCostsEncodedProductsItemEstimatedUnitCostGapsItem[keyof typeof DesignCostsEncodedProductsItemEstimatedUnitCostGapsItem];
+
+
+export const DesignCostsEncodedProductsItemEstimatedUnitCostGapsItem = {
+  no_plates: 'no_plates',
+  no_filaments: 'no_filaments',
+  filament_never_bought: 'filament_never_bought',
+} as const;
+
+export type DesignCostsEncodedProductsItemEstimatedUnitCost = {
+  costYen: number | null;
+  gaps: DesignCostsEncodedProductsItemEstimatedUnitCostGapsItem[];
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  neverBought: string[];
+  electricityIncluded: boolean;
+};
+
+export type DesignCostsEncodedProductsItemListingsItemPlatformKey = typeof DesignCostsEncodedProductsItemListingsItemPlatformKey[keyof typeof DesignCostsEncodedProductsItemListingsItemPlatformKey];
+
+
+export const DesignCostsEncodedProductsItemListingsItemPlatformKey = {
+  minne: 'minne',
+  creema: 'creema',
+  base: 'base',
+  mercari: 'mercari',
+  mercari_shops: 'mercari_shops',
+  booth: 'booth',
+  etsy: 'etsy',
+  other: 'other',
+} as const;
+
+export type DesignCostsEncodedProductsItemListingsItemStatus = typeof DesignCostsEncodedProductsItemListingsItemStatus[keyof typeof DesignCostsEncodedProductsItemListingsItemStatus];
+
+
+export const DesignCostsEncodedProductsItemListingsItemStatus = {
+  draft: 'draft',
+  live: 'live',
+  paused: 'paused',
+  ended: 'ended',
+} as const;
+
+export type DesignCostsEncodedProductsItemListingsItemUnitCostBasis = typeof DesignCostsEncodedProductsItemListingsItemUnitCostBasis[keyof typeof DesignCostsEncodedProductsItemListingsItemUnitCostBasis] | null;
+
+
+export const DesignCostsEncodedProductsItemListingsItemUnitCostBasis = {
+  actual: 'actual',
+  estimate: 'estimate',
+} as const;
+
+export type DesignCostsEncodedProductsItemListingsItemGapsItem = typeof DesignCostsEncodedProductsItemListingsItemGapsItem[keyof typeof DesignCostsEncodedProductsItemListingsItemGapsItem];
+
+
+export const DesignCostsEncodedProductsItemListingsItemGapsItem = {
+  fee_rule: 'fee_rule',
+  packaging: 'packaging',
+  unit_cost: 'unit_cost',
+} as const;
+
+export type DesignCostsEncodedProductsItemListingsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  listingId: string;
+  platformKey: DesignCostsEncodedProductsItemListingsItemPlatformKey;
+  status: DesignCostsEncodedProductsItemListingsItemStatus;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  feeYen: number | null;
+  packagingYen: number | null;
+  unitCostYen: number | null;
+  unitCostBasis: DesignCostsEncodedProductsItemListingsItemUnitCostBasis;
+  leftYen: number | null;
+  gaps: DesignCostsEncodedProductsItemListingsItemGapsItem[];
+};
+
+export type DesignCostsEncodedProductsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  sku: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  status: DesignCostsEncodedProductsItemStatus;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  stock: number;
+  estimatedUnitCost: DesignCostsEncodedProductsItemEstimatedUnitCost;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  itemsProduced: number;
+  actualUnitCostYen: number | null;
+  listings: DesignCostsEncodedProductsItemListingsItem[];
+};
+
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
+export type DesignCostsEncodedSpentByPurposeItemPurpose = typeof DesignCostsEncodedSpentByPurposeItemPurpose[keyof typeof DesignCostsEncodedSpentByPurposeItemPurpose];
+
+
+export const DesignCostsEncodedSpentByPurposeItemPurpose = {
+  stock: 'stock',
+  personal: 'personal',
+  test: 'test',
+  gift: 'gift',
+} as const;
+
+export type DesignCostsEncodedSpentByPurposeItem = {
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
+  purpose: DesignCostsEncodedSpentByPurposeItemPurpose;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  printCount: number;
+  spentYen: number | null;
+};
+
+export interface DesignCostsEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  designId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+  plates: DesignCostsEncodedPlatesItem[];
+  allPlatesOnce: DesignCostsEncodedAllPlatesOnce;
+  products: DesignCostsEncodedProductsItem[];
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  printCount: number;
+  spentYen: number | null;
+  spentByPurpose: DesignCostsEncodedSpentByPurposeItem[];
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  printsMissingRecords: number;
+}
+
+export type _DesignPictureNotFoundEncodedTag = typeof _DesignPictureNotFoundEncodedTag[keyof typeof _DesignPictureNotFoundEncodedTag];
+
+
+export const _DesignPictureNotFoundEncodedTag = {
+  DesignPictureNotFound: 'DesignPictureNotFound',
+} as const;
+
+export interface DesignPictureNotFoundEncoded {
+  _tag: _DesignPictureNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  slug: string;
+}
+
 export type DesignEncodedStatus = typeof DesignEncodedStatus[keyof typeof DesignEncodedStatus];
 
 
 export const DesignEncodedStatus = {
+  idea: 'idea',
   drafting: 'drafting',
   modelled: 'modelled',
   printed: 'printed',
@@ -1498,9 +1795,48 @@ export interface DesignEncoded {
      */
   name: string;
   status: DesignEncodedStatus;
+  nextStep: string | null;
   notes: string | null;
+  pictureUpdatedAt: string | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
+
+
+export const _UnsupportedPictureEncodedTag = {
+  UnsupportedPicture: 'UnsupportedPicture',
+} as const;
+
+export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
+
+
+export const UnsupportedPictureEncodedSupportedItem = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface UnsupportedPictureEncoded {
+  _tag: _UnsupportedPictureEncodedTag;
+  supported: UnsupportedPictureEncodedSupportedItem[];
+}
+
+export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
+
+
+export const _PictureTooLargeEncodedTag = {
+  PictureTooLarge: 'PictureTooLarge',
+} as const;
+
+export interface PictureTooLargeEncoded {
+  _tag: _PictureTooLargeEncodedTag;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxBytes: number;
 }
 
 export type _DuplicateDesignSlugEncodedTag = typeof _DuplicateDesignSlugEncodedTag[keyof typeof _DuplicateDesignSlugEncodedTag];
@@ -1523,6 +1859,7 @@ export type DesignsCreateDesignBodyStatus = typeof DesignsCreateDesignBodyStatus
 
 
 export const DesignsCreateDesignBodyStatus = {
+  idea: 'idea',
   drafting: 'drafting',
   modelled: 'modelled',
   printed: 'printed',
@@ -1544,6 +1881,7 @@ export type DesignsCreateDesignBody = {
      */
   name: string;
   status?: DesignsCreateDesignBodyStatus;
+  nextStep?: string | null;
   notes?: string | null;
 };
 
@@ -1551,6 +1889,7 @@ export type DesignsUpdateDesignBodyStatus = typeof DesignsUpdateDesignBodyStatus
 
 
 export const DesignsUpdateDesignBodyStatus = {
+  idea: 'idea',
   drafting: 'drafting',
   modelled: 'modelled',
   printed: 'printed',
@@ -1566,6 +1905,7 @@ export type DesignsUpdateDesignBody = {
      */
   name?: string;
   status?: DesignsUpdateDesignBodyStatus;
+  nextStep?: string | null;
   notes?: string | null;
 };
 
@@ -2530,6 +2870,21 @@ export type PlatesCreatePlateBodyOutputsItem = {
   quantity: number;
 };
 
+export type PlatesCreatePlateBodyFilamentsItem = {
+  /**
+     * The key of a recorded filament.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * The slicer's estimate of what one run uses of it, in grams.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+};
+
 export type PlatesCreatePlateBody = {
   /**
      * @maxLength 100
@@ -2547,6 +2902,54 @@ export type PlatesCreatePlateBody = {
   notes?: string | null;
   /** What one run prints, each SKU once. A product made from several plates is listed on every one of them. */
   outputs: PlatesCreatePlateBodyOutputsItem[];
+  /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
+  filaments?: PlatesCreatePlateBodyFilamentsItem[];
+};
+
+export type PlatesUpdatePlateBodyOutputsItem = {
+  /**
+     * The SKU of a product this plate prints.
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+export type PlatesUpdatePlateBodyFilamentsItem = {
+  /**
+     * The key of a recorded filament.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * The slicer's estimate of what one run uses of it, in grams.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+};
+
+export type PlatesUpdatePlateBody = {
+  /**
+     * The plate name in fab/projects/<slug>/plates.toml, which is also the name the printer reports.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name?: string;
+  minutes?: number | null;
+  notes?: string | null;
+  /** What one run prints, each SKU once. A product made from several plates is listed on every one of them. */
+  outputs?: PlatesUpdatePlateBodyOutputsItem[];
+  /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
+  filaments?: PlatesUpdatePlateBodyFilamentsItem[];
 };
 
 /**
@@ -2787,6 +3190,210 @@ export const designsUpdateDesign = async (slug: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(designsUpdateDesignBody)
+  }
+);}
+
+
+
+export type designsGetDesignPictureResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type designsGetDesignPictureResponse404 = {
+  data: DesignNotFoundEncoded | DesignPictureNotFoundEncoded
+  status: 404
+}
+
+export type designsGetDesignPictureResponseSuccess = (designsGetDesignPictureResponse200) & {
+  headers: Headers;
+};
+export type designsGetDesignPictureResponseError = (designsGetDesignPictureResponse404) & {
+  headers: Headers;
+};
+
+export type designsGetDesignPictureResponse = (designsGetDesignPictureResponseSuccess | designsGetDesignPictureResponseError)
+
+export const getDesignsGetDesignPictureUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/picture`
+}
+
+export const designsGetDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsGetDesignPictureResponse> => {
+
+  return apiFetch<designsGetDesignPictureResponse>(getDesignsGetDesignPictureUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type designsPutDesignPictureResponse200 = {
+  data: DesignEncoded
+  status: 200
+}
+
+export type designsPutDesignPictureResponse404 = {
+  data: DesignNotFoundEncoded
+  status: 404
+}
+
+export type designsPutDesignPictureResponse413 = {
+  data: PictureTooLargeEncoded
+  status: 413
+}
+
+export type designsPutDesignPictureResponse415 = {
+  data: UnsupportedPictureEncoded
+  status: 415
+}
+
+export type designsPutDesignPictureResponseSuccess = (designsPutDesignPictureResponse200) & {
+  headers: Headers;
+};
+export type designsPutDesignPictureResponseError = (designsPutDesignPictureResponse404 | designsPutDesignPictureResponse413 | designsPutDesignPictureResponse415) & {
+  headers: Headers;
+};
+
+export type designsPutDesignPictureResponse = (designsPutDesignPictureResponseSuccess | designsPutDesignPictureResponseError)
+
+export const getDesignsPutDesignPictureUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/picture`
+}
+
+export const designsPutDesignPicture = async (slug: string,
+    designsPutDesignPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<designsPutDesignPictureResponse> => {
+
+  return apiFetch<designsPutDesignPictureResponse>(getDesignsPutDesignPictureUrl(slug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
+    body: designsPutDesignPictureBody
+  }
+);}
+
+
+
+export type designsDeleteDesignPictureResponse200 = {
+  data: DesignEncoded
+  status: 200
+}
+
+export type designsDeleteDesignPictureResponse404 = {
+  data: DesignNotFoundEncoded | DesignPictureNotFoundEncoded
+  status: 404
+}
+
+export type designsDeleteDesignPictureResponseSuccess = (designsDeleteDesignPictureResponse200) & {
+  headers: Headers;
+};
+export type designsDeleteDesignPictureResponseError = (designsDeleteDesignPictureResponse404) & {
+  headers: Headers;
+};
+
+export type designsDeleteDesignPictureResponse = (designsDeleteDesignPictureResponseSuccess | designsDeleteDesignPictureResponseError)
+
+export const getDesignsDeleteDesignPictureUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/picture`
+}
+
+export const designsDeleteDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsDeleteDesignPictureResponse> => {
+
+  return apiFetch<designsDeleteDesignPictureResponse>(getDesignsDeleteDesignPictureUrl(slug),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type designsGetDesignCostsResponse200 = {
+  data: DesignCostsEncoded
+  status: 200
+}
+
+export type designsGetDesignCostsResponse404 = {
+  data: DesignNotFoundEncoded
+  status: 404
+}
+
+export type designsGetDesignCostsResponseSuccess = (designsGetDesignCostsResponse200) & {
+  headers: Headers;
+};
+export type designsGetDesignCostsResponseError = (designsGetDesignCostsResponse404) & {
+  headers: Headers;
+};
+
+export type designsGetDesignCostsResponse = (designsGetDesignCostsResponseSuccess | designsGetDesignCostsResponseError)
+
+export const getDesignsGetDesignCostsUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/costs`
+}
+
+export const designsGetDesignCosts = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsGetDesignCostsResponse> => {
+
+  return apiFetch<designsGetDesignCostsResponse>(getDesignsGetDesignCostsUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type designsListDesignCostsResponse200 = {
+  data: DesignCostsEncoded[]
+  status: 200
+}
+
+export type designsListDesignCostsResponseSuccess = (designsListDesignCostsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type designsListDesignCostsResponse = (designsListDesignCostsResponseSuccess)
+
+export const getDesignsListDesignCostsUrl = () => {
+
+
+
+
+  return `/api/design-costs`
+}
+
+export const designsListDesignCosts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<designsListDesignCostsResponse> => {
+
+  return apiFetch<designsListDesignCostsResponse>(getDesignsListDesignCostsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 
@@ -4652,7 +5259,7 @@ export type platesCreatePlateResponse201 = {
 }
 
 export type platesCreatePlateResponse404 = {
-  data: DesignNotFoundEncoded | ProductNotFoundEncoded
+  data: DesignNotFoundEncoded | ProductNotFoundEncoded | FilamentNotFoundEncoded
   status: 404
 }
 
@@ -4691,6 +5298,102 @@ export const platesCreatePlate = async (platesCreatePlateBody: PlatesCreatePlate
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(platesCreatePlateBody)
+  }
+);}
+
+
+
+export type platesUpdatePlateResponse200 = {
+  data: PlateRecord
+  status: 200
+}
+
+export type platesUpdatePlateResponse404 = {
+  data: PlateNotFoundEncoded | ProductNotFoundEncoded | FilamentNotFoundEncoded
+  status: 404
+}
+
+export type platesUpdatePlateResponse409 = {
+  data: DuplicatePlateNameEncoded | PlateHasPrintJobsEncoded
+  status: 409
+}
+
+export type platesUpdatePlateResponse422 = {
+  data: PlateSetQuantityMismatchEncoded
+  status: 422
+}
+
+export type platesUpdatePlateResponseSuccess = (platesUpdatePlateResponse200) & {
+  headers: Headers;
+};
+export type platesUpdatePlateResponseError = (platesUpdatePlateResponse404 | platesUpdatePlateResponse409 | platesUpdatePlateResponse422) & {
+  headers: Headers;
+};
+
+export type platesUpdatePlateResponse = (platesUpdatePlateResponseSuccess | platesUpdatePlateResponseError)
+
+export const getPlatesUpdatePlateUrl = (id: string,) => {
+
+
+
+
+  return `/api/plates/${id}`
+}
+
+export const platesUpdatePlate = async (id: string,
+    platesUpdatePlateBody: PlatesUpdatePlateBody, options?: Parameters<typeof apiFetch>[1]): Promise<platesUpdatePlateResponse> => {
+
+  return apiFetch<platesUpdatePlateResponse>(getPlatesUpdatePlateUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(platesUpdatePlateBody)
+  }
+);}
+
+
+
+export type platesDeletePlateResponse200 = {
+  data: PlateRecord
+  status: 200
+}
+
+export type platesDeletePlateResponse404 = {
+  data: PlateNotFoundEncoded
+  status: 404
+}
+
+export type platesDeletePlateResponse409 = {
+  data: PlateInUseEncoded
+  status: 409
+}
+
+export type platesDeletePlateResponseSuccess = (platesDeletePlateResponse200) & {
+  headers: Headers;
+};
+export type platesDeletePlateResponseError = (platesDeletePlateResponse404 | platesDeletePlateResponse409) & {
+  headers: Headers;
+};
+
+export type platesDeletePlateResponse = (platesDeletePlateResponseSuccess | platesDeletePlateResponseError)
+
+export const getPlatesDeletePlateUrl = (id: string,) => {
+
+
+
+
+  return `/api/plates/${id}`
+}
+
+export const platesDeletePlate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<platesDeletePlateResponse> => {
+
+  return apiFetch<platesDeletePlateResponse>(getPlatesDeletePlateUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
   }
 );}
 
