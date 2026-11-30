@@ -1,7 +1,9 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
+import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
+import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
 import { CreateBedInput } from "../../application/use-case/create-bed"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
@@ -36,8 +38,11 @@ import { RecordPrintJobInput } from "../../application/use-case/record-print-job
 import { RecordShipmentDetails } from "../../application/use-case/record-shipment"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
+import { ReorderListingImagesDetails } from "../../application/use-case/reorder-listing-images"
+import { SetDesignSizesDetails } from "../../application/use-case/set-design-sizes"
 import { SetFittedChanges } from "../../application/use-case/set-fitted"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
+import { SetPlatformRulesChanges } from "../../application/use-case/set-platform-rules"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
 import { UpdateBedChanges } from "../../application/use-case/update-bed"
@@ -46,6 +51,7 @@ import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateFilamentTestChanges } from "../../application/use-case/update-filament-test"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
+import { UpdateListingImageChanges } from "../../application/use-case/update-listing-image"
 import { UpdateNozzleChanges } from "../../application/use-case/update-nozzle"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdatePlateChanges } from "../../application/use-case/update-plate"
@@ -63,6 +69,7 @@ import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
+import { DesignSize } from "../../domain/models/design-size"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { DuplicateBedKey } from "../../domain/models/duplicate-bed-key"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
@@ -85,9 +92,18 @@ import { FilamentTestNotFound } from "../../domain/models/filament-test-not-foun
 import { Fitted } from "../../domain/models/fitted"
 import { FittedPosition } from "../../domain/models/fitted-position"
 import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
-import { ListingId, ListingRecord } from "../../domain/models/listing"
+import { ListingId } from "../../domain/models/listing"
+import { ListingDetail } from "../../domain/models/listing-detail"
+import { ListingFileNotFound } from "../../domain/models/listing-file-not-found"
+import { ListingImageId } from "../../domain/models/listing-image"
+import { ListingImageNotFound } from "../../domain/models/listing-image-not-found"
+import { ListingImageNotMade } from "../../domain/models/listing-image-not-made"
+import { ListingImageOrderMismatch } from "../../domain/models/listing-image-order-mismatch"
 import { ListingMismatch } from "../../domain/models/listing-mismatch"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
+import { ListingNotLive } from "../../domain/models/listing-not-live"
+import { ListingNotReady } from "../../domain/models/listing-not-ready"
+import { ListingOfAnotherProduct } from "../../domain/models/listing-of-another-product"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { NothingToRemember } from "../../domain/models/nothing-to-remember"
 import { Nozzle } from "../../domain/models/nozzle"
@@ -179,6 +195,17 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
 			DesignPictureNotFound.pipe(HttpApiSchema.status(404)),
 		],
+	}),
+	HttpApiEndpoint.get("listDesignSizes", "/designs/:slug/sizes", {
+		params: { slug: Slug },
+		success: Schema.Array(DesignSize),
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.put("setDesignSizes", "/designs/:slug/sizes", {
+		params: { slug: Slug },
+		payload: SetDesignSizesDetails,
+		success: Schema.Array(DesignSize),
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getDesignCosts", "/designs/:slug/costs", {
 		params: { slug: Slug },
@@ -395,24 +422,115 @@ const PlatformsGroup = HttpApiGroup.make("platforms").add(
 		payload: SetPlatformFeeDetails,
 		success: PlatformFee,
 	}),
+	HttpApiEndpoint.patch("setPlatformRules", "/platforms/:platform/rules", {
+		params: { platform: PlatformKey },
+		payload: SetPlatformRulesChanges,
+		success: ListedPlatform,
+	}),
 )
 
 const ListingsGroup = HttpApiGroup.make("listings").add(
 	HttpApiEndpoint.get("listListings", "/listings", {
 		query: ListListingsInput,
-		success: Schema.Array(ListingRecord),
+		success: Schema.Array(ListingDetail),
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getListing", "/listings/:id", {
+		params: { id: ListingId },
+		success: ListingDetail,
+		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createListing", "/listings", {
 		payload: CreateListingInput,
-		success: ListingRecord.pipe(HttpApiSchema.status(201)),
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
+		success: ListingDetail.pipe(HttpApiSchema.status(201)),
+		error: [
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingOfAnotherProduct.pipe(HttpApiSchema.status(422)),
+			ListingNotReady.pipe(HttpApiSchema.status(422)),
+		],
 	}),
 	HttpApiEndpoint.patch("updateListing", "/listings/:id", {
 		params: { id: ListingId },
 		payload: UpdateListingChanges,
-		success: ListingRecord,
-		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingNotReady.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.post("copyListingContent", "/listings/:id/copy", {
+		params: { id: ListingId },
+		payload: CopyListingContentDetails,
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingOfAnotherProduct.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.post("markListingUpdated", "/listings/:id/shop-updated", {
+		params: { id: ListingId },
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingNotLive.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.post("addListingImages", "/listings/:id/images", {
+		params: { id: ListingId },
+		payload: AddListingImagesDetails,
+		success: ListingDetail.pipe(HttpApiSchema.status(201)),
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingFileNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.put("reorderListingImages", "/listings/:id/images/order", {
+		params: { id: ListingId },
+		payload: ReorderListingImagesDetails,
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageOrderMismatch.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateListingImage", "/listings/:id/images/:imageId", {
+		params: { id: ListingId, imageId: ListingImageId },
+		payload: UpdateListingImageChanges,
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
+			ListingFileNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.delete("removeListingImage", "/listings/:id/images/:imageId", {
+		params: { id: ListingId, imageId: ListingImageId },
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.get("getListingImageFile", "/listings/:id/images/:imageId/file", {
+		params: { id: ListingId, imageId: ListingImageId },
+		success: PictureBytes,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageNotMade.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.put("putListingImageFile", "/listings/:id/images/:imageId/file", {
+		params: { id: ListingId, imageId: ListingImageId },
+		payload: PictureBytes,
+		success: ListingDetail,
+		error: [
+			ListingNotFound.pipe(HttpApiSchema.status(404)),
+			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
 	}),
 )
 

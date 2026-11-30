@@ -1,7 +1,9 @@
 import { Schema } from "effect"
+import { DesignId } from "./design"
+import { ListingContent, ShopText } from "./listing-content"
 import { PlatformId, PlatformKey } from "./platform"
 import { ProductId } from "./product"
-import { CalendarDate, Sku, Yen } from "./values"
+import { CalendarDate, Name, Sku, Slug, Yen } from "./values"
 
 export const ListingId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("ListingId"))
 export type ListingId = typeof ListingId.Type
@@ -28,6 +30,10 @@ export class Listing extends Schema.Class<Listing>("Listing")({
 	endedOn: Schema.OptionFromNullOr(CalendarDate),
 	// How many days after an order the listing promises to ship it.
 	shipWithinDays: Schema.OptionFromNullOr(ShipWithinDays),
+	...ListingContent.fields,
+	// What the shop was last given, with its sizes filled in. Null until the listing first goes live or is marked as updated.
+	shopText: Schema.OptionFromNullOr(ShopText),
+	shopTextAt: Schema.OptionFromNullOr(Schema.Date),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
@@ -40,6 +46,11 @@ export type ListingPrice = typeof ListingPrice.Type
 
 export class ListingRecord extends Listing.extend<ListingRecord>("ListingRecord")({
 	productSku: Sku,
+	productName: Name,
+	productVariant: Schema.OptionFromNullOr(Name),
+	designId: DesignId,
+	designSlug: Slug,
 	platformKey: PlatformKey,
+	platformName: Name,
 	prices: Schema.Array(ListingPrice),
 }) {}

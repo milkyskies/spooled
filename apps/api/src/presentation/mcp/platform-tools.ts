@@ -2,8 +2,14 @@ import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { listPlatforms } from "../../application/use-case/list-platforms"
 import { SetPlatformFeeInput, setPlatformFee } from "../../application/use-case/set-platform-fee"
+import {
+	SetPlatformRulesInput,
+	setPlatformRules,
+} from "../../application/use-case/set-platform-rules"
 import { ListedPlatform, PlatformFee } from "../../domain/models/platform"
 import type { PlatformRepository } from "../../domain/repositories/platform-repository"
+import type { PlatformRuleRepository } from "../../domain/repositories/platform-rule-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const SetPlatformFeeTool = Tool.make("SetPlatformFee", {
@@ -13,20 +19,35 @@ const SetPlatformFeeTool = Tool.make("SetPlatformFee", {
 	success: PlatformFee,
 })
 
+const SetPlatformRulesTool = Tool.make("SetPlatformRules", {
+	description:
+		"Record what one marketplace's listing form accepts: the most characters in a title, how many of them show first, the most tags, the most characters in a description and the most images. Each needs a source. An omitted rule keeps its value, and null removes it. A listing past a rule cannot go live.",
+	parameters: SetPlatformRulesInput,
+	success: ListedPlatform,
+})
+
 const ListPlatformsTool = Tool.make("ListPlatforms", {
 	description:
-		"Read the marketplaces the business can sell on, each with its key and the fee rule in force today in Japan, or null when no rule is recorded.",
+		"Read the marketplaces the business can sell on, each with its key and the fee rule in force today in Japan, or null when no rule is recorded, and the rules of its listing form, each null until recorded.",
 	success: Schema.Struct({ platforms: Schema.Array(ListedPlatform) }),
 }).annotate(Tool.Readonly, true)
 
-export const PlatformsToolkit = Toolkit.make(SetPlatformFeeTool, ListPlatformsTool)
+export const PlatformsToolkit = Toolkit.make(
+	SetPlatformFeeTool,
+	SetPlatformRulesTool,
+	ListPlatformsTool,
+)
 
 export const PlatformsToolHandlersLive = PlatformsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<PlatformRepository | IdGenerator>()
+		const services = yield* Effect.context<
+			PlatformRepository | PlatformRuleRepository | Transactor | IdGenerator
+		>()
 
 		return {
 			SetPlatformFee: (input) => setPlatformFee(input).pipe(Effect.provide(services), Effect.orDie),
+			SetPlatformRules: (input) =>
+				setPlatformRules(input).pipe(Effect.provide(services), Effect.orDie),
 			ListPlatforms: () =>
 				listPlatforms({}).pipe(
 					Effect.map((platforms) => ({ platforms })),

@@ -1597,20 +1597,88 @@ export interface ListingNotFoundEncoded {
   id: string;
 }
 
-export type ListingRecordStatus = typeof ListingRecordStatus[keyof typeof ListingRecordStatus];
+export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
 
 
-export const ListingRecordStatus = {
+export const _UnsupportedPictureEncodedTag = {
+  UnsupportedPicture: 'UnsupportedPicture',
+} as const;
+
+export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
+
+
+export const UnsupportedPictureEncodedSupportedItem = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface UnsupportedPictureEncoded {
+  _tag: _UnsupportedPictureEncodedTag;
+  supported: UnsupportedPictureEncodedSupportedItem[];
+}
+
+export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
+
+
+export const _PictureTooLargeEncodedTag = {
+  PictureTooLarge: 'PictureTooLarge',
+} as const;
+
+export interface PictureTooLargeEncoded {
+  _tag: _PictureTooLargeEncodedTag;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxBytes: number;
+}
+
+export type _ListingImageNotFoundEncodedTag = typeof _ListingImageNotFoundEncodedTag[keyof typeof _ListingImageNotFoundEncodedTag];
+
+
+export const _ListingImageNotFoundEncodedTag = {
+  ListingImageNotFound: 'ListingImageNotFound',
+} as const;
+
+export interface ListingImageNotFoundEncoded {
+  _tag: _ListingImageNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  listingId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  imageId: string;
+}
+
+export type ListingDetailStatus = typeof ListingDetailStatus[keyof typeof ListingDetailStatus];
+
+
+export const ListingDetailStatus = {
   draft: 'draft',
   live: 'live',
   paused: 'paused',
   ended: 'ended',
 } as const;
 
-export type ListingRecordPlatformKey = typeof ListingRecordPlatformKey[keyof typeof ListingRecordPlatformKey];
+export type ListingDetailShopText = {
+  title: string | null;
+  description: string | null;
+  /**
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 200
+     * @items.pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  tags: string[];
+  category: string | null;
+  material: string | null;
+  colour: string | null;
+  dispatchNote: string | null;
+} | null;
+
+export type ListingDetailPlatformKey = typeof ListingDetailPlatformKey[keyof typeof ListingDetailPlatformKey];
 
 
-export const ListingRecordPlatformKey = {
+export const ListingDetailPlatformKey = {
   minne: 'minne',
   creema: 'creema',
   base: 'base',
@@ -1621,7 +1689,7 @@ export const ListingRecordPlatformKey = {
   other: 'other',
 } as const;
 
-export type ListingRecordPricesItem = {
+export type ListingDetailPricesItem = {
   /**
      * @minimum 0
      * @maximum 2147483647
@@ -1631,7 +1699,230 @@ export type ListingRecordPricesItem = {
   changedOn: string;
 };
 
-export interface ListingRecord {
+export type ListingDetailFilled = {
+  title: string | null;
+  description: string | null;
+};
+
+export type ListingDetailImagesItemKind = typeof ListingDetailImagesItemKind[keyof typeof ListingDetailImagesItemKind];
+
+
+export const ListingDetailImagesItemKind = {
+  render: 'render',
+  photo: 'photo',
+  drawing: 'drawing',
+  card: 'card',
+} as const;
+
+export type ListingDetailImagesItemFileContentType = typeof ListingDetailImagesItemFileContentType[keyof typeof ListingDetailImagesItemFileContentType];
+
+
+export const ListingDetailImagesItemFileContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type ListingDetailImagesItemFile = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  contentType: ListingDetailImagesItemFileContentType;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  byteCount: number;
+} | null;
+
+export type ListingDetailImagesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  job: string;
+  kind: ListingDetailImagesItemKind;
+  note: string | null;
+  file: ListingDetailImagesItemFile;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ListingDetailCounts = {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  title: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  description: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  tags: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  images: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  imagesMade: number;
+};
+
+export type ListingDetailRulesTitleMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListingDetailRulesTitleShownFirst = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListingDetailRulesTagMax = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListingDetailRulesDescriptionMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListingDetailRulesImageMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListingDetailRules = {
+  titleMax: ListingDetailRulesTitleMax;
+  titleShownFirst: ListingDetailRulesTitleShownFirst;
+  tagMax: ListingDetailRulesTagMax;
+  descriptionMax: ListingDetailRulesDescriptionMax;
+  imageMax: ListingDetailRulesImageMax;
+};
+
+export type ListingDetailSizesItem = {
+  /**
+     * The name a text uses in braces, such as {widthCm}.
+     * @maxLength 100
+     * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
+     */
+  key: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  value: number;
+  /**
+     * The unit, such as cm or g.
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  unit: string;
+  updatedAt: string;
+};
+
+export type ListingDetailFindingsItemField = typeof ListingDetailFindingsItemField[keyof typeof ListingDetailFindingsItemField];
+
+
+export const ListingDetailFindingsItemField = {
+  title: 'title',
+  description: 'description',
+  tags: 'tags',
+  images: 'images',
+} as const;
+
+export type ListingDetailFindingsItemRule = typeof ListingDetailFindingsItemRule[keyof typeof ListingDetailFindingsItemRule];
+
+
+export const ListingDetailFindingsItemRule = {
+  titleMax: 'titleMax',
+  titleShownFirst: 'titleShownFirst',
+  tagMax: 'tagMax',
+  descriptionMax: 'descriptionMax',
+  imageMax: 'imageMax',
+  sizeKey: 'sizeKey',
+} as const;
+
+export type ListingDetailFindingsItem = {
+  field: ListingDetailFindingsItemField;
+  rule: ListingDetailFindingsItemRule;
+  count: number | null;
+  limit: number | null;
+  message: string;
+  blocksLive: boolean;
+};
+
+export type ListingDetailOutOfDateFieldsItem = typeof ListingDetailOutOfDateFieldsItem[keyof typeof ListingDetailOutOfDateFieldsItem];
+
+
+export const ListingDetailOutOfDateFieldsItem = {
+  title: 'title',
+  description: 'description',
+  tags: 'tags',
+  category: 'category',
+  material: 'material',
+  colour: 'colour',
+  dispatchNote: 'dispatchNote',
+} as const;
+
+export interface ListingDetail {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
@@ -1644,10 +1935,25 @@ export interface ListingRecord {
      */
   priceYen: number;
   url: string | null;
-  status: ListingRecordStatus;
+  status: ListingDetailStatus;
   startedOn: string | null;
   endedOn: string | null;
   shipWithinDays: number | null;
+  title: string | null;
+  description: string | null;
+  /**
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 200
+     * @items.pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  tags: string[];
+  category: string | null;
+  material: string | null;
+  colour: string | null;
+  dispatchNote: string | null;
+  shopText: ListingDetailShopText;
+  shopTextAt: string | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -1655,9 +1961,265 @@ export interface ListingRecord {
      * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
      */
   productSku: string;
-  platformKey: ListingRecordPlatformKey;
-  prices: ListingRecordPricesItem[];
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  productName: string;
+  productVariant: string | null;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  designId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+  platformKey: ListingDetailPlatformKey;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  platformName: string;
+  prices: ListingDetailPricesItem[];
+  filled: ListingDetailFilled;
+  images: ListingDetailImagesItem[];
+  counts: ListingDetailCounts;
+  rules: ListingDetailRules;
+  sizes: ListingDetailSizesItem[];
+  findings: ListingDetailFindingsItem[];
+  outOfDate: boolean;
+  outOfDateFields: ListingDetailOutOfDateFieldsItem[];
 }
+
+export type _ListingImageNotMadeEncodedTag = typeof _ListingImageNotMadeEncodedTag[keyof typeof _ListingImageNotMadeEncodedTag];
+
+
+export const _ListingImageNotMadeEncodedTag = {
+  ListingImageNotMade: 'ListingImageNotMade',
+} as const;
+
+export interface ListingImageNotMadeEncoded {
+  _tag: _ListingImageNotMadeEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  imageId: string;
+}
+
+export type _ListingFileNotFoundEncodedTag = typeof _ListingFileNotFoundEncodedTag[keyof typeof _ListingFileNotFoundEncodedTag];
+
+
+export const _ListingFileNotFoundEncodedTag = {
+  ListingFileNotFound: 'ListingFileNotFound',
+} as const;
+
+export interface ListingFileNotFoundEncoded {
+  _tag: _ListingFileNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  fileId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  sku: string;
+}
+
+export type _ListingImageOrderMismatchEncodedTag = typeof _ListingImageOrderMismatchEncodedTag[keyof typeof _ListingImageOrderMismatchEncodedTag];
+
+
+export const _ListingImageOrderMismatchEncodedTag = {
+  ListingImageOrderMismatch: 'ListingImageOrderMismatch',
+} as const;
+
+export interface ListingImageOrderMismatchEncoded {
+  _tag: _ListingImageOrderMismatchEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  listingId: string;
+}
+
+export type _ListingNotLiveEncodedTag = typeof _ListingNotLiveEncodedTag[keyof typeof _ListingNotLiveEncodedTag];
+
+
+export const _ListingNotLiveEncodedTag = {
+  ListingNotLive: 'ListingNotLive',
+} as const;
+
+export type ListingNotLiveEncodedStatus = typeof ListingNotLiveEncodedStatus[keyof typeof ListingNotLiveEncodedStatus];
+
+
+export const ListingNotLiveEncodedStatus = {
+  draft: 'draft',
+  live: 'live',
+  paused: 'paused',
+  ended: 'ended',
+} as const;
+
+export interface ListingNotLiveEncoded {
+  _tag: _ListingNotLiveEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  status: ListingNotLiveEncodedStatus;
+}
+
+export type _ListingOfAnotherProductEncodedTag = typeof _ListingOfAnotherProductEncodedTag[keyof typeof _ListingOfAnotherProductEncodedTag];
+
+
+export const _ListingOfAnotherProductEncodedTag = {
+  ListingOfAnotherProduct: 'ListingOfAnotherProduct',
+} as const;
+
+export interface ListingOfAnotherProductEncoded {
+  _tag: _ListingOfAnotherProductEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  sku: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  wantedSku: string;
+}
+
+export type _ListingNotReadyEncodedTag = typeof _ListingNotReadyEncodedTag[keyof typeof _ListingNotReadyEncodedTag];
+
+
+export const _ListingNotReadyEncodedTag = {
+  ListingNotReady: 'ListingNotReady',
+} as const;
+
+export type ListingNotReadyEncodedFindingsItemField = typeof ListingNotReadyEncodedFindingsItemField[keyof typeof ListingNotReadyEncodedFindingsItemField];
+
+
+export const ListingNotReadyEncodedFindingsItemField = {
+  title: 'title',
+  description: 'description',
+  tags: 'tags',
+  images: 'images',
+} as const;
+
+export type ListingNotReadyEncodedFindingsItemRule = typeof ListingNotReadyEncodedFindingsItemRule[keyof typeof ListingNotReadyEncodedFindingsItemRule];
+
+
+export const ListingNotReadyEncodedFindingsItemRule = {
+  titleMax: 'titleMax',
+  titleShownFirst: 'titleShownFirst',
+  tagMax: 'tagMax',
+  descriptionMax: 'descriptionMax',
+  imageMax: 'imageMax',
+  sizeKey: 'sizeKey',
+} as const;
+
+export type ListingNotReadyEncodedFindingsItem = {
+  field: ListingNotReadyEncodedFindingsItemField;
+  rule: ListingNotReadyEncodedFindingsItemRule;
+  count: number | null;
+  limit: number | null;
+  message: string;
+  blocksLive: boolean;
+};
+
+export interface ListingNotReadyEncoded {
+  _tag: _ListingNotReadyEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  findings: ListingNotReadyEncodedFindingsItem[];
+}
+
+export type ListedPlatformKey = typeof ListedPlatformKey[keyof typeof ListedPlatformKey];
+
+
+export const ListedPlatformKey = {
+  minne: 'minne',
+  creema: 'creema',
+  base: 'base',
+  mercari: 'mercari',
+  mercari_shops: 'mercari_shops',
+  booth: 'booth',
+  etsy: 'etsy',
+  other: 'other',
+} as const;
+
+export type ListedPlatformRulesTitleMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListedPlatformRulesTitleShownFirst = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListedPlatformRulesTagMax = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListedPlatformRulesDescriptionMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListedPlatformRulesImageMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type ListedPlatformRules = {
+  titleMax: ListedPlatformRulesTitleMax;
+  titleShownFirst: ListedPlatformRulesTitleShownFirst;
+  tagMax: ListedPlatformRulesTagMax;
+  descriptionMax: ListedPlatformRulesDescriptionMax;
+  imageMax: ListedPlatformRulesImageMax;
+};
 
 export type PlatformFeeEncodedAppliesTo = typeof PlatformFeeEncodedAppliesTo[keyof typeof PlatformFeeEncodedAppliesTo];
 
@@ -1689,20 +2251,6 @@ export interface PlatformFeeEncoded {
   updatedAt: string;
 }
 
-export type ListedPlatformKey = typeof ListedPlatformKey[keyof typeof ListedPlatformKey];
-
-
-export const ListedPlatformKey = {
-  minne: 'minne',
-  creema: 'creema',
-  base: 'base',
-  mercari: 'mercari',
-  mercari_shops: 'mercari_shops',
-  booth: 'booth',
-  etsy: 'etsy',
-  other: 'other',
-} as const;
-
 export interface ListedPlatform {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -1716,6 +2264,7 @@ export interface ListedPlatform {
   createdAt: string;
   updatedAt: string;
   currentFee: PlatformFeeEncoded | null;
+  rules: ListedPlatformRules;
 }
 
 export interface SettingsEncoded {
@@ -2728,43 +3277,6 @@ export interface DesignEncoded {
   updatedAt: string;
 }
 
-export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
-
-
-export const _UnsupportedPictureEncodedTag = {
-  UnsupportedPicture: 'UnsupportedPicture',
-} as const;
-
-export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
-
-
-export const UnsupportedPictureEncodedSupportedItem = {
-  'image/jpeg': 'image/jpeg',
-  'image/png': 'image/png',
-  'image/webp': 'image/webp',
-} as const;
-
-export interface UnsupportedPictureEncoded {
-  _tag: _UnsupportedPictureEncodedTag;
-  supported: UnsupportedPictureEncodedSupportedItem[];
-}
-
-export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
-
-
-export const _PictureTooLargeEncodedTag = {
-  PictureTooLarge: 'PictureTooLarge',
-} as const;
-
-export interface PictureTooLargeEncoded {
-  _tag: _PictureTooLargeEncodedTag;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  maxBytes: number;
-}
-
 export type _DuplicateDesignSlugEncodedTag = typeof _DuplicateDesignSlugEncodedTag[keyof typeof _DuplicateDesignSlugEncodedTag];
 
 
@@ -2831,6 +3343,76 @@ export type DesignsUpdateDesignBody = {
   name?: string;
   status?: DesignsUpdateDesignBodyStatus;
   notes?: string | null;
+};
+
+export type DesignsListDesignSizes200Item = {
+  /**
+     * The name a text uses in braces, such as {widthCm}.
+     * @maxLength 100
+     * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
+     */
+  key: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  value: number;
+  /**
+     * The unit, such as cm or g.
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  unit: string;
+  updatedAt: string;
+};
+
+export type DesignsSetDesignSizesBodySizesItem = {
+  /**
+     * The name a text uses in braces, such as {widthCm}.
+     * @maxLength 100
+     * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
+     */
+  key: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  value: number;
+  /**
+     * The unit, such as cm or g.
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  unit: string;
+};
+
+export type DesignsSetDesignSizesBody = {
+  /** @maxItems 200 */
+  sizes: DesignsSetDesignSizesBodySizesItem[];
+};
+
+export type DesignsSetDesignSizes200Item = {
+  /**
+     * The name a text uses in braces, such as {widthCm}.
+     * @maxLength 100
+     * @pattern ^[A-Za-z][A-Za-z0-9_-]*$
+     */
+  key: string;
+  /**
+     * @minimum 0
+     * @maximum 1000000
+     */
+  value: number;
+  /**
+     * The unit, such as cm or g.
+     * @minLength 1
+     * @maxLength 20
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  unit: string;
+  updatedAt: string;
 };
 
 export type TasksListTasksParams = {
@@ -3549,6 +4131,84 @@ export type PlatformsSetPlatformFeeBody = {
   appliesTo: PlatformsSetPlatformFeeBodyAppliesTo;
 };
 
+export type PlatformsSetPlatformRulesBodyTitleMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type PlatformsSetPlatformRulesBodyTitleShownFirst = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type PlatformsSetPlatformRulesBodyTagMax = {
+  /**
+     * @minimum 0
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type PlatformsSetPlatformRulesBodyDescriptionMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type PlatformsSetPlatformRulesBodyImageMax = {
+  /**
+     * @minimum 1
+     * @maximum 100000
+     */
+  limit: number;
+  /**
+     * Where the number comes from, such as a help page and the day it was read.
+     * @maxLength 500
+     * @pattern \S
+     */
+  source: string;
+} | null;
+
+export type PlatformsSetPlatformRulesBody = {
+  titleMax?: PlatformsSetPlatformRulesBodyTitleMax;
+  titleShownFirst?: PlatformsSetPlatformRulesBodyTitleShownFirst;
+  tagMax?: PlatformsSetPlatformRulesBodyTagMax;
+  descriptionMax?: PlatformsSetPlatformRulesBodyDescriptionMax;
+  imageMax?: PlatformsSetPlatformRulesBodyImageMax;
+};
+
 export type ListingsListListingsParams = {
   platform?: ListingsListListingsPlatform;
   /**
@@ -3625,6 +4285,20 @@ export type ListingsCreateListingBody = {
   startedOn?: string | null;
   endedOn?: string | null;
   shipWithinDays?: number | null;
+  title?: string | null;
+  description?: string | null;
+  /**
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 200
+     * @items.pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  tags?: string[];
+  category?: string | null;
+  material?: string | null;
+  colour?: string | null;
+  dispatchNote?: string | null;
+  copyFromListingId?: string | null;
 };
 
 export type ListingsUpdateListingBodyStatus = typeof ListingsUpdateListingBodyStatus[keyof typeof ListingsUpdateListingBodyStatus];
@@ -3649,6 +4323,89 @@ export type ListingsUpdateListingBody = {
   startedOn?: string | null;
   endedOn?: string | null;
   shipWithinDays?: number | null;
+  title?: string | null;
+  description?: string | null;
+  /**
+     * @maxItems 100
+     * @items.minLength 1
+     * @items.maxLength 200
+     * @items.pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  tags?: string[];
+  category?: string | null;
+  material?: string | null;
+  colour?: string | null;
+  dispatchNote?: string | null;
+};
+
+export type ListingsCopyListingContentBody = {
+  /**
+     * The id of the listing to copy from, which sells the same product.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  fromListingId: string;
+};
+
+export type ListingsAddListingImagesBodyImagesItemKind = typeof ListingsAddListingImagesBodyImagesItemKind[keyof typeof ListingsAddListingImagesBodyImagesItemKind];
+
+
+export const ListingsAddListingImagesBodyImagesItemKind = {
+  render: 'render',
+  photo: 'photo',
+  drawing: 'drawing',
+  card: 'card',
+} as const;
+
+export type ListingsAddListingImagesBodyImagesItem = {
+  /**
+     * What the image is for, such as Hero or Size drawing.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  job: string;
+  kind: ListingsAddListingImagesBodyImagesItemKind;
+  note?: string | null;
+  fileId?: string | null;
+};
+
+export type ListingsAddListingImagesBody = {
+  /**
+     * The images in order, placed after those the listing has.
+     * @minItems 1
+     * @maxItems 50
+     */
+  images: ListingsAddListingImagesBodyImagesItem[];
+};
+
+export type ListingsReorderListingImagesBody = {
+  /**
+     * The id of every image of the listing, each once, in the new order.
+     * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  imageIds: string[];
+};
+
+export type ListingsUpdateListingImageBodyKind = typeof ListingsUpdateListingImageBodyKind[keyof typeof ListingsUpdateListingImageBodyKind];
+
+
+export const ListingsUpdateListingImageBodyKind = {
+  render: 'render',
+  photo: 'photo',
+  drawing: 'drawing',
+  card: 'card',
+} as const;
+
+export type ListingsUpdateListingImageBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  job?: string;
+  kind?: ListingsUpdateListingImageBodyKind;
+  note?: string | null;
+  fileId?: string | null;
 };
 
 export type OrdersListOrdersParams = {
@@ -4841,6 +5598,87 @@ export const designsDeleteDesignPicture = async (slug: string, options?: Paramet
     method: 'DELETE'
 
 
+  }
+);}
+
+
+
+export type designsListDesignSizesResponse200 = {
+  data: DesignsListDesignSizes200Item[]
+  status: 200
+}
+
+export type designsListDesignSizesResponse404 = {
+  data: DesignNotFoundEncoded
+  status: 404
+}
+
+export type designsListDesignSizesResponseSuccess = (designsListDesignSizesResponse200) & {
+  headers: Headers;
+};
+export type designsListDesignSizesResponseError = (designsListDesignSizesResponse404) & {
+  headers: Headers;
+};
+
+export type designsListDesignSizesResponse = (designsListDesignSizesResponseSuccess | designsListDesignSizesResponseError)
+
+export const getDesignsListDesignSizesUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/sizes`
+}
+
+export const designsListDesignSizes = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsListDesignSizesResponse> => {
+
+  return apiFetch<designsListDesignSizesResponse>(getDesignsListDesignSizesUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type designsSetDesignSizesResponse200 = {
+  data: DesignsSetDesignSizes200Item[]
+  status: 200
+}
+
+export type designsSetDesignSizesResponse404 = {
+  data: DesignNotFoundEncoded
+  status: 404
+}
+
+export type designsSetDesignSizesResponseSuccess = (designsSetDesignSizesResponse200) & {
+  headers: Headers;
+};
+export type designsSetDesignSizesResponseError = (designsSetDesignSizesResponse404) & {
+  headers: Headers;
+};
+
+export type designsSetDesignSizesResponse = (designsSetDesignSizesResponseSuccess | designsSetDesignSizesResponseError)
+
+export const getDesignsSetDesignSizesUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/sizes`
+}
+
+export const designsSetDesignSizes = async (slug: string,
+    designsSetDesignSizesBody: DesignsSetDesignSizesBody, options?: Parameters<typeof apiFetch>[1]): Promise<designsSetDesignSizesResponse> => {
+
+  return apiFetch<designsSetDesignSizesResponse>(getDesignsSetDesignSizesUrl(slug),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(designsSetDesignSizesBody)
   }
 );}
 
@@ -6105,8 +6943,42 @@ export const platformsSetPlatformFee = async (platform: 'minne' | 'creema' | 'ba
 
 
 
+export type platformsSetPlatformRulesResponse200 = {
+  data: ListedPlatform
+  status: 200
+}
+
+export type platformsSetPlatformRulesResponseSuccess = (platformsSetPlatformRulesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type platformsSetPlatformRulesResponse = (platformsSetPlatformRulesResponseSuccess)
+
+export const getPlatformsSetPlatformRulesUrl = (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',) => {
+
+
+
+
+  return `/api/platforms/${platform}/rules`
+}
+
+export const platformsSetPlatformRules = async (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',
+    platformsSetPlatformRulesBody: PlatformsSetPlatformRulesBody, options?: Parameters<typeof apiFetch>[1]): Promise<platformsSetPlatformRulesResponse> => {
+
+  return apiFetch<platformsSetPlatformRulesResponse>(getPlatformsSetPlatformRulesUrl(platform),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(platformsSetPlatformRulesBody)
+  }
+);}
+
+
+
 export type listingsListListingsResponse200 = {
-  data: ListingRecord[]
+  data: ListingDetail[]
   status: 200
 }
 
@@ -6153,19 +7025,24 @@ export const listingsListListings = async (params?: ListingsListListingsParams, 
 
 
 export type listingsCreateListingResponse201 = {
-  data: ListingRecord
+  data: ListingDetail
   status: 201
 }
 
 export type listingsCreateListingResponse404 = {
-  data: ProductNotFoundEncoded
+  data: ProductNotFoundEncoded | ListingNotFoundEncoded
   status: 404
+}
+
+export type listingsCreateListingResponse422 = {
+  data: ListingOfAnotherProductEncoded | ListingNotReadyEncoded
+  status: 422
 }
 
 export type listingsCreateListingResponseSuccess = (listingsCreateListingResponse201) & {
   headers: Headers;
 };
-export type listingsCreateListingResponseError = (listingsCreateListingResponse404) & {
+export type listingsCreateListingResponseError = (listingsCreateListingResponse404 | listingsCreateListingResponse422) & {
   headers: Headers;
 };
 
@@ -6192,8 +7069,48 @@ export const listingsCreateListing = async (listingsCreateListingBody: ListingsC
 
 
 
+export type listingsGetListingResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsGetListingResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type listingsGetListingResponseSuccess = (listingsGetListingResponse200) & {
+  headers: Headers;
+};
+export type listingsGetListingResponseError = (listingsGetListingResponse404) & {
+  headers: Headers;
+};
+
+export type listingsGetListingResponse = (listingsGetListingResponseSuccess | listingsGetListingResponseError)
+
+export const getListingsGetListingUrl = (id: string,) => {
+
+
+
+
+  return `/api/listings/${id}`
+}
+
+export const listingsGetListing = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsGetListingResponse> => {
+
+  return apiFetch<listingsGetListingResponse>(getListingsGetListingUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export type listingsUpdateListingResponse200 = {
-  data: ListingRecord
+  data: ListingDetail
   status: 200
 }
 
@@ -6202,10 +7119,15 @@ export type listingsUpdateListingResponse404 = {
   status: 404
 }
 
+export type listingsUpdateListingResponse422 = {
+  data: ListingNotReadyEncoded
+  status: 422
+}
+
 export type listingsUpdateListingResponseSuccess = (listingsUpdateListingResponse200) & {
   headers: Headers;
 };
-export type listingsUpdateListingResponseError = (listingsUpdateListingResponse404) & {
+export type listingsUpdateListingResponseError = (listingsUpdateListingResponse404 | listingsUpdateListingResponse422) & {
   headers: Headers;
 };
 
@@ -6228,6 +7150,364 @@ export const listingsUpdateListing = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(listingsUpdateListingBody)
+  }
+);}
+
+
+
+export type listingsCopyListingContentResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsCopyListingContentResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type listingsCopyListingContentResponse422 = {
+  data: ListingOfAnotherProductEncoded
+  status: 422
+}
+
+export type listingsCopyListingContentResponseSuccess = (listingsCopyListingContentResponse200) & {
+  headers: Headers;
+};
+export type listingsCopyListingContentResponseError = (listingsCopyListingContentResponse404 | listingsCopyListingContentResponse422) & {
+  headers: Headers;
+};
+
+export type listingsCopyListingContentResponse = (listingsCopyListingContentResponseSuccess | listingsCopyListingContentResponseError)
+
+export const getListingsCopyListingContentUrl = (id: string,) => {
+
+
+
+
+  return `/api/listings/${id}/copy`
+}
+
+export const listingsCopyListingContent = async (id: string,
+    listingsCopyListingContentBody: ListingsCopyListingContentBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsCopyListingContentResponse> => {
+
+  return apiFetch<listingsCopyListingContentResponse>(getListingsCopyListingContentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(listingsCopyListingContentBody)
+  }
+);}
+
+
+
+export type listingsMarkListingUpdatedResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsMarkListingUpdatedResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type listingsMarkListingUpdatedResponse409 = {
+  data: ListingNotLiveEncoded
+  status: 409
+}
+
+export type listingsMarkListingUpdatedResponseSuccess = (listingsMarkListingUpdatedResponse200) & {
+  headers: Headers;
+};
+export type listingsMarkListingUpdatedResponseError = (listingsMarkListingUpdatedResponse404 | listingsMarkListingUpdatedResponse409) & {
+  headers: Headers;
+};
+
+export type listingsMarkListingUpdatedResponse = (listingsMarkListingUpdatedResponseSuccess | listingsMarkListingUpdatedResponseError)
+
+export const getListingsMarkListingUpdatedUrl = (id: string,) => {
+
+
+
+
+  return `/api/listings/${id}/shop-updated`
+}
+
+export const listingsMarkListingUpdated = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsMarkListingUpdatedResponse> => {
+
+  return apiFetch<listingsMarkListingUpdatedResponse>(getListingsMarkListingUpdatedUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type listingsAddListingImagesResponse201 = {
+  data: ListingDetail
+  status: 201
+}
+
+export type listingsAddListingImagesResponse404 = {
+  data: ListingNotFoundEncoded | ListingFileNotFoundEncoded
+  status: 404
+}
+
+export type listingsAddListingImagesResponseSuccess = (listingsAddListingImagesResponse201) & {
+  headers: Headers;
+};
+export type listingsAddListingImagesResponseError = (listingsAddListingImagesResponse404) & {
+  headers: Headers;
+};
+
+export type listingsAddListingImagesResponse = (listingsAddListingImagesResponseSuccess | listingsAddListingImagesResponseError)
+
+export const getListingsAddListingImagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images`
+}
+
+export const listingsAddListingImages = async (id: string,
+    listingsAddListingImagesBody: ListingsAddListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsAddListingImagesResponse> => {
+
+  return apiFetch<listingsAddListingImagesResponse>(getListingsAddListingImagesUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(listingsAddListingImagesBody)
+  }
+);}
+
+
+
+export type listingsReorderListingImagesResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsReorderListingImagesResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type listingsReorderListingImagesResponse422 = {
+  data: ListingImageOrderMismatchEncoded
+  status: 422
+}
+
+export type listingsReorderListingImagesResponseSuccess = (listingsReorderListingImagesResponse200) & {
+  headers: Headers;
+};
+export type listingsReorderListingImagesResponseError = (listingsReorderListingImagesResponse404 | listingsReorderListingImagesResponse422) & {
+  headers: Headers;
+};
+
+export type listingsReorderListingImagesResponse = (listingsReorderListingImagesResponseSuccess | listingsReorderListingImagesResponseError)
+
+export const getListingsReorderListingImagesUrl = (id: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images/order`
+}
+
+export const listingsReorderListingImages = async (id: string,
+    listingsReorderListingImagesBody: ListingsReorderListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsReorderListingImagesResponse> => {
+
+  return apiFetch<listingsReorderListingImagesResponse>(getListingsReorderListingImagesUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(listingsReorderListingImagesBody)
+  }
+);}
+
+
+
+export type listingsUpdateListingImageResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsUpdateListingImageResponse404 = {
+  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded | ListingFileNotFoundEncoded
+  status: 404
+}
+
+export type listingsUpdateListingImageResponseSuccess = (listingsUpdateListingImageResponse200) & {
+  headers: Headers;
+};
+export type listingsUpdateListingImageResponseError = (listingsUpdateListingImageResponse404) & {
+  headers: Headers;
+};
+
+export type listingsUpdateListingImageResponse = (listingsUpdateListingImageResponseSuccess | listingsUpdateListingImageResponseError)
+
+export const getListingsUpdateListingImageUrl = (id: string,
+    imageId: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images/${imageId}`
+}
+
+export const listingsUpdateListingImage = async (id: string,
+    imageId: string,
+    listingsUpdateListingImageBody: ListingsUpdateListingImageBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsUpdateListingImageResponse> => {
+
+  return apiFetch<listingsUpdateListingImageResponse>(getListingsUpdateListingImageUrl(id,imageId),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(listingsUpdateListingImageBody)
+  }
+);}
+
+
+
+export type listingsRemoveListingImageResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsRemoveListingImageResponse404 = {
+  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded
+  status: 404
+}
+
+export type listingsRemoveListingImageResponseSuccess = (listingsRemoveListingImageResponse200) & {
+  headers: Headers;
+};
+export type listingsRemoveListingImageResponseError = (listingsRemoveListingImageResponse404) & {
+  headers: Headers;
+};
+
+export type listingsRemoveListingImageResponse = (listingsRemoveListingImageResponseSuccess | listingsRemoveListingImageResponseError)
+
+export const getListingsRemoveListingImageUrl = (id: string,
+    imageId: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images/${imageId}`
+}
+
+export const listingsRemoveListingImage = async (id: string,
+    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsRemoveListingImageResponse> => {
+
+  return apiFetch<listingsRemoveListingImageResponse>(getListingsRemoveListingImageUrl(id,imageId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type listingsGetListingImageFileResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type listingsGetListingImageFileResponse404 = {
+  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded | ListingImageNotMadeEncoded
+  status: 404
+}
+
+export type listingsGetListingImageFileResponseSuccess = (listingsGetListingImageFileResponse200) & {
+  headers: Headers;
+};
+export type listingsGetListingImageFileResponseError = (listingsGetListingImageFileResponse404) & {
+  headers: Headers;
+};
+
+export type listingsGetListingImageFileResponse = (listingsGetListingImageFileResponseSuccess | listingsGetListingImageFileResponseError)
+
+export const getListingsGetListingImageFileUrl = (id: string,
+    imageId: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images/${imageId}/file`
+}
+
+export const listingsGetListingImageFile = async (id: string,
+    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsGetListingImageFileResponse> => {
+
+  return apiFetch<listingsGetListingImageFileResponse>(getListingsGetListingImageFileUrl(id,imageId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type listingsPutListingImageFileResponse200 = {
+  data: ListingDetail
+  status: 200
+}
+
+export type listingsPutListingImageFileResponse404 = {
+  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded
+  status: 404
+}
+
+export type listingsPutListingImageFileResponse413 = {
+  data: PictureTooLargeEncoded
+  status: 413
+}
+
+export type listingsPutListingImageFileResponse415 = {
+  data: UnsupportedPictureEncoded
+  status: 415
+}
+
+export type listingsPutListingImageFileResponseSuccess = (listingsPutListingImageFileResponse200) & {
+  headers: Headers;
+};
+export type listingsPutListingImageFileResponseError = (listingsPutListingImageFileResponse404 | listingsPutListingImageFileResponse413 | listingsPutListingImageFileResponse415) & {
+  headers: Headers;
+};
+
+export type listingsPutListingImageFileResponse = (listingsPutListingImageFileResponseSuccess | listingsPutListingImageFileResponseError)
+
+export const getListingsPutListingImageFileUrl = (id: string,
+    imageId: string,) => {
+
+
+
+
+  return `/api/listings/${id}/images/${imageId}/file`
+}
+
+export const listingsPutListingImageFile = async (id: string,
+    imageId: string,
+    listingsPutListingImageFileBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<listingsPutListingImageFileResponse> => {
+
+  return apiFetch<listingsPutListingImageFileResponse>(getListingsPutListingImageFileUrl(id,imageId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
+    body: listingsPutListingImageFileBody
   }
 );}
 

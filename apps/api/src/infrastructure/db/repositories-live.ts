@@ -3,16 +3,19 @@ import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { BedRepositoryLive } from "./bed-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
+import { DesignSizeRepositoryLive } from "./design-size-repository"
 import { ExpenseRepositoryLive } from "./expense-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
 import { FilamentTestRepositoryLive } from "./filament-test-repository"
 import { FittedRepositoryLive } from "./fitted-repository"
+import { ListingImageRepositoryLive } from "./listing-image-repository"
 import { ListingRepositoryLive } from "./listing-repository"
 import { NozzleRepositoryLive } from "./nozzle-repository"
 import { OrderRepositoryLive } from "./order-repository"
 import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlateRepositoryLive } from "./plate-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
+import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
@@ -29,6 +32,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,
 	FilamentTestRepositoryLive,
@@ -36,7 +40,9 @@ export const RepositoriesLive = Layer.mergeAll(
 	PrintJobRepositoryLive,
 	SettingRepositoryLive,
 	PlatformRepositoryLive,
+	PlatformRuleRepositoryLive,
 	ListingRepositoryLive,
+	ListingImageRepositoryLive,
 	OrderRepositoryLive,
 	StockRepositoryLive,
 	PackagingRepositoryLive,

@@ -1,6 +1,6 @@
 import { createMutationHook } from "@/lib/query/create-mutation-hook"
 import { designsPutDesignPicture } from "@/services/api/_generated/spooled"
-import { PictureRefused } from "@/services/api/design/picture-refused"
+import { PictureRefused } from "@/services/api/picture-refused"
 import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { designKeys } from "./design-keys"
 

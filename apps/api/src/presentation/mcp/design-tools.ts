@@ -1,11 +1,16 @@
-import { Effect } from "effect"
+import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
+import { ListDesignSizesInput, listDesignSizes } from "../../application/use-case/list-design-sizes"
+import { SetDesignSizesInput, setDesignSizes } from "../../application/use-case/set-design-sizes"
 import { UpdateDesignInput, updateDesign } from "../../application/use-case/update-design"
 import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
+import { DesignSize } from "../../domain/models/design-size"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { DesignSizeRepository } from "../../domain/repositories/design-size-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreateDesignTool = Tool.make("CreateDesign", {
@@ -24,12 +29,34 @@ const UpdateDesignTool = Tool.make("UpdateDesign", {
 	failure: DesignNotFound,
 })
 
-export const DesignsToolkit = Toolkit.make(CreateDesignTool, UpdateDesignTool)
+const SetDesignSizesTool = Tool.make("SetDesignSizes", {
+	description:
+		"Replace every named size of a design, such as widthCm 12.5 cm. A listing's title or description shows a size's number wherever it holds the key in braces, such as {widthCm}. A live listing whose text changes with a size is then out of date.",
+	parameters: SetDesignSizesInput,
+	success: Schema.Struct({ sizes: Schema.Array(DesignSize) }),
+	failure: DesignNotFound,
+})
+
+const ListDesignSizesTool = Tool.make("ListDesignSizes", {
+	description: "Read the named sizes of a design, each with its value, unit and when it was sent.",
+	parameters: ListDesignSizesInput,
+	success: Schema.Struct({ sizes: Schema.Array(DesignSize) }),
+	failure: DesignNotFound,
+}).annotate(Tool.Readonly, true)
+
+export const DesignsToolkit = Toolkit.make(
+	CreateDesignTool,
+	UpdateDesignTool,
+	SetDesignSizesTool,
+	ListDesignSizesTool,
+)
 
 // Tool `dependencies` are per-request services that only MCP middleware can provide, so app-wide services are captured once when the handler layer is built.
 export const DesignsToolHandlersLive = DesignsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<DesignRepository | IdGenerator>()
+		const services = yield* Effect.context<
+			DesignRepository | DesignSizeRepository | Transactor | IdGenerator
+		>()
 
 		return {
 			CreateDesign: (input) =>
@@ -39,6 +66,18 @@ export const DesignsToolHandlersLive = DesignsToolkit.toLayer(
 				),
 			UpdateDesign: (input) =>
 				updateDesign(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			SetDesignSizes: (input) =>
+				setDesignSizes(input).pipe(
+					Effect.map((sizes) => ({ sizes })),
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			ListDesignSizes: (input) =>
+				listDesignSizes(input).pipe(
+					Effect.map((sizes) => ({ sizes })),
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

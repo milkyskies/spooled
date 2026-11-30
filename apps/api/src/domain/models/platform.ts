@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { PlatformRules, ShopRule, ShopRuleKey } from "./platform-rules"
 import { CalendarDate, Name, Yen } from "./values"
 
 export const PlatformId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("PlatformId"))
@@ -47,4 +48,12 @@ export class PlatformFee extends Schema.Class<PlatformFee>("PlatformFee")({
 
 export class ListedPlatform extends Platform.extend<ListedPlatform>("ListedPlatform")({
 	currentFee: Schema.OptionFromNullOr(PlatformFee),
+	rules: PlatformRules,
 }) {}
+
+export const PlatformRuleRecord = Schema.Struct({
+	platformId: PlatformId,
+	rule: ShopRuleKey,
+	...ShopRule.fields,
+})
+export type PlatformRuleRecord = typeof PlatformRuleRecord.Type

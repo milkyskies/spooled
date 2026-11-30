@@ -31,9 +31,12 @@ import {
 import { FittedAssignment } from "../../domain/models/fitted"
 import { NozzlePosition } from "../../domain/models/fitted-position"
 import { ListingStatus } from "../../domain/models/listing"
+import type { ShopText } from "../../domain/models/listing-content"
+import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
+import { ShopRuleKey } from "../../domain/models/platform-rules"
 import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
@@ -100,6 +103,24 @@ export const designPictureTable = pgTable(
 	},
 	(table) => [
 		check("design_picture_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
+export const designSizeTable = pgTable(
+	"design_size",
+	{
+		designId: uuid("design_id")
+			.notNull()
+			.references(() => designTable.id, { onDelete: "cascade" }),
+		key: text("key").notNull(),
+		value: numeric("value", { precision: 10, scale: 3, mode: "number" }).notNull(),
+		unit: text("unit").notNull(),
+		position: integer("position").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.designId, table.key] }),
+		check("design_size_value_check", sql`${table.value} >= 0`),
 	],
 )
 
@@ -420,6 +441,23 @@ export const platformFeeTable = pgTable(
 	],
 )
 
+export const platformRuleTable = pgTable(
+	"platform_rule",
+	{
+		platformId: platformId(),
+		rule: text("rule").notNull(),
+		maximum: integer("maximum").notNull(),
+		source: text("source").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.platformId, table.rule] }),
+		check("platform_rule_rule_check", isOneOf(table.rule, ShopRuleKey.literals)),
+		check("platform_rule_maximum_check", sql`${table.maximum} >= 0`),
+		check("platform_rule_source_check", sql`btrim(${table.source}) <> ''`),
+	],
+)
+
 export const listingTable = pgTable(
 	"listing",
 	{
@@ -434,11 +472,61 @@ export const listingTable = pgTable(
 		startedOn: date("started_on", { mode: "string" }),
 		endedOn: date("ended_on", { mode: "string" }),
 		shipWithinDays: integer("ship_within_days"),
+		title: text("title"),
+		description: text("description"),
+		tags: text("tags").array().notNull().default(sql`'{}'`),
+		category: text("category"),
+		material: text("material"),
+		colour: text("colour"),
+		dispatchNote: text("dispatch_note"),
+		shopText: jsonb("shop_text").$type<typeof ShopText.Encoded>(),
+		shopTextAt: timestamp("shop_text_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [
 		check("listing_status_check", isOneOf(table.status, ListingStatus.literals)),
 		check("listing_ship_within_days_check", sql`${table.shipWithinDays} >= 0`),
+	],
+)
+
+// The bytes are stored once for each product, however many of its listings show them.
+export const listingFileTable = pgTable(
+	"listing_file",
+	{
+		id: uuid("id").primaryKey(),
+		productId: uuid("product_id")
+			.notNull()
+			.references(() => productTable.id),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		byteCount: integer("byte_count").notNull(),
+		sha256: text("sha256").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		unique().on(table.productId, table.sha256),
+		check("listing_file_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
+export const listingImageTable = pgTable(
+	"listing_image",
+	{
+		id: uuid("id").primaryKey(),
+		listingId: uuid("listing_id")
+			.notNull()
+			.references(() => listingTable.id, { onDelete: "cascade" }),
+		position: integer("position").notNull(),
+		job: text("job").notNull(),
+		kind: text("kind").notNull(),
+		note: text("note"),
+		fileId: uuid("file_id").references(() => listingFileTable.id),
+		...timestamps(),
+	},
+	(table) => [
+		index("listing_image_listing_id_position_idx").on(table.listingId, table.position),
+		index("listing_image_file_id_idx").on(table.fileId),
+		check("listing_image_kind_check", isOneOf(table.kind, ListingImageKind.literals)),
 	],
 )
 

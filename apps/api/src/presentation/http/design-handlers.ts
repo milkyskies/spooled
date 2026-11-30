@@ -6,9 +6,12 @@ import { getDesignBySlug } from "../../application/use-case/get-design-by-slug"
 import { getDesignCosts } from "../../application/use-case/get-design-costs"
 import { getDesignPicture } from "../../application/use-case/get-design-picture"
 import { listDesignCosts } from "../../application/use-case/list-design-costs"
+import { listDesignSizes } from "../../application/use-case/list-design-sizes"
 import { listDesigns } from "../../application/use-case/list-designs"
 import { putDesignPicture } from "../../application/use-case/put-design-picture"
+import { setDesignSizes } from "../../application/use-case/set-design-sizes"
 import { updateDesign } from "../../application/use-case/update-design"
+import { maxPictureBytes } from "../../domain/models/design-picture"
 import { Api } from "./api"
 import { pictureResponse, readPicture } from "./picture-body"
 
@@ -34,13 +37,21 @@ export const DesignsHandlersLive = HttpApiBuilder.group(Api, "designs", (handler
 			),
 		)
 		.handleRaw("putDesignPicture", ({ params, request }) =>
-			readPicture(request).pipe(
+			readPicture(request, maxPictureBytes).pipe(
 				Effect.flatMap((bytes) => putDesignPicture({ ...params, bytes })),
 				Effect.catchTag("DbError", (error) => Effect.die(error)),
 			),
 		)
 		.handle("deleteDesignPicture", ({ params }) =>
 			deleteDesignPicture(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("listDesignSizes", ({ params }) =>
+			listDesignSizes(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("setDesignSizes", ({ params, payload }) =>
+			setDesignSizes({ ...params, ...payload }).pipe(
+				Effect.catchTag("DbError", (error) => Effect.die(error)),
+			),
 		)
 		.handle("getDesignCosts", ({ params }) =>
 			getDesignCosts(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
