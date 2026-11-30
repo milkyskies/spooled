@@ -71,6 +71,8 @@ const plate = (suffix: string, name: string, quantity: number) =>
 		outputs: [{ productId: clip.id, productSku: clip.sku, quantity }],
 		filaments: [],
 		outputsChangedAt: Option.none(),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -84,6 +86,8 @@ const queued = (
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
 		plateId: Option.some(of.id),
 		plateName: Option.some(of.name),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		designSlug: Option.some(of.designSlug),
 		label: Option.none(),
 		minutes: Option.none(),
@@ -222,7 +226,7 @@ const makeTestLive = (
 		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,
-			setPurpose: unused,
+			update: unused,
 			countPlateRuns: ({ plateIds, forStock }) =>
 				Effect.sync(
 					() =>
@@ -263,6 +267,9 @@ const makeTestLive = (
 							})),
 							outputs: outputs.map((output) => ({ ...output, productSku: clip.sku })),
 							plateOutputs: [],
+							leftNozzleKey: Option.none(),
+							rightNozzleKey: Option.none(),
+							bedKey: Option.none(),
 							createdAt: new Date(0),
 							updatedAt: new Date(0),
 						}),

@@ -131,6 +131,8 @@ export const PlateRepositoryLive = Layer.effect(
 							...plate,
 							minutes: Option.getOrNull(plate.minutes),
 							notes: Option.getOrNull(plate.notes),
+							nozzleDiameterMm: Option.getOrNull(plate.nozzleDiameterMm),
+							bedType: Option.getOrNull(plate.bedType),
 						})
 						.onConflictDoNothing({ target: [plateTable.designId, plateTable.name] })
 						.returning({ id: plateTable.id })
@@ -154,6 +156,8 @@ export const PlateRepositoryLive = Layer.effect(
 							name: patch.name,
 							minutes: patch.minutes && Option.getOrNull(patch.minutes),
 							notes: patch.notes && Option.getOrNull(patch.notes),
+							nozzleDiameterMm: patch.nozzleDiameterMm && Option.getOrNull(patch.nozzleDiameterMm),
+							bedType: patch.bedType && Option.getOrNull(patch.bedType),
 							outputsChangedAt: patch.outputs && sql`now()`,
 							updatedAt: sql`now()`,
 						})

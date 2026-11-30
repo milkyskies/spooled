@@ -1,4 +1,6 @@
 import { Schema } from "effect"
+import { BedType } from "../../domain/models/bed"
+import { NozzleDiameterMm } from "../../domain/models/nozzle"
 import { PlateFilament } from "../../domain/models/plate"
 import { PrintMinutes, Quantity } from "../../domain/models/print-job"
 import { FilamentKey, Name, PositiveGrams, Sku } from "../../domain/models/values"
@@ -19,6 +21,16 @@ export const PlateNameInput = Name.annotate({
 
 export const PlateMinutesInput = PrintMinutes.annotate({
 	description: "The slicer's estimate for one run, in minutes.",
+})
+
+export const PlateNozzleDiameterInput = NozzleDiameterMm.annotate({
+	description:
+		"The nozzle diameter in mm the plate was sliced for: 0.2, 0.4, 0.6 or 0.8. Null means it is unknown.",
+})
+
+export const PlateBedTypeInput = BedType.annotate({
+	description:
+		"The build plate type the plate was sliced for, as Bambu Studio's exact curr_bed_type text. Null means it is unknown.",
 })
 
 export const PlateOutputsInput = Schema.Array(PlateOutputLine)

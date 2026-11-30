@@ -33,11 +33,10 @@ const filament = (n: number, material: string, colourHex: string) =>
 		material: Material.make(material),
 		colourHex: Option.some(colourHex),
 		diameterMm: 1.75,
-		slicerPreset: Option.none(),
+		nozzleSettings: [],
 		speckleColourHex: Option.none(),
 		notes: Option.none(),
-		nozzleTemperatureC: Option.none(),
-		bedTemperatureC: Option.none(),
+		bedSettings: [],
 		...stamps,
 	})
 

@@ -2,9 +2,11 @@ import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
+import { CreateBedInput } from "../../application/use-case/create-bed"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
 import { CreateListingInput } from "../../application/use-case/create-listing"
+import { CreateNozzleInput } from "../../application/use-case/create-nozzle"
 import { CreatePackagingItemInput } from "../../application/use-case/create-packaging-item"
 import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
@@ -30,19 +32,25 @@ import { RecordPrintJobInput } from "../../application/use-case/record-print-job
 import { RecordShipmentDetails } from "../../application/use-case/record-shipment"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
+import { SetFittedChanges } from "../../application/use-case/set-fitted"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
+import { UpdateBedChanges } from "../../application/use-case/update-bed"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
+import { UpdateNozzleChanges } from "../../application/use-case/update-nozzle"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
+import { Bed } from "../../domain/models/bed"
+import { BedNotFound } from "../../domain/models/bed-not-found"
+import { BedRetired } from "../../domain/models/bed-retired"
 import { CashTotal } from "../../domain/models/cash-total"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
@@ -50,8 +58,11 @@ import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
+import { DuplicateBedKey } from "../../domain/models/duplicate-bed-key"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
+import { DuplicateNozzleKey } from "../../domain/models/duplicate-nozzle-key"
+import { DuplicateNozzleSerial } from "../../domain/models/duplicate-nozzle-serial"
 import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
@@ -61,11 +72,18 @@ import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { Fitted } from "../../domain/models/fitted"
+import { FittedPosition } from "../../domain/models/fitted-position"
 import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
 import { ListingId, ListingRecord } from "../../domain/models/listing"
 import { ListingMismatch } from "../../domain/models/listing-mismatch"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
+import { NothingToRemember } from "../../domain/models/nothing-to-remember"
+import { Nozzle } from "../../domain/models/nozzle"
+import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
+import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
+import { NozzleRetired } from "../../domain/models/nozzle-retired"
 import { OrderDetail, OrderId } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
@@ -93,7 +111,7 @@ import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
-import { FilamentKey, Sku, Slug } from "../../domain/models/values"
+import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import { YearReport } from "../../domain/models/year-report"
@@ -239,6 +257,9 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
 			ProductNotFound.pipe(HttpApiSchema.status(404)),
 			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
 			OutputsRequireSuccessfulJob.pipe(HttpApiSchema.status(422)),
 		],
 	}),
@@ -246,7 +267,12 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 		params: { id: PrintJobId },
 		payload: UpdatePrintJobChanges,
 		success: PrintJobDetail,
-		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
+		],
 	}),
 )
 
@@ -444,6 +470,73 @@ const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	}),
 )
 
+const NozzlesGroup = HttpApiGroup.make("nozzles").add(
+	HttpApiEndpoint.get("listNozzles", "/nozzles", {
+		success: Schema.Array(Nozzle),
+	}),
+	HttpApiEndpoint.post("createNozzle", "/nozzles", {
+		payload: CreateNozzleInput,
+		success: Nozzle.pipe(HttpApiSchema.status(201)),
+		error: [
+			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateNozzleKey.pipe(HttpApiSchema.status(409)),
+			DuplicateNozzleSerial.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateNozzle", "/nozzles/:key", {
+		params: { key: NozzleKey },
+		payload: UpdateNozzleChanges,
+		success: Nozzle,
+		error: [
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateNozzleSerial.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+)
+
+const BedsGroup = HttpApiGroup.make("beds").add(
+	HttpApiEndpoint.get("listBeds", "/beds", {
+		success: Schema.Array(Bed),
+	}),
+	HttpApiEndpoint.post("createBed", "/beds", {
+		payload: CreateBedInput,
+		success: Bed.pipe(HttpApiSchema.status(201)),
+		error: [
+			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateBedKey.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateBed", "/beds/:key", {
+		params: { key: BedKey },
+		payload: UpdateBedChanges,
+		success: Bed,
+		error: [
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+)
+
+const FittedGroup = HttpApiGroup.make("fitted").add(
+	HttpApiEndpoint.get("getFitted", "/fitted", {
+		success: Fitted,
+	}),
+	HttpApiEndpoint.put("setFitted", "/fitted/:position", {
+		params: { position: FittedPosition },
+		payload: SetFittedChanges,
+		success: Fitted,
+		error: [
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleRetired.pipe(HttpApiSchema.status(409)),
+			BedRetired.pipe(HttpApiSchema.status(409)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
+			NothingToRemember.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+)
+
 const PlatesGroup = HttpApiGroup.make("plates").add(
 	HttpApiEndpoint.get("listPlates", "/plates", {
 		query: ListPlatesInput,
@@ -534,6 +627,9 @@ export class Api extends HttpApi.make("api")
 		WorkshopItemsGroup,
 		ReportsGroup,
 		PrinterSlotsGroup,
+		NozzlesGroup,
+		BedsGroup,
+		FittedGroup,
 		PlatesGroup,
 		QueueGroup,
 		PrinterGroup,

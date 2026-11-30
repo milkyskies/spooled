@@ -1,5 +1,7 @@
 import { Schema } from "effect"
+import { BedType } from "./bed"
 import { DesignId } from "./design"
+import { NozzleDiameterMm } from "./nozzle"
 import { PlateId } from "./plate-id"
 import { PrintJobOutput, PrintMinutes } from "./print-job"
 import { FilamentKey, Name, PositiveGrams, Slug } from "./values"
@@ -18,6 +20,9 @@ export class Plate extends Schema.Class<Plate>("Plate")({
 	// The slicer's estimate.
 	minutes: Schema.OptionFromNullOr(PrintMinutes),
 	notes: Schema.OptionFromNullOr(Schema.String),
+	// The setup the plate was sliced for. Null is unknown, and gives no warning in the queue.
+	nozzleDiameterMm: Schema.OptionFromNullOr(NozzleDiameterMm),
+	bedType: Schema.OptionFromNullOr(BedType),
 	// When the list of what one run prints was last changed. Null means never since the plate was created.
 	outputsChangedAt: Schema.OptionFromNullOr(Schema.Date),
 	createdAt: Schema.Date,

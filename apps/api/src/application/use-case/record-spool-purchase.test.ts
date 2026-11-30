@@ -16,11 +16,10 @@ const white = new Filament({
 	material: Material.make("PETG"),
 	colourHex: Option.none(),
 	diameterMm: 1.75,
-	slicerPreset: Option.none(),
+	nozzleSettings: [],
 	speckleColourHex: Option.none(),
 	notes: Option.none(),
-	nozzleTemperatureC: Option.none(),
-	bedTemperatureC: Option.none(),
+	bedSettings: [],
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })

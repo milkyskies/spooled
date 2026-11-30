@@ -1,10 +1,13 @@
 import { Layer } from "effect"
 import { ApiKeyRepositoryLive } from "./api-key-repository"
+import { BedRepositoryLive } from "./bed-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { ExpenseRepositoryLive } from "./expense-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
+import { FittedRepositoryLive } from "./fitted-repository"
 import { ListingRepositoryLive } from "./listing-repository"
+import { NozzleRepositoryLive } from "./nozzle-repository"
 import { OrderRepositoryLive } from "./order-repository"
 import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlateRepositoryLive } from "./plate-repository"
@@ -40,5 +43,8 @@ export const RepositoriesLive = Layer.mergeAll(
 	QueueRepositoryLive,
 	TrayProfileRepositoryLive,
 	WorkshopItemRepositoryLive,
+	NozzleRepositoryLive,
+	BedRepositoryLive,
+	FittedRepositoryLive,
 	TransactorLive,
 )

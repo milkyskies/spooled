@@ -15,6 +15,7 @@ import { ProductNotFound } from "../../domain/models/product-not-found"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreateProductTool = Tool.make("CreateProduct", {
@@ -27,7 +28,7 @@ const CreateProductTool = Tool.make("CreateProduct", {
 
 const CreateFilamentTool = Tool.make("CreateFilament", {
 	description:
-		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, slicerPreset, speckleColourHex, notes, nozzleTemperatureC and bedTemperatureC. Leave a temperature out to print with the slicer preset's own. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
+		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, speckleColourHex, notes, nozzleSettings and bedSettings. nozzleSettings holds one Bambu Studio preset per nozzle diameter, and bedSettings one entry per build plate type, where usable false means the filament must not print on it. A null temperature prints with the slicer preset's own. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
 	parameters: CreateFilamentInput,
 	success: Filament,
 	failure: DuplicateFilamentKey,
@@ -35,7 +36,7 @@ const CreateFilamentTool = Tool.make("CreateFilament", {
 
 const UpdateFilamentTool = Tool.make("UpdateFilament", {
 	description:
-		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, slicerPreset, speckleColourHex, notes, nozzleTemperatureC and bedTemperatureC. Only the fields you pass change, and null clears colourHex, slicerPreset, speckleColourHex, notes or a temperature. Every roll of the filament shows the new values.",
+		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, speckleColourHex, notes, nozzleSettings and bedSettings. Only the fields you pass change, and null clears colourHex, speckleColourHex or notes. A list you pass replaces the whole stored list, so read the filament first and send back the entries to keep. Every roll of the filament shows the new values.",
 	parameters: UpdateFilamentInput,
 	success: Filament,
 	failure: FilamentNotFound,
@@ -66,7 +67,7 @@ export const CatalogueToolkit = Toolkit.make(
 export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			DesignRepository | ProductRepository | FilamentRepository | IdGenerator
+			DesignRepository | ProductRepository | FilamentRepository | Transactor | IdGenerator
 		>()
 
 		return {

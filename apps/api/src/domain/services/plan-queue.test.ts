@@ -27,6 +27,8 @@ const plate = (suffix: string, name: string, quantity = 1) =>
 		outputs: [{ productId: hotelId, productSku: hotelSku, quantity }],
 		filaments: [],
 		outputsChangedAt: Option.none(),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -65,6 +67,8 @@ const entry = (run: PlannedRun, index: number, purpose: PrintPurpose = "stock") 
 		id: QueueEntryId.make(uuid(`e${index}`)),
 		plateId: Option.some(run.plate.id),
 		plateName: Option.some(run.plate.name),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		designSlug: Option.some(run.plate.designSlug),
 		label: Option.none(),
 		minutes: run.plate.minutes,

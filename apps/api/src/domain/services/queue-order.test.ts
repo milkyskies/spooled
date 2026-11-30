@@ -24,6 +24,8 @@ const entry = (
 		id: QueueEntryId.make(uuid(suffix)),
 		plateId: Option.none(),
 		plateName: Option.none(),
+		nozzleDiameterMm: Option.none(),
+		bedType: Option.none(),
 		designSlug: Option.none(),
 		label: Option.some(suffix),
 		minutes: Option.fromNullishOr(fields.minutes),

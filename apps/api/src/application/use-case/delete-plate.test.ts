@@ -18,6 +18,8 @@ const body = new PlateRecord({
 	outputs: [],
 	filaments: [],
 	outputsChangedAt: Option.none(),
+	nozzleDiameterMm: Option.none(),
+	bedType: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })

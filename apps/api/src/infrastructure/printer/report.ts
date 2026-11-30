@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
+import { decodeFitted } from "./fitted-report"
 import { decodeTrays } from "./tray-report"
 
 const Message = Schema.fromJsonString(
@@ -46,12 +47,14 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 
 const toEvent = (print: Readonly<Record<string, unknown>>): Option.Option<PrinterEvent> => {
 	if (print.command === "push_status") {
-		const status = toStatus(print)
+		const ams = decodeTrays(print)
+		const fitted = decodeFitted(print)
 
 		return Option.some(
-			Option.match(decodeTrays(print), {
-				onNone: () => PrinterEvent.Reported({ status }),
-				onSome: (ams) => PrinterEvent.Reported({ status, ams }),
+			PrinterEvent.Reported({
+				status: toStatus(print),
+				...(Option.isSome(ams) ? { ams: ams.value } : {}),
+				...(Option.isSome(fitted) ? { fitted: fitted.value } : {}),
 			}),
 		)
 	}

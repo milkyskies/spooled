@@ -46,6 +46,8 @@ const body = new PlateRecord({
 	outputs: [{ productId: hotel.id, productSku: hotel.sku, quantity: 2 }],
 	filaments: [{ filamentKey: marble, grams: PositiveGrams.make(100) }],
 	outputsChangedAt: Option.none(),
+	nozzleDiameterMm: Option.none(),
+	bedType: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -126,6 +128,12 @@ const job = ({
 		outputs: made === 0 ? [] : [{ productId: hotel.id, productSku: hotel.sku, quantity: made }],
 		plateId: Option.none(),
 		plateOutputs: [],
+		leftNozzleId: Option.none(),
+		rightNozzleId: Option.none(),
+		bedId: Option.none(),
+		leftNozzleKey: Option.none(),
+		rightNozzleKey: Option.none(),
+		bedKey: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

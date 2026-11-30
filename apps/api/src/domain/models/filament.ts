@@ -1,4 +1,6 @@
 import { Schema, SchemaTransformation } from "effect"
+import { BedType } from "./bed"
+import { NozzleDiameterMm } from "./nozzle"
 import { FilamentKey, Name, NonBlankText } from "./values"
 
 export const FilamentId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("FilamentId"))
@@ -44,7 +46,7 @@ export const ColourHex = Schema.String.check(
 
 export const SlicerPreset = Name.annotate({
 	description:
-		"The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle.",
+		"The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.",
 })
 
 export const SpeckleColourHex = ColourHex.annotate({
@@ -74,6 +76,23 @@ export const BedTemperatureC = Schema.Int.check(Schema.isBetween(bedTemperatureR
 		"The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used.",
 })
 
+// A Bambu Studio filament preset belongs to one nozzle diameter.
+export const FilamentNozzleSetting = Schema.Struct({
+	diameterMm: NozzleDiameterMm,
+	slicerPreset: SlicerPreset,
+	nozzleTemperatureC: Schema.OptionFromNullOr(NozzleTemperatureC),
+})
+export type FilamentNozzleSetting = typeof FilamentNozzleSetting.Type
+
+export const FilamentBedSetting = Schema.Struct({
+	bedType: BedType,
+	usable: Schema.Boolean.annotate({
+		description: "False means the filament must not print on this build plate type.",
+	}),
+	bedTemperatureC: Schema.OptionFromNullOr(BedTemperatureC),
+})
+export type FilamentBedSetting = typeof FilamentBedSetting.Type
+
 export class Filament extends Schema.Class<Filament>("Filament")({
 	id: FilamentId,
 	key: FilamentKey,
@@ -82,11 +101,11 @@ export class Filament extends Schema.Class<Filament>("Filament")({
 	material: Material,
 	colourHex: Schema.OptionFromNullOr(ColourHex),
 	diameterMm: DiameterMm,
-	slicerPreset: Schema.OptionFromNullOr(SlicerPreset),
 	speckleColourHex: Schema.OptionFromNullOr(SpeckleColourHex),
 	notes: Schema.OptionFromNullOr(FilamentNotes),
-	nozzleTemperatureC: Schema.OptionFromNullOr(NozzleTemperatureC),
-	bedTemperatureC: Schema.OptionFromNullOr(BedTemperatureC),
+	// Smallest diameter first, and bed types in the order Bambu Studio lists them.
+	nozzleSettings: Schema.Array(FilamentNozzleSetting),
+	bedSettings: Schema.Array(FilamentBedSetting),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

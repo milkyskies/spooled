@@ -1,6 +1,7 @@
 import { DateTime, Option, Order } from "effect"
 import type { OrderRecord } from "../models/order"
 import { QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
+import { type CurrentSetup, setupChanges } from "./current-setup"
 import { japanDate } from "./japan-date"
 import { shipByOf } from "./ship-by"
 
@@ -44,6 +45,7 @@ export const inQueueOrder = (
 export const estimateQueue = (
 	entries: ReadonlyArray<QueueEntryRecord>,
 	now: Date,
+	setup: CurrentSetup,
 ): ReadonlyArray<QueuedEntry> => {
 	let minutesAhead = 0
 
@@ -60,6 +62,8 @@ export const estimateQueue = (
 			// Finishing on the due day is still in time.
 			late: Option.exists(entry.dueOn, (dueOn) => japanDate(estimatedFinishAt) > dueOn),
 			minutesUnknown: Option.isNone(entry.minutes),
+			// A run that has started can no longer be given another setup.
+			setupChanges: entry.status === "queued" ? setupChanges(entry, setup) : [],
 		})
 	})
 }

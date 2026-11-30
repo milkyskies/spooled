@@ -7,10 +7,13 @@ import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
 import { Api } from "./api"
 import { apiKeyAuthLive } from "./api-key-auth"
+import { BedsHandlersLive } from "./bed-handlers"
 import { DesignsHandlersLive } from "./design-handlers"
 import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
+import { FittedHandlersLive } from "./fitted-handlers"
 import { ListingsHandlersLive } from "./listing-handlers"
+import { NozzlesHandlersLive } from "./nozzle-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
 import { PackagingHandlersLive } from "./packaging-handlers"
 import { PlatesHandlersLive } from "./plate-handlers"
@@ -43,6 +46,9 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		WorkshopItemsHandlersLive,
 		ReportsHandlersLive,
 		PrinterSlotsHandlersLive,
+		NozzlesHandlersLive,
+		BedsHandlersLive,
+		FittedHandlersLive,
 		PlatesHandlersLive,
 		QueueHandlersLive,
 		PrinterHandlersLive,

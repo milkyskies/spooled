@@ -17,9 +17,11 @@ import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { getDesignBySlug } from "./get-design-by-slug"
 import {
+	PlateBedTypeInput,
 	PlateFilamentsInput,
 	PlateMinutesInput,
 	PlateNameInput,
+	PlateNozzleDiameterInput,
 	PlateOutputsInput,
 } from "./plate-inputs"
 import { resolvePlateFilaments } from "./resolve-plate-filaments"
@@ -30,6 +32,8 @@ export const CreatePlateInput = Schema.Struct({
 	name: PlateNameInput,
 	minutes: Schema.OptionFromOptionalNullOr(PlateMinutesInput),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
+	nozzleDiameterMm: Schema.OptionFromOptionalNullOr(PlateNozzleDiameterInput),
+	bedType: Schema.OptionFromOptionalNullOr(PlateBedTypeInput),
 	outputs: PlateOutputsInput,
 	filaments: Schema.optionalKey(PlateFilamentsInput),
 })
@@ -51,7 +55,15 @@ const storePlate = (input: CreatePlateInput) =>
 		const id = PlateId.make(yield* ids.nextId())
 
 		const inserted = yield* plates.insert(
-			{ id, designId: design.id, name: input.name, minutes: input.minutes, notes: input.notes },
+			{
+				id,
+				designId: design.id,
+				name: input.name,
+				minutes: input.minutes,
+				notes: input.notes,
+				nozzleDiameterMm: input.nozzleDiameterMm,
+				bedType: input.bedType,
+			},
 			outputs,
 			filaments,
 		)
