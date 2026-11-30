@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "47502974-c216-4c22-8f6a-d64e25e7f7f0",
+  "id": "15740db7-4114-4a67-867a-f2b26d0116fc",
   "prevIds": [
-    "05923d2d-7f3b-43a5-a7a5-e19ac0a5ad65"
+    "02471765-806e-4a44-8f34-273d417ecf8f"
   ],
   "ddl": [
     {
@@ -677,6 +677,32 @@
       "generated": null,
       "identity": null,
       "name": "notes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "nozzle_temperature_c",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bed_temperature_c",
       "entityType": "columns",
       "schema": "public",
       "table": "filament"
@@ -4217,6 +4243,20 @@
     {
       "value": "\"material\" ~ '^[A-Z][A-Z0-9+-]*(_SUPPORT)?$'",
       "name": "filament_material_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "value": "\"nozzle_temperature_c\" between 150 and 350",
+      "name": "filament_nozzle_temperature_c_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "value": "\"bed_temperature_c\" between 20 and 120",
+      "name": "filament_bed_temperature_c_check",
       "entityType": "checks",
       "schema": "public",
       "table": "filament"

@@ -126,12 +126,21 @@ Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When
 Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.
 
 ### plate
-- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable).
+- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable), `outputsChangedAt` (nullable).
+
+### plate_filament
+- `plateId`, `filamentId`, `grams` (numeric > 0): the slicer's estimate for one run. Primary key `(plateId, filamentId)`. A plate reads it as `filaments`, a list of `{ filamentKey, grams }`, empty by default.
 
 ### plate_output
 - `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
-- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet. `CreatePlate` refuses a quantity that differs from the set's. A plate cannot be changed or removed.
-- Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate of the set was created. Stock runs are counted apart from all other runs, so a part printed for something else never completes an item for stock.
+- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet. `CreatePlate` and `UpdatePlate` refuse a quantity that differs from the set's.
+- Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate joined the set: when the plate was created, or at `outputsChangedAt` when its outputs changed later. Stock runs are counted apart from all other runs, so a part printed for something else never completes an item for stock.
+
+### Changing and removing a plate
+- `UpdatePlate` (`PATCH /api/plates/:id`) changes the name, minutes, notes, filaments and outputs. An omitted field keeps its value, and null clears minutes or notes. A list of filaments or outputs replaces the whole list.
+- The outputs of a plate that has print jobs cannot change: 409 `PlateHasPrintJobs`. A job belongs to the plate by `plateId`, or by the plate's name on the same design. Past unit costs split over the plate's outputs, so a change would rewrite past costs. Sending the outputs the plate already has is allowed.
+- A change never touches stock or stock movements. A plate that joins a set restarts the count of the set's runs, so an item already in stock is never counted twice.
+- `DeletePlate` (`DELETE /api/plates/:id`) removes a plate that no print job and no queue entry of any status uses. Any other plate answers 409 `PlateInUse`.
 
 ### print_job
 - Gains `plateId` (nullable), set when the job took its outputs from a plate.
@@ -156,7 +165,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - A print job of any outcome that names no design takes the design of the plate its `plate` name matches, so failed and cancelled `stock` jobs from the printer add to that design's failure share.
 - A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded stock jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
 - Unit cost splits the cost of a job that took its outputs from a plate across the plate's `plate_output` rows, so a run that completes no item still reaches the product's cost. A set that is partly printed raises the unit cost until the set is complete.
-- Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
+- Tools: `CreatePlate`, `UpdatePlate`, `DeletePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
 
 ## G. Slots from the AMS report
 
@@ -235,3 +244,14 @@ The owner prints for the business and for themselves on one printer, and one des
 - `GET /api/reports/own-prints` and the tool `GetOwnPrints` count the `personal` and `gift` jobs of any outcome, all time or for one `year`, the year of `startedAt` in Japan.
 - The report returns `filamentCostYen`, `grams` and `printCount`. The cost is each usage's grams at the price of its spool, summed exactly and rounded half up once to whole yen. Electricity is left out.
 - The cash total and the year report ignore purpose. Own-print filament is inside their spool purchases.
+
+## J. Design costs
+
+`GET /api/designs/:slug/costs` and the tool `GetDesignCosts` price one design. `GET /api/design-costs` prices every design from one read of the books. Amounts are exact until the end and rounded half up once. An unknown amount is null, never 0.
+
+- Estimated plate cost: each filament's grams at the price per gram of its most recently purchased spool, plus electricity for the plate's minutes. Without minutes, electricity is left out and `electricityIncluded` is false. The estimate is unknown with the gap `no_filaments` when the plate has no filaments, and `filament_never_bought` (with the keys in `neverBought`) when a filament has no spool.
+- `allPlatesOnce`: one run of every plate. Unknown with the gap `no_plates` without plates, and when any plate is unknown.
+- Estimated unit cost of a product: for every plate that lists the product, the plate's cost over the total quantity of the plate's outputs, summed over those plates. This is the split the actual unit cost uses. One unknown plate makes the unit cost unknown.
+- Actual unit cost: `GetProductCost` over all time.
+- Spent: the cost of every print job of the design, every outcome and purpose, in total and by purpose. `printsMissingRecords` counts the jobs without grams or without minutes, whose missing cost the total leaves out. The total is null when no job of the design has either.
+- Per listing: price, the platform fee in force today in Japan, packaging, unit cost (`unitCostBasis` is `actual` when an actual cost exists, else `estimate`) and what is left. Any unknown piece makes `leftYen` null and names itself in `gaps`: `fee_rule`, `packaging` or `unit_cost`. A product without packaging lines has unknown packaging. Shipping is not included.
