@@ -28,10 +28,7 @@ export const AddQueueEntryInput = Schema.Struct({
 			description: "How long the run takes, in minutes. Defaults to the plate's.",
 		}),
 	),
-	purpose: PrintPurpose.annotate({
-		description:
-			"Why it is printed. Only stock entries count as covering a shortage when PlanQueue runs.",
-	}),
+	purpose: PrintPurpose,
 	orderId: Schema.OptionFromOptionalNullOr(
 		OrderId.annotate({
 			description: "The order the run is for, from ListOrders. The entry is due on its ship date.",

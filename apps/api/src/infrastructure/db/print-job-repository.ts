@@ -9,7 +9,9 @@ import {
 	inArray,
 	isNotNull,
 	lt,
+	ne,
 	type SQL,
+	sql,
 } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option, Schema, Struct } from "effect"
@@ -21,6 +23,7 @@ import {
 	PrintJobId,
 	PrintJobOutput,
 	PrintJobRecord,
+	type PrintPurpose,
 } from "../../domain/models/print-job"
 import { Slug } from "../../domain/models/values"
 import {
@@ -153,6 +156,24 @@ export const PrintJobRepositoryLive = Layer.effect(
 				Effect.map((found) => Option.fromNullishOr(found[0])),
 			)
 
+		// The lock is taken on its own, because Postgres refuses it on the outer join that reads the job.
+		const findForUpdate = (id: PrintJobId) =>
+			wrapDbError(
+				db
+					.select({ id: printJobTable.id })
+					.from(printJobTable)
+					.where(eq(printJobTable.id, id))
+					.for("update"),
+			).pipe(Effect.andThen(findById(id)))
+
+		const setPurpose = (id: PrintJobId, purpose: PrintPurpose) =>
+			wrapDbError(
+				db
+					.update(printJobTable)
+					.set({ purpose, updatedAt: sql`now()` })
+					.where(eq(printJobTable.id, id)),
+			).pipe(Effect.asVoid)
+
 		const findByPrinterJobId = (printerJobId: PrinterJobId) =>
 			findWhere(eq(printJobTable.printerJobId, printerJobId)).pipe(
 				Effect.map((found) => Option.fromNullishOr(found[0])),
@@ -204,9 +225,11 @@ export const PrintJobRepositoryLive = Layer.effect(
 		const countPlateRuns = ({
 			plateIds,
 			recordedFrom,
+			forStock,
 		}: {
 			readonly plateIds: ReadonlyArray<PlateId>
 			readonly recordedFrom: Date
+			readonly forStock: boolean
 		}) =>
 			plateRuns
 				.many(
@@ -218,6 +241,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 								isNotNull(printJobTable.plateId),
 								inArray(printJobTable.plateId, plateIds),
 								eq(printJobTable.outcome, "success"),
+								forStock ? eq(printJobTable.purpose, "stock") : ne(printJobTable.purpose, "stock"),
 								gte(printJobTable.createdAt, recordedFrom),
 							),
 						)
@@ -228,8 +252,10 @@ export const PrintJobRepositoryLive = Layer.effect(
 		return PrintJobRepository.of({
 			findAll,
 			findById,
+			findForUpdate,
 			findByPrinterJobId,
 			insert,
+			setPurpose,
 			countPlateRuns,
 		})
 	}),

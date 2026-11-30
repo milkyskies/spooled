@@ -10,10 +10,10 @@ import { FilamentId } from "../../domain/models/filament"
 import type { PrinterReading } from "../../domain/models/live-printer-status"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord } from "../../domain/models/print-job"
+import { PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
-import { QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId } from "../../domain/models/spool"
 import {
 	CalendarDate,
@@ -93,7 +93,11 @@ const clipsPlate = new PlateRecord({
 	updatedAt: new Date(0),
 })
 
-const queueEntry = (suffix: string, priority: number) =>
+const queueEntry = (
+	suffix: string,
+	priority: number,
+	fields: { readonly purpose?: PrintPurpose; readonly status?: QueueStatus } = {},
+) =>
 	new QueueEntryRecord({
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
 		plateId: Option.some(clipsPlateId),
@@ -101,11 +105,11 @@ const queueEntry = (suffix: string, priority: number) =>
 		designSlug: Option.some(clipsPlate.designSlug),
 		label: Option.none(),
 		minutes: Option.some(60),
-		purpose: "stock",
+		purpose: fields.purpose ?? "stock",
 		orderId: Option.none(),
 		dueOn: Option.none(),
 		priority,
-		status: "queued",
+		status: fields.status ?? "queued",
 		printJobId: Option.none(),
 		notes: Option.none(),
 		createdAt: new Date(0),
@@ -304,6 +308,8 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
+			findForUpdate: unused,
+			setPurpose: unused,
 			countPlateRuns: unused,
 			findAll: unused,
 			findById: (id) =>
@@ -582,6 +588,52 @@ describe("printer listener", () => {
 			}).pipe(Effect.provide(makeTestLive(store, feed)))
 
 			expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "done"])
+		}),
+	)
+
+	it.effect("records a print with the purpose of the queue entry it completes", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(queueEntry("0", 0), queueEntry("1", 5, { purpose: "personal" }))
+
+			yield* follow([...printStart(bothMapped), later("1 hour", finished)], store)
+
+			expect(store.jobs[0]?.purpose).toBe("personal")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["queued", "done"])
+		}),
+	)
+
+	// A personal entry that would print next must not lend its purpose to the run already on the printer.
+	it.effect("takes the purpose from the printing entry when another is queued ahead of it", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(
+				queueEntry("0", 0, { purpose: "gift", status: "printing" }),
+				queueEntry("1", 5, { purpose: "personal" }),
+			)
+
+			yield* follow([...printStart(bothMapped), later("1 hour", finished)], store)
+
+			expect(store.jobs[0]?.purpose).toBe("gift")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["done", "queued"])
+		}),
+	)
+
+	it.effect("records a print that completes no queue entry as stock", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(clipsPlate)
+			store.queue.push(queueEntry("0", 0, { purpose: "personal" }))
+
+			yield* follow(
+				[...printStart(bothMapped), later("1 hour", delta({ gcode_state: "FAILED" }))],
+				store,
+			)
+
+			expect(store.jobs[0]?.purpose).toBe("stock")
+			expect(store.queue.map((entry) => entry.status)).toEqual(["queued"])
 		}),
 	)
 })

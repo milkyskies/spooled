@@ -53,6 +53,10 @@ export class PrintJobRepository extends Context.Service<
 			filter: PrintJobFilter,
 		) => Effect.Effect<ReadonlyArray<PrintJobRecord>, DbError>
 		readonly findById: (id: PrintJobId) => Effect.Effect<Option.Option<PrintJobRecord>, DbError>
+		// Locks the job's row until the surrounding transaction ends, so two changes of one job cannot both act on the same stock.
+		readonly findForUpdate: (
+			id: PrintJobId,
+		) => Effect.Effect<Option.Option<PrintJobRecord>, DbError>
 		readonly findByPrinterJobId: (
 			printerJobId: PrinterJobId,
 		) => Effect.Effect<Option.Option<PrintJobRecord>, DbError>
@@ -62,10 +66,12 @@ export class PrintJobRepository extends Context.Service<
 			filaments: ReadonlyArray<NewPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) => Effect.Effect<boolean, DbError>
-		// Successful jobs recorded for each of the plates at or after a moment. A plate with none is absent.
+		readonly setPurpose: (id: PrintJobId, purpose: PrintPurpose) => Effect.Effect<void, DbError>
+		// Successful jobs recorded for each of the plates at or after a moment. A plate with none is absent. forStock counts the stock jobs, and false counts all the others.
 		readonly countPlateRuns: (filter: {
 			readonly plateIds: ReadonlyArray<PlateId>
 			readonly recordedFrom: Date
+			readonly forStock: boolean
 		}) => Effect.Effect<ReadonlyMap<PlateId, number>, DbError>
 	}
 >()("PrintJobRepository") {}

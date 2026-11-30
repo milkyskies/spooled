@@ -1,5 +1,6 @@
 import { Context, type Effect } from "effect"
 import type { OrderId } from "../models/order"
+import type { PrintJobId } from "../models/print-job"
 import type { ProductId } from "../models/product"
 import type { ProductStock, StockMovement, StockReason } from "../models/stock"
 import type { DbError } from "./db-error"
@@ -12,6 +13,7 @@ export type NewStockMovement = Pick<
 export type StockMovementFilter = {
 	readonly productId?: ProductId
 	readonly orderId?: OrderId
+	readonly printJobId?: PrintJobId
 	readonly reason?: StockReason
 }
 

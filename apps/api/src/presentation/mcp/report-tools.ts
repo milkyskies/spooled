@@ -1,11 +1,14 @@
 import { Effect } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { getCashTotal } from "../../application/use-case/get-cash-total"
+import { GetOwnPrintsInput, getOwnPrints } from "../../application/use-case/get-own-prints"
 import { GetYearReportInput, getYearReport } from "../../application/use-case/get-year-report"
 import { CashTotal } from "../../domain/models/cash-total"
+import { OwnPrints } from "../../domain/models/own-prints"
 import { YearReport } from "../../domain/models/year-report"
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 
 const GetYearReportTool = Tool.make("GetYearReport", {
@@ -21,15 +24,25 @@ const GetCashTotalTool = Tool.make("GetCashTotal", {
 	success: CashTotal,
 }).annotate(Tool.Readonly, true)
 
-export const ReportsToolkit = Toolkit.make(GetYearReportTool, GetCashTotalTool)
+const GetOwnPrintsTool = Tool.make("GetOwnPrints", {
+	description:
+		"Read what the owner's own prints used: the print jobs with purpose personal or gift, whatever their outcome. filamentCostYen is their filament at the price of each spool it came from, grams is how much, and printCount is how many jobs. Electricity is left out. This filament is also inside GetCashTotal and GetYearReport as spool purchases, so do not add it to their spending or take it away. Pass a year to count only the prints started that year in Japan.",
+	parameters: GetOwnPrintsInput,
+	success: OwnPrints,
+}).annotate(Tool.Readonly, true)
+
+export const ReportsToolkit = Toolkit.make(GetYearReportTool, GetCashTotalTool, GetOwnPrintsTool)
 
 export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<OrderRepository | SpoolRepository | ExpenseRepository>()
+		const services = yield* Effect.context<
+			OrderRepository | SpoolRepository | ExpenseRepository | PrintJobRepository
+		>()
 
 		return {
 			GetYearReport: (input) => getYearReport(input).pipe(Effect.provide(services), Effect.orDie),
 			GetCashTotal: () => getCashTotal({}).pipe(Effect.provide(services), Effect.orDie),
+			GetOwnPrints: (input) => getOwnPrints(input).pipe(Effect.provide(services), Effect.orDie),
 		}
 	}),
 )

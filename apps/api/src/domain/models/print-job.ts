@@ -11,7 +11,10 @@ export type PrintJobId = typeof PrintJobId.Type
 export const PrintOutcome = Schema.Literals(["success", "failed", "cancelled"])
 export type PrintOutcome = typeof PrintOutcome.Type
 
-export const PrintPurpose = Schema.Literals(["stock", "personal", "test", "gift"])
+export const PrintPurpose = Schema.Literals(["stock", "personal", "test", "gift"]).annotate({
+	description:
+		"Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.",
+})
 export type PrintPurpose = typeof PrintPurpose.Type
 
 export const PrintSource = Schema.Literals(["manual", "printer"])

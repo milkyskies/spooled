@@ -4,6 +4,7 @@ import type { ExpenseEncoded } from "@/services/api/_generated/spooled"
 export type ExpenseCategory =
 	| "equipment"
 	| "tools"
+	| "parts"
 	| "supplies"
 	| "packaging"
 	| "filament_other"

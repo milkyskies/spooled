@@ -5,6 +5,7 @@ import {
 	check,
 	date,
 	foreignKey,
+	index,
 	integer,
 	jsonb,
 	numeric,
@@ -360,8 +361,9 @@ export const stockMovementTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [
-		// A job or an order moves each product once per reason. Movements entered by hand name neither, and nulls never collide.
-		unique().on(table.printJobId, table.productId, table.reason),
+		// A job moves a product again each time its purpose changes, so only orders are held to one movement.
+		index().on(table.printJobId),
+		// An order moves each product once per reason. Movements that name no order never collide.
 		unique().on(table.orderId, table.productId, table.reason),
 		check("stock_movement_quantity_check", sql`${table.quantity} <> 0`),
 		check("stock_movement_reason_check", isOneOf(table.reason, StockReason.literals)),

@@ -1,0 +1,3 @@
+ALTER TABLE "stock_movement" DROP CONSTRAINT "stock_movement_print_job_id_product_id_reason_unique";--> statement-breakpoint
+CREATE INDEX "stock_movement_print_job_id_index" ON "stock_movement" ("print_job_id");--> statement-breakpoint
+ALTER TABLE "expense" DROP CONSTRAINT "expense_category_check", ADD CONSTRAINT "expense_category_check" CHECK ("category" in ('equipment', 'tools', 'parts', 'supplies', 'packaging', 'filament_other', 'shipping_supplies', 'fees', 'other'));

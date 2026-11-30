@@ -26,7 +26,7 @@ const RecordStockMovementTool = Tool.make("RecordStockMovement", {
 
 const ListStockMovementsTool = Tool.make("ListStockMovements", {
 	description:
-		"Read why stock changed, newest first: each movement's product, signed quantity, reason (printed, sold, returned, defect, adjust), time and the print job or order that caused it. Filter by product SKU or reason.",
+		"Read why stock changed, newest first: each movement's product, signed quantity, reason (printed, sold, returned, defect, adjust), time and the print job or order that caused it. Changing a print job's purpose adds another printed movement for it, negative when its items leave stock. Filter by product SKU or reason.",
 	parameters: ListStockMovementsInput,
 	success: Schema.Struct({ movements: Schema.Array(StockMovement) }),
 	failure: ProductNotFound,

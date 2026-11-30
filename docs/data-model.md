@@ -38,7 +38,7 @@ One physical roll bought from a shop.
 ### print_job (task 2)
 One run of the printer.
 
-- `id`, `startedAt`, `finishedAt` (nullable), `minutes` (int, nullable), `plate` (nullable text, the plate name from the design's `plates.toml`), `designId` (nullable FK design), `outcome`: `success | failed | cancelled`, `purpose`: `stock | personal | test | gift`, `failureReason` (nullable text), `notes` (nullable), `source`: `manual | printer`, `printerJobId` (nullable, unique, the printer's own job id, so a job reported twice is stored once).
+- `id`, `startedAt`, `finishedAt` (nullable), `minutes` (int, nullable), `plate` (nullable text, the plate name from the design's `plates.toml`), `designId` (nullable FK design), `outcome`: `success | failed | cancelled`, `purpose`: `stock | personal | test | gift` (meanings in part H of `data-model-phase-2.md`), `failureReason` (nullable text), `notes` (nullable), `source`: `manual | printer`, `printerJobId` (nullable, unique, the printer's own job id, so a job reported twice is stored once).
 
 ### print_job_filament (task 2)
 Grams one job used from one spool.

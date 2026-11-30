@@ -34,6 +34,7 @@ export const StockRepositoryLive = Layer.effect(
 				and(
 					filter.productId && eq(stockMovementTable.productId, filter.productId),
 					filter.orderId && eq(stockMovementTable.orderId, filter.orderId),
+					filter.printJobId && eq(stockMovementTable.printJobId, filter.printJobId),
 					filter.reason && eq(stockMovementTable.reason, filter.reason),
 				),
 			)

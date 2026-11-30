@@ -4,7 +4,7 @@ import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord, type PrintOutcome } from "../../domain/models/print-job"
+import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../../domain/models/print-job"
 import { Product, ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
@@ -215,7 +215,9 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(PrintJobRepository, {
-			countPlateRuns: ({ plateIds }) =>
+			findForUpdate: unused,
+			setPurpose: unused,
+			countPlateRuns: ({ plateIds, forStock }) =>
 				Effect.sync(
 					() =>
 						new Map(
@@ -223,7 +225,9 @@ const makeTestLive = (
 								plateId,
 								store.jobs.filter(
 									(stored) =>
-										stored.outcome === "success" && Option.contains(stored.plateId, plateId),
+										stored.outcome === "success" &&
+										(stored.purpose === "stock") === forStock &&
+										Option.contains(stored.plateId, plateId),
 								).length,
 							]),
 						),
@@ -237,7 +241,7 @@ const makeTestLive = (
 
 					return Option.fromNullishOr(storedAs(Option.some(printerJobId)))
 				}),
-			insert: (job, filaments) =>
+			insert: (job, filaments, outputs) =>
 				Effect.sync(() => {
 					if (storedAs(job.printerJobId)) return false
 
@@ -251,7 +255,7 @@ const makeTestLive = (
 								spoolPriceYen: Yen.make(2400),
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
-							outputs: [],
+							outputs: outputs.map((output) => ({ ...output, productSku: clip.sku })),
 							plateOutputs: [],
 							createdAt: new Date(0),
 							updatedAt: new Date(0),
@@ -428,6 +432,40 @@ describe("recordPrintJob", () => {
 			const stocked = yield* Effect.forEach(["body", "body", "roof", "roof", "roof"], stockedBy)
 
 			expect(stocked).toStrictEqual([0, 0, 1, 1, 0])
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("puts only a stock run into stock, and keeps the outputs of every run", () => {
+		const store = makeStore()
+
+		return Effect.gen(function* () {
+			for (const purpose of ["personal", "gift", "test"] satisfies Array<PrintPurpose>) {
+				const stored = yield* recordPrintJob(
+					yield* job({ purpose, outputs: [{ productSku: "CABLE-CLIP-WHITE", quantity: 4 }] }),
+				)
+
+				expect(stored.outputs.map((output) => output.quantity)).toStrictEqual([4])
+			}
+
+			expect(store.movements).toStrictEqual([])
+		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	it.effect("never completes a stock item with a part printed for something else", () => {
+		const store = makeStore({ plates: [plate("c1", "body", 1), plate("c2", "roof", 1)] })
+		const outputsOf = (name: string, purpose: PrintPurpose) =>
+			Effect.gen(function* () {
+				const stored = yield* recordPrintJob(yield* job({ plate: name, purpose }))
+
+				return stored.outputs.reduce((sum, output) => sum + output.quantity, 0)
+			})
+
+		return Effect.gen(function* () {
+			expect(yield* outputsOf("body", "personal")).toBe(0)
+			expect(yield* outputsOf("roof", "stock")).toBe(0)
+			expect(yield* outputsOf("roof", "gift")).toBe(1)
+			expect(yield* outputsOf("body", "stock")).toBe(1)
+			expect(store.movements.map((movement) => movement.quantity)).toStrictEqual([1])
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 

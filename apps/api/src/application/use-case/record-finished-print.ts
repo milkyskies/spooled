@@ -4,7 +4,7 @@ import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-re
 import { attributePrint } from "../../domain/services/attribute-print"
 import { printedPlateName } from "../../domain/services/printed-plate-name"
 import { PrinterFiles } from "../../domain/services/printer-files"
-import { recordPrintJob } from "./record-print-job"
+import { recordReportedPrint } from "./record-print-job"
 
 const minutesBetween = (from: Date, to: Date) =>
 	Math.max(0, Math.round((to.getTime() - from.getTime()) / 60_000))
@@ -21,7 +21,7 @@ export const recordFinishedPrint = (print: FinishedPrint) =>
 		)
 		const attribution = attributePrint(print, sliced, loaded)
 
-		return yield* recordPrintJob({
+		return yield* recordReportedPrint({
 			startedAt: print.startedAt,
 			finishedAt: print.finishedAt,
 			minutes: print.startKnown
@@ -30,7 +30,6 @@ export const recordFinishedPrint = (print: FinishedPrint) =>
 			plate: printedPlateName(print.file.subtaskName),
 			designSlug: Option.none(),
 			outcome: print.outcome,
-			purpose: "stock",
 			failureReason: Option.none(),
 			notes: Option.none(),
 			source: Option.some("printer" as const),

@@ -9,6 +9,7 @@ import { CreatePackagingItemInput } from "../../application/use-case/create-pack
 import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
 import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
+import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
@@ -37,6 +38,7 @@ import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
+import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
@@ -64,6 +66,7 @@ import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { OrderDetail, OrderId } from "../../domain/models/order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import { OwnPrints } from "../../domain/models/own-prints"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
 import { PlateRecord } from "../../domain/models/plate"
@@ -193,6 +196,12 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 			SpoolNotFound.pipe(HttpApiSchema.status(404)),
 			OutputsRequireSuccessfulJob.pipe(HttpApiSchema.status(422)),
 		],
+	}),
+	HttpApiEndpoint.patch("updatePrintJob", "/print-jobs/:id", {
+		params: { id: PrintJobId },
+		payload: UpdatePrintJobChanges,
+		success: PrintJobDetail,
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -363,6 +372,10 @@ const WorkshopItemsGroup = HttpApiGroup.make("workshopItems").add(
 const ReportsGroup = HttpApiGroup.make("reports").add(
 	HttpApiEndpoint.get("getCashTotal", "/reports/cash", {
 		success: CashTotal,
+	}),
+	HttpApiEndpoint.get("getOwnPrints", "/reports/own-prints", {
+		query: GetOwnPrintsInput.fields,
+		success: OwnPrints,
 	}),
 	HttpApiEndpoint.get("getYearReport", "/reports/year/:year", {
 		params: GetYearReportInput.fields,

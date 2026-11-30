@@ -11,6 +11,7 @@ export interface ExpenseGroup {
 const categoryLabels: Record<ExpenseCategory, string> = {
 	equipment: "Equipment",
 	tools: "Tools",
+	parts: "Parts",
 	supplies: "Supplies",
 	packaging: "Packaging",
 	filament_other: "Other filament costs",

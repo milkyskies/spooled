@@ -28,8 +28,9 @@ Rules:
 - Costs are worked out when read, so changing a setting reprices every recorded job.
 - Total cost of a job: filament plus electricity, summed exactly and rounded half up once to whole yen. A job with no `minutes` totals its filament alone.
 - Unit cost of a product over a date range of `startedAt`:
+  - Only jobs with purpose `stock` count. A personal, gift or test print adds no items and no cost.
   - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
-  - Failed and cancelled jobs with purpose `stock` add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
+  - Failed and cancelled jobs add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
   - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
 - Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
 
@@ -75,7 +76,7 @@ Built after C is merged.
 
 ### stock_movement
 - `id`, `productId`, `quantity` (int, positive in, negative out), `reason`: `printed | sold | returned | defect | adjust`, `printJobId` (nullable), `orderId` (nullable), `at`, `notes` (nullable).
-- Recording a successful print job adds a `printed` movement per output. Recording an order adds a `sold` movement per item; cancelling or refunding a paid order adds `returned`. Both happen in the same transaction as the record. Stock of a product is the sum of its movements and may go negative, which flags an unrecorded print.
+- Recording a successful print job with purpose `stock` adds a `printed` movement per output. A job with any other purpose keeps its outputs and adds no movement. Changing a job's purpose later appends correcting `printed` movements (part H). Recording an order adds a `sold` movement per item; cancelling or refunding a paid order adds `returned`. Both happen in the same transaction as the record. Stock of a product is the sum of its movements and may go negative, which flags an unrecorded print.
 - A paid order is one whose status is `paid` when `UpdateOrder` cancels or refunds it. A shipped or delivered order returns nothing, because its items have left; a parcel that comes back is a manual movement.
 - `returned` movements negate the order's `sold` movements, once per order. Setting the order back to `paid` keeps them.
 - `RecordStockMovement` takes `defect` or `adjust` only. A `defect` quantity is negative.
@@ -89,8 +90,8 @@ Built after C is merged.
 - `productId`, `packagingItemId`, `quantity`. Primary key `(productId, packagingItemId)`.
 
 ### expense
-- `id`, `spentOn` (date), `category`: `equipment | tools | supplies | packaging | filament_other | shipping_supplies | fees | other`, `description`, `vendor` (nullable), `amountYen`, `depreciationYears` (nullable int; set for equipment over 100,000円).
-- `tools` are things that last. `supplies` (消耗品) are things used up and bought again, such as sandpaper, tape, glue and paint.
+- `id`, `spentOn` (date), `category`: `equipment | tools | parts | supplies | packaging | filament_other | shipping_supplies | fees | other`, `description`, `vendor` (nullable), `amountYen`, `depreciationYears` (nullable int; set for equipment over 100,000円).
+- `parts` (部品) go into something that is sold, such as an ESP32, an LED, screws or an acrylic sheet. `supplies` (消耗品) are used up while making and bought again, such as sandpaper, tape, glue and paint. `tools` are things that last.
 - `UpdateExpense` (`PATCH /api/expenses/:id`) changes `spentOn`, `category`, `description`, `vendor`, `amountYen` or `depreciationYears`. A missing field stays unchanged, and `null` clears `vendor` and `depreciationYears`. `DeleteExpense` (`DELETE /api/expenses/:id`) removes the row and returns it. An unknown id answers `ExpenseNotFound`, 404 over HTTP.
 
 ### Derived values
@@ -112,7 +113,7 @@ Built after C is merged.
 
 ### Behaviour
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
-- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes, purpose `stock`.
+- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry the job completes, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. A missing file, an unmapped slot or a slot with no spool gives `needsReview`.
 - A failed print records grams in proportion to progress (`mc_percent`), with a review note saying the grams are estimated.
 
@@ -130,7 +131,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 ### plate_output
 - `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
 - A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet. `CreatePlate` refuses a quantity that differs from the set's. A plate cannot be changed or removed.
-- Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate of the set was created.
+- Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate of the set was created. Stock runs are counted apart from all other runs, so a part printed for something else never completes an item for stock.
 
 ### print_job
 - Gains `plateId` (nullable), set when the job took its outputs from a plate.
@@ -150,9 +151,9 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time. Only entries with purpose `stock` count as supply. Parts of a set already printed count too. A retired product's stock target counts as 0, so only the items it owes to buyers (stock below 0) are planned. Items owed to buyers are assigned to the paid orders due last. It returns the added entries, and as `unplanned` the short products that no plate makes.
 - `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
-- When a successful print job is recorded with a `plate` name that matches a queued or printing entry's plate, the plate's `printing` entry becomes `done` with that `printJobId`, or else its first `queued` entry in queue order, in the same transaction. A failed or cancelled job finishes no entry, and returns the first `printing` entry of the plate to `queued`. The printer listener therefore clears the queue without an agent.
+- When a successful print job is recorded with a `plate` name that matches a queued or printing entry's plate, the plate's `printing` entry becomes `done` with that `printJobId`, or else its first `queued` entry in queue order, in the same transaction. A job the printer reports takes the purpose of the entry it makes `done`, and is `stock` when it makes none `done`. A failed or cancelled job finishes no entry, and returns the first `printing` entry of the plate to `queued`. The printer listener therefore clears the queue without an agent.
 - A print job of any outcome that names no design takes the design of the plate its `plate` name matches, so failed and cancelled printer jobs add to that design's failure share.
-- A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
+- A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded stock jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
 - Unit cost splits the cost of a job that took its outputs from a plate across the plate's `plate_output` rows, so a run that completes no item still reaches the product's cost. A set that is partly printed raises the unit cost until the set is complete.
 - Tools: `CreatePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
 
@@ -214,3 +215,22 @@ The inventory behind the Tools page. Expenses are receipts, and one receipt can 
 - A level sent for equipment or a tool answers 400 `LevelRequiresSupply`. A name already taken answers 409 `DuplicateWorkshopItemName`. An unknown item or expense answers 404.
 - Lists come in name order and can be narrowed by kind and level.
 - Tools: `ListWorkshopItems`, `CreateWorkshopItem`, `UpdateWorkshopItem`, `DeleteWorkshopItem`. REST under `/api/workshop-items`.
+
+## H. Print purpose and own prints
+
+The owner prints for the business and for themselves on one printer, and one design can be both sold and kept. The mark therefore sits on each print job, never on a design or a purchase.
+
+### Purpose
+- `stock`: made for the business to sell. Only a `stock` job adds items to stock and counts in unit cost.
+- `personal`: something the owner keeps.
+- `gift`: given away.
+- `test`: a trial print for the business.
+- `UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes `purpose` only. An unknown id answers `PrintJobNotFound`, 404 over HTTP.
+- A change appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. Setting the purpose a job already has changes nothing. Spool grams never change.
+- A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
+- A job recorded before this rule keeps its movements until its purpose changes.
+
+### Own prints
+- `GET /api/reports/own-prints` and the tool `GetOwnPrints` count the `personal` and `gift` jobs of any outcome, all time or for one `year`, the year of `startedAt` in Japan.
+- The report returns `filamentCostYen`, `grams` and `printCount`. The cost is each usage's grams at the price of its spool, summed exactly and rounded half up once to whole yen. Electricity is left out.
+- The cash total and the year report ignore purpose. Own-print filament is inside their spool purchases.
