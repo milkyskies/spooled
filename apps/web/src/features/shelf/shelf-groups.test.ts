@@ -14,6 +14,8 @@ const filament = (key: string, name: string, material: Filament["material"]) =>
 		speckleColourHex: undefined,
 		slicerPreset: undefined,
 		notes: undefined,
+		nozzleTemperatureC: undefined,
+		bedTemperatureC: undefined,
 	})
 
 const spool = (

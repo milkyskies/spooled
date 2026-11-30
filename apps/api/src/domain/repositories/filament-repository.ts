@@ -15,6 +15,8 @@ export type NewFilament = Pick<
 	| "slicerPreset"
 	| "speckleColourHex"
 	| "notes"
+	| "nozzleTemperatureC"
+	| "bedTemperatureC"
 >
 
 export type FilamentPatch = Partial<Omit<NewFilament, "id" | "key">>

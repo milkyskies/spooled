@@ -1,12 +1,14 @@
 import { Effect, Option, Schema } from "effect"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import {
+	BedTemperatureC,
 	ColourHex,
 	DiameterMm,
 	type Filament,
 	FilamentId,
 	FilamentNotes,
 	MaterialInput,
+	NozzleTemperatureC,
 	SlicerPreset,
 	SpeckleColourHex,
 } from "../../domain/models/filament"
@@ -30,6 +32,8 @@ export const CreateFilamentInput = Schema.Struct({
 	slicerPreset: Schema.OptionFromOptionalNullOr(SlicerPreset),
 	speckleColourHex: Schema.OptionFromOptionalNullOr(SpeckleColourHex),
 	notes: Schema.OptionFromOptionalNullOr(FilamentNotes),
+	nozzleTemperatureC: Schema.OptionFromOptionalNullOr(NozzleTemperatureC),
+	bedTemperatureC: Schema.OptionFromOptionalNullOr(BedTemperatureC),
 })
 export type CreateFilamentInput = typeof CreateFilamentInput.Type
 
@@ -52,6 +56,8 @@ export const createFilament = (
 			slicerPreset: input.slicerPreset,
 			speckleColourHex: input.speckleColourHex,
 			notes: input.notes,
+			nozzleTemperatureC: input.nozzleTemperatureC,
+			bedTemperatureC: input.bedTemperatureC,
 		})
 
 		if (Option.isNone(inserted)) {

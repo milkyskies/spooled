@@ -1,10 +1,12 @@
 import { Effect, Option, Schema, Struct } from "effect"
 import {
+	BedTemperatureC,
 	ColourHex,
 	DiameterMm,
 	type Filament,
 	FilamentNotes,
 	MaterialInput,
+	NozzleTemperatureC,
 	SlicerPreset,
 	SpeckleColourHex,
 } from "../../domain/models/filament"
@@ -46,6 +48,22 @@ export const UpdateFilamentChanges = Schema.Struct({
 			FilamentNotes.annotate({
 				description:
 					"Free text about the filament. Omit to keep the current notes. Pass null to clear them.",
+			}),
+		),
+	),
+	nozzleTemperatureC: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			NozzleTemperatureC.annotate({
+				description:
+					"The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature.",
+			}),
+		),
+	),
+	bedTemperatureC: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			BedTemperatureC.annotate({
+				description:
+					"The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Omit to keep the current one. Pass null to clear it and use the slicer preset's own temperature.",
 			}),
 		),
 	),
