@@ -47,6 +47,7 @@ Rules:
 
 ### listing
 - `id`, `productId`, `platformId`, `priceYen`, `url` (nullable), `status`: `draft | live | paused | ended`, `startedOn` (nullable date), `endedOn` (nullable date).
+- The texts, images, shop rules and sizes of a listing are part M.
 
 ### listing_price
 - `listingId`, `priceYen`, `changedOn` (date). Primary key `(listingId, changedOn)`. Every price set on a listing, including the first, adds a row.
@@ -298,3 +299,34 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 - A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no warning. A warning never blocks.
 - A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning. A warning never blocks.
 - Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key, remember }` and a null `key` empties the position.
+
+## M. Listing texts, images, shop rules and sizes
+Each listing holds what its shop's form takes. A draft's texts change no cost, report or reminder.
+
+### listing
+- Content fields, all nullable: `title` (one line), `description`, `category`, `material`, `colour`, `dispatchNote`. `tags` is an ordered list without repeats, empty by default.
+- `shopText` (nullable json) and `shopTextAt`: the texts the shop shows, with the sizes filled in. Going live writes them. A listing that was live before this part has none, and counts as showing nothing.
+
+### listing_image
+- `id`, `listingId` (cascade delete), `position`, `job` (what the image is for), `kind`: `render | photo | drawing | card`, `note` (nullable), `fileId` (nullable FK listing_file). An image without a file is not made yet.
+
+### listing_file
+- `id`, `productId`, `contentType`: `image/jpeg | image/png | image/webp`, `bytes` (at most 5 MiB), `byteCount`, `sha256`. `(productId, sha256)` is unique, so listings of one product share a file and its bytes are stored once. A file that no image shows any more is deleted.
+- The first bytes of the file decide `contentType`, never the type the client claims.
+
+### platform_rule
+- `platformId`, `rule`: `titleMax | titleShownFirst | tagMax | descriptionMax | imageMax`, `maximum`, `source` (required text). Primary key `(platformId, rule)`. The migration sets no rules. The API writes each rule as `{ limit, source }`, or null when it is not set.
+
+### design_size
+- `designId` (cascade delete), `key` (a letter, then letters, digits, `_` and `-`, such as `widthCm`), `value` (at most three decimals, not negative), `unit`, `position`. Primary key `(designId, key)`. `PUT` replaces the whole set.
+
+### Behaviour
+- A `{key}` in a title or description is a size of the design. A listing read back carries the texts as written and as `filled`. Every count is of the filled text.
+- A character is a grapheme cluster (`Intl.Segmenter`), so an emoji or a combined mark counts as one.
+- A listing carries its `findings` in words. A text, tag list or image list past a rule, and a key that the design has no size for, refuse going live. `titleShownFirst` is only a note. Saving a draft is never refused.
+- Going live with such findings answers 422 `ListingNotReady` with the findings, and the whole change is undone.
+- A live listing whose filled texts differ from `shopText` is `outOfDate`, and `outOfDateFields` names the fields. `MarkListingUpdated` writes the present texts as the shop's. It answers 409 `ListingNotLive` for any other status.
+- Images reorder in one call that names every image of the listing once.
+- `CopyListingContent`, and `copyFromListingId` on create, take the texts, tags and images of another listing of the same product. The copy shares the files.
+- HTTP: `GET` and `POST /api/listings`, `GET` and `PATCH /api/listings/:id`, `POST /api/listings/:id/copy`, `POST /api/listings/:id/shop-updated`, `POST /api/listings/:id/images`, `PUT /api/listings/:id/images/order`, `PATCH` and `DELETE /api/listings/:id/images/:imageId`, `GET` and `PUT /api/listings/:id/images/:imageId/file`, `GET` and `PUT /api/designs/:slug/sizes`, `PATCH /api/platforms/:platform/rules`. Image bytes travel over HTTP only.
+- Tools: `GetListing`, `CopyListingContent`, `MarkListingUpdated`, `AddListingImages`, `UpdateListingImage`, `ReorderListingImages`, `RemoveListingImage`, `SetPlatformRules`, `ListDesignSizes`, `SetDesignSizes`, besides those of part C.

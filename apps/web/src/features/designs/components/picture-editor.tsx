@@ -1,12 +1,14 @@
 import { type ChangeEvent, useRef, useState } from "react"
 import { PictureBoard } from "@/features/designs/components/picture-board"
-import { pictureProblem } from "@/features/designs/picture-problem"
-import { shrinkPicture } from "@/features/designs/shrink-picture"
+import { pictureProblem } from "@/features/shared/picture-problem"
+import { shrinkPicture } from "@/features/shared/shrink-picture"
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
 import type { Design } from "@/models/design"
 import { useDeleteDesignPicture } from "@/services/api/design/use-delete-design-picture"
 import { usePutDesignPicture } from "@/services/api/design/use-put-design-picture"
+
+const limits = { untouchedBytes: 600 * 1024, longestEdge: 1600 }
 
 interface PictureEditorProps {
 	design: Design
@@ -29,9 +31,9 @@ export function PictureEditor(props: PictureEditorProps) {
 		setPreparing(true)
 
 		try {
-			await put.mutateAsync({ slug: props.design.slug, picture: await shrinkPicture(file) })
+			await put.mutateAsync({ slug: props.design.slug, picture: await shrinkPicture(file, limits) })
 		} catch (error) {
-			setProblem(pictureProblem(error))
+			setProblem(pictureProblem(error, 2))
 		} finally {
 			setPreparing(false)
 		}

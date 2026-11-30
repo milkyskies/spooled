@@ -1,3 +1,5 @@
+import { Link } from "@tanstack/react-router"
+import { ChevronRight } from "lucide-react"
 import { CostLine } from "@/features/designs/components/cost-line"
 import {
 	listingGapWording,
@@ -20,12 +22,21 @@ export function ListingSlip(props: ListingSlipProps) {
 
 	return (
 		<li className="min-w-0 border-l-[6px] border-rail pl-3">
-			<div className="flex items-baseline justify-between gap-3">
-				<h4 className="font-heading text-xl font-semibold leading-tight">
-					{platformLabels[listing.platformKey]}
-				</h4>
-				<p className="text-xs text-ticket-foreground/70">{listingStatusLabels[listing.status]}</p>
-			</div>
+			<h4>
+				<Link
+					to="/listings/$id"
+					params={{ id: listing.listingId }}
+					className="flex min-h-11 items-center gap-3 hover:underline"
+				>
+					<span className="font-heading text-xl font-semibold leading-tight">
+						{platformLabels[listing.platformKey]}
+					</span>
+					<span className="ml-auto text-xs text-ticket-foreground/70">
+						{listingStatusLabels[listing.status]}
+					</span>
+					<ChevronRight aria-hidden className="size-5 shrink-0 text-ticket-foreground/70" />
+				</Link>
+			</h4>
 			<dl>
 				<CostLine label="Price" value={formatYen(listing.priceYen)} />
 				<CostLine label="Platform fee" value={taken(listing.feeYen)} />

@@ -420,6 +420,205 @@
 				}
 			}
 		},
+		"/api/designs/{slug}/sizes": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.listDesignSizes",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"key": {
+												"type": "string",
+												"pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+												"maxLength": 100,
+												"description": "The name a text uses in braces, such as {widthCm}."
+											},
+											"value": {
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1000000
+											},
+											"unit": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 20,
+												"description": "The unit, such as cm or g."
+											},
+											"updatedAt": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"key",
+											"value",
+											"unit",
+											"updatedAt"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.setDesignSizes",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"key": {
+												"type": "string",
+												"pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+												"maxLength": 100,
+												"description": "The name a text uses in braces, such as {widthCm}."
+											},
+											"value": {
+												"type": "number",
+												"minimum": 0,
+												"maximum": 1000000
+											},
+											"unit": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 20,
+												"description": "The unit, such as cm or g."
+											},
+											"updatedAt": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"key",
+											"value",
+											"unit",
+											"updatedAt"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"sizes": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"key": {
+													"type": "string",
+													"pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+													"maxLength": 100,
+													"description": "The name a text uses in braces, such as {widthCm}."
+												},
+												"value": {
+													"type": "number",
+													"minimum": 0,
+													"maximum": 1000000
+												},
+												"unit": {
+													"type": "string",
+													"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+													"minLength": 1,
+													"maxLength": 20,
+													"description": "The unit, such as cm or g."
+												}
+											},
+											"required": [
+												"key",
+												"value",
+												"unit"
+											],
+											"additionalProperties": false
+										},
+										"maxItems": 200
+									}
+								},
+								"required": [
+									"sizes"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/designs/{slug}/costs": {
 			"get": {
 				"tags": [
@@ -3283,6 +3482,205 @@
 				}
 			}
 		},
+		"/api/platforms/{platform}/rules": {
+			"patch": {
+				"tags": [
+					"platforms"
+				],
+				"operationId": "platforms.setPlatformRules",
+				"parameters": [
+					{
+						"name": "platform",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"minne",
+								"creema",
+								"base",
+								"mercari",
+								"mercari_shops",
+								"booth",
+								"etsy",
+								"other"
+							]
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListedPlatform",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListedPlatform"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"titleMax": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"limit": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"maxLength": 500,
+														"description": "Where the number comes from, such as a help page and the day it was read."
+													}
+												},
+												"required": [
+													"limit",
+													"source"
+												],
+												"additionalProperties": false,
+												"description": "The most characters a title holds."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"titleShownFirst": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"limit": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"maxLength": 500,
+														"description": "Where the number comes from, such as a help page and the day it was read."
+													}
+												},
+												"required": [
+													"limit",
+													"source"
+												],
+												"additionalProperties": false,
+												"description": "How many characters of the title the shop shows before it cuts the rest."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"tagMax": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"limit": {
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 100000
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"maxLength": 500,
+														"description": "Where the number comes from, such as a help page and the day it was read."
+													}
+												},
+												"required": [
+													"limit",
+													"source"
+												],
+												"additionalProperties": false,
+												"description": "The most tags a listing holds."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"descriptionMax": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"limit": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"maxLength": 500,
+														"description": "Where the number comes from, such as a help page and the day it was read."
+													}
+												},
+												"required": [
+													"limit",
+													"source"
+												],
+												"additionalProperties": false,
+												"description": "The most characters a description holds."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"imageMax": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"limit": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 100000
+													},
+													"source": {
+														"type": "string",
+														"pattern": "\\S",
+														"maxLength": 500,
+														"description": "Where the number comes from, such as a help page and the day it was read."
+													}
+												},
+												"required": [
+													"limit",
+													"source"
+												],
+												"additionalProperties": false,
+												"description": "The most images a listing holds."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/listings": {
 			"get": {
 				"tags": [
@@ -3342,7 +3740,7 @@
 								"schema": {
 									"type": "array",
 									"items": {
-										"$ref": "#/components/schemas/ListingRecord"
+										"$ref": "#/components/schemas/ListingDetail"
 									}
 								}
 							}
@@ -3369,21 +3767,45 @@
 				"security": [],
 				"responses": {
 					"201": {
-						"description": "ListingRecord",
+						"description": "ListingDetail",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ListingRecord"
+									"$ref": "#/components/schemas/ListingDetail"
 								}
 							}
 						}
 					},
 					"404": {
-						"description": "ProductNotFound",
+						"description": "ProductNotFound | ListingNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "ListingOfAnotherProduct | ListingNotReady",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingOfAnotherProductEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingNotReadyEncoded"
+										}
+									]
 								}
 							}
 						}
@@ -3489,6 +3911,133 @@
 												"type": "null"
 											}
 										]
+									},
+									"title": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[^\\r\\n]*[^\\s][^\\r\\n]*$",
+												"maxLength": 500,
+												"description": "The title as the shop's form takes it. {key} stands for a size of the design."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"description": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 20000,
+												"description": "The description as the shop's form takes it. {key} stands for a size of the design."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"tags": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200,
+											"allOf": [
+												{
+													"pattern": "^[^\\r\\n]*$"
+												}
+											]
+										},
+										"maxItems": 100
+									},
+									"category": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"material": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"colour": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"dispatchNote": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 1000,
+												"description": "What the shop's form says about dispatch."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"copyFromListingId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "A listing of the same product whose texts, tags and images this listing starts with. A field given here is used in place of the copied one."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -3506,6 +4055,47 @@
 			}
 		},
 		"/api/listings/{id}": {
+			"get": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.getListing",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
 			"patch": {
 				"tags": [
 					"listings"
@@ -3526,11 +4116,11 @@
 				"security": [],
 				"responses": {
 					"200": {
-						"description": "ListingRecord",
+						"description": "ListingDetail",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ListingRecord"
+									"$ref": "#/components/schemas/ListingDetail"
 								}
 							}
 						}
@@ -3541,6 +4131,16 @@
 							"application/json": {
 								"schema": {
 									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "ListingNotReady",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotReadyEncoded"
 								}
 							}
 						}
@@ -3616,9 +4216,766 @@
 												"type": "null"
 											}
 										]
+									},
+									"title": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[^\\r\\n]*[^\\s][^\\r\\n]*$",
+												"maxLength": 500,
+												"description": "The title as the shop's form takes it. {key} stands for a size of the design. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"description": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 20000,
+												"description": "The description as the shop's form takes it. {key} stands for a size of the design. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"tags": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200,
+											"allOf": [
+												{
+													"pattern": "^[^\\r\\n]*$"
+												}
+											]
+										},
+										"maxItems": 100
+									},
+									"category": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"material": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"colour": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"dispatchNote": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 1000,
+												"description": "What the shop's form says about dispatch."
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings/{id}/copy": {
+			"post": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.copyListingContent",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "ListingOfAnotherProduct",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingOfAnotherProductEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"fromListingId": {
+										"type": "string",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+										"format": "uuid",
+										"description": "The id of the listing to copy from, which sells the same product."
+									}
+								},
+								"required": [
+									"fromListingId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings/{id}/shop-updated": {
+			"post": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.markListingUpdated",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ListingNotLive",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotLiveEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/listings/{id}/images": {
+			"post": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.addListingImages",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound | ListingFileNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingFileNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"images": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"job": {
+													"type": "string",
+													"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+													"minLength": 1,
+													"maxLength": 200,
+													"description": "What the image is for, such as Hero or Size drawing."
+												},
+												"kind": {
+													"type": "string",
+													"enum": [
+														"render",
+														"photo",
+														"drawing",
+														"card"
+													]
+												},
+												"note": {
+													"anyOf": [
+														{
+															"type": "string",
+															"pattern": "\\S",
+															"maxLength": 1000,
+															"description": "What is in the way, such as Needs the print."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
+												"fileId": {
+													"anyOf": [
+														{
+															"type": "string",
+															"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+															"format": "uuid",
+															"description": "A file another image of the same product already holds. Omit it for an image that is not made yet."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"job",
+												"kind"
+											],
+											"additionalProperties": false
+										},
+										"minItems": 1,
+										"maxItems": 50,
+										"description": "The images in order, placed after those the listing has."
+									}
+								},
+								"required": [
+									"images"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings/{id}/images/order": {
+			"put": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.reorderListingImages",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "ListingImageOrderMismatch",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingImageOrderMismatchEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"imageIds": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"description": "The id of every image of the listing, each once, in the new order."
+									}
+								},
+								"required": [
+									"imageIds"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/listings/{id}/images/{imageId}": {
+			"patch": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.updateListingImage",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "imageId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound | ListingImageNotFound | ListingFileNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingImageNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingFileNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"job": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"render",
+											"photo",
+											"drawing",
+											"card"
+										]
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 1000,
+												"description": "Omit to keep the note. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"fileId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "A file another image of the same product already holds. Pass null to mark the image as not made."
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.removeListingImage",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "imageId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound | ListingImageNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingImageNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/listings/{id}/images/{imageId}/file": {
+			"get": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.getListingImageFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "imageId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound | ListingImageNotFound | ListingImageNotMade",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingImageNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingImageNotMadeEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"listings"
+				],
+				"operationId": "listings.putListingImageFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "imageId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ListingDetail",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingDetail"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound | ListingImageNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/ListingNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ListingImageNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "PictureTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PictureTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedPicture",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedPictureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
 							}
 						}
 					},
@@ -10318,7 +11675,82 @@
 				],
 				"additionalProperties": false
 			},
-			"ListingRecord": {
+			"UnsupportedPictureEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UnsupportedPicture"
+						]
+					},
+					"supported": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"image/jpeg",
+								"image/png",
+								"image/webp"
+							]
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"supported"
+				],
+				"additionalProperties": false
+			},
+			"PictureTooLargeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PictureTooLarge"
+						]
+					},
+					"maxBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"maxBytes"
+				],
+				"additionalProperties": false
+			},
+			"ListingImageNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingImageNotFound"
+						]
+					},
+					"listingId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"imageId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"listingId",
+					"imageId"
+				],
+				"additionalProperties": false
+			},
+			"ListingDetail": {
 				"type": "object",
 				"properties": {
 					"id": {
@@ -10398,6 +11830,214 @@
 							}
 						]
 					},
+					"title": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[^\\r\\n]*[^\\s][^\\r\\n]*$",
+								"maxLength": 500
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"description": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S",
+								"maxLength": 20000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"tags": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+							"minLength": 1,
+							"maxLength": 200,
+							"allOf": [
+								{
+									"pattern": "^[^\\r\\n]*$"
+								}
+							]
+						},
+						"maxItems": 100
+					},
+					"category": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"material": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"colour": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"dispatchNote": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S",
+								"maxLength": 1000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"shopText": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"title": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"description": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"tags": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200,
+											"allOf": [
+												{
+													"pattern": "^[^\\r\\n]*$"
+												}
+											]
+										},
+										"maxItems": 100
+									},
+									"category": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"material": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"colour": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"dispatchNote": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 1000
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"title",
+									"description",
+									"tags",
+									"category",
+									"material",
+									"colour",
+									"dispatchNote"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"shopTextAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -10407,6 +12047,35 @@
 					"productSku": {
 						"type": "string",
 						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"productName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"productVariant": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
 						"maxLength": 100
 					},
 					"platformKey": {
@@ -10421,6 +12090,12 @@
 							"etsy",
 							"other"
 						]
+					},
+					"platformName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
 					},
 					"prices": {
 						"type": "array",
@@ -10444,6 +12119,445 @@
 							],
 							"additionalProperties": false
 						}
+					},
+					"filled": {
+						"type": "object",
+						"properties": {
+							"title": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"description": {
+								"anyOf": [
+									{
+										"type": "string"
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"title",
+							"description"
+						],
+						"additionalProperties": false
+					},
+					"images": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"job": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"kind": {
+									"type": "string",
+									"enum": [
+										"render",
+										"photo",
+										"drawing",
+										"card"
+									]
+								},
+								"note": {
+									"anyOf": [
+										{
+											"type": "string",
+											"pattern": "\\S",
+											"maxLength": 1000
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"file": {
+									"anyOf": [
+										{
+											"type": "object",
+											"properties": {
+												"id": {
+													"type": "string",
+													"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+													"format": "uuid"
+												},
+												"contentType": {
+													"type": "string",
+													"enum": [
+														"image/jpeg",
+														"image/png",
+														"image/webp"
+													]
+												},
+												"byteCount": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												}
+											},
+											"required": [
+												"id",
+												"contentType",
+												"byteCount"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"createdAt": {
+									"type": "string"
+								},
+								"updatedAt": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"id",
+								"job",
+								"kind",
+								"note",
+								"file",
+								"createdAt",
+								"updatedAt"
+							],
+							"additionalProperties": false
+						}
+					},
+					"counts": {
+						"type": "object",
+						"properties": {
+							"title": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"description": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"tags": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"images": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							},
+							"imagesMade": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 9007199254740991
+							}
+						},
+						"required": [
+							"title",
+							"description",
+							"tags",
+							"images",
+							"imagesMade"
+						],
+						"additionalProperties": false
+					},
+					"rules": {
+						"type": "object",
+						"properties": {
+							"titleMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most characters a title holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"titleShownFirst": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "How many characters of the title the shop shows before it cuts the rest."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"tagMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most tags a listing holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"descriptionMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most characters a description holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"imageMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most images a listing holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"titleMax",
+							"titleShownFirst",
+							"tagMax",
+							"descriptionMax",
+							"imageMax"
+						],
+						"additionalProperties": false
+					},
+					"sizes": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"key": {
+									"type": "string",
+									"pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
+									"maxLength": 100,
+									"description": "The name a text uses in braces, such as {widthCm}."
+								},
+								"value": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 1000000
+								},
+								"unit": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 20,
+									"description": "The unit, such as cm or g."
+								},
+								"updatedAt": {
+									"type": "string"
+								}
+							},
+							"required": [
+								"key",
+								"value",
+								"unit",
+								"updatedAt"
+							],
+							"additionalProperties": false
+						}
+					},
+					"findings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"field": {
+									"type": "string",
+									"enum": [
+										"title",
+										"description",
+										"tags",
+										"images"
+									]
+								},
+								"rule": {
+									"type": "string",
+									"enum": [
+										"titleMax",
+										"titleShownFirst",
+										"tagMax",
+										"descriptionMax",
+										"imageMax",
+										"sizeKey"
+									]
+								},
+								"count": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"limit": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"message": {
+									"type": "string"
+								},
+								"blocksLive": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"field",
+								"rule",
+								"count",
+								"limit",
+								"message",
+								"blocksLive"
+							],
+							"additionalProperties": false
+						}
+					},
+					"outOfDate": {
+						"type": "boolean"
+					},
+					"outOfDateFields": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"title",
+								"description",
+								"tags",
+								"category",
+								"material",
+								"colour",
+								"dispatchNote"
+							]
+						}
 					}
 				},
 				"required": [
@@ -10456,11 +12570,468 @@
 					"startedOn",
 					"endedOn",
 					"shipWithinDays",
+					"title",
+					"description",
+					"tags",
+					"category",
+					"material",
+					"colour",
+					"dispatchNote",
+					"shopText",
+					"shopTextAt",
 					"createdAt",
 					"updatedAt",
 					"productSku",
+					"productName",
+					"productVariant",
+					"designId",
+					"designSlug",
 					"platformKey",
-					"prices"
+					"platformName",
+					"prices",
+					"filled",
+					"images",
+					"counts",
+					"rules",
+					"sizes",
+					"findings",
+					"outOfDate",
+					"outOfDateFields"
+				],
+				"additionalProperties": false
+			},
+			"ListingImageNotMadeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingImageNotMade"
+						]
+					},
+					"imageId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"imageId"
+				],
+				"additionalProperties": false
+			},
+			"ListingFileNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingFileNotFound"
+						]
+					},
+					"fileId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"fileId",
+					"sku"
+				],
+				"additionalProperties": false
+			},
+			"ListingImageOrderMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingImageOrderMismatch"
+						]
+					},
+					"listingId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"listingId"
+				],
+				"additionalProperties": false
+			},
+			"ListingNotLiveEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingNotLive"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"draft",
+							"live",
+							"paused",
+							"ended"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"status"
+				],
+				"additionalProperties": false
+			},
+			"ListingOfAnotherProductEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingOfAnotherProduct"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"wantedSku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"sku",
+					"wantedSku"
+				],
+				"additionalProperties": false
+			},
+			"ListingNotReadyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingNotReady"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"findings": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"field": {
+									"type": "string",
+									"enum": [
+										"title",
+										"description",
+										"tags",
+										"images"
+									]
+								},
+								"rule": {
+									"type": "string",
+									"enum": [
+										"titleMax",
+										"titleShownFirst",
+										"tagMax",
+										"descriptionMax",
+										"imageMax",
+										"sizeKey"
+									]
+								},
+								"count": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"limit": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"message": {
+									"type": "string"
+								},
+								"blocksLive": {
+									"type": "boolean"
+								}
+							},
+							"required": [
+								"field",
+								"rule",
+								"count",
+								"limit",
+								"message",
+								"blocksLive"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"findings"
+				],
+				"additionalProperties": false
+			},
+			"ListedPlatform": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"key": {
+						"type": "string",
+						"enum": [
+							"minne",
+							"creema",
+							"base",
+							"mercari",
+							"mercari_shops",
+							"booth",
+							"etsy",
+							"other"
+						]
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"currentFee": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PlatformFeeEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rules": {
+						"type": "object",
+						"properties": {
+							"titleMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most characters a title holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"titleShownFirst": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "How many characters of the title the shop shows before it cuts the rest."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"tagMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most tags a listing holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"descriptionMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most characters a description holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"imageMax": {
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"limit": {
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000
+											},
+											"source": {
+												"type": "string",
+												"pattern": "\\S",
+												"maxLength": 500,
+												"description": "Where the number comes from, such as a help page and the day it was read."
+											}
+										},
+										"required": [
+											"limit",
+											"source"
+										],
+										"additionalProperties": false,
+										"description": "The most images a listing holds."
+									},
+									{
+										"type": "null"
+									}
+								]
+							}
+						},
+						"required": [
+							"titleMax",
+							"titleShownFirst",
+							"tagMax",
+							"descriptionMax",
+							"imageMax"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"id",
+					"key",
+					"name",
+					"createdAt",
+					"updatedAt",
+					"currentFee",
+					"rules"
 				],
 				"additionalProperties": false
 			},
@@ -10515,60 +13086,6 @@
 					"appliesTo",
 					"createdAt",
 					"updatedAt"
-				],
-				"additionalProperties": false
-			},
-			"ListedPlatform": {
-				"type": "object",
-				"properties": {
-					"id": {
-						"type": "string",
-						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-						"format": "uuid"
-					},
-					"key": {
-						"type": "string",
-						"enum": [
-							"minne",
-							"creema",
-							"base",
-							"mercari",
-							"mercari_shops",
-							"booth",
-							"etsy",
-							"other"
-						]
-					},
-					"name": {
-						"type": "string",
-						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-						"minLength": 1,
-						"maxLength": 200
-					},
-					"createdAt": {
-						"type": "string"
-					},
-					"updatedAt": {
-						"type": "string"
-					},
-					"currentFee": {
-						"anyOf": [
-							{
-								"$ref": "#/components/schemas/PlatformFeeEncoded"
-							},
-							{
-								"type": "null"
-							}
-						]
-					}
-				},
-				"required": [
-					"id",
-					"key",
-					"name",
-					"createdAt",
-					"updatedAt",
-					"currentFee"
 				],
 				"additionalProperties": false
 			},
@@ -12581,54 +15098,6 @@
 					"pictureUpdatedAt",
 					"createdAt",
 					"updatedAt"
-				],
-				"additionalProperties": false
-			},
-			"UnsupportedPictureEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"UnsupportedPicture"
-						]
-					},
-					"supported": {
-						"type": "array",
-						"items": {
-							"type": "string",
-							"enum": [
-								"image/jpeg",
-								"image/png",
-								"image/webp"
-							]
-						}
-					}
-				},
-				"required": [
-					"_tag",
-					"supported"
-				],
-				"additionalProperties": false
-			},
-			"PictureTooLargeEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"PictureTooLarge"
-						]
-					},
-					"maxBytes": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991
-					}
-				},
-				"required": [
-					"_tag",
-					"maxBytes"
 				],
 				"additionalProperties": false
 			},
