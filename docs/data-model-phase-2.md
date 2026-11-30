@@ -361,9 +361,9 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 
 ### Queue
 - Every entry with a plate reads back `readiness`. A `test` entry leaves out the `tested` check, because a test print is how a filament gets tested. An entry without a plate reads null.
-- `AddQueueEntry` refuses a plate that is not ready with 409 `PlateNotReady`, which carries the checks that did not pass, unless `printAnyway` is true. The entry stores `printAnyway`.
+- `AddQueueEntry` refuses a plate that is not ready with 409 `PlateNotReady`, which carries the checks that did not pass, unless `printAnyway` is true. The entry stores `printAnyway`, and `UpdateQueueEntry` sets or clears it, such as on a run `PlanQueue` added.
 - `PlanQueue` adds runs whether or not their plates are ready, so no order leaves the queue.
 - Each entry holds the checklist of its own run: `plateWashed`, `rightPlateOn`, `levelingOn` and `firstLayerWatched`, false at first and set by `UpdateQueueEntry`. An entry that returns to `queued` after a failed run, or by hand, is unticked.
-- `readyToStart` is true when the readiness is ready or `printAnyway` is set, and the first three ticks are on. `firstLayerWatched` gates nothing. An entry without a plate has no readiness, so it needs `printAnyway`.
+- `readyToStart` is true when the first three ticks are on, and the readiness is ready or `printAnyway` is set. An entry without a plate has nothing to check, so it needs only the three ticks. `firstLayerWatched` gates nothing.
 - The printer's report waits for none of this. A print that starts is recorded as before, because spooled cannot stop a print started in Bambu Studio or on the printer.
 

@@ -18,10 +18,15 @@ export const untickedRun: Checklist = {
 }
 
 export const isReadyToStart = (
-	entry: Pick<QueueEntry, "printAnyway" | "plateWashed" | "rightPlateOn" | "levelingOn">,
+	entry: Pick<
+		QueueEntry,
+		"plateId" | "printAnyway" | "plateWashed" | "rightPlateOn" | "levelingOn"
+	>,
 	readiness: Option.Option<Readiness>,
 ): boolean =>
-	(entry.printAnyway || Option.exists(readiness, ({ ready }) => ready)) &&
+	(Option.isNone(entry.plateId) ||
+		entry.printAnyway ||
+		Option.exists(readiness, ({ ready }) => ready)) &&
 	entry.plateWashed &&
 	entry.rightPlateOn &&
 	entry.levelingOn

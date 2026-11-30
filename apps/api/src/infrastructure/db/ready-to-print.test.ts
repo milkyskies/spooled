@@ -334,13 +334,18 @@ describe.skipIf(Option.isNone(url))("ready to print, against Postgres", () => {
 			}),
 		)
 
-		it.effect("adds a run without a plate, which has no readiness", () =>
+		it.effect("adds a run without a plate, which only its ticks keep from starting", () =>
 			Effect.gen(function* () {
 				yield* readyWorkshop
 
 				const added = yield* addRun({ label: "Calibration cube", purpose: "personal" })
 
 				expect(added.readiness).toStrictEqual(Option.none())
+				expect(added.readyToStart).toBe(false)
+
+				const ticked = yield* changeRun({ id: added.id, ...allTicked })
+
+				expect(ticked).toMatchObject({ printAnyway: false, readyToStart: true })
 			}),
 		)
 
@@ -386,6 +391,35 @@ describe.skipIf(Option.isNone(url))("ready to print, against Postgres", () => {
 					Option.some(["slice fail"]),
 				])
 				expect(yield* listQueue()).toHaveLength(2)
+			}),
+		)
+
+		it.effect("sets and clears printAnyway on a planned run", () =>
+			Effect.gen(function* () {
+				const { plate } = yield* readyWorkshop
+
+				yield* changePlate({ id: plate.id, slice: staleSlice })
+
+				const {
+					added: [planned],
+				} = yield* planQueue()
+				const { id } = yield* Effect.fromOption(Option.fromUndefinedOr(planned))
+				const ticked = yield* changeRun({ id, ...allTicked })
+
+				expect(ticked.readyToStart).toBe(false)
+
+				const allowed = yield* changeRun({ id, printAnyway: true })
+
+				expect(allowed).toMatchObject({ printAnyway: true, readyToStart: true })
+				expect(ticks(allowed)).toStrictEqual([true, true, true, true])
+
+				const noted = yield* changeRun({ id, notes: "Brim on." })
+
+				expect(noted.printAnyway).toBe(true)
+
+				const withdrawn = yield* changeRun({ id, printAnyway: false })
+
+				expect(withdrawn).toMatchObject({ printAnyway: false, readyToStart: false })
 			}),
 		)
 

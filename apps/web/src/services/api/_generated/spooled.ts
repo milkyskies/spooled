@@ -177,7 +177,7 @@ export interface CheckedQueueEntry {
   nozzleDiameterMm: CheckedQueueEntryNozzleDiameterMm;
   bedType: CheckedQueueEntryBedType;
   readiness: CheckedQueueEntryReadiness;
-  /** True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer. */
+  /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
 }
 
@@ -449,7 +449,7 @@ export interface QueuedEntry {
   nozzleDiameterMm: QueuedEntryNozzleDiameterMm;
   bedType: QueuedEntryBedType;
   readiness: QueuedEntryReadiness;
-  /** True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer. */
+  /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
   estimatedFinishAt: string;
   late: boolean;
@@ -5725,6 +5725,8 @@ export type QueueUpdateQueueEntryBody = {
   /** printing while it is on the printer, cancelled to drop it. Recording the print job marks it done, so set done only for a run that is not recorded. */
   status?: QueueUpdateQueueEntryBodyStatus;
   notes?: string | null;
+  /** Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it. */
+  printAnyway?: boolean;
   /** The build plate has been washed. */
   plateWashed?: boolean;
   /** The build plate the plate was sliced for is on the printer. */

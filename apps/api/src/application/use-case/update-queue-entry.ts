@@ -43,6 +43,12 @@ export const UpdateQueueEntryChanges = Schema.Struct({
 			}),
 		),
 	),
+	printAnyway: Schema.optionalKey(
+		Schema.Boolean.annotate({
+			description:
+				"Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it.",
+		}),
+	),
 	plateWashed: Schema.optionalKey(runChecklist.plateWashed),
 	rightPlateOn: Schema.optionalKey(runChecklist.rightPlateOn),
 	levelingOn: Schema.optionalKey(runChecklist.levelingOn),

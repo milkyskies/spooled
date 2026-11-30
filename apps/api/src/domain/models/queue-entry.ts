@@ -77,7 +77,7 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 	}),
 	readyToStart: Schema.Boolean.annotate({
 		description:
-			"True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer.",
+			"True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer.",
 	}),
 }) {}
 

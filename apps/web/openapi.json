@@ -8631,6 +8631,10 @@
 											}
 										]
 									},
+									"printAnyway": {
+										"type": "boolean",
+										"description": "Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it."
+									},
 									"plateWashed": {
 										"type": "boolean",
 										"description": "The build plate has been washed."
@@ -9115,7 +9119,7 @@
 					},
 					"readyToStart": {
 						"type": "boolean",
-						"description": "True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer."
+						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
 					}
 				},
 				"required": [
@@ -9532,7 +9536,7 @@
 					},
 					"readyToStart": {
 						"type": "boolean",
-						"description": "True when the readiness is ready or printAnyway is set, and plateWashed, rightPlateOn and levelingOn are all ticked. It never stops the printer."
+						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
 					},
 					"estimatedFinishAt": {
 						"type": "string"
