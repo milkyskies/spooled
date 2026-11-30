@@ -2,7 +2,9 @@ import { Schema } from "effect"
 import { BedType } from "../../domain/models/bed"
 import { NozzleDiameterMm } from "../../domain/models/nozzle"
 import { PlateFilament } from "../../domain/models/plate"
+import { SliceReport } from "../../domain/models/plate-slice"
 import { PrintMinutes, Quantity } from "../../domain/models/print-job"
+import { PrintTemperatures } from "../../domain/models/print-temperatures"
 import { FilamentKey, Name, PositiveGrams, Sku } from "../../domain/models/values"
 
 const PlateOutputLine = Schema.Struct({
@@ -33,6 +35,11 @@ export const PlateBedTypeInput = BedType.annotate({
 		"The build plate type the plate was sliced for, as Bambu Studio's exact curr_bed_type text. Null means it is unknown.",
 })
 
+export const PlateSliceInput = SliceReport.annotate({
+	description:
+		"Whether the finished slice is current. current true takes an empty changed list. current false takes the names of what changed since the slice. spooled records when it received this.",
+})
+
 export const PlateOutputsInput = Schema.Array(PlateOutputLine)
 	.annotate({
 		description:
@@ -52,6 +59,12 @@ const PlateFilamentLine = Schema.Struct({
 	grams: PositiveGrams.annotate({
 		description: "The slicer's estimate of what one run uses of it, in grams.",
 	}),
+	temperatures: Schema.OptionFromOptionalNullOr(
+		PrintTemperatures.annotate({
+			description:
+				"The temperatures the filament prints with, read from the finished slice. Leave out or pass null when unknown.",
+		}),
+	),
 })
 export type PlateFilamentLine = typeof PlateFilamentLine.Type
 

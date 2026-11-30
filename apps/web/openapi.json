@@ -782,13 +782,16 @@
 						}
 					},
 					"404": {
-						"description": "DesignNotFound | TaskNotFound",
+						"description": "DesignNotFound | PlateNotFound | TaskNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
 									"anyOf": [
 										{
 											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateNotFoundEncoded"
 										},
 										{
 											"$ref": "#/components/schemas/TaskNotFoundEncoded"
@@ -863,6 +866,15 @@
 															"type": "null"
 														}
 													]
+												},
+												"neededBeforePlateIds": {
+													"type": "array",
+													"items": {
+														"type": "string",
+														"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+														"format": "uuid"
+													},
+													"description": "The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design."
 												}
 											},
 											"required": [
@@ -917,7 +929,7 @@
 						}
 					},
 					"404": {
-						"description": "TaskNotFound | DesignNotFound",
+						"description": "TaskNotFound | DesignNotFound | PlateNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -927,6 +939,9 @@
 										},
 										{
 											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateNotFoundEncoded"
 										}
 									]
 								}
@@ -987,6 +1002,15 @@
 												"type": "null"
 											}
 										]
+									},
+									"neededBeforePlateIds": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"description": "The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design."
 									}
 								},
 								"additionalProperties": false
@@ -7581,7 +7605,7 @@
 								"schema": {
 									"type": "array",
 									"items": {
-										"$ref": "#/components/schemas/PlateRecord"
+										"$ref": "#/components/schemas/ListedPlate"
 									}
 								}
 							}
@@ -7789,6 +7813,51 @@
 													"minimum": 0.01,
 													"maximum": 99999999.99,
 													"description": "The slicer's estimate of what one run uses of it, in grams."
+												},
+												"temperatures": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"nozzleMinC": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 500,
+																	"description": "The lowest nozzle temperature in °C the filament prints with."
+																},
+																"nozzleMaxC": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 500,
+																	"description": "The highest nozzle temperature in °C the filament prints with."
+																},
+																"bedC": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 200
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																}
+															},
+															"required": [
+																"nozzleMinC",
+																"nozzleMaxC",
+																"bedC"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -7798,6 +7867,38 @@
 											"additionalProperties": false
 										},
 										"description": "The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet."
+									},
+									"slice": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"current": {
+														"type": "boolean",
+														"description": "True when the plate was sliced from the files and settings as they are now."
+													},
+													"changed": {
+														"type": "array",
+														"items": {
+															"type": "string",
+															"pattern": "\\S"
+														},
+														"description": "The names of what changed since the slice, such as \"anchor.step\" or \"the plate's settings\". Empty when current is true."
+													}
+												},
+												"required": [
+													"current",
+													"changed"
+												],
+												"additionalProperties": false
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"required": [
@@ -8006,6 +8107,51 @@
 													"minimum": 0.01,
 													"maximum": 99999999.99,
 													"description": "The slicer's estimate of what one run uses of it, in grams."
+												},
+												"temperatures": {
+													"anyOf": [
+														{
+															"type": "object",
+															"properties": {
+																"nozzleMinC": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 500,
+																	"description": "The lowest nozzle temperature in °C the filament prints with."
+																},
+																"nozzleMaxC": {
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 500,
+																	"description": "The highest nozzle temperature in °C the filament prints with."
+																},
+																"bedC": {
+																	"anyOf": [
+																		{
+																			"type": "integer",
+																			"minimum": 0,
+																			"maximum": 200
+																		},
+																		{
+																			"type": "null"
+																		}
+																	]
+																}
+															},
+															"required": [
+																"nozzleMinC",
+																"nozzleMaxC",
+																"bedC"
+															],
+															"additionalProperties": false
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
 												}
 											},
 											"required": [
@@ -8015,6 +8161,28 @@
 											"additionalProperties": false
 										},
 										"description": "The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet."
+									},
+									"slice": {
+										"type": "object",
+										"properties": {
+											"current": {
+												"type": "boolean",
+												"description": "True when the plate was sliced from the files and settings as they are now."
+											},
+											"changed": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"pattern": "\\S"
+												},
+												"description": "The names of what changed since the slice, such as \"anchor.step\" or \"the plate's settings\". Empty when current is true."
+											}
+										},
+										"required": [
+											"current",
+											"changed"
+										],
+										"additionalProperties": false
 									}
 								},
 								"additionalProperties": false
@@ -8109,11 +8277,11 @@
 				"security": [],
 				"responses": {
 					"201": {
-						"description": "QueueEntryRecord",
+						"description": "CheckedQueueEntry",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/QueueEntryRecord"
+									"$ref": "#/components/schemas/CheckedQueueEntry"
 								}
 							}
 						}
@@ -8131,6 +8299,16 @@
 											"$ref": "#/components/schemas/OrderNotFoundEncoded"
 										}
 									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PlateNotReady",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotReadyEncoded"
 								}
 							}
 						}
@@ -8259,6 +8437,20 @@
 											}
 										]
 									},
+									"printAnyway": {
+										"anyOf": [
+											{
+												"type": "boolean",
+												"description": "Add the run although its plate is not ready to print. Never pass it unless the owner said to print anyway. Defaults to false."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
 									"notes": {
 										"anyOf": [
 											{
@@ -8303,7 +8495,7 @@
 										"added": {
 											"type": "array",
 											"items": {
-												"$ref": "#/components/schemas/QueueEntryRecord"
+												"$ref": "#/components/schemas/CheckedQueueEntry"
 											}
 										},
 										"unplanned": {
@@ -8363,11 +8555,11 @@
 				"security": [],
 				"responses": {
 					"200": {
-						"description": "QueueEntryRecord",
+						"description": "CheckedQueueEntry",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/QueueEntryRecord"
+									"$ref": "#/components/schemas/CheckedQueueEntry"
 								}
 							}
 						}
@@ -8438,6 +8630,26 @@
 												"type": "null"
 											}
 										]
+									},
+									"printAnyway": {
+										"type": "boolean",
+										"description": "Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it."
+									},
+									"plateWashed": {
+										"type": "boolean",
+										"description": "The build plate has been washed."
+									},
+									"rightPlateOn": {
+										"type": "boolean",
+										"description": "The build plate the plate was sliced for is on the printer."
+									},
+									"levelingOn": {
+										"type": "boolean",
+										"description": "Bed leveling is switched on for the print."
+									},
+									"firstLayerWatched": {
+										"type": "boolean",
+										"description": "The first layer was watched, ticked after the print starts. It does not count towards readyToStart."
 									}
 								},
 								"additionalProperties": false
@@ -8637,7 +8849,7 @@
 				],
 				"additionalProperties": false
 			},
-			"QueueEntryRecord": {
+			"CheckedQueueEntry": {
 				"type": "object",
 				"properties": {
 					"id": {
@@ -8742,6 +8954,26 @@
 							}
 						]
 					},
+					"printAnyway": {
+						"type": "boolean",
+						"description": "True when the owner said to print the run although its plate is not ready."
+					},
+					"plateWashed": {
+						"type": "boolean",
+						"description": "The build plate has been washed."
+					},
+					"rightPlateOn": {
+						"type": "boolean",
+						"description": "The build plate the plate was sliced for is on the printer."
+					},
+					"levelingOn": {
+						"type": "boolean",
+						"description": "Bed leveling is switched on for the print."
+					},
+					"firstLayerWatched": {
+						"type": "boolean",
+						"description": "The first layer was watched, ticked after the print starts. It does not count towards readyToStart."
+					},
 					"notes": {
 						"anyOf": [
 							{
@@ -8818,6 +9050,76 @@
 								"type": "null"
 							}
 						]
+					},
+					"readiness": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"ready": {
+										"type": "boolean",
+										"description": "True when every check passes."
+									},
+									"checks": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"enum": [
+														"slice",
+														"setup",
+														"temperatures",
+														"filament",
+														"tested",
+														"tasks"
+													],
+													"description": "slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate."
+												},
+												"state": {
+													"type": "string",
+													"enum": [
+														"pass",
+														"fail",
+														"unknown"
+													],
+													"description": "unknown means spooled cannot tell, which does not pass."
+												},
+												"detail": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"kind",
+												"state",
+												"detail"
+											],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": [
+									"ready",
+									"checks"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"readyToStart": {
+						"type": "boolean",
+						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
 					}
 				},
 				"required": [
@@ -8831,13 +9133,94 @@
 					"priority",
 					"status",
 					"printJobId",
+					"printAnyway",
+					"plateWashed",
+					"rightPlateOn",
+					"levelingOn",
+					"firstLayerWatched",
 					"notes",
 					"createdAt",
 					"updatedAt",
 					"plateName",
 					"designSlug",
 					"nozzleDiameterMm",
-					"bedType"
+					"bedType",
+					"readiness",
+					"readyToStart"
+				],
+				"additionalProperties": false
+			},
+			"PlateNotReadyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateNotReady"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"checks": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"slice",
+										"setup",
+										"temperatures",
+										"filament",
+										"tested",
+										"tasks"
+									],
+									"description": "slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate."
+								},
+								"state": {
+									"type": "string",
+									"enum": [
+										"pass",
+										"fail",
+										"unknown"
+									],
+									"description": "unknown means spooled cannot tell, which does not pass."
+								},
+								"detail": {
+									"anyOf": [
+										{
+											"type": "string"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"kind",
+								"state",
+								"detail"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"name",
+					"checks"
 				],
 				"additionalProperties": false
 			},
@@ -8988,6 +9371,26 @@
 							}
 						]
 					},
+					"printAnyway": {
+						"type": "boolean",
+						"description": "True when the owner said to print the run although its plate is not ready."
+					},
+					"plateWashed": {
+						"type": "boolean",
+						"description": "The build plate has been washed."
+					},
+					"rightPlateOn": {
+						"type": "boolean",
+						"description": "The build plate the plate was sliced for is on the printer."
+					},
+					"levelingOn": {
+						"type": "boolean",
+						"description": "Bed leveling is switched on for the print."
+					},
+					"firstLayerWatched": {
+						"type": "boolean",
+						"description": "The first layer was watched, ticked after the print starts. It does not count towards readyToStart."
+					},
 					"notes": {
 						"anyOf": [
 							{
@@ -9064,6 +9467,76 @@
 								"type": "null"
 							}
 						]
+					},
+					"readiness": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"ready": {
+										"type": "boolean",
+										"description": "True when every check passes."
+									},
+									"checks": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"kind": {
+													"type": "string",
+													"enum": [
+														"slice",
+														"setup",
+														"temperatures",
+														"filament",
+														"tested",
+														"tasks"
+													],
+													"description": "slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate."
+												},
+												"state": {
+													"type": "string",
+													"enum": [
+														"pass",
+														"fail",
+														"unknown"
+													],
+													"description": "unknown means spooled cannot tell, which does not pass."
+												},
+												"detail": {
+													"anyOf": [
+														{
+															"type": "string"
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"kind",
+												"state",
+												"detail"
+											],
+											"additionalProperties": false
+										}
+									}
+								},
+								"required": [
+									"ready",
+									"checks"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"readyToStart": {
+						"type": "boolean",
+						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
 					},
 					"estimatedFinishAt": {
 						"type": "string"
@@ -9159,7 +9632,7 @@
 								}
 							]
 						},
-						"description": "What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees."
+						"description": "What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known."
 					},
 					"filamentWarnings": {
 						"type": "array",
@@ -9236,7 +9709,7 @@
 							],
 							"additionalProperties": false
 						},
-						"description": "The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning."
+						"description": "The filaments of the plate that have no limits, or are not tested on what is fitted. An unknown or contradicted nozzle or build plate gives no test warning. The temperatures and tested checks of readiness cover the same filaments."
 					}
 				},
 				"required": [
@@ -9250,6 +9723,11 @@
 					"priority",
 					"status",
 					"printJobId",
+					"printAnyway",
+					"plateWashed",
+					"rightPlateOn",
+					"levelingOn",
+					"firstLayerWatched",
 					"notes",
 					"createdAt",
 					"updatedAt",
@@ -9257,6 +9735,8 @@
 					"designSlug",
 					"nozzleDiameterMm",
 					"bedType",
+					"readiness",
+					"readyToStart",
 					"estimatedFinishAt",
 					"late",
 					"minutesUnknown",
@@ -9378,6 +9858,39 @@
 							}
 						]
 					},
+					"slice": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "boolean",
+										"description": "True when the plate was sliced from the files and settings as they are now."
+									},
+									"changed": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "\\S"
+										},
+										"description": "The names of what changed since the slice, such as \"anchor.step\" or \"the plate's settings\". Empty when current is true."
+									},
+									"checkedAt": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"current",
+									"changed",
+									"checkedAt"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"outputsChangedAt": {
 						"anyOf": [
 							{
@@ -9442,11 +9955,54 @@
 									"type": "number",
 									"minimum": 0.01,
 									"maximum": 99999999.99
+								},
+								"temperatures": {
+									"anyOf": [
+										{
+											"type": "object",
+											"properties": {
+												"nozzleMinC": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 500,
+													"description": "The lowest nozzle temperature in °C the filament prints with."
+												},
+												"nozzleMaxC": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 500,
+													"description": "The highest nozzle temperature in °C the filament prints with."
+												},
+												"bedC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"nozzleMinC",
+												"nozzleMaxC",
+												"bedC"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "null"
+										}
+									]
 								}
 							},
 							"required": [
 								"filamentKey",
-								"grams"
+								"grams",
+								"temperatures"
 							],
 							"additionalProperties": false
 						}
@@ -9460,6 +10016,7 @@
 					"notes",
 					"nozzleDiameterMm",
 					"bedType",
+					"slice",
 					"outputsChangedAt",
 					"createdAt",
 					"updatedAt",
@@ -9625,6 +10182,312 @@
 				"required": [
 					"_tag",
 					"slug"
+				],
+				"additionalProperties": false
+			},
+			"ListedPlate": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleDiameterMm": {
+						"anyOf": [
+							{
+								"type": "number",
+								"enum": [
+									0.2,
+									0.4,
+									0.6,
+									0.8
+								],
+								"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedType": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"Cool Plate",
+									"Engineering Plate",
+									"High Temp Plate",
+									"Textured PEI Plate",
+									"Supertack Plate",
+									"3D Effect Plate"
+								],
+								"description": "Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"slice": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "boolean",
+										"description": "True when the plate was sliced from the files and settings as they are now."
+									},
+									"changed": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "\\S"
+										},
+										"description": "The names of what changed since the slice, such as \"anchor.step\" or \"the plate's settings\". Empty when current is true."
+									},
+									"checkedAt": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"current",
+									"changed",
+									"checkedAt"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"outputsChangedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"outputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
+							"additionalProperties": false
+						}
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"grams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								},
+								"temperatures": {
+									"anyOf": [
+										{
+											"type": "object",
+											"properties": {
+												"nozzleMinC": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 500,
+													"description": "The lowest nozzle temperature in °C the filament prints with."
+												},
+												"nozzleMaxC": {
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 500,
+													"description": "The highest nozzle temperature in °C the filament prints with."
+												},
+												"bedC": {
+													"anyOf": [
+														{
+															"type": "integer",
+															"minimum": 0,
+															"maximum": 200
+														},
+														{
+															"type": "null"
+														}
+													]
+												}
+											},
+											"required": [
+												"nozzleMinC",
+												"nozzleMaxC",
+												"bedC"
+											],
+											"additionalProperties": false
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"filamentKey",
+								"grams",
+								"temperatures"
+							],
+							"additionalProperties": false
+						}
+					},
+					"readiness": {
+						"type": "object",
+						"properties": {
+							"ready": {
+								"type": "boolean",
+								"description": "True when every check passes."
+							},
+							"checks": {
+								"type": "array",
+								"items": {
+									"type": "object",
+									"properties": {
+										"kind": {
+											"type": "string",
+											"enum": [
+												"slice",
+												"setup",
+												"temperatures",
+												"filament",
+												"tested",
+												"tasks"
+											],
+											"description": "slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate."
+										},
+										"state": {
+											"type": "string",
+											"enum": [
+												"pass",
+												"fail",
+												"unknown"
+											],
+											"description": "unknown means spooled cannot tell, which does not pass."
+										},
+										"detail": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"kind",
+										"state",
+										"detail"
+									],
+									"additionalProperties": false
+								}
+							}
+						},
+						"required": [
+							"ready",
+							"checks"
+						],
+						"additionalProperties": false,
+						"description": "Whether the plate is ready to print now. It is worked out on every read."
+					}
+				},
+				"required": [
+					"id",
+					"designId",
+					"name",
+					"minutes",
+					"notes",
+					"nozzleDiameterMm",
+					"bedType",
+					"slice",
+					"outputsChangedAt",
+					"createdAt",
+					"updatedAt",
+					"designSlug",
+					"outputs",
+					"filaments",
+					"readiness"
 				],
 				"additionalProperties": false
 			},
@@ -14482,6 +15345,37 @@
 						"minimum": -9007199254740991,
 						"maximum": 9007199254740991
 					},
+					"neededBeforePlates": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"designSlug": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								}
+							},
+							"required": [
+								"id",
+								"name",
+								"designSlug"
+							],
+							"additionalProperties": false
+						},
+						"description": "The plates that are not ready to print while the task is open, by design slug and name."
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -14497,6 +15391,7 @@
 					"who",
 					"doneAt",
 					"position",
+					"neededBeforePlates",
 					"createdAt",
 					"updatedAt"
 				],

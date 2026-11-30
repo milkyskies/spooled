@@ -1,16 +1,25 @@
 import { Effect, Schema } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
-import { type Task, TaskId, TaskText, TaskWho } from "../../domain/models/task"
+import type { PlateNotFound } from "../../domain/models/plate-not-found"
+import {
+	NeededBeforePlateIds,
+	type Task,
+	TaskId,
+	TaskText,
+	TaskWho,
+} from "../../domain/models/task"
 import type { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import type { TaskNotFound } from "../../domain/models/task-not-found"
 import { Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { TaskRepository } from "../../domain/repositories/task-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { getTask } from "./get-task"
 import { placeInDesign } from "./place-in-design"
+import { requirePlates } from "./require-plates"
 import { resolveTaskDesign } from "./resolve-task-design"
 
 export const NewTaskInput = Schema.Struct({
@@ -27,6 +36,7 @@ export const NewTaskInput = Schema.Struct({
 				"Put the task directly before this one, an id from ListTasks with the same designSlug. Leave out to add it last.",
 		}),
 	),
+	neededBeforePlateIds: Schema.optionalKey(NeededBeforePlateIds),
 })
 export type NewTaskInput = typeof NewTaskInput.Type
 
@@ -44,7 +54,13 @@ const createTask = (input: NewTaskInput) =>
 		const id = TaskId.make(yield* ids.nextId())
 		const designId = yield* resolveTaskDesign(input.designSlug)
 
-		yield* tasks.insert({ id, text: input.text, who: input.who, designId })
+		yield* tasks.insert({
+			id,
+			text: input.text,
+			who: input.who,
+			designId,
+			neededBeforePlateIds: input.neededBeforePlateIds ?? [],
+		})
 		yield* placeInDesign(id, designId, input.beforeTaskId)
 
 		return id
@@ -54,8 +70,8 @@ export const createTasks = (
 	input: CreateTasksInput,
 ): Effect.Effect<
 	ReadonlyArray<Task>,
-	DbError | DesignNotFound | TaskNotFound | TaskInAnotherDesign,
-	TaskRepository | DesignRepository | Transactor | IdGenerator
+	DbError | DesignNotFound | PlateNotFound | TaskNotFound | TaskInAnotherDesign,
+	TaskRepository | DesignRepository | PlateRepository | Transactor | IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
@@ -65,6 +81,7 @@ export const createTasks = (
 				const tasks = yield* TaskRepository
 
 				yield* tasks.lock()
+				yield* requirePlates(input.tasks.flatMap((task) => task.neededBeforePlateIds ?? []))
 
 				const ids = yield* Effect.forEach(input.tasks, createTask)
 

@@ -23,6 +23,7 @@ import {
 	PlateNameInput,
 	PlateNozzleDiameterInput,
 	PlateOutputsInput,
+	PlateSliceInput,
 } from "./plate-inputs"
 import { resolvePlateFilaments } from "./resolve-plate-filaments"
 import { resolvePlateOutputs } from "./resolve-plate-outputs"
@@ -36,6 +37,7 @@ export const CreatePlateInput = Schema.Struct({
 	bedType: Schema.OptionFromOptionalNullOr(PlateBedTypeInput),
 	outputs: PlateOutputsInput,
 	filaments: Schema.optionalKey(PlateFilamentsInput),
+	slice: Schema.OptionFromOptionalNullOr(PlateSliceInput),
 })
 export type CreatePlateInput = typeof CreatePlateInput.Type
 
@@ -63,6 +65,7 @@ const storePlate = (input: CreatePlateInput) =>
 				notes: input.notes,
 				nozzleDiameterMm: input.nozzleDiameterMm,
 				bedType: input.bedType,
+				slice: input.slice,
 			},
 			outputs,
 			filaments,

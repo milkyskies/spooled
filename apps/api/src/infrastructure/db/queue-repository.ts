@@ -77,6 +77,11 @@ export const QueueRepositoryLive = Layer.effect(
 						dueOn: patch.dueOn && Option.getOrNull(patch.dueOn),
 						printJobId: patch.printJobId && Option.getOrNull(patch.printJobId),
 						notes: patch.notes && Option.getOrNull(patch.notes),
+						printAnyway: patch.printAnyway,
+						plateWashed: patch.plateWashed,
+						rightPlateOn: patch.rightPlateOn,
+						levelingOn: patch.levelingOn,
+						firstLayerWatched: patch.firstLayerWatched,
 						updatedAt: sql`now()`,
 					})
 					.where(eq(queueEntryTable.id, id))

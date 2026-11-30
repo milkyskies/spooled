@@ -1,4 +1,5 @@
 import { Schema, SchemaTransformation } from "effect"
+import { PlateId } from "./plate-id"
 import { Name, Slug } from "./values"
 
 export const TaskId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("TaskId"))
@@ -31,6 +32,25 @@ export const FirstOpenTask = Schema.Struct({
 })
 export type FirstOpenTask = typeof FirstOpenTask.Type
 
+// A plate that waits for a task.
+export const WaitingPlate = Schema.Struct({
+	id: PlateId,
+	name: Name,
+	designSlug: Slug,
+})
+export type WaitingPlate = typeof WaitingPlate.Type
+
+export const NeededBeforePlateIds = Schema.Array(PlateId)
+	.annotate({
+		description:
+			"The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design.",
+	})
+	.check(
+		Schema.makeFilter((ids: ReadonlyArray<PlateId>) => new Set(ids).size === ids.length, {
+			expected: "each plate id listed once",
+		}),
+	)
+
 export class Task extends Schema.Class<Task>("Task")({
 	id: TaskId,
 	// Both null for a task of no design.
@@ -42,6 +62,10 @@ export class Task extends Schema.Class<Task>("Task")({
 	doneAt: Schema.OptionFromNullOr(Schema.Date),
 	// Counts from 0 within the design, done tasks included. A removed task leaves a gap.
 	position: Schema.Int,
+	neededBeforePlates: Schema.Array(WaitingPlate).annotate({
+		description:
+			"The plates that are not ready to print while the task is open, by design slug and name.",
+	}),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

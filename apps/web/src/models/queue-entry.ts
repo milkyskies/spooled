@@ -24,7 +24,6 @@ export class QueueEntry extends Data.Class<{
 	readonly notes: string | undefined
 	readonly estimatedFinishAt: Date
 	readonly late: boolean
-	// What to change on the printer before this plate, which never blocks it.
 	readonly setupChanges: ReadonlyArray<SetupChange>
 	readonly filamentWarnings: ReadonlyArray<FilamentWarning>
 }> {

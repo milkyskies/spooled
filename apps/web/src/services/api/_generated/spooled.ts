@@ -59,40 +59,40 @@ export interface QueueEntryNotFoundEncoded {
 /**
  * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
-export type QueueEntryRecordPurpose = typeof QueueEntryRecordPurpose[keyof typeof QueueEntryRecordPurpose];
+export type CheckedQueueEntryPurpose = typeof CheckedQueueEntryPurpose[keyof typeof CheckedQueueEntryPurpose];
 
 
-export const QueueEntryRecordPurpose = {
+export const CheckedQueueEntryPurpose = {
   stock: 'stock',
   personal: 'personal',
   test: 'test',
   gift: 'gift',
 } as const;
 
-export type QueueEntryRecordStatus = typeof QueueEntryRecordStatus[keyof typeof QueueEntryRecordStatus];
+export type CheckedQueueEntryStatus = typeof CheckedQueueEntryStatus[keyof typeof CheckedQueueEntryStatus];
 
 
-export const QueueEntryRecordStatus = {
+export const CheckedQueueEntryStatus = {
   queued: 'queued',
   printing: 'printing',
   done: 'done',
   cancelled: 'cancelled',
 } as const;
 
-export type QueueEntryRecordNozzleDiameterMm = typeof QueueEntryRecordNozzleDiameterMm[keyof typeof QueueEntryRecordNozzleDiameterMm] | null;
+export type CheckedQueueEntryNozzleDiameterMm = typeof CheckedQueueEntryNozzleDiameterMm[keyof typeof CheckedQueueEntryNozzleDiameterMm] | null;
 
 
-export const QueueEntryRecordNozzleDiameterMm = {
+export const CheckedQueueEntryNozzleDiameterMm = {
   '02': 0.2,
   '04': 0.4,
   '06': 0.6,
   '08': 0.8,
 } as const;
 
-export type QueueEntryRecordBedType = typeof QueueEntryRecordBedType[keyof typeof QueueEntryRecordBedType] | null;
+export type CheckedQueueEntryBedType = typeof CheckedQueueEntryBedType[keyof typeof CheckedQueueEntryBedType] | null;
 
 
-export const QueueEntryRecordBedType = {
+export const CheckedQueueEntryBedType = {
   Cool_Plate: 'Cool Plate',
   Engineering_Plate: 'Engineering Plate',
   High_Temp_Plate: 'High Temp Plate',
@@ -101,14 +101,55 @@ export const QueueEntryRecordBedType = {
   '3D_Effect_Plate': '3D Effect Plate',
 } as const;
 
-export interface QueueEntryRecord {
+/**
+ * slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate.
+ */
+export type CheckedQueueEntryReadinessChecksItemKind = typeof CheckedQueueEntryReadinessChecksItemKind[keyof typeof CheckedQueueEntryReadinessChecksItemKind];
+
+
+export const CheckedQueueEntryReadinessChecksItemKind = {
+  slice: 'slice',
+  setup: 'setup',
+  temperatures: 'temperatures',
+  filament: 'filament',
+  tested: 'tested',
+  tasks: 'tasks',
+} as const;
+
+/**
+ * unknown means spooled cannot tell, which does not pass.
+ */
+export type CheckedQueueEntryReadinessChecksItemState = typeof CheckedQueueEntryReadinessChecksItemState[keyof typeof CheckedQueueEntryReadinessChecksItemState];
+
+
+export const CheckedQueueEntryReadinessChecksItemState = {
+  pass: 'pass',
+  fail: 'fail',
+  unknown: 'unknown',
+} as const;
+
+export type CheckedQueueEntryReadinessChecksItem = {
+  /** slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate. */
+  kind: CheckedQueueEntryReadinessChecksItemKind;
+  /** unknown means spooled cannot tell, which does not pass. */
+  state: CheckedQueueEntryReadinessChecksItemState;
+  detail: string | null;
+};
+
+export type CheckedQueueEntryReadiness = {
+  /** True when every check passes. */
+  ready: boolean;
+  checks: CheckedQueueEntryReadinessChecksItem[];
+} | null;
+
+export interface CheckedQueueEntry {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
   plateId: string | null;
   label: string | null;
   minutes: number | null;
   /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
-  purpose: QueueEntryRecordPurpose;
+  purpose: CheckedQueueEntryPurpose;
   orderId: string | null;
   dueOn: string | null;
   /**
@@ -116,15 +157,83 @@ export interface QueueEntryRecord {
      * @maximum 2147483647
      */
   priority: number;
-  status: QueueEntryRecordStatus;
+  status: CheckedQueueEntryStatus;
   printJobId: string | null;
+  /** True when the owner said to print the run although its plate is not ready. */
+  printAnyway: boolean;
+  /** The build plate has been washed. */
+  plateWashed: boolean;
+  /** The build plate the plate was sliced for is on the printer. */
+  rightPlateOn: boolean;
+  /** Bed leveling is switched on for the print. */
+  levelingOn: boolean;
+  /** The first layer was watched, ticked after the print starts. It does not count towards readyToStart. */
+  firstLayerWatched: boolean;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
   plateName: string | null;
   designSlug: string | null;
-  nozzleDiameterMm: QueueEntryRecordNozzleDiameterMm;
-  bedType: QueueEntryRecordBedType;
+  nozzleDiameterMm: CheckedQueueEntryNozzleDiameterMm;
+  bedType: CheckedQueueEntryBedType;
+  readiness: CheckedQueueEntryReadiness;
+  /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
+  readyToStart: boolean;
+}
+
+export type _PlateNotReadyEncodedTag = typeof _PlateNotReadyEncodedTag[keyof typeof _PlateNotReadyEncodedTag];
+
+
+export const _PlateNotReadyEncodedTag = {
+  PlateNotReady: 'PlateNotReady',
+} as const;
+
+/**
+ * slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate.
+ */
+export type PlateNotReadyEncodedChecksItemKind = typeof PlateNotReadyEncodedChecksItemKind[keyof typeof PlateNotReadyEncodedChecksItemKind];
+
+
+export const PlateNotReadyEncodedChecksItemKind = {
+  slice: 'slice',
+  setup: 'setup',
+  temperatures: 'temperatures',
+  filament: 'filament',
+  tested: 'tested',
+  tasks: 'tasks',
+} as const;
+
+/**
+ * unknown means spooled cannot tell, which does not pass.
+ */
+export type PlateNotReadyEncodedChecksItemState = typeof PlateNotReadyEncodedChecksItemState[keyof typeof PlateNotReadyEncodedChecksItemState];
+
+
+export const PlateNotReadyEncodedChecksItemState = {
+  pass: 'pass',
+  fail: 'fail',
+  unknown: 'unknown',
+} as const;
+
+export type PlateNotReadyEncodedChecksItem = {
+  /** slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate. */
+  kind: PlateNotReadyEncodedChecksItemKind;
+  /** unknown means spooled cannot tell, which does not pass. */
+  state: PlateNotReadyEncodedChecksItemState;
+  detail: string | null;
+};
+
+export interface PlateNotReadyEncoded {
+  _tag: _PlateNotReadyEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  checks: PlateNotReadyEncodedChecksItem[];
 }
 
 export type _OrderNotFoundEncodedTag = typeof _OrderNotFoundEncodedTag[keyof typeof _OrderNotFoundEncodedTag];
@@ -197,6 +306,47 @@ export const QueuedEntryBedType = {
   Supertack_Plate: 'Supertack Plate',
   '3D_Effect_Plate': '3D Effect Plate',
 } as const;
+
+/**
+ * slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate.
+ */
+export type QueuedEntryReadinessChecksItemKind = typeof QueuedEntryReadinessChecksItemKind[keyof typeof QueuedEntryReadinessChecksItemKind];
+
+
+export const QueuedEntryReadinessChecksItemKind = {
+  slice: 'slice',
+  setup: 'setup',
+  temperatures: 'temperatures',
+  filament: 'filament',
+  tested: 'tested',
+  tasks: 'tasks',
+} as const;
+
+/**
+ * unknown means spooled cannot tell, which does not pass.
+ */
+export type QueuedEntryReadinessChecksItemState = typeof QueuedEntryReadinessChecksItemState[keyof typeof QueuedEntryReadinessChecksItemState];
+
+
+export const QueuedEntryReadinessChecksItemState = {
+  pass: 'pass',
+  fail: 'fail',
+  unknown: 'unknown',
+} as const;
+
+export type QueuedEntryReadinessChecksItem = {
+  /** slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate. */
+  kind: QueuedEntryReadinessChecksItemKind;
+  /** unknown means spooled cannot tell, which does not pass. */
+  state: QueuedEntryReadinessChecksItemState;
+  detail: string | null;
+};
+
+export type QueuedEntryReadiness = {
+  /** True when every check passes. */
+  ready: boolean;
+  checks: QueuedEntryReadinessChecksItem[];
+} | null;
 
 export type QueuedEntrySetupChangesItem = {
   position: 'left-nozzle' | 'right-nozzle';
@@ -281,6 +431,16 @@ export interface QueuedEntry {
   priority: number;
   status: QueuedEntryStatus;
   printJobId: string | null;
+  /** True when the owner said to print the run although its plate is not ready. */
+  printAnyway: boolean;
+  /** The build plate has been washed. */
+  plateWashed: boolean;
+  /** The build plate the plate was sliced for is on the printer. */
+  rightPlateOn: boolean;
+  /** Bed leveling is switched on for the print. */
+  levelingOn: boolean;
+  /** The first layer was watched, ticked after the print starts. It does not count towards readyToStart. */
+  firstLayerWatched: boolean;
   notes: string | null;
   createdAt: string;
   updatedAt: string;
@@ -288,12 +448,15 @@ export interface QueuedEntry {
   designSlug: string | null;
   nozzleDiameterMm: QueuedEntryNozzleDiameterMm;
   bedType: QueuedEntryBedType;
+  readiness: QueuedEntryReadiness;
+  /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
+  readyToStart: boolean;
   estimatedFinishAt: string;
   late: boolean;
   minutesUnknown: boolean;
-  /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees. */
+  /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known. */
   setupChanges: QueuedEntrySetupChangesItem[];
-  /** The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning. */
+  /** The filaments of the plate that have no limits, or are not tested on what is fitted. An unknown or contradicted nozzle or build plate gives no test warning. The temperatures and tested checks of readiness cover the same filaments. */
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
 
@@ -347,6 +510,17 @@ export const PlateRecordBedType = {
   '3D_Effect_Plate': '3D Effect Plate',
 } as const;
 
+export type PlateRecordSlice = {
+  /** True when the plate was sliced from the files and settings as they are now. */
+  current: boolean;
+  /**
+     * The names of what changed since the slice, such as "anchor.step" or "the plate's settings". Empty when current is true.
+     * @items.pattern \S
+     */
+  changed: string[];
+  checkedAt: string;
+} | null;
+
 export type PlateRecordOutputsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   productId: string;
@@ -362,6 +536,22 @@ export type PlateRecordOutputsItem = {
   quantity: number;
 };
 
+export type PlateRecordFilamentsItemTemperatures = {
+  /**
+     * The lowest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMinC: number;
+  /**
+     * The highest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMaxC: number;
+  bedC: number | null;
+} | null;
+
 export type PlateRecordFilamentsItem = {
   /**
      * @maxLength 100
@@ -373,6 +563,7 @@ export type PlateRecordFilamentsItem = {
      * @maximum 99999999.99
      */
   grams: number;
+  temperatures: PlateRecordFilamentsItemTemperatures;
 };
 
 export interface PlateRecord {
@@ -390,6 +581,7 @@ export interface PlateRecord {
   notes: string | null;
   nozzleDiameterMm: PlateRecordNozzleDiameterMm;
   bedType: PlateRecordBedType;
+  slice: PlateRecordSlice;
   outputsChangedAt: string | null;
   createdAt: string;
   updatedAt: string;
@@ -521,6 +713,158 @@ export interface DesignNotFoundEncoded {
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
   slug: string;
+}
+
+export type ListedPlateNozzleDiameterMm = typeof ListedPlateNozzleDiameterMm[keyof typeof ListedPlateNozzleDiameterMm] | null;
+
+
+export const ListedPlateNozzleDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+export type ListedPlateBedType = typeof ListedPlateBedType[keyof typeof ListedPlateBedType] | null;
+
+
+export const ListedPlateBedType = {
+  Cool_Plate: 'Cool Plate',
+  Engineering_Plate: 'Engineering Plate',
+  High_Temp_Plate: 'High Temp Plate',
+  Textured_PEI_Plate: 'Textured PEI Plate',
+  Supertack_Plate: 'Supertack Plate',
+  '3D_Effect_Plate': '3D Effect Plate',
+} as const;
+
+export type ListedPlateSlice = {
+  /** True when the plate was sliced from the files and settings as they are now. */
+  current: boolean;
+  /**
+     * The names of what changed since the slice, such as "anchor.step" or "the plate's settings". Empty when current is true.
+     * @items.pattern \S
+     */
+  changed: string[];
+  checkedAt: string;
+} | null;
+
+export type ListedPlateOutputsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+export type ListedPlateFilamentsItemTemperatures = {
+  /**
+     * The lowest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMinC: number;
+  /**
+     * The highest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMaxC: number;
+  bedC: number | null;
+} | null;
+
+export type ListedPlateFilamentsItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+  temperatures: ListedPlateFilamentsItemTemperatures;
+};
+
+/**
+ * slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate.
+ */
+export type ListedPlateReadinessChecksItemKind = typeof ListedPlateReadinessChecksItemKind[keyof typeof ListedPlateReadinessChecksItemKind];
+
+
+export const ListedPlateReadinessChecksItemKind = {
+  slice: 'slice',
+  setup: 'setup',
+  temperatures: 'temperatures',
+  filament: 'filament',
+  tested: 'tested',
+  tasks: 'tasks',
+} as const;
+
+/**
+ * unknown means spooled cannot tell, which does not pass.
+ */
+export type ListedPlateReadinessChecksItemState = typeof ListedPlateReadinessChecksItemState[keyof typeof ListedPlateReadinessChecksItemState];
+
+
+export const ListedPlateReadinessChecksItemState = {
+  pass: 'pass',
+  fail: 'fail',
+  unknown: 'unknown',
+} as const;
+
+export type ListedPlateReadinessChecksItem = {
+  /** slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate. */
+  kind: ListedPlateReadinessChecksItemKind;
+  /** unknown means spooled cannot tell, which does not pass. */
+  state: ListedPlateReadinessChecksItemState;
+  detail: string | null;
+};
+
+/**
+ * Whether the plate is ready to print now. It is worked out on every read.
+ */
+export type ListedPlateReadiness = {
+  /** True when every check passes. */
+  ready: boolean;
+  checks: ListedPlateReadinessChecksItem[];
+};
+
+export interface ListedPlate {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  designId: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  minutes: number | null;
+  notes: string | null;
+  nozzleDiameterMm: ListedPlateNozzleDiameterMm;
+  bedType: ListedPlateBedType;
+  slice: ListedPlateSlice;
+  outputsChangedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+  outputs: ListedPlateOutputsItem[];
+  filaments: ListedPlateFilamentsItem[];
+  /** Whether the plate is ready to print now. It is worked out on every read. */
+  readiness: ListedPlateReadiness;
 }
 
 export type _NothingToRememberEncodedTag = typeof _NothingToRememberEncodedTag[keyof typeof _NothingToRememberEncodedTag];
@@ -2944,6 +3288,22 @@ export const TaskEncodedWho = {
   agent: 'agent',
 } as const;
 
+export type TaskEncodedNeededBeforePlatesItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+};
+
 export interface TaskEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2963,6 +3323,8 @@ export interface TaskEncoded {
      * @maximum 9007199254740991
      */
   position: number;
+  /** The plates that are not ready to print while the task is open, by design slug and name. */
+  neededBeforePlates: TaskEncodedNeededBeforePlatesItem[];
   createdAt: string;
   updatedAt: string;
 }
@@ -3463,6 +3825,11 @@ export type TasksCreateTasksBodyTasksItem = {
   who: TasksCreateTasksBodyTasksItemWho;
   designSlug?: string | null;
   beforeTaskId?: string | null;
+  /**
+     * The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design.
+     * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  neededBeforePlateIds?: string[];
 };
 
 export type TasksCreateTasksBody = {
@@ -3491,6 +3858,11 @@ export type TasksUpdateTaskBody = {
   who?: TasksUpdateTaskBodyWho;
   designSlug?: string | null;
   beforeTaskId?: string | null;
+  /**
+     * The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design.
+     * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  neededBeforePlateIds?: string[];
 };
 
 export type ProductsListProductsParams = {
@@ -5121,6 +5493,22 @@ export type PlatesCreatePlateBodyOutputsItem = {
   quantity: number;
 };
 
+export type PlatesCreatePlateBodyFilamentsItemTemperatures = {
+  /**
+     * The lowest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMinC: number;
+  /**
+     * The highest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMaxC: number;
+  bedC: number | null;
+} | null;
+
 export type PlatesCreatePlateBodyFilamentsItem = {
   /**
      * The key of a recorded filament.
@@ -5134,7 +5522,18 @@ export type PlatesCreatePlateBodyFilamentsItem = {
      * @maximum 99999999.99
      */
   grams: number;
+  temperatures?: PlatesCreatePlateBodyFilamentsItemTemperatures;
 };
+
+export type PlatesCreatePlateBodySlice = {
+  /** True when the plate was sliced from the files and settings as they are now. */
+  current: boolean;
+  /**
+     * The names of what changed since the slice, such as "anchor.step" or "the plate's settings". Empty when current is true.
+     * @items.pattern \S
+     */
+  changed: string[];
+} | null;
 
 export type PlatesCreatePlateBody = {
   /**
@@ -5157,6 +5556,7 @@ export type PlatesCreatePlateBody = {
   outputs: PlatesCreatePlateBodyOutputsItem[];
   /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
   filaments?: PlatesCreatePlateBodyFilamentsItem[];
+  slice?: PlatesCreatePlateBodySlice;
 };
 
 export type PlatesUpdatePlateBodyNozzleDiameterMm = typeof PlatesUpdatePlateBodyNozzleDiameterMm[keyof typeof PlatesUpdatePlateBodyNozzleDiameterMm] | null;
@@ -5196,6 +5596,22 @@ export type PlatesUpdatePlateBodyOutputsItem = {
   quantity: number;
 };
 
+export type PlatesUpdatePlateBodyFilamentsItemTemperatures = {
+  /**
+     * The lowest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMinC: number;
+  /**
+     * The highest nozzle temperature in °C the filament prints with.
+     * @minimum 0
+     * @maximum 500
+     */
+  nozzleMaxC: number;
+  bedC: number | null;
+} | null;
+
 export type PlatesUpdatePlateBodyFilamentsItem = {
   /**
      * The key of a recorded filament.
@@ -5209,6 +5625,17 @@ export type PlatesUpdatePlateBodyFilamentsItem = {
      * @maximum 99999999.99
      */
   grams: number;
+  temperatures?: PlatesUpdatePlateBodyFilamentsItemTemperatures;
+};
+
+export type PlatesUpdatePlateBodySlice = {
+  /** True when the plate was sliced from the files and settings as they are now. */
+  current: boolean;
+  /**
+     * The names of what changed since the slice, such as "anchor.step" or "the plate's settings". Empty when current is true.
+     * @items.pattern \S
+     */
+  changed: string[];
 };
 
 export type PlatesUpdatePlateBody = {
@@ -5227,6 +5654,7 @@ export type PlatesUpdatePlateBody = {
   outputs?: PlatesUpdatePlateBodyOutputsItem[];
   /** The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet. */
   filaments?: PlatesUpdatePlateBodyFilamentsItem[];
+  slice?: PlatesUpdatePlateBodySlice;
 };
 
 /**
@@ -5251,6 +5679,7 @@ export type QueueAddQueueEntryBody = {
   orderId?: string | null;
   dueOn?: string | null;
   priority?: number | null;
+  printAnyway?: boolean | null;
   notes?: string | null;
 };
 
@@ -5268,7 +5697,7 @@ export type QueuePlanQueue200UnplannedItem = {
 };
 
 export type QueuePlanQueue200 = {
-  added: QueueEntryRecord[];
+  added: CheckedQueueEntry[];
   unplanned: QueuePlanQueue200UnplannedItem[];
 };
 
@@ -5296,6 +5725,16 @@ export type QueueUpdateQueueEntryBody = {
   /** printing while it is on the printer, cancelled to drop it. Recording the print job marks it done, so set done only for a run that is not recorded. */
   status?: QueueUpdateQueueEntryBodyStatus;
   notes?: string | null;
+  /** Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it. */
+  printAnyway?: boolean;
+  /** The build plate has been washed. */
+  plateWashed?: boolean;
+  /** The build plate the plate was sliced for is on the printer. */
+  rightPlateOn?: boolean;
+  /** Bed leveling is switched on for the print. */
+  levelingOn?: boolean;
+  /** The first layer was watched, ticked after the print starts. It does not count towards readyToStart. */
+  firstLayerWatched?: boolean;
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -5810,7 +6249,7 @@ export type tasksCreateTasksResponse201 = {
 }
 
 export type tasksCreateTasksResponse404 = {
-  data: DesignNotFoundEncoded | TaskNotFoundEncoded
+  data: DesignNotFoundEncoded | PlateNotFoundEncoded | TaskNotFoundEncoded
   status: 404
 }
 
@@ -5855,7 +6294,7 @@ export type tasksUpdateTaskResponse200 = {
 }
 
 export type tasksUpdateTaskResponse404 = {
-  data: TaskNotFoundEncoded | DesignNotFoundEncoded
+  data: TaskNotFoundEncoded | DesignNotFoundEncoded | PlateNotFoundEncoded
   status: 404
 }
 
@@ -8785,7 +9224,7 @@ export const fittedSetFitted = async (position: 'left-nozzle' | 'right-nozzle' |
 
 
 export type platesListPlatesResponse200 = {
-  data: PlateRecord[]
+  data: ListedPlate[]
   status: 200
 }
 
@@ -9011,13 +9450,18 @@ export const queueListQueue = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 export type queueAddQueueEntryResponse201 = {
-  data: QueueEntryRecord
+  data: CheckedQueueEntry
   status: 201
 }
 
 export type queueAddQueueEntryResponse404 = {
   data: PlateNotFoundEncoded | OrderNotFoundEncoded
   status: 404
+}
+
+export type queueAddQueueEntryResponse409 = {
+  data: PlateNotReadyEncoded
+  status: 409
 }
 
 export type queueAddQueueEntryResponse422 = {
@@ -9028,7 +9472,7 @@ export type queueAddQueueEntryResponse422 = {
 export type queueAddQueueEntryResponseSuccess = (queueAddQueueEntryResponse201) & {
   headers: Headers;
 };
-export type queueAddQueueEntryResponseError = (queueAddQueueEntryResponse404 | queueAddQueueEntryResponse422) & {
+export type queueAddQueueEntryResponseError = (queueAddQueueEntryResponse404 | queueAddQueueEntryResponse409 | queueAddQueueEntryResponse422) & {
   headers: Headers;
 };
 
@@ -9089,7 +9533,7 @@ export const queuePlanQueue = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 export type queueUpdateQueueEntryResponse200 = {
-  data: QueueEntryRecord
+  data: CheckedQueueEntry
   status: 200
 }
 

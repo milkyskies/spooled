@@ -7,23 +7,28 @@ import { UpdatePlateInput, updatePlate } from "../../application/use-case/update
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
-import { PlateRecord } from "../../domain/models/plate"
+import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateHasPrintJobs } from "../../domain/models/plate-has-print-jobs"
 import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
+import type { FittedRepository } from "../../domain/repositories/fitted-repository"
+import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreatePlateTool = Tool.make("CreatePlate", {
 	description:
-		"Record one plate of a design, the layout one print job prints, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, the nozzle diameter and build plate type it was sliced for, and what one run prints by product SKU. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
+		"Record one plate of a design, the layout one print job prints, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, the nozzle diameter and build plate type it was sliced for, and what one run prints by product SKU. slice says whether the finished slice is current, and each filament line takes the temperatures read from that slice. Leave either out when it is not known, which keeps the plate from being ready to print. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
 	parameters: CreatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([
@@ -37,7 +42,7 @@ const CreatePlateTool = Tool.make("CreatePlate", {
 
 const UpdatePlateTool = Tool.make("UpdatePlate", {
 	description:
-		"Change one plate, the layout one print job prints, found by its id from ListPlates: its name, the slicer's minutes, notes, the nozzle diameter and build plate type it was sliced for, the slicer's grams by filament key, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
+		"Change one plate, the layout one print job prints, found by its id from ListPlates: its name, the slicer's minutes, notes, the nozzle diameter and build plate type it was sliced for, the slicer's grams and temperatures by filament key, whether the finished slice is current, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list, temperatures included. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
 	parameters: UpdatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([
@@ -52,7 +57,7 @@ const UpdatePlateTool = Tool.make("UpdatePlate", {
 
 const DeletePlateTool = Tool.make("DeletePlate", {
 	description:
-		"Remove one plate, the layout one print job prints, for good, found by its id from ListPlates. Only a plate that no print job and no queue entry uses, finished and cancelled entries included, can be removed. Returns the removed plate.",
+		"Remove one plate, the layout one print job prints, for good, found by its id from ListPlates. Only a plate that no print job and no queue entry uses, finished and cancelled entries included, can be removed. Tasks that were needed before it no longer list it. Returns the removed plate.",
 	parameters: DeletePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([PlateNotFound, PlateInUse]),
@@ -60,9 +65,9 @@ const DeletePlateTool = Tool.make("DeletePlate", {
 
 const ListPlatesTool = Tool.make("ListPlates", {
 	description:
-		"Read the recorded plates with their ids, design slugs, names, minutes, the setup they were sliced for, estimated grams by filament key and what one run prints. Filter by design slug.",
+		"Read the recorded plates with their ids, design slugs, names, minutes, the setup they were sliced for, the slice report, estimated grams and temperatures by filament key, what one run prints, and readiness. readiness.ready is true when every check passes, and each check that fails or is unknown says why in detail, so tell the owner. Filter by design slug.",
 	parameters: ListPlatesInput,
-	success: Schema.Struct({ plates: Schema.Array(PlateRecord) }),
+	success: Schema.Struct({ plates: Schema.Array(ListedPlate) }),
 	failure: DesignNotFound,
 }).annotate(Tool.Readonly, true)
 
@@ -81,6 +86,11 @@ export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
 			| FilamentRepository
 			| PlateRepository
 			| QueueRepository
+			| FittedRepository
+			| NozzleRepository
+			| BedRepository
+			| SpoolRepository
+			| TaskRepository
 			| Transactor
 			| IdGenerator
 		>()

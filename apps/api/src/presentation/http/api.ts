@@ -117,11 +117,12 @@ import { OwnPrints } from "../../domain/models/own-prints"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
 import { PictureTooLarge } from "../../domain/models/picture-too-large"
-import { PlateRecord } from "../../domain/models/plate"
+import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateHasPrintJobs } from "../../domain/models/plate-has-print-jobs"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
+import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintJobDetail } from "../../domain/models/print-job"
@@ -131,7 +132,7 @@ import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/pr
 import { Product } from "../../domain/models/product"
 import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
-import { QueuedEntry, QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
@@ -228,6 +229,7 @@ const TasksGroup = HttpApiGroup.make("tasks").add(
 		success: Schema.Array(Task).pipe(HttpApiSchema.status(201)),
 		error: [
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
 			TaskNotFound.pipe(HttpApiSchema.status(404)),
 			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
 		],
@@ -239,6 +241,7 @@ const TasksGroup = HttpApiGroup.make("tasks").add(
 		error: [
 			TaskNotFound.pipe(HttpApiSchema.status(404)),
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
 			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
 		],
 	}),
@@ -758,7 +761,7 @@ const FittedGroup = HttpApiGroup.make("fitted").add(
 const PlatesGroup = HttpApiGroup.make("plates").add(
 	HttpApiEndpoint.get("listPlates", "/plates", {
 		query: ListPlatesInput,
-		success: Schema.Array(PlateRecord),
+		success: Schema.Array(ListedPlate),
 		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createPlate", "/plates", {
@@ -804,17 +807,18 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 	}),
 	HttpApiEndpoint.post("addQueueEntry", "/queue", {
 		payload: AddQueueEntryInput,
-		success: QueueEntryRecord.pipe(HttpApiSchema.status(201)),
+		success: CheckedQueueEntry.pipe(HttpApiSchema.status(201)),
 		error: [
 			PlateNotFound.pipe(HttpApiSchema.status(404)),
 			OrderNotFound.pipe(HttpApiSchema.status(404)),
+			PlateNotReady.pipe(HttpApiSchema.status(409)),
 			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),
 		],
 	}),
 	HttpApiEndpoint.patch("updateQueueEntry", "/queue/:id", {
 		params: { id: QueueEntryId },
 		payload: UpdateQueueEntryChanges,
-		success: QueueEntryRecord,
+		success: CheckedQueueEntry,
 		error: [
 			QueueEntryNotFound.pipe(HttpApiSchema.status(404)),
 			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),

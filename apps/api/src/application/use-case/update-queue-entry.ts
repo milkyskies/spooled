@@ -1,18 +1,22 @@
 import { Effect, Option, Schema, Struct } from "effect"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import {
+	type CheckedQueueEntry,
 	QueueEntryId,
-	type QueueEntryRecord,
 	QueuePriority,
 	QueueStatus,
+	runChecklist,
 } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { CalendarDate } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { untickedRun } from "../../domain/services/check-queue-entry"
 import { getQueueEntry } from "./get-queue-entry"
+import type { ReadinessServices } from "./readiness-services"
 
 export const UpdateQueueEntryChanges = Schema.Struct({
 	priority: Schema.optionalKey(
@@ -39,6 +43,16 @@ export const UpdateQueueEntryChanges = Schema.Struct({
 			}),
 		),
 	),
+	printAnyway: Schema.optionalKey(
+		Schema.Boolean.annotate({
+			description:
+				"Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it.",
+		}),
+	),
+	plateWashed: Schema.optionalKey(runChecklist.plateWashed),
+	rightPlateOn: Schema.optionalKey(runChecklist.rightPlateOn),
+	levelingOn: Schema.optionalKey(runChecklist.levelingOn),
+	firstLayerWatched: Schema.optionalKey(runChecklist.firstLayerWatched),
 })
 
 export const UpdateQueueEntryInput = Schema.Struct({
@@ -68,8 +82,11 @@ const storeChanges = (input: UpdateQueueEntryInput) =>
 
 		// An entry moved out of done no longer belongs to the job that finished it.
 		const reopened = input.status !== undefined && input.status !== status
+		// An entry that goes back to waiting is run afresh, so what was ticked for the last run no longer holds.
+		const requeued = reopened && input.status === "queued"
 
 		yield* queue.update(input.id, {
+			...(requeued ? untickedRun : {}),
 			...Struct.omit(input, ["id"]),
 			...(reopened ? { printJobId: Option.none() } : {}),
 		})
@@ -78,9 +95,9 @@ const storeChanges = (input: UpdateQueueEntryInput) =>
 export const updateQueueEntry = (
 	input: UpdateQueueEntryInput,
 ): Effect.Effect<
-	QueueEntryRecord,
+	CheckedQueueEntry,
 	DbError | QueueEntryNotFound | DueDateSetByOrder,
-	QueueRepository | OrderRepository | Transactor
+	QueueRepository | OrderRepository | PlateRepository | ReadinessServices | Transactor
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

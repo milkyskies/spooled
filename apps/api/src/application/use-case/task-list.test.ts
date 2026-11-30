@@ -42,6 +42,7 @@ const task = (digit: number, text: string, design: Option.Option<Design>, positi
 		who: "owner",
 		doneAt: Option.none(),
 		position,
+		neededBeforePlates: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})

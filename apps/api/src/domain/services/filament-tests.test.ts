@@ -115,7 +115,9 @@ describe("isTestedOn", () => {
 })
 
 describe("filamentWarnings", () => {
-	const plate = { filaments: [{ filamentKey: settings.key, grams: Grams.make(10) }] }
+	const plate = {
+		filaments: [{ filamentKey: settings.key, grams: Grams.make(10), temperatures: Option.none() }],
+	}
 	const warn = (filament: Filament, setups: ReadonlyArray<typeof setup>) =>
 		filamentWarnings(plate, new Map([[filament.key, filament]]), setups)
 	const limits = Option.some({

@@ -115,10 +115,11 @@ export { OwnPrints } from "./domain/models/own-prints"
 export { PackagingItem, ProductPackaging } from "./domain/models/packaging"
 export { PackagingItemNotFound } from "./domain/models/packaging-item-not-found"
 export { PictureTooLarge } from "./domain/models/picture-too-large"
-export { PlateRecord } from "./domain/models/plate"
+export { ListedPlate, PlateRecord } from "./domain/models/plate"
 export { PlateHasPrintJobs } from "./domain/models/plate-has-print-jobs"
 export { PlateInUse } from "./domain/models/plate-in-use"
 export { PlateNotFound } from "./domain/models/plate-not-found"
+export { PlateNotReady } from "./domain/models/plate-not-ready"
 export { PlateSetQuantityMismatch } from "./domain/models/plate-set-quantity-mismatch"
 export { ListedPlatform, PlatformFee } from "./domain/models/platform"
 export { PrintJobDetail } from "./domain/models/print-job"
@@ -127,8 +128,14 @@ export { ListedPrinterSlot, PrinterSlot, SlotAssignment } from "./domain/models/
 export { Product } from "./domain/models/product"
 export { ProductCost } from "./domain/models/product-cost"
 export { ProductNotFound } from "./domain/models/product-not-found"
-export { QueuedEntry, QueueEntryRecord } from "./domain/models/queue-entry"
+export { CheckedQueueEntry, QueuedEntry } from "./domain/models/queue-entry"
 export { QueueEntryNotFound } from "./domain/models/queue-entry-not-found"
+export {
+	Readiness,
+	ReadinessCheck,
+	ReadinessCheckKind,
+	ReadinessState,
+} from "./domain/models/readiness"
 export { Settings } from "./domain/models/settings"
 export { ListedSpool, Spool } from "./domain/models/spool"
 export { SpoolNotFound } from "./domain/models/spool-not-found"

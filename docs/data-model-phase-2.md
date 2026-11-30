@@ -127,10 +127,10 @@ Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When
 Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.
 
 ### plate
-- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable), `outputsChangedAt` (nullable), `nozzleDiameterMm` (nullable) and `bedType` (nullable). The last two are the setup the plate was sliced for.
+- `id`, `designId`, `name` (unique per design; matches the plate name in `fab/projects/<slug>/plates.toml` and the printer's `subtask_name`), `minutes` (nullable int, the slicer's estimate), `notes` (nullable), `outputsChangedAt` (nullable), `nozzleDiameterMm` (nullable) and `bedType` (nullable). The last two are the setup the plate was sliced for. `sliceCurrent`, `sliceChanged` and `sliceCheckedAt` (all null until reported) are the slice report.
 
 ### plate_filament
-- `plateId`, `filamentId`, `grams` (numeric > 0): the slicer's estimate for one run. Primary key `(plateId, filamentId)`. A plate reads it as `filaments`, a list of `{ filamentKey, grams }`, empty by default.
+- `plateId`, `filamentId`, `grams` (numeric > 0): the slicer's estimate for one run. `nozzleMinC`, `nozzleMaxC` and `bedC` (nullable int): the temperatures the filament prints with, read from the finished slice. Primary key `(plateId, filamentId)`. A plate reads it as `filaments`, a list of `{ filamentKey, grams, temperatures }`, empty by default.
 
 ### plate_output
 - `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
@@ -159,9 +159,9 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 
 ### Behaviour
 - `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time. Only entries with purpose `stock` count as supply. Parts of a set already printed count too. A retired product's stock target counts as 0, so only the items it owes to buyers (stock below 0) are planned. Items owed to buyers are assigned to the paid orders due last. It returns the added entries, and as `unplanned` the short products that no plate makes.
-- `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status or notes.
+- `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status, notes or the checklist of the run. A plate that is not ready is refused, as [Ready to print](#n-ready-to-print) describes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
-- When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the entry of the run is the plate's `printing` entry, or else its first `queued` entry in queue order, whatever the outcome. A successful job makes the entry `done` with that `printJobId`, in the same transaction. A failed or cancelled job finishes no entry: a `printing` entry returns to `queued`, and a `queued` entry stays as it is. The printer listener therefore clears the queue without an agent.
+- When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the entry of the run is the plate's `printing` entry, or else its first `queued` entry in queue order, whatever the outcome. A successful job makes the entry `done` with that `printJobId`, in the same transaction. A failed or cancelled job finishes no entry: the entry of the run is `queued`, with its checklist unticked. The printer listener therefore clears the queue without an agent.
 - A job the printer reports takes the purpose of the entry of its run, and is `stock` when the run has no entry. A failed `personal` or `gift` run is therefore an own print, and never joins a product's failure share.
 - A print job of any outcome that names no design takes the design of the plate its `plate` name matches, so failed and cancelled `stock` jobs from the printer add to that design's failure share.
 - A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded stock jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
@@ -296,8 +296,8 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 - A manual choice stays until a report contradicts it. One item that agrees then replaces it, several ask, and with none the choice stays and is shown as `contradicted` with its `mismatches`. A report that repeats the stored values changes nothing.
 - `canRemember` is true when a fitted item lacks the serial or plate id that the printer reports. `SetFitted` with `remember: true` writes it onto the item.
 - A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. `RecordPrintJob` and `UpdatePrintJob` set them by key.
-- A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no warning. A warning never blocks.
-- A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning. A warning never blocks.
+- A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no change here, and leaves the `setup` check of [Ready to print](#n-ready-to-print) unknown.
+- A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning, and leaves the `tested` check unknown.
 - Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key, remember }` and a null `key` empties the position.
 
 ## M. Listing texts, images, shop rules and sizes
@@ -330,3 +330,40 @@ Each listing holds what its shop's form takes. A draft's texts change no cost, r
 - `CopyListingContent`, and `copyFromListingId` on create, take the texts, tags and images of another listing of the same product. The copy shares the files.
 - HTTP: `GET` and `POST /api/listings`, `GET` and `PATCH /api/listings/:id`, `POST /api/listings/:id/copy`, `POST /api/listings/:id/shop-updated`, `POST /api/listings/:id/images`, `PUT /api/listings/:id/images/order`, `PATCH` and `DELETE /api/listings/:id/images/:imageId`, `GET` and `PUT /api/listings/:id/images/:imageId/file`, `GET` and `PUT /api/designs/:slug/sizes`, `PATCH /api/platforms/:platform/rules`. Image bytes travel over HTTP only.
 - Tools: `GetListing`, `CopyListingContent`, `MarkListingUpdated`, `AddListingImages`, `UpdateListingImage`, `ReorderListingImages`, `RemoveListingImage`, `SetPlatformRules`, `ListDesignSizes`, `SetDesignSizes`, besides those of part C.
+
+## N. Ready to print
+Every plate carries `readiness`: whether it can be printed now, and why not. Readiness is worked out on every read and never stored.
+
+### The slice report
+- `CreatePlate` and `UpdatePlate` take `slice: { current, changed }`. A current slice has an empty `changed`. A stale slice names what changed, such as `anchor.step`. Any other mix is refused. spooled stores the time it received the report as `checkedAt`. Omitting `slice` keeps the stored one. A plate reads `slice` as `{ current, changed, checkedAt }`, or null when never reported.
+- Each filament line takes `temperatures: { nozzleMinC, nozzleMaxC, bedC }`, with `bedC` null for a filament that does not touch the bed. `temperatures` is null when unknown. A list of filaments replaces the whole list, temperatures included.
+
+### The checks
+`readiness` is `{ ready, checks }`. Each check has a `kind`, a `state` (`pass | fail | unknown`) and a `detail` sentence unless it passes. `ready` is true when every check passes, so a check that cannot be known does not pass. A check with a known failure is `fail`, even when part of it is unknown.
+
+| kind | passes when |
+|---|---|
+| `slice` | `slice.current` is true, and no filament of the plate changed in spooled after `checkedAt`. A later change makes the check unknown |
+| `setup` | The nozzle size and bed type the plate was sliced for are known, both fitted nozzles and the build plate are known and not contradicted, and they match |
+| `temperatures` | Each filament's temperatures are known and inside its limits. A filament without limits fails |
+| `filament` | For each filament, one spool that is not empty holds at least the plate's grams |
+| `tested` | Each filament has a passed current test on both fitted nozzles with the fitted build plate |
+| `tasks` | No open task is needed before the plate |
+
+A plate that lists no filament leaves `temperatures`, `filament` and `tested` unknown.
+
+### Tasks needed before a print
+- A task holds `neededBeforePlateIds`: plates of any design. `CreateTasks` takes the list, empty by default, and `UpdateTask` replaces it. A task reads back `neededBeforePlates`, each with `id`, `name` and `designSlug`. An unknown plate answers 404 `PlateNotFound`.
+- Deleting a plate or a task drops the links. A done task blocks nothing, and reopening it blocks again.
+
+### task_needed_before_plate
+- `taskId` and `plateId` (both cascade delete). Primary key `(taskId, plateId)`.
+
+### Queue
+- Every entry with a plate reads back `readiness`. A `test` entry leaves out the `tested` check, because a test print is how a filament gets tested. An entry without a plate reads null.
+- `AddQueueEntry` refuses a plate that is not ready with 409 `PlateNotReady`, which carries the checks that did not pass, unless `printAnyway` is true. The entry stores `printAnyway`, and `UpdateQueueEntry` sets or clears it, such as on a run `PlanQueue` added.
+- `PlanQueue` adds runs whether or not their plates are ready, so no order leaves the queue.
+- Each entry holds the checklist of its own run: `plateWashed`, `rightPlateOn`, `levelingOn` and `firstLayerWatched`, false at first and set by `UpdateQueueEntry`. An entry that returns to `queued` after a failed run, or by hand, is unticked.
+- `readyToStart` is true when the first three ticks are on, and the readiness is ready or `printAnyway` is set. An entry without a plate has nothing to check, so it needs only the three ticks. `firstLayerWatched` gates nothing.
+- The printer's report waits for none of this. A print that starts is recorded as before, because spooled cannot stop a print started in Bambu Studio or on the printer.
+

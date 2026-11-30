@@ -1,7 +1,7 @@
 import { DateTime, Option, Order } from "effect"
 import type { FilamentWarning } from "../models/filament-warning"
 import type { OrderRecord } from "../models/order"
-import { QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
+import { type CheckedQueueEntry, QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
 import { type CurrentSetup, setupChanges } from "./current-setup"
 import { japanDate } from "./japan-date"
 import { shipByOf } from "./ship-by"
@@ -44,10 +44,10 @@ export const inQueueOrder = (
 
 // Takes entries already in queue order, and adds up their minutes from now.
 export const estimateQueue = (
-	entries: ReadonlyArray<QueueEntryRecord>,
+	entries: ReadonlyArray<CheckedQueueEntry>,
 	now: Date,
 	setup: CurrentSetup,
-	warningsFor: (entry: QueueEntryRecord) => ReadonlyArray<FilamentWarning>,
+	warningsFor: (entry: CheckedQueueEntry) => ReadonlyArray<FilamentWarning>,
 ): ReadonlyArray<QueuedEntry> => {
 	let minutesAhead = 0
 

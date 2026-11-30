@@ -3,6 +3,7 @@ import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option, Schema, Struct } from "effect"
 import { Plate, PlateFilament, PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
+import type { SliceReport } from "../../domain/models/plate-slice"
 import { PrintJobOutput } from "../../domain/models/print-job"
 import { Slug } from "../../domain/models/values"
 import {
@@ -29,6 +30,52 @@ const plates = rowReaders(Schema.Struct({ ...Plate.fields, designSlug: Slug }))
 const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PrintJobOutput.fields }))
 const plateFilaments = rowReaders(Schema.Struct({ plateId: PlateId, ...PlateFilament.fields }))
 
+// The slice report and the temperatures are flat columns in the table and one value each in the domain.
+const nestSlice = ({
+	sliceCurrent,
+	sliceChanged,
+	sliceCheckedAt,
+	...row
+}: Pick<typeof plateTable.$inferSelect, "sliceCurrent" | "sliceChanged" | "sliceCheckedAt">) => ({
+	...row,
+	slice:
+		sliceCheckedAt === null
+			? null
+			: { current: sliceCurrent, changed: sliceChanged, checkedAt: sliceCheckedAt },
+})
+
+const nestTemperatures = <
+	A extends Pick<typeof plateFilamentTable.$inferSelect, "nozzleMinC" | "nozzleMaxC" | "bedC">,
+>({
+	nozzleMinC,
+	nozzleMaxC,
+	bedC,
+	...row
+}: A) => ({
+	...row,
+	temperatures: nozzleMinC === null ? null : { nozzleMinC, nozzleMaxC, bedC },
+})
+
+// Postgres stamps the report, on the same clock that stamps a filament's updatedAt.
+const sliceColumns = (slice: SliceReport) => ({
+	sliceCurrent: slice.current,
+	sliceChanged: [...slice.changed],
+	sliceCheckedAt: sql`now()`,
+})
+
+const filamentRow = (plateId: PlateId, { temperatures, ...filament }: NewPlateFilament) => ({
+	...filament,
+	plateId,
+	...Option.match(temperatures, {
+		onNone: () => ({}),
+		onSome: ({ nozzleMinC, nozzleMaxC, bedC }) => ({
+			nozzleMinC,
+			nozzleMaxC,
+			bedC: Option.getOrNull(bedC),
+		}),
+	}),
+})
+
 export const PlateRepositoryLive = Layer.effect(
 	PlateRepository,
 	Effect.gen(function* () {
@@ -42,7 +89,8 @@ export const PlateRepositoryLive = Layer.effect(
 						.from(plateTable)
 						.innerJoin(designTable, eq(plateTable.designId, designTable.id))
 						.where(condition)
-						.orderBy(asc(designTable.slug), asc(plateTable.name)),
+						.orderBy(asc(designTable.slug), asc(plateTable.name))
+						.pipe(Effect.map((rows) => rows.map(nestSlice))),
 				)
 				const outputs = yield* plateOutputs.many(
 					db
@@ -68,6 +116,9 @@ export const PlateRepositoryLive = Layer.effect(
 							plateId: plateFilamentTable.plateId,
 							filamentKey: filamentTable.key,
 							grams: plateFilamentTable.grams,
+							nozzleMinC: plateFilamentTable.nozzleMinC,
+							nozzleMaxC: plateFilamentTable.nozzleMaxC,
+							bedC: plateFilamentTable.bedC,
 						})
 						.from(plateFilamentTable)
 						.innerJoin(filamentTable, eq(plateFilamentTable.filamentId, filamentTable.id))
@@ -77,7 +128,8 @@ export const PlateRepositoryLive = Layer.effect(
 								found.map((plate) => plate.id),
 							),
 						)
-						.orderBy(asc(filamentTable.key)),
+						.orderBy(asc(filamentTable.key))
+						.pipe(Effect.map((rows) => rows.map(nestTemperatures))),
 				)
 
 				return found.map(
@@ -116,10 +168,10 @@ export const PlateRepositoryLive = Layer.effect(
 				? Effect.void
 				: db
 						.insert(plateFilamentTable)
-						.values(filaments.map((filament) => ({ ...filament, plateId })))
+						.values(filaments.map((filament) => filamentRow(plateId, filament)))
 
 		const insert = (
-			plate: NewPlate,
+			{ slice, ...plate }: NewPlate,
 			outputs: ReadonlyArray<NewPlateOutput>,
 			filaments: ReadonlyArray<NewPlateFilament>,
 		) =>
@@ -133,6 +185,7 @@ export const PlateRepositoryLive = Layer.effect(
 							notes: Option.getOrNull(plate.notes),
 							nozzleDiameterMm: Option.getOrNull(plate.nozzleDiameterMm),
 							bedType: Option.getOrNull(plate.bedType),
+							...Option.match(slice, { onNone: () => ({}), onSome: sliceColumns }),
 						})
 						.onConflictDoNothing({ target: [plateTable.designId, plateTable.name] })
 						.returning({ id: plateTable.id })
@@ -159,6 +212,7 @@ export const PlateRepositoryLive = Layer.effect(
 							nozzleDiameterMm: patch.nozzleDiameterMm && Option.getOrNull(patch.nozzleDiameterMm),
 							bedType: patch.bedType && Option.getOrNull(patch.bedType),
 							outputsChangedAt: patch.outputs && sql`now()`,
+							...(patch.slice && sliceColumns(patch.slice)),
 							updatedAt: sql`now()`,
 						})
 						.where(eq(plateTable.id, id))

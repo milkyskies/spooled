@@ -10,7 +10,8 @@ import {
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { OrderNotFound } from "../../domain/models/order-not-found"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
-import { QueuedEntry, QueueEntryRecord } from "../../domain/models/queue-entry"
+import { PlateNotReady } from "../../domain/models/plate-not-ready"
+import { CheckedQueueEntry, QueuedEntry } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -21,35 +22,37 @@ import type { PlateRepository } from "../../domain/repositories/plate-repository
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
+import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
 const PlanQueueTool = Tool.make("PlanQueue", {
 	description:
-		"Add the print runs needed to cover every short product to the queue. A product is short by its stock target minus its stock, and stock is below zero for items owed to buyers. Runs already queued for stock are counted, so planning twice adds nothing. Runs for paid orders carry the order and its ship date. A retired product is never restocked: its target counts as 0, so only the items it owes buyers are queued. unplanned lists short products that no plate makes: record their plates with CreatePlate.",
+		"Add the print runs needed to cover every short product to the queue. A product is short by its stock target minus its stock, and stock is below zero for items owed to buyers. Runs already queued for stock are counted, so planning twice adds nothing. Runs for paid orders carry the order and its ship date. A retired product is never restocked: its target counts as 0, so only the items it owes buyers are queued. unplanned lists short products that no plate makes: record their plates with CreatePlate. Runs are added whether or not their plates are ready to print, so no order is left out of the queue. Check readiness on each added run and tell the owner what does not pass.",
 	success: PlanQueueResult,
 })
 
 const AddQueueEntryTool = Tool.make("AddQueueEntry", {
 	description:
-		"Add one print run to the queue by hand, such as a personal print or a test coupon: a plate by its id from ListPlates, or a label for something that is no recorded plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run, so call it once per run wanted.",
+		"Add one print run to the queue by hand, such as a personal print or a test coupon: a plate by its id from ListPlates, or a label for something that is no recorded plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run, so call it once per run wanted. A plate that is not ready to print is refused with PlateNotReady, which lists the checks that do not pass: tell the owner what they are. Never pass printAnyway unless the owner said to print anyway. A run with the purpose test skips the tested check, because a test print is how a filament gets tested.",
 	parameters: AddQueueEntryInput,
-	success: QueueEntryRecord,
-	failure: Schema.Union([PlateNotFound, OrderNotFound, DueDateSetByOrder]),
+	success: CheckedQueueEntry,
+	failure: Schema.Union([PlateNotFound, PlateNotReady, OrderNotFound, DueDateSetByOrder]),
 })
 
 const UpdateQueueEntryTool = Tool.make("UpdateQueueEntry", {
 	description:
-		"Record a change to one queue entry, found by its id from ListQueue: its priority, due date, status or notes. Only the fields you pass change. RecordPrintJob with the plate name marks the first matching entry done by itself, so do not also set it done.",
+		"Record a change to one queue entry, found by its id from ListQueue: its priority, due date, status, notes, printAnyway, or the checklist of its run (plateWashed, rightPlateOn, levelingOn and firstLayerWatched). Only the fields you pass change. Never set printAnyway unless the owner said to print anyway: it lets a run be ready to start although its plate is not ready, such as a run PlanQueue added. Tick an item only when the owner says it was done. Setting a run back to queued unticks the whole checklist. RecordPrintJob with the plate name marks the first matching entry done by itself, so do not also set it done.",
 	parameters: UpdateQueueEntryInput,
-	success: QueueEntryRecord,
+	success: CheckedQueueEntry,
 	failure: Schema.Union([QueueEntryNotFound, DueDateSetByOrder]),
 })
 
 const ListQueueTool = Tool.make("ListQueue", {
 	description:
-		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. estimatedFinishAt assumes the printer starts now and runs the queue without a break. late is true when that finish falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. filamentWarnings lists the filaments of a queued run that have no limits, or have no passed current test on what is fitted. Neither blocks anything, so tell the owner.",
+		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. estimatedFinishAt assumes the printer starts now and runs the queue without a break. late is true when that finish falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. filamentWarnings lists the filaments of a queued run that have no limits, or have no passed current test on what is fitted. readiness says whether the run's plate is ready to print now, with the reason for each check that does not pass, and is null for a run without a plate. readyToStart is true when plateWashed, rightPlateOn and levelingOn are ticked, and the plate is ready or printAnyway is set. A run without a plate needs only the three ticks. Nothing here stops a print started in Bambu Studio or on the printer, so tell the owner what does not pass.",
 	success: Schema.Struct({ entries: Schema.Array(QueuedEntry) }),
 }).annotate(Tool.Readonly, true)
 
@@ -73,6 +76,8 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 			| PlateRepository
 			| OrderRepository
 			| PrintJobRepository
+			| SpoolRepository
+			| TaskRepository
 			| Transactor
 			| IdGenerator
 		>()
