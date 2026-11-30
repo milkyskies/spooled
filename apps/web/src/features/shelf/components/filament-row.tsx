@@ -72,7 +72,7 @@ const stateText = (state: SetupCheck["state"]) => {
 		case "impossible":
 			return state.problem
 		case "unknown":
-			return "What is fitted is not known"
+			return "What is fitted not known"
 		default: {
 			const _exhaustive: never = state
 
@@ -115,13 +115,13 @@ export function FilamentRow(props: FilamentRowProps) {
 				<div className="flex min-w-0 gap-3">
 					<div
 						aria-hidden
-						className="size-11 shrink-0 border border-foreground/20"
+						className="size-11 shrink-0 rounded-sm border border-foreground/20"
 						style={{
 							background: swatchBackground(filament.colourHex, filament.speckleColourHex),
 						}}
 					/>
 					<div className="min-w-0 wrap-anywhere">
-						<h3 className="font-heading text-xl font-semibold leading-tight">{filament.name}</h3>
+						<h3 className="type-heading">{filament.name}</h3>
 						<p className="text-sm text-muted-foreground">{filament.brand}</p>
 					</div>
 				</div>

@@ -14,7 +14,7 @@ export function ItemSection(props: ItemSectionProps) {
 			{props.items.length === 0 ? (
 				<p className="text-sm text-muted-foreground">{props.empty}</p>
 			) : (
-				<ul className="divide-y divide-dashed divide-ticket-foreground/25 bg-ticket px-3 py-1 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+				<ul className="divide-y tile px-3 py-1">
 					{props.items.map((item) => (
 						<li key={item.id} className="py-1.5">
 							<ItemText item={item} />

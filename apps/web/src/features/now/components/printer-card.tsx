@@ -33,7 +33,7 @@ function Reading(props: ReadingProps) {
 	return (
 		<div className="flex flex-col">
 			<dt className="text-xs text-muted-foreground">{props.label}</dt>
-			<dd className="text-lg font-medium">{props.value}</dd>
+			<dd className="type-title">{props.value}</dd>
 		</div>
 	)
 }
@@ -50,22 +50,13 @@ function PrinterBody(props: PrinterBodyProps) {
 		<div className="flex flex-col gap-3">
 			<div className="flex items-end justify-between gap-3">
 				<div className="min-w-0">
-					<p
-						className={cn(
-							"font-heading text-5xl font-bold uppercase leading-none",
-							stateTone[status.state],
-						)}
-					>
-						{stateLabel[status.state]}
-					</p>
+					<p className={cn("type-figure", stateTone[status.state])}>{stateLabel[status.state]}</p>
 					<p className="mt-1 truncate text-sm">
 						{status.plate ??
 							(status.connected ? "No plate on the bed" : "No report from the printer")}
 					</p>
 				</div>
-				{progress !== undefined && (
-					<p className="font-heading text-5xl font-semibold leading-none">{progress}%</p>
-				)}
+				{progress !== undefined && <p className="type-figure">{progress}%</p>}
 			</div>
 			{progress !== undefined && (
 				<div
@@ -106,7 +97,7 @@ export function PrinterCard() {
 			title="Printer"
 			aside={status.updatedAt ? `report ${formatAge(status.updatedAt)}` : "no report yet"}
 		>
-			<div className="flex flex-col gap-4 rounded-md border bg-card p-4">
+			<div className="flex flex-col gap-4 tile p-4">
 				<PrinterBody status={status} />
 				<AmsStrip />
 			</div>

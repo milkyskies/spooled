@@ -1,7 +1,5 @@
-import { Check } from "lucide-react"
 import { statusLabels } from "@/features/listings/listing-wording"
-import { Button } from "@/features/shared/ui/button"
-import { cn } from "@/lib/utils"
+import { ChoiceButton } from "@/features/shared/components/choice-button"
 import type { Listing, ListingStatus } from "@/models/listing"
 import { ListingNotReady } from "@/services/api/listing/listing-not-ready"
 import { useUpdateListing } from "@/services/api/listing/use-update-listing"
@@ -49,21 +47,14 @@ export function ListingStatusPicker(props: ListingStatusPickerProps) {
 					const pressed = props.listing.status === status
 
 					return (
-						<Button
+						<ChoiceButton
 							key={status}
-							variant="ghost"
-							aria-pressed={pressed}
-							aria-disabled={update.isPending || undefined}
-							className={cn(
-								"gap-1 rounded-none px-1 font-heading text-lg font-semibold uppercase text-ticket-foreground/70 focus-visible:z-10",
-								pressed &&
-									"bg-foreground font-bold text-background hover:bg-foreground hover:text-background",
-							)}
+							pressed={pressed}
+							waiting={update.isPending}
 							onClick={() => choose(status)}
 						>
-							{pressed && <Check aria-hidden strokeWidth={3} />}
 							{statusLabels[status]}
-						</Button>
+						</ChoiceButton>
 					)
 				})}
 			</fieldset>

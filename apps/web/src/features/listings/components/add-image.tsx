@@ -45,7 +45,7 @@ export function AddImage(props: AddImageProps) {
 
 	if (!open) {
 		return (
-			<div className="border-t border-dashed border-ticket-foreground/25 p-3">
+			<div className="border-t p-3">
 				<Button variant="outline" className="w-full" onClick={() => setOpen(true)}>
 					Add an image
 				</Button>
@@ -54,7 +54,7 @@ export function AddImage(props: AddImageProps) {
 	}
 
 	return (
-		<div className="flex flex-col gap-4 border-t border-dashed border-ticket-foreground/25 p-3">
+		<div className="flex flex-col gap-4 border-t p-3">
 			<ImageForm
 				start={start}
 				submitLabel={add.isPending ? "Adding" : "Add"}

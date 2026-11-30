@@ -28,7 +28,7 @@ export function SupplySection(props: SupplySectionProps) {
 					No supplies listed yet. Claude adds them through MCP.
 				</p>
 			) : (
-				<ul className="gap-x-8 bg-ticket px-3 py-1 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)] xl:columns-2">
+				<ul className="gap-x-8 tile px-3 py-1 xl:columns-2">
 					{props.items.map((item) => (
 						<SupplyRow key={item.id} item={item} onFailed={setFailed} />
 					))}

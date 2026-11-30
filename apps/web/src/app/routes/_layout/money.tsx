@@ -41,9 +41,9 @@ function MoneyPage() {
 						key={year}
 						from={Route.fullPath}
 						search={{ year }}
-						className="flex min-h-11 items-center border-2 border-foreground/20 px-4 font-heading text-lg font-bold tracking-wide hover:border-foreground"
+						className="flex min-h-11 items-center rounded-md border border-input px-4 text-sm font-medium hover:border-foreground"
 						activeOptions={{ includeSearch: true }}
-						activeProps={{ className: "border-foreground! bg-foreground text-background" }}
+						activeProps={{ className: "border-foreground! bg-selected text-selected-foreground" }}
 					>
 						{year}
 					</Link>

@@ -41,12 +41,10 @@ export function DesignSheet(props: DesignSheetProps) {
 		<div className="flex flex-col gap-3">
 			<BackToDesigns />
 			<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
-				<article className="flex min-w-0 flex-col bg-ticket text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
-					<h1 className="px-3 pt-3 pb-2 font-heading text-4xl font-bold leading-none wrap-anywhere">
-						{design.name}
-					</h1>
+				<article className="flex min-w-0 flex-col tile">
+					<h1 className="px-3 pt-3 pb-2 type-sheet wrap-anywhere">{design.name}</h1>
 					<PictureEditor key={design.slug} design={design} />
-					<div className="flex flex-col gap-4 border-t border-dashed border-ticket-foreground/25 p-3">
+					<div className="flex flex-col gap-4 border-t p-3">
 						<StatusPicker design={design} />
 						<PanelBoundary>
 							<DesignTasks key={design.slug} design={design} />

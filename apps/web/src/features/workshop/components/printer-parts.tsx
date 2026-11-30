@@ -28,9 +28,7 @@ function PartSection(props: PartSectionProps) {
 			{props.count === 0 ? (
 				<p className="text-sm text-muted-foreground">{props.empty}</p>
 			) : (
-				<ul className="divide-y divide-dashed divide-ticket-foreground/25 bg-ticket px-3 py-1 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
-					{props.children}
-				</ul>
+				<ul className="divide-y tile px-3 py-1">{props.children}</ul>
 			)}
 		</Panel>
 	)
@@ -45,14 +43,14 @@ interface PartRowProps {
 
 function PartRow(props: PartRowProps) {
 	return (
-		<li className={cn("py-1.5 wrap-anywhere", props.part.retired && "text-ticket-foreground/60")}>
+		<li className={cn("py-1.5 wrap-anywhere", props.part.retired && "text-muted-foreground")}>
 			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-				<h3 className="font-heading text-xl font-semibold leading-tight">{props.part.name}</h3>
+				<h3 className="type-heading">{props.part.name}</h3>
 				{props.place && <p className="text-xs">{props.place}</p>}
 			</div>
 			<p className="text-sm">{props.facts}</p>
 			{props.notes.map((note) => (
-				<p key={note} className="text-xs whitespace-pre-wrap text-ticket-foreground/70">
+				<p key={note} className="text-xs whitespace-pre-wrap text-muted-foreground">
 					{note}
 				</p>
 			))}

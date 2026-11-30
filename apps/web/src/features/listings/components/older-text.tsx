@@ -12,7 +12,7 @@ export function OlderText(props: OlderTextProps) {
 	const listing = props.listing
 
 	return (
-		<div className="mx-3 mb-3 flex flex-col gap-2 border-l-[6px] border-late pl-3">
+		<div className="mx-3 mb-3 flex flex-col gap-2 border-l-4 border-late pl-3">
 			<p className="text-sm font-medium text-late">
 				{listing.shopName} still shows the older {outOfDateWording(listing)}. Copy the new text into
 				the shop, then mark it here.

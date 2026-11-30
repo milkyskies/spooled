@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils"
 import type { Listing } from "@/models/listing"
 import { getListingsQueryOptions } from "@/services/api/listing/get-listings-query-options"
 
-interface ProductTicketProps {
+interface ProductCardProps {
 	product: ProductListings
 }
 
@@ -23,8 +23,8 @@ interface ListingRowProps {
 
 function NoListings() {
 	return (
-		<div className="flex min-h-44 flex-col items-center justify-center gap-2 border-2 border-dashed border-muted-foreground/40 px-4 py-6 text-center">
-			<p className="font-heading text-2xl font-bold">No listings yet</p>
+		<div className="tile flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-6 text-center">
+			<p className="type-title">No listings yet</p>
 			<p className="max-w-prose text-sm text-balance text-muted-foreground">
 				Claude adds a listing for a product and a shop through MCP. Its texts and images then stand
 				here, ready to copy into the shop's form.
@@ -38,27 +38,25 @@ function ListingRow(props: ListingRowProps) {
 	const blocking = blockingCount(listing)
 
 	return (
-		<li className="border-t border-dashed border-ticket-foreground/25">
+		<li className="border-t">
 			<Link
 				to="/listings/$id"
 				params={{ id: listing.id }}
-				className="flex min-h-14 items-center gap-3 px-3 py-2 hover:bg-muted/50"
+				className="flex min-h-14 items-center gap-3 rounded-md px-3 py-2 hover:bg-muted"
 			>
 				<span className="min-w-0 flex-1">
 					<span className="flex flex-wrap items-baseline gap-x-3">
-						<span className="font-heading text-xl font-semibold leading-tight">
-							{listing.shopName}
-						</span>
+						<span className="type-heading">{listing.shopName}</span>
 						<span
 							className={cn(
 								"text-sm",
-								listing.status === "live" ? "font-semibold text-live" : "text-ticket-foreground/70",
+								listing.status === "live" ? "font-medium text-live" : "text-muted-foreground",
 							)}
 						>
 							{statusLabels[listing.status]}
 						</span>
 					</span>
-					<span className="block text-sm text-ticket-foreground/70">{imagesWording(listing)}</span>
+					<span className="block text-sm text-muted-foreground">{imagesWording(listing)}</span>
 					{listing.outOfDateFields.length > 0 && (
 						<span className="block text-sm font-medium text-late">
 							The shop shows an older {outOfDateWording(listing)}
@@ -70,19 +68,19 @@ function ListingRow(props: ListingRowProps) {
 						</span>
 					)}
 				</span>
-				<ChevronRight aria-hidden className="size-5 shrink-0 text-ticket-foreground/70" />
+				<ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
 			</Link>
 		</li>
 	)
 }
 
-function ProductTicket(props: ProductTicketProps) {
+function ProductCard(props: ProductCardProps) {
 	return (
-		<li className="flex min-w-0 flex-col bg-ticket text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
+		<li className="flex min-w-0 flex-col tile">
 			<div className="px-3 pt-3 pb-2">
 				<h3
 					lang="ja"
-					className="font-heading text-2xl font-bold leading-tight [line-break:strict] [word-break:auto-phrase] wrap-anywhere"
+					className="type-title [line-break:strict] [word-break:auto-phrase] wrap-anywhere"
 				>
 					{props.product.name}
 				</h3>
@@ -91,7 +89,7 @@ function ProductTicket(props: ProductTicketProps) {
 						{props.product.variant}
 					</p>
 				)}
-				<p className="text-xs text-ticket-foreground/70 wrap-anywhere">{props.product.sku}</p>
+				<p className="text-xs text-muted-foreground wrap-anywhere">{props.product.sku}</p>
 			</div>
 			<ul>
 				{props.product.listings.map((listing) => (
@@ -111,7 +109,7 @@ export function ListingBoard() {
 		<Panel title="Listings">
 			<ul className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
 				{groupByProduct(listings).map((product) => (
-					<ProductTicket key={product.productId} product={product} />
+					<ProductCard key={product.productId} product={product} />
 				))}
 			</ul>
 		</Panel>

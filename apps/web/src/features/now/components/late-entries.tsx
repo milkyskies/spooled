@@ -12,7 +12,7 @@ export function LateEntries() {
 			{late.length === 0 ? (
 				<p className="text-sm text-muted-foreground">Everything finishes on its due day.</p>
 			) : (
-				<ul className="flex flex-col divide-y divide-border">
+				<ul className="flex flex-col divide-y">
 					{late.map((entry) => (
 						<li key={entry.id} className="flex items-baseline justify-between gap-3 py-2 text-sm">
 							<span className="truncate font-medium">{entry.title}</span>

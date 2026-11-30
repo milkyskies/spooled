@@ -3,7 +3,7 @@ import { Panel } from "@/features/shared/components/panel"
 import { formatClock, formatMinutes } from "@/lib/format"
 import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
 import { groupByDueDay } from "../queue-days"
-import { QueueDayRail } from "./queue-day-rail"
+import { QueueDayGroup } from "./queue-day-group"
 
 export function QueueBoard() {
 	const { data: entries } = useSuspenseQuery(getQueueQueryOptions())
@@ -29,7 +29,7 @@ export function QueueBoard() {
 			) : (
 				<div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap sm:gap-x-4">
 					{days.map((day, index) => (
-						<QueueDayRail
+						<QueueDayGroup
 							key={day.dueOn ?? "no-date"}
 							day={day}
 							firstNumber={firstNumbers[index] ?? 1}

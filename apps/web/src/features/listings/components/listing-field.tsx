@@ -46,17 +46,14 @@ export function ListingField(props: ListingFieldProps) {
 		)
 
 	return (
-		<section
-			aria-label={label}
-			className="flex flex-col gap-2 border-t border-dashed border-ticket-foreground/25 px-3 py-3"
-		>
+		<section aria-label={label} className="flex flex-col gap-2 border-t px-3 py-3">
 			<header
 				className={cn(
 					"flex flex-wrap justify-between gap-x-3",
 					isEmpty && !editing ? "items-center" : "items-baseline",
 				)}
 			>
-				<h2 className="font-heading text-lg font-semibold leading-tight">{label}</h2>
+				<h2 className="text-sm font-medium">{label}</h2>
 				{!editing && isEmpty && (
 					<Button variant="outline" className="min-w-32" onClick={open}>
 						Write
@@ -67,7 +64,7 @@ export function ListingField(props: ListingFieldProps) {
 					<p
 						className={cn(
 							"text-sm",
-							count.isPast ? "font-medium text-late" : "text-ticket-foreground/70",
+							count.isPast ? "font-medium text-late" : "text-muted-foreground",
 						)}
 					>
 						{count.text}

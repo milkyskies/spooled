@@ -23,15 +23,12 @@ export function ExpensePanel(props: ExpensePanelProps) {
 			)}
 			<div className="grid items-start gap-4 lg:grid-cols-2 2xl:grid-cols-3">
 				{groups.map((group) => (
-					<section
-						key={group.category}
-						className="min-w-0 bg-ticket px-4 py-2 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]"
-					>
-						<h3 className="flex items-baseline justify-between gap-3 border-b border-ticket-foreground/50 pb-1 font-heading text-xl font-bold">
-							<span className="uppercase">{group.label}</span>
+					<section key={group.category} className="min-w-0 tile px-4 py-2">
+						<h3 className="flex items-baseline justify-between gap-3 border-b pb-1 type-heading">
+							<span className="">{group.label}</span>
 							<span>{formatYen(group.paidYen)}</span>
 						</h3>
-						<ul className="divide-y divide-dashed divide-ticket-foreground/25">
+						<ul className="divide-y">
 							{group.expenses.map((expense) => (
 								<li
 									key={expense.id}
@@ -42,9 +39,11 @@ export function ExpensePanel(props: ExpensePanelProps) {
 									</time>
 									<div className="wrap-anywhere">
 										<p>{expense.description}</p>
-										{expense.vendor && <p className="text-xs opacity-70">{expense.vendor}</p>}
+										{expense.vendor && (
+											<p className="text-xs text-muted-foreground">{expense.vendor}</p>
+										)}
 										{expense.depreciationYears && (
-											<p className="text-xs opacity-70">
+											<p className="text-xs text-muted-foreground">
 												spread over {expense.depreciationYears}{" "}
 												{expense.depreciationYears === 1 ? "year" : "years"}
 											</p>

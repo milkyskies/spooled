@@ -34,7 +34,7 @@ function FilamentLine(props: FilamentLineProps) {
 		<li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2">
 			<span
 				aria-hidden
-				className="h-6 border border-ticket-foreground/30"
+				className="h-6 rounded-sm border border-foreground/20"
 				style={{
 					background: swatchBackground(props.filament?.colourHex, props.filament?.speckleColourHex),
 				}}
@@ -54,8 +54,8 @@ function PlateSheet(props: PlateSheetProps) {
 	const wording = estimate && estimateWording(estimate, props.filamentName)
 
 	return (
-		<li className="flex flex-col gap-2 bg-ticket px-3 py-2 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
-			<h3 className="font-heading text-2xl font-bold leading-tight wrap-anywhere">{plate.name}</h3>
+		<li className="flex flex-col gap-2 tile px-3 py-2">
+			<h3 className="type-title wrap-anywhere">{plate.name}</h3>
 			{plate.filaments.length > 0 && (
 				<ul className="flex flex-col gap-1">
 					{plate.filaments.map((estimated) => (
@@ -84,7 +84,7 @@ function PlateSheet(props: PlateSheetProps) {
 				{wording && <CostLine label="Estimate" value={wording.value} note={wording.note} />}
 			</dl>
 			{plate.notes && (
-				<p className="text-xs text-ticket-foreground/70 whitespace-pre-wrap wrap-anywhere">
+				<p className="text-xs text-muted-foreground whitespace-pre-wrap wrap-anywhere">
 					{plate.notes}
 				</p>
 			)}

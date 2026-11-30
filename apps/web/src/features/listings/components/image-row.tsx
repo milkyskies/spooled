@@ -37,7 +37,7 @@ function RemoveImage(props: RemoveImageProps) {
 	}
 
 	return (
-		<div className="flex flex-col gap-2 border-l-[6px] border-late pl-3">
+		<div className="flex flex-col gap-2 border-l-4 border-late pl-3">
 			<p className="text-sm">Remove it from {props.listing.shopName}? Other shops keep theirs.</p>
 			<div className="grid grid-cols-2 gap-2">
 				<Button variant="outline" disabled={remove.isPending} onClick={() => setConfirming(false)}>
@@ -74,17 +74,17 @@ export function ImageRow(props: ImageRowProps) {
 		)
 
 	return (
-		<li className="flex flex-col gap-3 border-t border-dashed border-ticket-foreground/25 p-3">
+		<li className="flex flex-col gap-3 border-t p-3">
 			<div className="flex gap-3">
 				<ImagePlace listingId={listing.id} image={image} className="w-28 self-start sm:w-36" />
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<h3
 						lang="ja"
-						className="font-heading text-xl font-semibold leading-tight [line-break:strict] [word-break:auto-phrase] wrap-anywhere"
+						className="type-heading [line-break:strict] [word-break:auto-phrase] wrap-anywhere"
 					>
 						{position + 1}. {image.job}
 					</h3>
-					<p className="text-sm text-ticket-foreground/70">{kindLabels[image.kind]}</p>
+					<p className="text-sm text-muted-foreground">{kindLabels[image.kind]}</p>
 					{image.note && <p className="text-sm wrap-anywhere">{image.note}</p>}
 					<div className="mt-auto flex gap-2">
 						<Button

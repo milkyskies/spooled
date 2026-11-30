@@ -26,7 +26,7 @@ export function FilamentChecks() {
 					test prints show here.
 				</p>
 			) : (
-				<ul className="divide-y rounded-md border bg-card">
+				<ul className="tile divide-y">
 					{filaments.data
 						.toSorted((left, right) => left.name.localeCompare(right.name))
 						.map((filament) => (

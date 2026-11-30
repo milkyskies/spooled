@@ -25,7 +25,7 @@ export function MarginTable(props: MarginTableProps) {
 		<div className="overflow-x-auto">
 			<table className="w-full text-sm">
 				<thead>
-					<tr className="text-left text-xs uppercase text-muted-foreground">
+					<tr className="text-left text-xs text-muted-foreground">
 						<th className="py-2 pr-3 font-normal">{props.keyHeading}</th>
 						<th className="py-2 pr-3 text-right font-normal">Units</th>
 						<th className="hidden py-2 pr-3 text-right font-normal sm:table-cell">
@@ -35,7 +35,7 @@ export function MarginTable(props: MarginTableProps) {
 						<th className="py-2 text-right font-normal">%</th>
 					</tr>
 				</thead>
-				<tbody className="divide-y divide-border">
+				<tbody className="divide-y">
 					{props.rows.map((row) => (
 						<tr key={row.key}>
 							<td className="py-2 pr-3 font-medium">
@@ -54,7 +54,7 @@ export function MarginTable(props: MarginTableProps) {
 							</td>
 							<td
 								className={cn(
-									"py-2 pr-3 text-right font-semibold",
+									"py-2 pr-3 text-right font-medium",
 									row.marginYen !== undefined && row.marginYen < 0 && "text-late",
 								)}
 							>

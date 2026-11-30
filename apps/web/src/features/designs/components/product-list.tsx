@@ -34,12 +34,10 @@ function ProductSheet(props: ProductSheetProps) {
 	const actual = actualWording(product)
 
 	return (
-		<li className="grid items-start gap-x-8 gap-y-3 bg-ticket px-3 py-2 text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)] md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
+		<li className="grid items-start gap-x-8 gap-y-3 tile px-3 py-2 md:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
 			<div className="min-w-0">
-				<h3 className="font-heading text-2xl font-bold leading-tight wrap-anywhere">
-					{product.name}
-				</h3>
-				<p className="text-xs text-ticket-foreground/70 wrap-anywhere">
+				<h3 className="type-title wrap-anywhere">{product.name}</h3>
+				<p className="text-xs text-muted-foreground wrap-anywhere">
 					{product.sku}
 					{!product.active && ", retired"}
 				</p>
@@ -50,7 +48,7 @@ function ProductSheet(props: ProductSheetProps) {
 				</dl>
 			</div>
 			{product.listings.length === 0 ? (
-				<p className="text-sm text-ticket-foreground/70">Not listed anywhere.</p>
+				<p className="text-sm text-muted-foreground">Not listed anywhere.</p>
 			) : (
 				<ul className="grid gap-4 xl:grid-cols-2">
 					{product.listings.map((listing) => (
@@ -64,7 +62,7 @@ function ProductSheet(props: ProductSheetProps) {
 
 export function ProductList(props: ProductListProps) {
 	return (
-		<Panel title="Products" aside="Shipping is not included in what is left.">
+		<Panel title="Products" aside="Shipping is not included in what left.">
 			<ul className="flex flex-col gap-4">
 				{props.products.map((product) => (
 					<ProductSheet key={product.sku} product={product} filamentName={props.filamentName} />

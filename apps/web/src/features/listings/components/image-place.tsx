@@ -8,13 +8,6 @@ interface ImagePlaceProps {
 	className?: string
 }
 
-const pegHoles = {
-	backgroundImage:
-		"radial-gradient(circle at center, color-mix(in oklch, var(--rail) 65%, transparent) 0 2px, transparent 2.5px)",
-	backgroundSize: "20px 20px",
-	backgroundPosition: "center",
-}
-
 export function ImagePlace(props: ImagePlaceProps) {
 	const file = useListingFile(
 		props.image.file && {
@@ -27,10 +20,9 @@ export function ImagePlace(props: ImagePlaceProps) {
 	return (
 		<div
 			className={cn(
-				"relative flex aspect-square shrink-0 items-center justify-center overflow-hidden bg-muted",
+				"relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-md bg-muted",
 				props.className,
 			)}
-			style={pegHoles}
 		>
 			{file.url && (
 				<img
@@ -40,12 +32,10 @@ export function ImagePlace(props: ImagePlaceProps) {
 				/>
 			)}
 			{!props.image.file && (
-				<p className="m-2 border-2 border-dashed border-rail bg-muted px-1 py-2 text-center font-heading text-base font-semibold leading-tight text-muted-foreground">
-					Not made yet
-				</p>
+				<p className="p-2 text-center text-sm text-muted-foreground">Not made yet</p>
 			)}
 			{file.failed && (
-				<p role="alert" className="bg-ticket p-1 text-xs text-ticket-foreground">
+				<p role="alert" className="relative tile p-1 text-xs">
 					Did not load
 				</p>
 			)}

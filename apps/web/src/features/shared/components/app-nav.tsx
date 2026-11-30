@@ -35,8 +35,8 @@ export function AppNav() {
 				<Link
 					key={screen.to}
 					to={screen.to}
-					className="flex min-h-11 items-center whitespace-nowrap border-b-[3px] border-transparent px-3 font-heading text-lg font-semibold uppercase tracking-wide text-muted-foreground hover:text-foreground"
-					activeProps={{ className: "border-foreground! text-foreground!" }}
+					className="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent -outline-offset-2 px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
+					activeProps={{ className: "border-accent! text-foreground!" }}
 				>
 					{screen.label}
 				</Link>

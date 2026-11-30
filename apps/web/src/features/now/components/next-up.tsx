@@ -16,7 +16,7 @@ export function NextUp() {
 				<>
 					<div className="flex items-baseline justify-between gap-3">
 						<div className="min-w-0">
-							<p className="truncate font-heading text-3xl font-bold leading-tight">{next.title}</p>
+							<p className="truncate type-large">{next.title}</p>
 							<p className="truncate text-sm text-muted-foreground">
 								{[
 									next.designSlug,

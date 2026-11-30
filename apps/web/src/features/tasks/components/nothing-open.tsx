@@ -16,8 +16,8 @@ const headings: Record<TaskView, string> = {
 
 export function NothingOpen(props: NothingOpenProps) {
 	return (
-		<div className="flex min-h-44 flex-col items-center justify-center gap-2 border-2 border-dashed border-muted-foreground/40 px-4 py-6 text-center">
-			<p className="font-heading text-2xl font-bold">{headings[props.view]}</p>
+		<div className="tile flex min-h-44 flex-col items-center justify-center gap-2 px-4 py-6 text-center">
+			<p className="type-title">{headings[props.view]}</p>
 			{props.elsewhere > 0 ? (
 				<>
 					<p className="text-sm text-muted-foreground">

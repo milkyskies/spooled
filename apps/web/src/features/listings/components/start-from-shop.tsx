@@ -13,15 +13,15 @@ export function StartFromShop(props: StartFromShopProps) {
 	const originals = props.others.filter((other) => !other.isEmpty)
 
 	return (
-		<div className="mx-3 mb-3 flex flex-col gap-2 border-2 border-dashed border-ticket-foreground/30 p-3">
-			<p className="font-heading text-xl font-bold leading-tight">Nothing written yet</p>
+		<div className="mx-3 mb-3 flex flex-col gap-2 rounded-md bg-muted p-3">
+			<p className="type-heading">Nothing written yet</p>
 			{originals.length === 0 ? (
-				<p className="text-sm text-ticket-foreground/70">
+				<p className="text-sm text-muted-foreground">
 					Write the texts below, or Claude writes them through MCP.
 				</p>
 			) : (
 				<>
-					<p className="text-sm text-ticket-foreground/70">
+					<p className="text-sm text-muted-foreground">
 						Start with the texts, tags and images of another shop, or write the texts below.
 					</p>
 					<div className="flex flex-wrap gap-2">

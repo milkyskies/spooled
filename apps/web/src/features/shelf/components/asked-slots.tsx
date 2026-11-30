@@ -26,7 +26,7 @@ export function AskedSlots(props: AskedSlotsProps) {
 								style={{ background: slot.reportedColourHex ?? "var(--muted)" }}
 							/>
 							<div>
-								<p className="font-heading text-lg font-bold uppercase leading-none">{slot.slot}</p>
+								<p className="text-sm font-medium">{slot.slot}</p>
 								<p className="text-xs text-muted-foreground">
 									reports {slot.reportedMaterial ?? "unknown"}
 								</p>

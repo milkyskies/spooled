@@ -1,6 +1,4 @@
-import { Check } from "lucide-react"
-import { Button } from "@/features/shared/ui/button"
-import { cn } from "@/lib/utils"
+import { ChoiceButton } from "@/features/shared/components/choice-button"
 
 interface WhoPickerProps<Value extends string> {
 	legend: string
@@ -17,20 +15,14 @@ export function WhoPicker<Value extends string>(props: WhoPickerProps<Value>) {
 				const pressed = option.value === props.value
 
 				return (
-					<Button
+					<ChoiceButton
 						key={option.value}
-						variant="ghost"
-						aria-pressed={pressed}
-						className={cn(
-							"min-w-16 flex-1 gap-1 rounded-none px-3 font-heading text-lg font-semibold uppercase text-muted-foreground focus-visible:z-10",
-							pressed &&
-								"bg-foreground font-bold text-background hover:bg-foreground hover:text-background",
-						)}
+						pressed={pressed}
+						className="min-w-16 flex-1 px-3"
 						onClick={() => props.onChange(option.value)}
 					>
-						{pressed && <Check aria-hidden strokeWidth={3} />}
 						{option.label}
-					</Button>
+					</ChoiceButton>
 				)
 			})}
 		</fieldset>

@@ -44,7 +44,7 @@ export function Shelf() {
 					title={materialName(group.material)}
 					aside={`${group.spools.length} ${group.spools.length === 1 ? "spool" : "spools"}, ${Math.round(group.grams).toLocaleString("en")} g`}
 				>
-					<ul className="grid grid-cols-2 gap-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
+					<ul className="-mb-3 grid grid-cols-2 gap-x-3 sm:grid-cols-[repeat(auto-fill,minmax(11rem,1fr))]">
 						{group.spools.map((item) => (
 							<SpoolCard key={item.spool.id} item={item} />
 						))}

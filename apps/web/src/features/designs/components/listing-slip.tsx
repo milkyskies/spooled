@@ -21,20 +21,18 @@ export function ListingSlip(props: ListingSlipProps) {
 	const listing = props.listing
 
 	return (
-		<li className="min-w-0 border-l-[6px] border-rail pl-3">
+		<li className="min-w-0 border-l pl-3">
 			<h4>
 				<Link
 					to="/listings/$id"
 					params={{ id: listing.listingId }}
 					className="flex min-h-11 items-center gap-3 hover:underline"
 				>
-					<span className="font-heading text-xl font-semibold leading-tight">
-						{platformLabels[listing.platformKey]}
-					</span>
-					<span className="ml-auto text-xs text-ticket-foreground/70">
+					<span className="type-heading">{platformLabels[listing.platformKey]}</span>
+					<span className="ml-auto text-xs text-muted-foreground">
 						{listingStatusLabels[listing.status]}
 					</span>
-					<ChevronRight aria-hidden className="size-5 shrink-0 text-ticket-foreground/70" />
+					<ChevronRight aria-hidden className="size-5 shrink-0 text-muted-foreground" />
 				</Link>
 			</h4>
 			<dl>

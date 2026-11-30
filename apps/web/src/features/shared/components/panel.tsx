@@ -11,8 +11,8 @@ interface PanelProps {
 export function Panel(props: PanelProps) {
 	return (
 		<section className={cn("flex flex-col gap-3", props.className)}>
-			<header className="flex items-baseline justify-between gap-3 border-b-2 border-foreground pb-1">
-				<h2 className="font-heading text-xl font-bold uppercase tracking-wide">{props.title}</h2>
+			<header className="flex items-baseline justify-between gap-3 border-b pb-1">
+				<h2 className="type-heading">{props.title}</h2>
 				{props.aside && <div className="text-xs text-muted-foreground">{props.aside}</div>}
 			</header>
 			{props.children}
