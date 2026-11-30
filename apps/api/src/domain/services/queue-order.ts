@@ -1,4 +1,5 @@
 import { DateTime, Option, Order } from "effect"
+import type { FilamentWarning } from "../models/filament-warning"
 import type { OrderRecord } from "../models/order"
 import { QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
 import { type CurrentSetup, setupChanges } from "./current-setup"
@@ -46,6 +47,7 @@ export const estimateQueue = (
 	entries: ReadonlyArray<QueueEntryRecord>,
 	now: Date,
 	setup: CurrentSetup,
+	warningsFor: (entry: QueueEntryRecord) => ReadonlyArray<FilamentWarning>,
 ): ReadonlyArray<QueuedEntry> => {
 	let minutesAhead = 0
 
@@ -64,6 +66,7 @@ export const estimateQueue = (
 			minutesUnknown: Option.isNone(entry.minutes),
 			// A run that has started can no longer be given another setup.
 			setupChanges: entry.status === "queued" ? setupChanges(entry, setup) : [],
+			filamentWarnings: entry.status === "queued" ? warningsFor(entry) : [],
 		})
 	})
 }

@@ -6,12 +6,8 @@ import { ListingId, ListingRecord } from "../models/listing"
 import { PlateRecord } from "../models/plate"
 import { PlateId } from "../models/plate-id"
 import { PlatformId } from "../models/platform"
-import {
-	PrintJobId,
-	PrintJobRecord,
-	type PrintOutcome,
-	type PrintPurpose,
-} from "../models/print-job"
+import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../models/print-job"
+import { PrintJobId } from "../models/print-job-id"
 import { Product, ProductId } from "../models/product"
 import { ElectricityYenPerKwh, PrinterWatts, Settings } from "../models/settings"
 import { ListedSpool, SpoolId } from "../models/spool"

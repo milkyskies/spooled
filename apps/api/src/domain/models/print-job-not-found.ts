@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { PrintJobId } from "./print-job"
+import { PrintJobId } from "./print-job-id"
 
 export class PrintJobNotFound extends Schema.TaggedError<PrintJobNotFound>()("PrintJobNotFound", {
 	id: PrintJobId,

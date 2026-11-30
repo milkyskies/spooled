@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from "effect"
-import { BedType } from "./bed"
-import { NozzleDiameterMm } from "./nozzle"
+import { FilamentLimits } from "./filament-limits"
+import { FilamentBedSetting, FilamentNozzleSetting } from "./filament-settings"
+import { FilamentTest } from "./filament-test"
 import { FilamentKey, Name, NonBlankText } from "./values"
 
 export const FilamentId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("FilamentId"))
@@ -44,11 +45,6 @@ export const ColourHex = Schema.String.check(
 	Schema.isPattern(/^#[0-9a-fA-F]{6}$/u, { expected: "a colour written as #rrggbb" }),
 )
 
-export const SlicerPreset = Name.annotate({
-	description:
-		"The Bambu Studio filament preset name for this nozzle diameter, such as Generic PETG @BBL X2D 0.4 nozzle.",
-})
-
 export const SpeckleColourHex = ColourHex.annotate({
 	description: "The fleck colour of a flecked filament such as marble, written as #rrggbb.",
 })
@@ -58,40 +54,6 @@ export const FilamentNotes = NonBlankText.annotate({
 })
 
 export const DiameterMm = Schema.Finite.check(Schema.isGreaterThan(0))
-
-// The database checks on the temperature columns are built from these ranges.
-export const nozzleTemperatureRangeC = { minimum: 150, maximum: 350 }
-
-export const bedTemperatureRangeC = { minimum: 20, maximum: 120 }
-
-export const NozzleTemperatureC = Schema.Int.check(
-	Schema.isBetween(nozzleTemperatureRangeC),
-).annotate({
-	description:
-		"The nozzle temperature in °C for every layer, the first included, as a whole number from 150 to 350. Null means the slicer preset's own temperature is used.",
-})
-
-export const BedTemperatureC = Schema.Int.check(Schema.isBetween(bedTemperatureRangeC)).annotate({
-	description:
-		"The bed temperature in °C for every layer, the first included, as a whole number from 20 to 120. Null means the slicer preset's own temperature is used.",
-})
-
-// A Bambu Studio filament preset belongs to one nozzle diameter.
-export const FilamentNozzleSetting = Schema.Struct({
-	diameterMm: NozzleDiameterMm,
-	slicerPreset: SlicerPreset,
-	nozzleTemperatureC: Schema.OptionFromNullOr(NozzleTemperatureC),
-})
-export type FilamentNozzleSetting = typeof FilamentNozzleSetting.Type
-
-export const FilamentBedSetting = Schema.Struct({
-	bedType: BedType,
-	usable: Schema.Boolean.annotate({
-		description: "False means the filament must not print on this build plate type.",
-	}),
-	bedTemperatureC: Schema.OptionFromNullOr(BedTemperatureC),
-})
-export type FilamentBedSetting = typeof FilamentBedSetting.Type
 
 export class Filament extends Schema.Class<Filament>("Filament")({
 	id: FilamentId,
@@ -106,6 +68,11 @@ export class Filament extends Schema.Class<Filament>("Filament")({
 	// Smallest diameter first, and bed types in the order Bambu Studio lists them.
 	nozzleSettings: Schema.Array(FilamentNozzleSetting),
 	bedSettings: Schema.Array(FilamentBedSetting),
+	limits: Schema.OptionFromNullOr(FilamentLimits),
+	tests: Schema.Array(FilamentTest).annotate({
+		description:
+			"The test prints of the filament, newest first. It is tested on a position, nozzle and build plate when its newest current test there passed.",
+	}),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}

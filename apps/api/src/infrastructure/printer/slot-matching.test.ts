@@ -37,6 +37,8 @@ const filament = (n: number, material: string, colourHex: string) =>
 		speckleColourHex: Option.none(),
 		notes: Option.none(),
 		bedSettings: [],
+		limits: Option.none(),
+		tests: [],
 		...stamps,
 	})
 

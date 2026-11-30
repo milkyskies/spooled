@@ -22,11 +22,12 @@ import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
 import { ExpenseCategory } from "../../domain/models/expense"
+import { materialPattern } from "../../domain/models/filament"
+import { FilamentLimitsBasis, maxFlowLimitMm3PerS } from "../../domain/models/filament-limits"
 import {
 	bedTemperatureRangeC,
-	materialPattern,
 	nozzleTemperatureRangeC,
-} from "../../domain/models/filament"
+} from "../../domain/models/filament-settings"
 import { FittedAssignment } from "../../domain/models/fitted"
 import { NozzlePosition } from "../../domain/models/fitted-position"
 import { ListingStatus } from "../../domain/models/listing"
@@ -202,6 +203,37 @@ export const filamentBedSettingTable = pgTable(
 			"filament_bed_setting_temperature_check",
 			isWithin(table.bedTemperatureC, bedTemperatureRangeC),
 		),
+	],
+)
+
+export const filamentLimitsTable = pgTable(
+	"filament_limits",
+	{
+		filamentId: uuid("filament_id")
+			.primaryKey()
+			.references(() => filamentTable.id, { onDelete: "cascade" }),
+		nozzleMinC: integer("nozzle_min_c").notNull(),
+		nozzleMaxC: integer("nozzle_max_c").notNull(),
+		bedMinC: integer("bed_min_c").notNull(),
+		bedMaxC: integer("bed_max_c").notNull(),
+		maxFlowMm3PerS: numeric("max_flow_mm3_per_s", { mode: "number" }),
+		basis: text("basis").notNull(),
+		source: text("source").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check("filament_limits_nozzle_min_check", isWithin(table.nozzleMinC, nozzleTemperatureRangeC)),
+		check("filament_limits_nozzle_max_check", isWithin(table.nozzleMaxC, nozzleTemperatureRangeC)),
+		check("filament_limits_nozzle_order_check", sql`${table.nozzleMinC} <= ${table.nozzleMaxC}`),
+		check("filament_limits_bed_min_check", isWithin(table.bedMinC, bedTemperatureRangeC)),
+		check("filament_limits_bed_max_check", isWithin(table.bedMaxC, bedTemperatureRangeC)),
+		check("filament_limits_bed_order_check", sql`${table.bedMinC} <= ${table.bedMaxC}`),
+		check(
+			"filament_limits_max_flow_check",
+			sql`${table.maxFlowMm3PerS} > 0 and ${table.maxFlowMm3PerS} <= ${sql.raw(String(maxFlowLimitMm3PerS))}`,
+		),
+		check("filament_limits_basis_check", isOneOf(table.basis, FilamentLimitsBasis.literals)),
+		check("filament_limits_source_check", sql`btrim(${table.source}) <> ''`),
 	],
 )
 
@@ -677,6 +709,44 @@ export const fittedBedTable = pgTable(
 	(table) => [
 		check("fitted_bed_position_check", isOneOf(table.position, ["bed"])),
 		check("fitted_bed_assignment_check", isOneOf(table.assignment, FittedAssignment.literals)),
+	],
+)
+
+// The preset and the temperatures are what the test was printed with, and stay when the filament's settings change.
+export const filamentTestTable = pgTable(
+	"filament_test",
+	{
+		id: uuid("id").primaryKey(),
+		filamentId: uuid("filament_id")
+			.notNull()
+			.references(() => filamentTable.id, { onDelete: "cascade" }),
+		position: text("position").notNull(),
+		nozzleId: uuid("nozzle_id")
+			.notNull()
+			.references(() => nozzleTable.id),
+		bedId: uuid("bed_id")
+			.notNull()
+			.references(() => bedTable.id),
+		testedAt: timestamp("tested_at", { withTimezone: true, mode: "date" }).notNull(),
+		passed: boolean("passed").notNull(),
+		notes: text("notes"),
+		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
+		slicerPreset: text("slicer_preset").notNull(),
+		nozzleTemperatureC: integer("nozzle_temperature_c"),
+		bedTemperatureC: integer("bed_temperature_c"),
+		...timestamps(),
+	},
+	(table) => [
+		index("filament_test_filament_id_idx").on(table.filamentId),
+		check("filament_test_position_check", isOneOf(table.position, NozzlePosition.literals)),
+		check(
+			"filament_test_nozzle_temperature_check",
+			isWithin(table.nozzleTemperatureC, nozzleTemperatureRangeC),
+		),
+		check(
+			"filament_test_bed_temperature_check",
+			isWithin(table.bedTemperatureC, bedTemperatureRangeC),
+		),
 	],
 )
 

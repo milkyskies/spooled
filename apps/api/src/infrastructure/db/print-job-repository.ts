@@ -21,10 +21,10 @@ import {
 	type PrinterJobId,
 	PrintJob,
 	PrintJobFilament,
-	PrintJobId,
 	PrintJobOutput,
 	PrintJobRecord,
 } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { BedKey, NozzleKey, Slug } from "../../domain/models/values"
 import {
 	type NewPrintJob,

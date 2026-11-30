@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { FilamentBedSetting, FilamentNozzleSetting } from "../../domain/models/filament"
+import { FilamentBedSetting, FilamentNozzleSetting } from "../../domain/models/filament-settings"
 
 export const FilamentNozzleSettingsInput = Schema.Array(FilamentNozzleSetting)
 	.annotate({

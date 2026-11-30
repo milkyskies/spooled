@@ -1,9 +1,11 @@
 import { Schema } from "effect"
 import { BedType } from "./bed"
+import { FilamentWarning } from "./filament-warning"
 import { NozzleDiameterMm } from "./nozzle"
 import { OrderId } from "./order"
 import { PlateId } from "./plate-id"
-import { PrintJobId, PrintMinutes, PrintPurpose } from "./print-job"
+import { PrintMinutes, PrintPurpose } from "./print-job"
+import { PrintJobId } from "./print-job-id"
 import { SetupChange } from "./print-setup"
 import { CalendarDate, Name, Slug } from "./values"
 
@@ -52,5 +54,9 @@ export class QueuedEntry extends QueueEntryRecord.extend<QueuedEntry>("QueuedEnt
 	setupChanges: Schema.Array(SetupChange).annotate({
 		description:
 			"What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. It is a warning and blocks nothing. An empty list means everything known agrees.",
+	}),
+	filamentWarnings: Schema.Array(FilamentWarning).annotate({
+		description:
+			"The filaments of the plate that have no limits, or are not tested on what is fitted. It is a warning and blocks nothing. An unknown or contradicted nozzle or build plate gives no test warning.",
 	}),
 }) {}

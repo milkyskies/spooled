@@ -5,12 +5,12 @@ import type {
 	PrinterJobId,
 	PrintJob,
 	PrintJobFilament,
-	PrintJobId,
 	PrintJobOutput,
 	PrintJobRecord,
 	PrintOutcome,
 	PrintPurpose,
 } from "../models/print-job"
+import type { PrintJobId } from "../models/print-job-id"
 import type { DbError } from "./db-error"
 
 export type NewPrintJob = Pick<

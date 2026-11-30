@@ -13,6 +13,7 @@ import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { QueuedEntry, QueueEntryRecord } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
+import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
@@ -48,7 +49,7 @@ const UpdateQueueEntryTool = Tool.make("UpdateQueueEntry", {
 
 const ListQueueTool = Tool.make("ListQueue", {
 	description:
-		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. estimatedFinishAt assumes the printer starts now and runs the queue without a break. late is true when that finish falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. It blocks nothing, so tell the owner.",
+		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. estimatedFinishAt assumes the printer starts now and runs the queue without a break. late is true when that finish falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. filamentWarnings lists the filaments of a queued run that have no limits, or have no passed current test on what is fitted. Neither blocks anything, so tell the owner.",
 	success: Schema.Struct({ entries: Schema.Array(QueuedEntry) }),
 }).annotate(Tool.Readonly, true)
 
@@ -65,6 +66,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 			| QueueRepository
 			| NozzleRepository
 			| BedRepository
+			| FilamentRepository
 			| FittedRepository
 			| ProductRepository
 			| StockRepository

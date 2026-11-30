@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect"
-import { type PrintJobDetail, PrintJobId } from "../../domain/models/print-job"
+import type { PrintJobDetail } from "../../domain/models/print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import type { DbError } from "../../domain/repositories/db-error"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"

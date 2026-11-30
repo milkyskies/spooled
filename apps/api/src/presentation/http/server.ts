@@ -11,6 +11,7 @@ import { BedsHandlersLive } from "./bed-handlers"
 import { DesignsHandlersLive } from "./design-handlers"
 import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
+import { FilamentTestsHandlersLive } from "./filament-test-handlers"
 import { FittedHandlersLive } from "./fitted-handlers"
 import { ListingsHandlersLive } from "./listing-handlers"
 import { NozzlesHandlersLive } from "./nozzle-handlers"
@@ -36,6 +37,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		TasksHandlersLive,
 		ProductsHandlersLive,
 		FilamentsHandlersLive,
+		FilamentTestsHandlersLive,
 		SpoolsHandlersLive,
 		PrintJobsHandlersLive,
 		SettingsHandlersLive,

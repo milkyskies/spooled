@@ -2,23 +2,30 @@ import { asc, eq, getColumns, inArray, type SQL, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Array as Arr, Effect, Layer, Option, Order, Schema, Struct } from "effect"
 import { BedType } from "../../domain/models/bed"
-import {
-	Filament,
-	FilamentBedSetting,
-	FilamentId,
-	FilamentNozzleSetting,
-} from "../../domain/models/filament"
+import { Filament, FilamentId } from "../../domain/models/filament"
+import { type FilamentLimits, FilamentLimitsFields } from "../../domain/models/filament-limits"
+import { FilamentBedSetting, FilamentNozzleSetting } from "../../domain/models/filament-settings"
+import { StoredFilamentTest } from "../../domain/models/filament-test"
 import type { FilamentKey } from "../../domain/models/values"
 import {
 	type FilamentPatch,
 	FilamentRepository,
 	type NewFilament,
 } from "../../domain/repositories/filament-repository"
+import { describeTests } from "../../domain/services/filament-tests"
 import { rowReaders, wrapDbError } from "./query"
-import { filamentBedSettingTable, filamentNozzleSettingTable, filamentTable } from "./schema"
+import {
+	bedTable,
+	filamentBedSettingTable,
+	filamentLimitsTable,
+	filamentNozzleSettingTable,
+	filamentTable,
+	filamentTestTable,
+	nozzleTable,
+} from "./schema"
 
 const filaments = rowReaders(
-	Schema.Struct(Struct.omit(Filament.fields, ["nozzleSettings", "bedSettings"])),
+	Schema.Struct(Struct.omit(Filament.fields, ["nozzleSettings", "bedSettings", "limits", "tests"])),
 )
 const filamentIds = rowReaders(Schema.Struct({ id: FilamentId }))
 const nozzleSettings = rowReaders(
@@ -27,6 +34,8 @@ const nozzleSettings = rowReaders(
 const bedSettings = rowReaders(
 	Schema.Struct({ filamentId: FilamentId, ...FilamentBedSetting.fields }),
 )
+const limits = rowReaders(Schema.Struct({ filamentId: FilamentId, ...FilamentLimitsFields.fields }))
+const tests = rowReaders(Schema.Struct({ filamentId: FilamentId, ...StoredFilamentTest.fields }))
 
 const inBambuStudioOrder = Order.mapInput(Order.Number, (setting: FilamentBedSetting) =>
 	BedType.literals.indexOf(setting.bedType),
@@ -62,21 +71,47 @@ export const FilamentRepositoryLive = Layer.effect(
 						.where(inArray(filamentBedSettingTable.filamentId, ids)),
 				)
 
-				return found.map(
-					(filament) =>
-						new Filament({
-							...filament,
-							nozzleSettings: nozzles
-								.filter((setting) => setting.filamentId === filament.id)
-								.map(Struct.omit(["filamentId"])),
-							bedSettings: Arr.sort(
-								beds
-									.filter((setting) => setting.filamentId === filament.id)
-									.map(Struct.omit(["filamentId"])),
-								inBambuStudioOrder,
-							),
-						}),
+				const foundLimits = yield* limits.many(
+					db.select().from(filamentLimitsTable).where(inArray(filamentLimitsTable.filamentId, ids)),
 				)
+				const foundTests = yield* tests.many(
+					db
+						.select({
+							...getColumns(filamentTestTable),
+							filamentKey: filamentTable.key,
+							nozzleKey: nozzleTable.key,
+							nozzleDiameterMm: nozzleTable.diameterMm,
+							bedKey: bedTable.key,
+							bedType: bedTable.bedType,
+						})
+						.from(filamentTestTable)
+						.innerJoin(filamentTable, eq(filamentTestTable.filamentId, filamentTable.id))
+						.innerJoin(nozzleTable, eq(filamentTestTable.nozzleId, nozzleTable.id))
+						.innerJoin(bedTable, eq(filamentTestTable.bedId, bedTable.id))
+						.where(inArray(filamentTestTable.filamentId, ids)),
+				)
+
+				return found.map((filament) => {
+					const ofFilament = ({ filamentId }: { readonly filamentId: FilamentId }) =>
+						filamentId === filament.id
+					const settings = {
+						nozzleSettings: nozzles.filter(ofFilament).map(Struct.omit(["filamentId"])),
+						bedSettings: Arr.sort(
+							beds.filter(ofFilament).map(Struct.omit(["filamentId"])),
+							inBambuStudioOrder,
+						),
+					}
+
+					return new Filament({
+						...filament,
+						...settings,
+						limits: Option.map(
+							Option.fromNullishOr(foundLimits.find(ofFilament)),
+							Struct.omit(["filamentId"]),
+						),
+						tests: describeTests(foundTests.filter(ofFilament), settings),
+					})
+				})
 			})
 
 		const findAll = () => findWhere(undefined)
@@ -113,6 +148,13 @@ export const FilamentRepositoryLive = Layer.effect(
 						})),
 					)
 
+		const insertLimits = (filamentId: FilamentId, filamentLimits: FilamentLimits) =>
+			db.insert(filamentLimitsTable).values({
+				...filamentLimits,
+				filamentId,
+				maxFlowMm3PerS: Option.getOrNull(filamentLimits.maxFlowMm3PerS),
+			})
+
 		const insert = (filament: NewFilament) =>
 			Effect.gen(function* () {
 				const inserted = yield* filamentIds.first(
@@ -137,6 +179,10 @@ export const FilamentRepositoryLive = Layer.effect(
 
 				yield* wrapDbError(insertNozzleSettings(filament.id, filament.nozzleSettings))
 				yield* wrapDbError(insertBedSettings(filament.id, filament.bedSettings))
+
+				if (Option.isSome(filament.limits)) {
+					yield* wrapDbError(insertLimits(filament.id, filament.limits.value))
+				}
 
 				return yield* findByKey(filament.key)
 			})
@@ -179,6 +225,16 @@ export const FilamentRepositoryLive = Layer.effect(
 						db.delete(filamentBedSettingTable).where(eq(filamentBedSettingTable.filamentId, id)),
 					)
 					yield* wrapDbError(insertBedSettings(id, patch.bedSettings))
+				}
+
+				if (patch.limits !== undefined) {
+					yield* wrapDbError(
+						db.delete(filamentLimitsTable).where(eq(filamentLimitsTable.filamentId, id)),
+					)
+				}
+
+				if (patch.limits && Option.isSome(patch.limits)) {
+					yield* wrapDbError(insertLimits(id, patch.limits.value))
 				}
 
 				return yield* findByKey(key)
