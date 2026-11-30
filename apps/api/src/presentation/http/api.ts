@@ -36,6 +36,7 @@ import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
+import { CashTotal } from "../../domain/models/cash-total"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
@@ -308,6 +309,9 @@ const ExpensesGroup = HttpApiGroup.make("expenses").add(
 )
 
 const ReportsGroup = HttpApiGroup.make("reports").add(
+	HttpApiEndpoint.get("getCashTotal", "/reports/cash", {
+		success: CashTotal,
+	}),
 	HttpApiEndpoint.get("getYearReport", "/reports/year/:year", {
 		params: GetYearReportInput.fields,
 		query: { format: Schema.optionalKey(Schema.Literals(["json", "csv"])) },

@@ -1,6 +1,8 @@
 import { Effect } from "effect"
 import { Tool, Toolkit } from "effect/ai"
+import { getCashTotal } from "../../application/use-case/get-cash-total"
 import { GetYearReportInput, getYearReport } from "../../application/use-case/get-year-report"
+import { CashTotal } from "../../domain/models/cash-total"
 import { YearReport } from "../../domain/models/year-report"
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
@@ -13,7 +15,13 @@ const GetYearReportTool = Tool.make("GetYearReport", {
 	success: YearReport,
 }).annotate(Tool.Readonly, true)
 
-export const ReportsToolkit = Toolkit.make(GetYearReportTool)
+const GetCashTotalTool = Tool.make("GetCashTotal", {
+	description:
+		"Read the all-time cash total in yen. inYen is items plus shipping charged on orders not cancelled or refunded, minus their platform fees and minus the postage of every parcel. outYen is every spool and every expense at its full price, with no depreciation. netYen is in minus out, negative until everything spent is earned back.",
+	success: CashTotal,
+}).annotate(Tool.Readonly, true)
+
+export const ReportsToolkit = Toolkit.make(GetYearReportTool, GetCashTotalTool)
 
 export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 	Effect.gen(function* () {
@@ -21,6 +29,7 @@ export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 
 		return {
 			GetYearReport: (input) => getYearReport(input).pipe(Effect.provide(services), Effect.orDie),
+			GetCashTotal: () => getCashTotal({}).pipe(Effect.provide(services), Effect.orDie),
 		}
 	}),
 )

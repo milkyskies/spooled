@@ -3057,6 +3057,28 @@
 				}
 			}
 		},
+		"/api/reports/cash": {
+			"get": {
+				"tags": [
+					"reports"
+				],
+				"operationId": "reports.getCashTotal",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "CashTotal",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CashTotalEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/reports/year/{year}": {
 			"get": {
 				"tags": [
@@ -4821,6 +4843,32 @@
 					"expensesYen",
 					"depreciationYen",
 					"profitYen"
+				],
+				"additionalProperties": false
+			},
+			"CashTotalEncoded": {
+				"type": "object",
+				"properties": {
+					"inYen": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"outYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"netYen": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"inYen",
+					"outYen",
+					"netYen"
 				],
 				"additionalProperties": false
 			},
