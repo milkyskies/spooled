@@ -10,7 +10,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreateDesignTool = Tool.make("CreateDesign", {
 	description:
-		"Record a new printable design of the 3D print business, such as a shrimp hotel: its slug, name, status and notes. A design is the model itself. Use CreateProduct for each sellable colour, size or bundle of it.",
+		"Record a new printable design of the 3D print business, such as a shrimp hotel: its slug, name, status, next step and notes. A design is the model itself. A design only the owner uses needs no product. Use CreateProduct for each sellable colour, size or bundle of it.",
 	parameters: CreateDesignInput,
 	success: Design,
 	failure: DuplicateDesignSlug,
@@ -18,7 +18,7 @@ const CreateDesignTool = Tool.make("CreateDesign", {
 
 const UpdateDesignTool = Tool.make("UpdateDesign", {
 	description:
-		"Record a change to an existing design, found by its slug: rename it, move its status (drafting, modelled, printed, selling, retired) or replace its notes. Only the fields you pass change.",
+		"Record a change to an existing design, found by its slug: rename it, move its status (idea, drafting, modelled, printed, selling, retired) or replace its next step or notes. Only the fields you pass change.",
 	parameters: UpdateDesignInput,
 	success: Design,
 	failure: DesignNotFound,

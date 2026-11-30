@@ -1,14 +1,16 @@
 import { Effect } from "effect"
 import { Tool, Toolkit } from "effect/ai"
+import { GetDesignCostsInput, getDesignCosts } from "../../application/use-case/get-design-costs"
 import { GetProductCostInput, getProductCost } from "../../application/use-case/get-product-cost"
 import { getSettings } from "../../application/use-case/get-settings"
+import type { DesignCostRepositories } from "../../application/use-case/read-design-cost-books"
 import { UpdateSettingsInput, updateSettings } from "../../application/use-case/update-settings"
+import { DesignCosts } from "../../domain/models/design-costs"
+import { DesignNotFound } from "../../domain/models/design-not-found"
 import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { Settings } from "../../domain/models/settings"
-import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
-import type { ProductRepository } from "../../domain/repositories/product-repository"
-import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import type { DesignRepository } from "../../domain/repositories/design-repository"
 
 const GetProductCostTool = Tool.make("GetProductCost", {
 	description:
@@ -16,6 +18,14 @@ const GetProductCostTool = Tool.make("GetProductCost", {
 	parameters: GetProductCostInput,
 	success: ProductCost,
 	failure: ProductNotFound,
+}).annotate(Tool.Readonly, true)
+
+const GetDesignCostsTool = Tool.make("GetDesignCosts", {
+	description:
+		"Read what a design costs, by slug. plates: the estimated cost of one run of each plate, from the slicer's grams at the price of each filament's most recently purchased spool, plus electricity. allPlatesOnce: one run of every plate. products: stock, the estimated and actual unit cost, and for each listing the price, platform fee, packaging, unit cost and leftYen, which leaves shipping out. spentYen and spentByPurpose: every print of the design so far, lost ones included. A null cost is unknown, never free, and gaps says what is missing: no_plates, no_filaments, filament_never_bought (neverBought names the keys), fee_rule, packaging or unit_cost. printsMissingRecords counts prints with no recorded filament or minutes, so what was really spent is higher.",
+	parameters: GetDesignCostsInput,
+	success: DesignCosts,
+	failure: DesignNotFound,
 }).annotate(Tool.Readonly, true)
 
 const GetSettingsTool = Tool.make("GetSettings", {
@@ -31,17 +41,25 @@ const UpdateSettingsTool = Tool.make("UpdateSettings", {
 	success: Settings,
 })
 
-export const CostToolkit = Toolkit.make(GetProductCostTool, GetSettingsTool, UpdateSettingsTool)
+export const CostToolkit = Toolkit.make(
+	GetProductCostTool,
+	GetDesignCostsTool,
+	GetSettingsTool,
+	UpdateSettingsTool,
+)
 
 export const CostToolHandlersLive = CostToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<
-			ProductRepository | PrintJobRepository | SettingRepository
-		>()
+		const services = yield* Effect.context<DesignRepository | DesignCostRepositories>()
 
 		return {
 			GetProductCost: (input) =>
 				getProductCost(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			GetDesignCosts: (input) =>
+				getDesignCosts(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

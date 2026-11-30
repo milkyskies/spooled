@@ -17,7 +17,18 @@ Spooled records a one-person 3D print business in Japan. Phase 1 covers the cata
 ### design
 One printable design. `slug` matches the folder name `projects/<slug>/` in the separate `fab` repository, such as `shrimp-hotel`.
 
-- `id`, `slug` (unique), `name`, `status`: `drafting | modelled | printed | selling | retired`, `notes` (nullable).
+- `id`, `slug` (unique), `name`, `status`: `idea | drafting | modelled | printed | selling | retired`, `nextStep` (nullable, the one thing to do next, at most 200 characters and never blank), `notes` (nullable).
+- On update, an omitted `nextStep` or `notes` keeps its value and `null` clears it.
+- Nothing marks a design as sold or as the owner's own. A design that sells has products.
+- CAD files, drafts and measurements stay out of spooled.
+
+### design_picture
+One picture per design, in its own table so that reading designs never loads the bytes.
+
+- `designId` (primary key, FK design), `contentType`: `image/jpeg | image/png | image/webp`, `bytes` (at most 2 MiB), `updatedAt`.
+- The first bytes of the file decide `contentType`, never the type the client claims.
+- A design read back carries the picture's `updatedAt` as `pictureUpdatedAt`, or null without a picture.
+- `PUT`, `GET` and `DELETE /api/designs/:slug/picture`. A larger file answers 413 `PictureTooLarge`, any other kind of file 415 `UnsupportedPicture`, and a design without a picture 404 `DesignPictureNotFound`. The MCP server has no picture tool.
 
 ### product
 One sellable variant of a design: a colour, size or bundle.

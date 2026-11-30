@@ -1,54 +1,37 @@
 import { Effect, Option, Schema } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
+import type { FilamentNotFound } from "../../domain/models/filament-not-found"
 import type { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
-import { PrintMinutes, Quantity } from "../../domain/models/print-job"
+import type { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
-import { Name, Sku, Slug } from "../../domain/models/values"
+import { Slug } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
+import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { plateSet } from "../../domain/services/plate-set"
 import { getDesignBySlug } from "./get-design-by-slug"
-import { getProductBySku } from "./get-product-by-sku"
-
-const PlateOutputLine = Schema.Struct({
-	productSku: Sku.annotate({ description: "The SKU of a product this plate prints." }),
-	quantity: Quantity.annotate({
-		description:
-			"How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.",
-	}),
-})
-type PlateOutputLine = typeof PlateOutputLine.Type
+import {
+	PlateFilamentsInput,
+	PlateMinutesInput,
+	PlateNameInput,
+	PlateOutputsInput,
+} from "./plate-inputs"
+import { resolvePlateFilaments } from "./resolve-plate-filaments"
+import { resolvePlateOutputs } from "./resolve-plate-outputs"
 
 export const CreatePlateInput = Schema.Struct({
 	designSlug: Slug,
-	name: Name.annotate({
-		description:
-			"The plate name in fab/projects/<slug>/plates.toml, which is also the name the printer reports.",
-	}),
-	minutes: Schema.OptionFromOptionalNullOr(
-		PrintMinutes.annotate({ description: "The slicer's estimate for one run, in minutes." }),
-	),
+	name: PlateNameInput,
+	minutes: Schema.OptionFromOptionalNullOr(PlateMinutesInput),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
-	outputs: Schema.Array(PlateOutputLine)
-		.annotate({
-			description:
-				"What one run prints, each SKU once. A product made from several plates is listed on every one of them.",
-		})
-		.check(
-			Schema.makeFilter(
-				(lines: ReadonlyArray<PlateOutputLine>) =>
-					new Set(lines.map((line) => line.productSku)).size === lines.length,
-				{ expected: "each product SKU listed once" },
-			),
-		),
+	outputs: PlateOutputsInput,
+	filaments: Schema.optionalKey(PlateFilamentsInput),
 })
 export type CreatePlateInput = typeof CreatePlateInput.Type
 
@@ -63,29 +46,14 @@ const storePlate = (input: CreatePlateInput) =>
 		const design = yield* getDesignBySlug({ slug: input.designSlug })
 		const stored = yield* plates.findAll({})
 
-		const outputs = yield* Effect.forEach(input.outputs, ({ productSku, quantity }) =>
-			Effect.gen(function* () {
-				const product = yield* getProductBySku(productSku)
-				const [sibling] = plateSet(stored, product.id)
-				const listed = sibling?.outputs.find((output) => output.productId === product.id)
-
-				if (sibling !== undefined && listed !== undefined && listed.quantity !== quantity) {
-					return yield* new PlateSetQuantityMismatch({
-						sku: productSku,
-						quantity,
-						plateName: sibling.name,
-						plateQuantity: listed.quantity,
-					})
-				}
-
-				return { productId: product.id, quantity }
-			}),
-		)
+		const outputs = yield* resolvePlateOutputs(input.outputs, stored)
+		const filaments = yield* resolvePlateFilaments(input.filaments ?? [])
 		const id = PlateId.make(yield* ids.nextId())
 
 		const inserted = yield* plates.insert(
 			{ id, designId: design.id, name: input.name, minutes: input.minutes, notes: input.notes },
 			outputs,
+			filaments,
 		)
 
 		if (!inserted) {
@@ -105,9 +73,15 @@ export const createPlate = (
 	input: CreatePlateInput,
 ): Effect.Effect<
 	PlateRecord,
-	DbError | DesignNotFound | ProductNotFound | DuplicatePlateName | PlateSetQuantityMismatch,
+	| DbError
+	| DesignNotFound
+	| ProductNotFound
+	| FilamentNotFound
+	| DuplicatePlateName
+	| PlateSetQuantityMismatch,
 	| DesignRepository
 	| ProductRepository
+	| FilamentRepository
 	| PlateRepository
 	| QueueRepository
 	| Transactor

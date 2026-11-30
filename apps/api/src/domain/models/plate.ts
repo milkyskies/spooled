@@ -2,7 +2,14 @@ import { Schema } from "effect"
 import { DesignId } from "./design"
 import { PlateId } from "./plate-id"
 import { PrintJobOutput, PrintMinutes } from "./print-job"
-import { Name, Slug } from "./values"
+import { FilamentKey, Name, PositiveGrams, Slug } from "./values"
+
+// The slicer's estimate of what one run uses of a filament.
+export const PlateFilament = Schema.Struct({
+	filamentKey: FilamentKey,
+	grams: PositiveGrams,
+})
+export type PlateFilament = typeof PlateFilament.Type
 
 export class Plate extends Schema.Class<Plate>("Plate")({
 	id: PlateId,
@@ -11,6 +18,8 @@ export class Plate extends Schema.Class<Plate>("Plate")({
 	// The slicer's estimate.
 	minutes: Schema.OptionFromNullOr(PrintMinutes),
 	notes: Schema.OptionFromNullOr(Schema.String),
+	// When the list of what one run prints was last changed. Null means never since the plate was created.
+	outputsChangedAt: Schema.OptionFromNullOr(Schema.Date),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
@@ -19,4 +28,5 @@ export class PlateRecord extends Plate.extend<PlateRecord>("PlateRecord")({
 	designSlug: Slug,
 	// What one run of the plate prints. For a product made from several plates, one run prints only a part of each item.
 	outputs: Schema.Array(PrintJobOutput),
+	filaments: Schema.Array(PlateFilament),
 }) {}

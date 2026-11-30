@@ -38,6 +38,7 @@ import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
 import { UpdateFilamentChanges } from "../../application/use-case/update-filament"
 import { UpdateListingChanges } from "../../application/use-case/update-listing"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
+import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
@@ -45,7 +46,9 @@ import { UpdateWorkshopItemChanges } from "../../application/use-case/update-wor
 import { CashTotal } from "../../domain/models/cash-total"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
+import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
+import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
@@ -69,7 +72,11 @@ import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require
 import { OwnPrints } from "../../domain/models/own-prints"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
+import { PictureTooLarge } from "../../domain/models/picture-too-large"
 import { PlateRecord } from "../../domain/models/plate"
+import { PlateHasPrintJobs } from "../../domain/models/plate-has-print-jobs"
+import { PlateId } from "../../domain/models/plate-id"
+import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
@@ -85,10 +92,14 @@ import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
+import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import { FilamentKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import { YearReport } from "../../domain/models/year-report"
+
+// The server ignores the type a file claims, so one schema stands for a picture of any type.
+const PictureBytes = Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/*" }))
 
 const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.get("listDesigns", "/designs", {
@@ -109,6 +120,40 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 		payload: UpdateDesignChanges,
 		success: Design,
 		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getDesignPicture", "/designs/:slug/picture", {
+		params: { slug: Slug },
+		success: PictureBytes,
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			DesignPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.put("putDesignPicture", "/designs/:slug/picture", {
+		params: { slug: Slug },
+		payload: PictureBytes,
+		success: Design,
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.delete("deleteDesignPicture", "/designs/:slug/picture", {
+		params: { slug: Slug },
+		success: Design,
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			DesignPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.get("getDesignCosts", "/designs/:slug/costs", {
+		params: { slug: Slug },
+		success: DesignCosts,
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listDesignCosts", "/design-costs", {
+		success: Schema.Array(DesignCosts),
 	}),
 )
 
@@ -411,8 +456,30 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 		error: [
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
 			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			FilamentNotFound.pipe(HttpApiSchema.status(404)),
 			DuplicatePlateName.pipe(HttpApiSchema.status(409)),
 			PlateSetQuantityMismatch.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.patch("updatePlate", "/plates/:id", {
+		params: { id: PlateId },
+		payload: UpdatePlateChanges,
+		success: PlateRecord,
+		error: [
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
+			FilamentNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicatePlateName.pipe(HttpApiSchema.status(409)),
+			PlateHasPrintJobs.pipe(HttpApiSchema.status(409)),
+			PlateSetQuantityMismatch.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.delete("deletePlate", "/plates/:id", {
+		params: { id: PlateId },
+		success: PlateRecord,
+		error: [
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
+			PlateInUse.pipe(HttpApiSchema.status(409)),
 		],
 	}),
 )

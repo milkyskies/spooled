@@ -1,5 +1,5 @@
 import { Effect, Option, Schema, Struct } from "effect"
-import { type Design, DesignStatus } from "../../domain/models/design"
+import { type Design, DesignStatus, NextStep } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { Name, Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
@@ -8,6 +8,14 @@ import { DesignRepository } from "../../domain/repositories/design-repository"
 export const UpdateDesignChanges = Schema.Struct({
 	name: Schema.optionalKey(Name),
 	status: Schema.optionalKey(DesignStatus),
+	nextStep: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			NextStep.annotate({
+				description:
+					"The one thing to do next on the design, in a few words, such as Print the coupon. Omit to keep the current one. Pass null to clear it.",
+			}),
+		),
+	),
 	notes: Schema.optionalKey(
 		Schema.OptionFromNullOr(
 			Schema.String.annotate({

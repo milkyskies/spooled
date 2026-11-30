@@ -81,6 +81,7 @@
 											{
 												"type": "string",
 												"enum": [
+													"idea",
 													"drafting",
 													"modelled",
 													"printed",
@@ -88,6 +89,23 @@
 													"retired"
 												],
 												"description": "Defaults to drafting."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"nextStep": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The one thing to do next on the design, in a few words, such as Print the coupon."
 											},
 											{
 												"type": "null"
@@ -220,11 +238,26 @@
 									"status": {
 										"type": "string",
 										"enum": [
+											"idea",
 											"drafting",
 											"modelled",
 											"printed",
 											"selling",
 											"retired"
+										]
+									},
+									"nextStep": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The one thing to do next on the design, in a few words, such as Print the coupon. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
 										]
 									},
 									"notes": {
@@ -244,6 +277,245 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/designs/{slug}/picture": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.getDesignPicture",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound | DesignPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/DesignPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.putDesignPicture",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Design",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "PictureTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PictureTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedPicture",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedPictureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.deleteDesignPicture",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Design",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound | DesignPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DesignNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/DesignPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/designs/{slug}/costs": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.getDesignCosts",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "DesignCosts",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignCostsEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "DesignNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/design-costs": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.listDesignCosts",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/DesignCostsEncoded"
+									}
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -4087,7 +4359,7 @@
 						}
 					},
 					"404": {
-						"description": "DesignNotFound | ProductNotFound",
+						"description": "DesignNotFound | ProductNotFound | FilamentNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -4097,6 +4369,9 @@
 										},
 										{
 											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/FilamentNotFoundEncoded"
 										}
 									]
 								}
@@ -4196,6 +4471,32 @@
 											"additionalProperties": false
 										},
 										"description": "What one run prints, each SKU once. A product made from several plates is listed on every one of them."
+									},
+									"filaments": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"filamentKey": {
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100,
+													"description": "The key of a recorded filament."
+												},
+												"grams": {
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99,
+													"description": "The slicer's estimate of what one run uses of it, in grams."
+												}
+											},
+											"required": [
+												"filamentKey",
+												"grams"
+											],
+											"additionalProperties": false
+										},
+										"description": "The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet."
 									}
 								},
 								"required": [
@@ -4208,6 +4509,233 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/plates/{id}": {
+			"patch": {
+				"tags": [
+					"plates"
+				],
+				"operationId": "plates.updatePlate",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound | ProductNotFound | FilamentNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/ProductNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/FilamentNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicatePlateName | PlateHasPrintJobs",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DuplicatePlateNameEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateHasPrintJobsEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "PlateSetQuantityMismatch",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateSetQuantityMismatchEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "The plate name in fab/projects/<slug>/plates.toml, which is also the name the printer reports."
+									},
+									"minutes": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647,
+												"description": "The slicer's estimate for one run, in minutes. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"outputs": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"productSku": {
+													"type": "string",
+													"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+													"maxLength": 100,
+													"description": "The SKU of a product this plate prints."
+												},
+												"quantity": {
+													"type": "integer",
+													"minimum": 1,
+													"maximum": 2147483647,
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+												}
+											},
+											"required": [
+												"productSku",
+												"quantity"
+											],
+											"additionalProperties": false
+										},
+										"description": "What one run prints, each SKU once. A product made from several plates is listed on every one of them."
+									},
+									"filaments": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"filamentKey": {
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100,
+													"description": "The key of a recorded filament."
+												},
+												"grams": {
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99,
+													"description": "The slicer's estimate of what one run uses of it, in grams."
+												}
+											},
+											"required": [
+												"filamentKey",
+												"grams"
+											],
+											"additionalProperties": false
+										},
+										"description": "The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"plates"
+				],
+				"operationId": "plates.deletePlate",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateRecord",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateRecord"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PlateInUse",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateInUseEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -5158,113 +5686,39 @@
 				],
 				"additionalProperties": false
 			},
-			"PlateSetQuantityMismatchEncoded": {
+			"PlateInUseEncoded": {
 				"type": "object",
 				"properties": {
 					"_tag": {
 						"type": "string",
 						"enum": [
-							"PlateSetQuantityMismatch"
+							"PlateInUse"
 						]
 					},
-					"sku": {
+					"id": {
 						"type": "string",
-						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
-						"maxLength": 100
-					},
-					"quantity": {
-						"type": "integer",
-						"minimum": 1,
-						"maximum": 2147483647
-					},
-					"plateName": {
-						"type": "string",
-						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-						"minLength": 1,
-						"maxLength": 200
-					},
-					"plateQuantity": {
-						"type": "integer",
-						"minimum": 1,
-						"maximum": 2147483647
-					}
-				},
-				"required": [
-					"_tag",
-					"sku",
-					"quantity",
-					"plateName",
-					"plateQuantity"
-				],
-				"additionalProperties": false
-			},
-			"DuplicatePlateNameEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"DuplicatePlateName"
-						]
-					},
-					"designSlug": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
 					},
 					"name": {
 						"type": "string",
 						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 						"minLength": 1,
 						"maxLength": 200
-					}
-				},
-				"required": [
-					"_tag",
-					"designSlug",
-					"name"
-				],
-				"additionalProperties": false
-			},
-			"ProductNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
+					},
+					"usedBy": {
 						"type": "string",
 						"enum": [
-							"ProductNotFound"
+							"print_job",
+							"queue_entry"
 						]
-					},
-					"sku": {
-						"type": "string",
-						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
-						"maxLength": 100
 					}
 				},
 				"required": [
 					"_tag",
-					"sku"
-				],
-				"additionalProperties": false
-			},
-			"DesignNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"DesignNotFound"
-						]
-					},
-					"slug": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"slug"
+					"id",
+					"name",
+					"usedBy"
 				],
 				"additionalProperties": false
 			},
@@ -5300,6 +5754,16 @@
 						]
 					},
 					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"outputsChangedAt": {
 						"anyOf": [
 							{
 								"type": "string"
@@ -5348,6 +5812,29 @@
 							],
 							"additionalProperties": false
 						}
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"grams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								}
+							},
+							"required": [
+								"filamentKey",
+								"grams"
+							],
+							"additionalProperties": false
+						}
 					}
 				},
 				"required": [
@@ -5356,10 +5843,171 @@
 					"name",
 					"minutes",
 					"notes",
+					"outputsChangedAt",
 					"createdAt",
 					"updatedAt",
 					"designSlug",
-					"outputs"
+					"outputs",
+					"filaments"
+				],
+				"additionalProperties": false
+			},
+			"PlateSetQuantityMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateSetQuantityMismatch"
+						]
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					},
+					"quantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2147483647
+					},
+					"plateName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"plateQuantity": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 2147483647
+					}
+				},
+				"required": [
+					"_tag",
+					"sku",
+					"quantity",
+					"plateName",
+					"plateQuantity"
+				],
+				"additionalProperties": false
+			},
+			"PlateHasPrintJobsEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateHasPrintJobs"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"name"
+				],
+				"additionalProperties": false
+			},
+			"DuplicatePlateNameEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicatePlateName"
+						]
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": [
+					"_tag",
+					"designSlug",
+					"name"
+				],
+				"additionalProperties": false
+			},
+			"FilamentNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"FilamentNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"ProductNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ProductNotFound"
+						]
+					},
+					"sku": {
+						"type": "string",
+						"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"sku"
+				],
+				"additionalProperties": false
+			},
+			"DesignNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DesignNotFound"
+						]
+					},
+					"slug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"slug"
 				],
 				"additionalProperties": false
 			},
@@ -7356,27 +8004,6 @@
 				],
 				"additionalProperties": false
 			},
-			"FilamentNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"FilamentNotFound"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
 			"ListedSpool": {
 				"type": "object",
 				"properties": {
@@ -7763,6 +8390,471 @@
 				],
 				"additionalProperties": false
 			},
+			"DesignCostsEncoded": {
+				"type": "object",
+				"properties": {
+					"designId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"designSlug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"plates": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"plateId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"estimate": {
+									"type": "object",
+									"properties": {
+										"costYen": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2147483647
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"gaps": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"no_plates",
+													"no_filaments",
+													"filament_never_bought"
+												]
+											}
+										},
+										"neverBought": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											}
+										},
+										"electricityIncluded": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"costYen",
+										"gaps",
+										"neverBought",
+										"electricityIncluded"
+									],
+									"additionalProperties": false
+								}
+							},
+							"required": [
+								"plateId",
+								"name",
+								"estimate"
+							],
+							"additionalProperties": false
+						}
+					},
+					"allPlatesOnce": {
+						"type": "object",
+						"properties": {
+							"costYen": {
+								"anyOf": [
+									{
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647
+									},
+									{
+										"type": "null"
+									}
+								]
+							},
+							"gaps": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"enum": [
+										"no_plates",
+										"no_filaments",
+										"filament_never_bought"
+									]
+								}
+							},
+							"neverBought": {
+								"type": "array",
+								"items": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								}
+							},
+							"electricityIncluded": {
+								"type": "boolean"
+							}
+						},
+						"required": [
+							"costYen",
+							"gaps",
+							"neverBought",
+							"electricityIncluded"
+						],
+						"additionalProperties": false
+					},
+					"products": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"sku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								},
+								"status": {
+									"type": "string",
+									"enum": [
+										"active",
+										"retired"
+									]
+								},
+								"stock": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								},
+								"estimatedUnitCost": {
+									"type": "object",
+									"properties": {
+										"costYen": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2147483647
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"gaps": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"enum": [
+													"no_plates",
+													"no_filaments",
+													"filament_never_bought"
+												]
+											}
+										},
+										"neverBought": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											}
+										},
+										"electricityIncluded": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"costYen",
+										"gaps",
+										"neverBought",
+										"electricityIncluded"
+									],
+									"additionalProperties": false
+								},
+								"itemsProduced": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								},
+								"actualUnitCostYen": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 2147483647
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"listings": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"listingId": {
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid"
+											},
+											"platformKey": {
+												"type": "string",
+												"enum": [
+													"minne",
+													"creema",
+													"base",
+													"mercari",
+													"mercari_shops",
+													"booth",
+													"etsy",
+													"other"
+												]
+											},
+											"status": {
+												"type": "string",
+												"enum": [
+													"draft",
+													"live",
+													"paused",
+													"ended"
+												]
+											},
+											"priceYen": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647
+											},
+											"feeYen": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 2147483647
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"packagingYen": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 2147483647
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"unitCostYen": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": 0,
+														"maximum": 2147483647
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"unitCostBasis": {
+												"anyOf": [
+													{
+														"type": "string",
+														"enum": [
+															"actual",
+															"estimate"
+														]
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"leftYen": {
+												"anyOf": [
+													{
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991
+													},
+													{
+														"type": "null"
+													}
+												]
+											},
+											"gaps": {
+												"type": "array",
+												"items": {
+													"type": "string",
+													"enum": [
+														"fee_rule",
+														"packaging",
+														"unit_cost"
+													]
+												}
+											}
+										},
+										"required": [
+											"listingId",
+											"platformKey",
+											"status",
+											"priceYen",
+											"feeYen",
+											"packagingYen",
+											"unitCostYen",
+											"unitCostBasis",
+											"leftYen",
+											"gaps"
+										],
+										"additionalProperties": false
+									}
+								}
+							},
+							"required": [
+								"productId",
+								"sku",
+								"name",
+								"status",
+								"stock",
+								"estimatedUnitCost",
+								"itemsProduced",
+								"actualUnitCostYen",
+								"listings"
+							],
+							"additionalProperties": false
+						}
+					},
+					"printCount": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"spentYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"spentByPurpose": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"purpose": {
+									"type": "string",
+									"enum": [
+										"stock",
+										"personal",
+										"test",
+										"gift"
+									],
+									"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+								},
+								"printCount": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 9007199254740991
+								},
+								"spentYen": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": 0,
+											"maximum": 2147483647
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"purpose",
+								"printCount",
+								"spentYen"
+							],
+							"additionalProperties": false
+						}
+					},
+					"printsMissingRecords": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"designId",
+					"designSlug",
+					"plates",
+					"allPlatesOnce",
+					"products",
+					"printCount",
+					"spentYen",
+					"spentByPurpose",
+					"printsMissingRecords"
+				],
+				"additionalProperties": false
+			},
+			"DesignPictureNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DesignPictureNotFound"
+						]
+					},
+					"slug": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"slug"
+				],
+				"additionalProperties": false
+			},
 			"DesignEncoded": {
 				"type": "object",
 				"properties": {
@@ -7785,6 +8877,7 @@
 					"status": {
 						"type": "string",
 						"enum": [
+							"idea",
 							"drafting",
 							"modelled",
 							"printed",
@@ -7792,7 +8885,31 @@
 							"retired"
 						]
 					},
+					"nextStep": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200,
+								"description": "The one thing to do next on the design, in a few words, such as Print the coupon."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"pictureUpdatedAt": {
 						"anyOf": [
 							{
 								"type": "string"
@@ -7814,9 +8931,59 @@
 					"slug",
 					"name",
 					"status",
+					"nextStep",
 					"notes",
+					"pictureUpdatedAt",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"UnsupportedPictureEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UnsupportedPicture"
+						]
+					},
+					"supported": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"image/jpeg",
+								"image/png",
+								"image/webp"
+							]
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"supported"
+				],
+				"additionalProperties": false
+			},
+			"PictureTooLargeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PictureTooLarge"
+						]
+					},
+					"maxBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"maxBytes"
 				],
 				"additionalProperties": false
 			},

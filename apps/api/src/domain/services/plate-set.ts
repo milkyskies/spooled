@@ -1,3 +1,4 @@
+import { Option } from "effect"
 import type { PlateRecord } from "../models/plate"
 import type { PlateId } from "../models/plate-id"
 import type { ProductId } from "../models/product"
@@ -12,9 +13,12 @@ export const plateSet = (
 ): ReadonlyArray<PlateRecord> =>
 	plates.filter((plate) => plate.outputs.some((output) => output.productId === productId))
 
+const joinedAt = (plate: PlateRecord): Date =>
+	Option.getOrElse(plate.outputsChangedAt, () => plate.createdAt)
+
 // Runs before the newest plate joined cannot be matched with runs of it, so counting starts over there.
 export const setStartedAt = (set: ReadonlyArray<PlateRecord>): Date =>
-	new Date(Math.max(...set.map((plate) => plate.createdAt.getTime())))
+	new Date(Math.max(...set.map((plate) => joinedAt(plate).getTime())))
 
 // A run set is complete once every plate in it has been printed, so the least printed plate decides.
 const completeRuns = (set: ReadonlyArray<PlateRecord>, runs: PlateRuns): number =>

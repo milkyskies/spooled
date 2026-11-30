@@ -1,0 +1,57 @@
+import { Schema } from "effect"
+import { PlateFilament } from "../../domain/models/plate"
+import { PrintMinutes, Quantity } from "../../domain/models/print-job"
+import { FilamentKey, Name, PositiveGrams, Sku } from "../../domain/models/values"
+
+const PlateOutputLine = Schema.Struct({
+	productSku: Sku.annotate({ description: "The SKU of a product this plate prints." }),
+	quantity: Quantity.annotate({
+		description:
+			"How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.",
+	}),
+})
+export type PlateOutputLine = typeof PlateOutputLine.Type
+
+export const PlateNameInput = Name.annotate({
+	description:
+		"The plate name in fab/projects/<slug>/plates.toml, which is also the name the printer reports.",
+})
+
+export const PlateMinutesInput = PrintMinutes.annotate({
+	description: "The slicer's estimate for one run, in minutes.",
+})
+
+export const PlateOutputsInput = Schema.Array(PlateOutputLine)
+	.annotate({
+		description:
+			"What one run prints, each SKU once. A product made from several plates is listed on every one of them.",
+	})
+	.check(
+		Schema.makeFilter(
+			(lines: ReadonlyArray<PlateOutputLine>) =>
+				new Set(lines.map((line) => line.productSku)).size === lines.length,
+			{ expected: "each product SKU listed once" },
+		),
+	)
+
+const PlateFilamentLine = Schema.Struct({
+	...PlateFilament.fields,
+	filamentKey: FilamentKey.annotate({ description: "The key of a recorded filament." }),
+	grams: PositiveGrams.annotate({
+		description: "The slicer's estimate of what one run uses of it, in grams.",
+	}),
+})
+export type PlateFilamentLine = typeof PlateFilamentLine.Type
+
+export const PlateFilamentsInput = Schema.Array(PlateFilamentLine)
+	.annotate({
+		description:
+			"The slicer's estimate of the filament one run uses, each key once. An empty list means the estimate is not known yet.",
+	})
+	.check(
+		Schema.makeFilter(
+			(lines: ReadonlyArray<PlateFilamentLine>) =>
+				new Set(lines.map((line) => line.filamentKey)).size === lines.length,
+			{ expected: "each filament key listed once" },
+		),
+	)

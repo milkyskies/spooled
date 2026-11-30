@@ -94,6 +94,8 @@ const clipsPlate = new PlateRecord({
 	minutes: Option.some(60),
 	notes: Option.none(),
 	outputs: [],
+	filaments: [],
+	outputsChangedAt: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })
@@ -289,6 +291,10 @@ const makeTestLive = (
 			findAll: () => Effect.sync(() => store.plates),
 			findById: unused,
 			insert: unused,
+			update: unused,
+			remove: unused,
+			hasPrintJobs: unused,
+			hasQueueEntries: unused,
 		}),
 		Layer.succeed(QueueRepository, {
 			lock: () => Effect.void,
