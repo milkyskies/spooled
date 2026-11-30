@@ -1196,22 +1196,6 @@ export interface ListedSpool {
   filamentKey: string;
 }
 
-export type _DuplicateFilamentKeyEncodedTag = typeof _DuplicateFilamentKeyEncodedTag[keyof typeof _DuplicateFilamentKeyEncodedTag];
-
-
-export const _DuplicateFilamentKeyEncodedTag = {
-  DuplicateFilamentKey: 'DuplicateFilamentKey',
-} as const;
-
-export interface DuplicateFilamentKeyEncoded {
-  _tag: _DuplicateFilamentKeyEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
 export type FilamentEncodedMaterial = typeof FilamentEncodedMaterial[keyof typeof FilamentEncodedMaterial];
 
 
@@ -1249,6 +1233,22 @@ export interface FilamentEncoded {
   diameterMm: number;
   createdAt: string;
   updatedAt: string;
+}
+
+export type _DuplicateFilamentKeyEncodedTag = typeof _DuplicateFilamentKeyEncodedTag[keyof typeof _DuplicateFilamentKeyEncodedTag];
+
+
+export const _DuplicateFilamentKeyEncodedTag = {
+  DuplicateFilamentKey: 'DuplicateFilamentKey',
+} as const;
+
+export interface DuplicateFilamentKeyEncoded {
+  _tag: _DuplicateFilamentKeyEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
 }
 
 export type ProductEncodedStatus = typeof ProductEncodedStatus[keyof typeof ProductEncodedStatus];
@@ -1502,6 +1502,36 @@ export type FilamentsCreateFilamentBody = {
   material: FilamentsCreateFilamentBodyMaterial;
   colourHex?: string | null;
   diameterMm?: number | null;
+};
+
+export type FilamentsUpdateFilamentBodyMaterial = typeof FilamentsUpdateFilamentBodyMaterial[keyof typeof FilamentsUpdateFilamentBodyMaterial];
+
+
+export const FilamentsUpdateFilamentBodyMaterial = {
+  PETG: 'PETG',
+  TPU: 'TPU',
+  PLA: 'PLA',
+  PLA_SUPPORT: 'PLA_SUPPORT',
+  OTHER: 'OTHER',
+} as const;
+
+export type FilamentsUpdateFilamentBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name?: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  brand?: string;
+  material?: FilamentsUpdateFilamentBodyMaterial;
+  colourHex?: string | null;
+  /** @exclusiveMinimum 0 */
+  diameterMm?: number;
 };
 
 export type SpoolsListSpoolsParams = {
@@ -2702,6 +2732,47 @@ export const filamentsCreateFilament = async (filamentsCreateFilamentBody: Filam
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(filamentsCreateFilamentBody)
+  }
+);}
+
+
+
+export type filamentsUpdateFilamentResponse200 = {
+  data: FilamentEncoded
+  status: 200
+}
+
+export type filamentsUpdateFilamentResponse404 = {
+  data: FilamentNotFoundEncoded
+  status: 404
+}
+
+export type filamentsUpdateFilamentResponseSuccess = (filamentsUpdateFilamentResponse200) & {
+  headers: Headers;
+};
+export type filamentsUpdateFilamentResponseError = (filamentsUpdateFilamentResponse404) & {
+  headers: Headers;
+};
+
+export type filamentsUpdateFilamentResponse = (filamentsUpdateFilamentResponseSuccess | filamentsUpdateFilamentResponseError)
+
+export const getFilamentsUpdateFilamentUrl = (key: string,) => {
+
+
+
+
+  return `/api/filaments/${key}`
+}
+
+export const filamentsUpdateFilament = async (key: string,
+    filamentsUpdateFilamentBody: FilamentsUpdateFilamentBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentsUpdateFilamentResponse> => {
+
+  return apiFetch<filamentsUpdateFilamentResponse>(getFilamentsUpdateFilamentUrl(key),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(filamentsUpdateFilamentBody)
   }
 );}
 

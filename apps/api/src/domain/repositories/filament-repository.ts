@@ -8,6 +8,10 @@ export type NewFilament = Pick<
 	"id" | "key" | "name" | "brand" | "material" | "colourHex" | "diameterMm"
 >
 
+export type FilamentPatch = Partial<
+	Pick<Filament, "name" | "brand" | "material" | "colourHex" | "diameterMm">
+>
+
 export class FilamentRepository extends Context.Service<
 	FilamentRepository,
 	{
@@ -15,5 +19,10 @@ export class FilamentRepository extends Context.Service<
 		readonly findByKey: (key: FilamentKey) => Effect.Effect<Option.Option<Filament>, DbError>
 		// None means the key is already taken.
 		readonly insert: (filament: NewFilament) => Effect.Effect<Option.Option<Filament>, DbError>
+		// None means no filament has the key.
+		readonly update: (
+			key: FilamentKey,
+			patch: FilamentPatch,
+		) => Effect.Effect<Option.Option<Filament>, DbError>
 	}
 >()("FilamentRepository") {}

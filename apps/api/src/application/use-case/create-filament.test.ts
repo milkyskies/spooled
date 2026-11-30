@@ -29,6 +29,7 @@ const InMemoryFilamentRepository = Layer.sync(FilamentRepository, () => {
 
 				return Option.some(inserted)
 			}),
+		update: () => Effect.die("not used"),
 	}
 })
 

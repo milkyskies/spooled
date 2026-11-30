@@ -136,6 +136,7 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 		Layer.succeed(FilamentRepository, {
 			findAll: () => Effect.succeed(filaments),
 			findByKey: unused,
+			update: unused,
 			insert: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
