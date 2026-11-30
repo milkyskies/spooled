@@ -8,6 +8,7 @@ import { CreateListingInput } from "../../application/use-case/create-listing"
 import { CreatePackagingItemInput } from "../../application/use-case/create-packaging-item"
 import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
+import { CreateTasksInput } from "../../application/use-case/create-tasks"
 import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
 import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
@@ -21,6 +22,7 @@ import { ListProductsInput } from "../../application/use-case/list-products"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { ListStockInput } from "../../application/use-case/list-stock"
 import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
+import { ListTasksInput } from "../../application/use-case/list-tasks"
 import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop-items"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
@@ -42,6 +44,7 @@ import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
+import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
 import { CashTotal } from "../../domain/models/cash-total"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
@@ -92,6 +95,9 @@ import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
+import { Task, TaskId } from "../../domain/models/task"
+import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
+import { TaskNotFound } from "../../domain/models/task-not-found"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import { FilamentKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
@@ -154,6 +160,48 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 	}),
 	HttpApiEndpoint.get("listDesignCosts", "/design-costs", {
 		success: Schema.Array(DesignCosts),
+	}),
+)
+
+const TasksGroup = HttpApiGroup.make("tasks").add(
+	HttpApiEndpoint.get("listTasks", "/tasks", {
+		query: ListTasksInput,
+		success: Schema.Array(Task),
+		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("createTasks", "/tasks", {
+		payload: CreateTasksInput,
+		success: Schema.Array(Task).pipe(HttpApiSchema.status(201)),
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			TaskNotFound.pipe(HttpApiSchema.status(404)),
+			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateTask", "/tasks/:id", {
+		params: { id: TaskId },
+		payload: UpdateTaskChanges,
+		success: Task,
+		error: [
+			TaskNotFound.pipe(HttpApiSchema.status(404)),
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.post("completeTask", "/tasks/:id/complete", {
+		params: { id: TaskId },
+		success: Task,
+		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("reopenTask", "/tasks/:id/reopen", {
+		params: { id: TaskId },
+		success: Task,
+		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.delete("deleteTask", "/tasks/:id", {
+		params: { id: TaskId },
+		success: Task,
+		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -520,6 +568,7 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
+		TasksGroup,
 		ProductsGroup,
 		FilamentsGroup,
 		SpoolsGroup,

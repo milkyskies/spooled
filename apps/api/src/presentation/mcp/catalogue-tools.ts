@@ -51,7 +51,7 @@ const SetStockTargetTool = Tool.make("SetStockTarget", {
 
 const ListCatalogueTool = Tool.make("ListCatalogue", {
 	description:
-		"Read the whole catalogue the business has recorded: every design with its products, and every kind of filament with its key. Use it to find slugs, SKUs and filament keys. Use ListSpools for the physical rolls.",
+		"Read the whole catalogue the business has recorded: every design with its products, its number of open tasks and its first open task (the next step), and every kind of filament with its key. Use it to find slugs, SKUs and filament keys. Use ListSpools for the physical rolls.",
 	success: Catalogue,
 }).annotate(Tool.Readonly, true)
 
