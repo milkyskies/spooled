@@ -5,12 +5,19 @@ import type { DbError } from "./db-error"
 
 export type NewFilament = Pick<
 	Filament,
-	"id" | "key" | "name" | "brand" | "material" | "colourHex" | "diameterMm"
+	| "id"
+	| "key"
+	| "name"
+	| "brand"
+	| "material"
+	| "colourHex"
+	| "diameterMm"
+	| "slicerPreset"
+	| "speckleColourHex"
+	| "notes"
 >
 
-export type FilamentPatch = Partial<
-	Pick<Filament, "name" | "brand" | "material" | "colourHex" | "diameterMm">
->
+export type FilamentPatch = Partial<Omit<NewFilament, "id" | "key">>
 
 export class FilamentRepository extends Context.Service<
 	FilamentRepository,

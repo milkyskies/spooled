@@ -1,19 +1,22 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Filament, FilamentId, type Material } from "../models/filament"
+import { Filament, FilamentId, Material } from "../models/filament"
 import { FilamentKey } from "../models/values"
 import { deltaE76 } from "./colour-distance"
-import { materialOfTray, nearestFilament } from "./match-tray"
+import { filamentsOfTray, materialOfTray, nearestFilament } from "./match-tray"
 
-const filament = (n: number, colourHex: string | null, material: Material = "PETG") =>
+const filament = (n: number, colourHex: string | null, material = "PETG") =>
 	new Filament({
 		id: FilamentId.make(`01902d4e-7a1c-7c3f-bf2a-00000000000${n}`),
 		key: FilamentKey.make(`filament-${n}`),
 		name: `Filament ${n}`,
 		brand: "Elegoo",
-		material,
+		material: Material.make(material),
 		colourHex: Option.fromNullishOr(colourHex),
 		diameterMm: 1.75,
+		slicerPreset: Option.none(),
+		speckleColourHex: Option.none(),
+		notes: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -59,7 +62,41 @@ describe("tray material", () => {
 		expect(materialOfTray("PLA", Option.some("GFL99"))).toBe("PLA")
 	})
 
-	it("keeps a composite apart from the plain material", () => {
-		expect(materialOfTray("PETG-CF", Option.none())).toBe("OTHER")
+	it("takes any other tray type as the material itself", () => {
+		expect(materialOfTray("PETG-CF", Option.none())).toBe("PETG-CF")
+		expect(materialOfTray("asa ", Option.none())).toBe("ASA")
+		expect(materialOfTray("TPU-AMS", Option.none())).toBe("TPU")
+	})
+
+	it("reads a type ending in -S as a support filament", () => {
+		expect(materialOfTray("PLA-S", Option.none())).toBe("PLA_SUPPORT")
+		expect(materialOfTray("PA-S", Option.none())).toBe("PA_SUPPORT")
+	})
+
+	it("falls back to OTHER for a type that is not a material", () => {
+		expect(materialOfTray("PLA Silk", Option.none())).toBe("OTHER")
+		expect(materialOfTray("-S", Option.none())).toBe("OTHER")
+	})
+})
+
+describe("filaments of a tray", () => {
+	const petg = filament(1, null, "PETG")
+	const composite = filament(2, null, "PETG-CF")
+	const unnamed = filament(3, null, "OTHER")
+
+	const ofTray = (trayType: string, ...filaments: ReadonlyArray<Filament>) =>
+		filamentsOfTray(
+			{ material: Option.some(trayType), colourHex: Option.none(), presetId: Option.none() },
+			filaments,
+		)
+
+	it("never offers a plain filament for a composite tray", () => {
+		expect(ofTray("PETG-CF", petg, composite, unnamed)).toEqual([composite])
+		expect(ofTray("PETG-CF", petg)).toEqual([])
+	})
+
+	it("offers the filaments recorded as OTHER only when none has the tray's material", () => {
+		expect(ofTray("PETG-CF", petg, unnamed)).toEqual([unnamed])
+		expect(ofTray("PETG", petg, unnamed)).toEqual([petg])
 	})
 })

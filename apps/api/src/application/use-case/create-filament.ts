@@ -5,7 +5,10 @@ import {
 	DiameterMm,
 	type Filament,
 	FilamentId,
-	Material,
+	FilamentNotes,
+	MaterialInput,
+	SlicerPreset,
+	SpeckleColourHex,
 } from "../../domain/models/filament"
 import { FilamentKey, Name } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
@@ -15,15 +18,18 @@ import { IdGenerator } from "../../domain/services/id-generator"
 export const CreateFilamentInput = Schema.Struct({
 	key: FilamentKey.annotate({
 		description:
-			"The table key in tools/print/filaments.toml of the fab repository, such as elegoo-rapid-petg-white.",
+			"The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament.",
 	}),
 	name: Name,
 	brand: Name,
-	material: Material,
+	material: MaterialInput,
 	colourHex: Schema.OptionFromOptionalNullOr(ColourHex),
 	diameterMm: Schema.OptionFromOptionalNullOr(
 		DiameterMm.annotate({ description: "Defaults to 1.75." }),
 	),
+	slicerPreset: Schema.OptionFromOptionalNullOr(SlicerPreset),
+	speckleColourHex: Schema.OptionFromOptionalNullOr(SpeckleColourHex),
+	notes: Schema.OptionFromOptionalNullOr(FilamentNotes),
 })
 export type CreateFilamentInput = typeof CreateFilamentInput.Type
 
@@ -43,6 +49,9 @@ export const createFilament = (
 			material: input.material,
 			colourHex: input.colourHex,
 			diameterMm: Option.getOrElse(input.diameterMm, () => 1.75),
+			slicerPreset: input.slicerPreset,
+			speckleColourHex: input.speckleColourHex,
+			notes: input.notes,
 		})
 
 		if (Option.isNone(inserted)) {

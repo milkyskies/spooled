@@ -1,5 +1,6 @@
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
+import { swatchBackground } from "@/lib/swatch-background"
 import type { Filament } from "@/models/filament"
 import type { PrinterSlot } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
@@ -46,7 +47,12 @@ export function AskedSlots(props: AskedSlotsProps) {
 									>
 										<span
 											className="size-3 rounded-full border border-foreground/30"
-											style={{ background: filament?.colourHex ?? "var(--muted)" }}
+											style={{
+												background: swatchBackground(
+													filament?.colourHex,
+													filament?.speckleColourHex,
+												),
+											}}
 										/>
 										{filament?.name ?? "Unknown spool"}
 										<span className="text-muted-foreground">

@@ -1,4 +1,5 @@
 import type { ShelfSpool } from "@/features/shelf/shelf-groups"
+import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
 
 const lowGrams = 150
@@ -17,7 +18,9 @@ export function SpoolCard(props: SpoolCardProps) {
 		<li className="flex flex-col bg-ticket text-ticket-foreground shadow-[0_1px_0_rgb(0_0_0/0.15),0_6px_14px_-8px_rgb(0_0_0/0.45)]">
 			<div
 				className="relative h-16 border-b border-ticket-foreground/20"
-				style={{ background: filament?.colourHex ?? "var(--muted)" }}
+				style={{
+					background: swatchBackground(filament?.colourHex, filament?.speckleColourHex),
+				}}
 			>
 				{props.item.slot && (
 					<span className="absolute top-2 right-2 bg-foreground px-1.5 py-0.5 font-heading text-sm font-bold uppercase tracking-wide text-background">
@@ -39,6 +42,14 @@ export function SpoolCard(props: SpoolCardProps) {
 						{filament?.brand ?? "Unknown filament"}
 					</p>
 				</div>
+				{filament?.slicerPreset && (
+					<p className="text-xs leading-snug break-words text-ticket-foreground/60">
+						Preset: {filament.slicerPreset}
+					</p>
+				)}
+				{filament?.notes && (
+					<p className="text-xs leading-snug break-words whitespace-pre-wrap">{filament.notes}</p>
+				)}
 				<div className="mt-auto flex flex-col gap-1">
 					<div className="flex items-baseline justify-between gap-2">
 						<span

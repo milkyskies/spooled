@@ -1,4 +1,5 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
+import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
 import type { Filament } from "@/models/filament"
 import type { SlotAssignment } from "@/models/printer-slot"
@@ -40,9 +41,9 @@ export function AmsStrip() {
 						<div
 							className="h-10 rounded-sm border border-foreground/20"
 							style={{
-								background:
-									colour ??
-									"repeating-linear-gradient(45deg, transparent 0 6px, var(--muted) 6px 12px)",
+								background: colour
+									? swatchBackground(colour, filament?.speckleColourHex)
+									: "repeating-linear-gradient(45deg, transparent 0 6px, var(--muted) 6px 12px)",
 							}}
 							title={filament ? `${filament.brand} ${filament.name}` : "Empty"}
 						/>

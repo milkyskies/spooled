@@ -1355,17 +1355,6 @@ export interface ListedSpool {
   filamentKey: string;
 }
 
-export type FilamentEncodedMaterial = typeof FilamentEncodedMaterial[keyof typeof FilamentEncodedMaterial];
-
-
-export const FilamentEncodedMaterial = {
-  PETG: 'PETG',
-  TPU: 'TPU',
-  PLA: 'PLA',
-  PLA_SUPPORT: 'PLA_SUPPORT',
-  OTHER: 'OTHER',
-} as const;
-
 export interface FilamentEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -1386,10 +1375,17 @@ export interface FilamentEncoded {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   brand: string;
-  material: FilamentEncodedMaterial;
+  /**
+     * The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own.
+     * @pattern ^[A-Z][A-Z0-9+-]*(_SUPPORT)?$
+     */
+  material: string;
   colourHex: string | null;
   /** @exclusiveMinimum 0 */
   diameterMm: number;
+  slicerPreset: string | null;
+  speckleColourHex: string | null;
+  notes: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -1628,20 +1624,9 @@ export type ProductsSetStockTargetBody = {
   stockTarget: number | null;
 };
 
-export type FilamentsCreateFilamentBodyMaterial = typeof FilamentsCreateFilamentBodyMaterial[keyof typeof FilamentsCreateFilamentBodyMaterial];
-
-
-export const FilamentsCreateFilamentBodyMaterial = {
-  PETG: 'PETG',
-  TPU: 'TPU',
-  PLA: 'PLA',
-  PLA_SUPPORT: 'PLA_SUPPORT',
-  OTHER: 'OTHER',
-} as const;
-
 export type FilamentsCreateFilamentBody = {
   /**
-     * The table key in tools/print/filaments.toml of the fab repository, such as elegoo-rapid-petg-white.
+     * The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament.
      * @maxLength 100
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
@@ -1658,21 +1643,14 @@ export type FilamentsCreateFilamentBody = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   brand: string;
-  material: FilamentsCreateFilamentBodyMaterial;
+  /** The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own. Surrounding spaces are removed and letters are capitalised. */
+  material: string;
   colourHex?: string | null;
   diameterMm?: number | null;
+  slicerPreset?: string | null;
+  speckleColourHex?: string | null;
+  notes?: string | null;
 };
-
-export type FilamentsUpdateFilamentBodyMaterial = typeof FilamentsUpdateFilamentBodyMaterial[keyof typeof FilamentsUpdateFilamentBodyMaterial];
-
-
-export const FilamentsUpdateFilamentBodyMaterial = {
-  PETG: 'PETG',
-  TPU: 'TPU',
-  PLA: 'PLA',
-  PLA_SUPPORT: 'PLA_SUPPORT',
-  OTHER: 'OTHER',
-} as const;
 
 export type FilamentsUpdateFilamentBody = {
   /**
@@ -1687,10 +1665,14 @@ export type FilamentsUpdateFilamentBody = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   brand?: string;
-  material?: FilamentsUpdateFilamentBodyMaterial;
+  /** The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own. Surrounding spaces are removed and letters are capitalised. */
+  material?: string;
   colourHex?: string | null;
   /** @exclusiveMinimum 0 */
   diameterMm?: number;
+  slicerPreset?: string | null;
+  speckleColourHex?: string | null;
+  notes?: string | null;
 };
 
 export type SpoolsListSpoolsParams = {
