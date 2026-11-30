@@ -110,6 +110,8 @@ const makeTestLive = (
 			insert: unused,
 		}),
 		Layer.succeed(ListingRepository, {
+			lock: unused,
+			keepShopText: unused,
 			findAll: unused,
 			findById: unused,
 			insert: unused,

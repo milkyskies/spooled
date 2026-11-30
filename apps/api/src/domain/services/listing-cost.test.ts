@@ -1,10 +1,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { DesignId } from "../models/design"
 import { ListingId, ListingRecord } from "../models/listing"
 import { PackagingItemId, type PackagingLine } from "../models/packaging"
 import { PlatformFee, PlatformFeeId, PlatformId } from "../models/platform"
 import { ProductId } from "../models/product"
-import { CalendarDate, Sku, Yen } from "../models/values"
+import { CalendarDate, Sku, Slug, Yen } from "../models/values"
 import { listingCost, type UnitCost } from "./listing-cost"
 
 const uuid = (suffix: string) => `01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`
@@ -24,6 +25,20 @@ const listing = new ListingRecord({
 	startedOn: Option.none(),
 	endedOn: Option.none(),
 	shipWithinDays: Option.none(),
+	productName: "Hotel",
+	productVariant: Option.none(),
+	designId: DesignId.make(uuid("a0")),
+	designSlug: Slug.make("hotel"),
+	platformName: "minne",
+	title: Option.none(),
+	description: Option.none(),
+	tags: [],
+	category: Option.none(),
+	material: Option.none(),
+	colour: Option.none(),
+	dispatchNote: Option.none(),
+	shopText: Option.none(),
+	shopTextAt: Option.none(),
 	prices: [],
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
