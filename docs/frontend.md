@@ -16,4 +16,4 @@
 1. **Now + Queue** (one page on desktop). Left: the live printer card (state, plate, progress, time left, layer), next up, late entries, orders to ship today (paid orders by `shipBy`). Right: the queue as tickets on a rail, in `ListQueue` order, each showing plate, purpose, due date, estimated finish and late in red. Drag to reorder (writes `priority`), buttons to cancel or mark done. Refreshes the printer card every few seconds.
 2. **Day strip.** The next 48 hours as one bar: queue entries as blocks by estimated time, due dates as pins.
 3. **Shelf.** Spools in their colours with grams left, which slot each sits in, slots in `asked` state with their candidates to pick from.
-4. **Money.** Margin per product and per platform, the yearly report with its CSV download.
+4. **Money.** Margin per product and per platform, the yearly report with its CSV download, and the year's expenses by category as money paid. Expenses are read only.

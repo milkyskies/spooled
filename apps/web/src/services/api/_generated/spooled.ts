@@ -418,12 +418,29 @@ export interface CashTotalEncoded {
   netYen: number;
 }
 
+export type _ExpenseNotFoundEncodedTag = typeof _ExpenseNotFoundEncodedTag[keyof typeof _ExpenseNotFoundEncodedTag];
+
+
+export const _ExpenseNotFoundEncodedTag = {
+  ExpenseNotFound: 'ExpenseNotFound',
+} as const;
+
+export interface ExpenseNotFoundEncoded {
+  _tag: _ExpenseNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+/**
+ * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ */
 export type ExpenseEncodedCategory = typeof ExpenseEncodedCategory[keyof typeof ExpenseEncodedCategory];
 
 
 export const ExpenseEncodedCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
   shipping_supplies: 'shipping_supplies',
@@ -436,6 +453,7 @@ export interface ExpenseEncoded {
   id: string;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   spentOn: string;
+  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
   category: ExpenseEncodedCategory;
   /**
      * @minLength 1
@@ -2142,6 +2160,7 @@ export type PackagingSetProductPackagingBody = {
 };
 
 export type ExpensesListExpensesParams = {
+  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
   category?: ExpensesListExpensesCategory;
   /** @pattern ^\d{4}-\d{2}-\d{2}$ */
   spentFrom?: string;
@@ -2155,6 +2174,7 @@ export type ExpensesListExpensesCategory = typeof ExpensesListExpensesCategory[k
 export const ExpensesListExpensesCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
   shipping_supplies: 'shipping_supplies',
@@ -2162,12 +2182,16 @@ export const ExpensesListExpensesCategory = {
   other: 'other',
 } as const;
 
+/**
+ * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ */
 export type ExpensesRecordExpenseBodyCategory = typeof ExpensesRecordExpenseBodyCategory[keyof typeof ExpensesRecordExpenseBodyCategory];
 
 
 export const ExpensesRecordExpenseBodyCategory = {
   equipment: 'equipment',
   tools: 'tools',
+  supplies: 'supplies',
   packaging: 'packaging',
   filament_other: 'filament_other',
   shipping_supplies: 'shipping_supplies',
@@ -2181,6 +2205,7 @@ export type ExpensesRecordExpenseBody = {
      * @pattern ^\d{4}-\d{2}-\d{2}$
      */
   spentOn: string;
+  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
   category: ExpensesRecordExpenseBodyCategory;
   /**
      * What was bought or paid for.
@@ -2196,6 +2221,48 @@ export type ExpensesRecordExpenseBody = {
      * @maximum 2147483647
      */
   amountYen: number;
+  depreciationYears?: number | null;
+};
+
+/**
+ * Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint.
+ */
+export type ExpensesUpdateExpenseBodyCategory = typeof ExpensesUpdateExpenseBodyCategory[keyof typeof ExpensesUpdateExpenseBodyCategory];
+
+
+export const ExpensesUpdateExpenseBodyCategory = {
+  equipment: 'equipment',
+  tools: 'tools',
+  supplies: 'supplies',
+  packaging: 'packaging',
+  filament_other: 'filament_other',
+  shipping_supplies: 'shipping_supplies',
+  fees: 'fees',
+  other: 'other',
+} as const;
+
+export type ExpensesUpdateExpenseBody = {
+  /**
+     * The day the money was spent, as YYYY-MM-DD in Japan.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  spentOn?: string;
+  /** Use tools for things that last. Use supplies (消耗品) for things used up and bought again, such as sandpaper, tape, glue and paint. */
+  category?: ExpensesUpdateExpenseBodyCategory;
+  /**
+     * What was bought or paid for.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  description?: string;
+  vendor?: string | null;
+  /**
+     * The amount paid in yen.
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  amountYen?: number;
   depreciationYears?: number | null;
 };
 
@@ -3805,6 +3872,87 @@ export const expensesRecordExpense = async (expensesRecordExpenseBody: ExpensesR
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(expensesRecordExpenseBody)
+  }
+);}
+
+
+
+export type expensesUpdateExpenseResponse200 = {
+  data: ExpenseEncoded
+  status: 200
+}
+
+export type expensesUpdateExpenseResponse404 = {
+  data: ExpenseNotFoundEncoded
+  status: 404
+}
+
+export type expensesUpdateExpenseResponseSuccess = (expensesUpdateExpenseResponse200) & {
+  headers: Headers;
+};
+export type expensesUpdateExpenseResponseError = (expensesUpdateExpenseResponse404) & {
+  headers: Headers;
+};
+
+export type expensesUpdateExpenseResponse = (expensesUpdateExpenseResponseSuccess | expensesUpdateExpenseResponseError)
+
+export const getExpensesUpdateExpenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/expenses/${id}`
+}
+
+export const expensesUpdateExpense = async (id: string,
+    expensesUpdateExpenseBody: ExpensesUpdateExpenseBody, options?: Parameters<typeof apiFetch>[1]): Promise<expensesUpdateExpenseResponse> => {
+
+  return apiFetch<expensesUpdateExpenseResponse>(getExpensesUpdateExpenseUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(expensesUpdateExpenseBody)
+  }
+);}
+
+
+
+export type expensesDeleteExpenseResponse200 = {
+  data: ExpenseEncoded
+  status: 200
+}
+
+export type expensesDeleteExpenseResponse404 = {
+  data: ExpenseNotFoundEncoded
+  status: 404
+}
+
+export type expensesDeleteExpenseResponseSuccess = (expensesDeleteExpenseResponse200) & {
+  headers: Headers;
+};
+export type expensesDeleteExpenseResponseError = (expensesDeleteExpenseResponse404) & {
+  headers: Headers;
+};
+
+export type expensesDeleteExpenseResponse = (expensesDeleteExpenseResponseSuccess | expensesDeleteExpenseResponseError)
+
+export const getExpensesDeleteExpenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/expenses/${id}`
+}
+
+export const expensesDeleteExpense = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<expensesDeleteExpenseResponse> => {
+
+  return apiFetch<expensesDeleteExpenseResponse>(getExpensesDeleteExpenseUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
   }
 );}
 

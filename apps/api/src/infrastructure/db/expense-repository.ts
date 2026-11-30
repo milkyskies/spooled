@@ -1,10 +1,11 @@
-import { and, desc, eq, gte, lt } from "drizzle-orm"
+import { and, desc, eq, gte, lt, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
-import { Expense } from "../../domain/models/expense"
+import { Expense, type ExpenseId } from "../../domain/models/expense"
 import { DbError } from "../../domain/repositories/db-error"
 import {
 	type ExpenseFilter,
+	type ExpensePatch,
 	ExpenseRepository,
 	type NewExpense,
 } from "../../domain/repositories/expense-repository"
@@ -53,6 +54,27 @@ export const ExpenseRepositoryLive = Layer.effect(
 				return inserted.value
 			})
 
-		return ExpenseRepository.of({ findAll, insert })
+		// Drizzle leaves a column untouched when its value is undefined.
+		const update = (id: ExpenseId, patch: ExpensePatch) =>
+			expenses.first(
+				db
+					.update(expenseTable)
+					.set({
+						spentOn: patch.spentOn,
+						category: patch.category,
+						description: patch.description,
+						vendor: patch.vendor && Option.getOrNull(patch.vendor),
+						amountYen: patch.amountYen,
+						depreciationYears: patch.depreciationYears && Option.getOrNull(patch.depreciationYears),
+						updatedAt: sql`now()`,
+					})
+					.where(eq(expenseTable.id, id))
+					.returning(),
+			)
+
+		const remove = (id: ExpenseId) =>
+			expenses.first(db.delete(expenseTable).where(eq(expenseTable.id, id)).returning())
+
+		return ExpenseRepository.of({ findAll, insert, update, remove })
 	}),
 )
