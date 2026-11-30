@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
-import { Filament, FilamentId } from "../../domain/models/filament"
+import { Filament, FilamentId, Material } from "../../domain/models/filament"
 import { Spool } from "../../domain/models/spool"
 import { FilamentKey } from "../../domain/models/values"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -13,9 +13,12 @@ const white = new Filament({
 	key: FilamentKey.make("elegoo-rapid-petg-white"),
 	name: "Rapid PETG White",
 	brand: "ELEGOO",
-	material: "PETG",
+	material: Material.make("PETG"),
 	colourHex: Option.none(),
 	diameterMm: 1.75,
+	slicerPreset: Option.none(),
+	speckleColourHex: Option.none(),
+	notes: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 })

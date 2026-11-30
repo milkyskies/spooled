@@ -28,7 +28,13 @@ export const FilamentRepositoryLive = Layer.effect(
 			filaments.first(
 				db
 					.insert(filamentTable)
-					.values({ ...filament, colourHex: Option.getOrNull(filament.colourHex) })
+					.values({
+						...filament,
+						colourHex: Option.getOrNull(filament.colourHex),
+						slicerPreset: Option.getOrNull(filament.slicerPreset),
+						speckleColourHex: Option.getOrNull(filament.speckleColourHex),
+						notes: Option.getOrNull(filament.notes),
+					})
 					.onConflictDoNothing({ target: filamentTable.key })
 					.returning(),
 			)
@@ -44,6 +50,9 @@ export const FilamentRepositoryLive = Layer.effect(
 						material: patch.material,
 						colourHex: patch.colourHex && Option.getOrNull(patch.colourHex),
 						diameterMm: patch.diameterMm,
+						slicerPreset: patch.slicerPreset && Option.getOrNull(patch.slicerPreset),
+						speckleColourHex: patch.speckleColourHex && Option.getOrNull(patch.speckleColourHex),
+						notes: patch.notes && Option.getOrNull(patch.notes),
 						updatedAt: sql`now()`,
 					})
 					.where(eq(filamentTable.key, key))

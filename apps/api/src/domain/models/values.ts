@@ -6,6 +6,10 @@ export const Name = Schema.String.check(
 	Schema.isMaxLength(200),
 )
 
+export const NonBlankText = Schema.String.check(
+	Schema.isPattern(/\S/u, { expected: "text that is not blank" }),
+)
+
 const kebabCase = Schema.isPattern(/^[a-z0-9]+(-[a-z0-9]+)*$/u, {
 	expected: "lowercase words joined by hyphens, such as shrimp-hotel",
 })

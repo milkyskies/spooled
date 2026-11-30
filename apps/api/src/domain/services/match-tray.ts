@@ -1,5 +1,5 @@
-import { Array as Arr, Option, Order } from "effect"
-import type { Filament, FilamentId, Material } from "../models/filament"
+import { Array as Arr, Option, Order, Schema } from "effect"
+import { type Filament, type FilamentId, Material } from "../models/filament"
 import type { SlotAssignment, TrayValues } from "../models/printer-slot"
 import type { Spool, SpoolId } from "../models/spool"
 import { deltaE76 } from "./colour-distance"
@@ -11,24 +11,23 @@ const clearLead = 10
 // Bambu's own support filaments for PLA can report their material as plain PLA, so their preset ids decide.
 const plaSupportPresets: ReadonlySet<string> = new Set(["GFS00", "GFS02", "GFS05"])
 
-export const materialOfTray = (trayType: string, presetId: Option.Option<string>): Material => {
-	if (Option.exists(presetId, (id) => plaSupportPresets.has(id))) return "PLA_SUPPORT"
+const plaSupport = Material.make("PLA_SUPPORT")
+const tpu = Material.make("TPU")
+const other = Material.make("OTHER")
+const decodeMaterial = Schema.decodeUnknownOption(Material)
 
-	switch (trayType) {
-		case "PETG":
-			return "PETG"
-		case "PLA":
-			return "PLA"
-		case "PLA-S":
-			return "PLA_SUPPORT"
-		case "TPU":
-		case "TPU-AMS":
-			return "TPU"
-		default:
-			return "OTHER"
-	}
+export const materialOfTray = (trayType: string, presetId: Option.Option<string>): Material => {
+	if (Option.exists(presetId, (id) => plaSupportPresets.has(id))) return plaSupport
+
+	const normalised = trayType.trim().toUpperCase()
+
+	if (normalised === "TPU-AMS") return tpu
+
+	// The printer marks a support filament with a trailing -S, as in PLA-S.
+	return Option.getOrElse(decodeMaterial(normalised.replace(/-S$/u, "_SUPPORT")), () => other)
 }
 
+// A filament recorded as OTHER stands in for any material that no filament is recorded as.
 export const filamentsOfTray = (
 	{ material, presetId }: TrayValues,
 	filaments: ReadonlyArray<Filament>,
@@ -39,8 +38,11 @@ export const filamentsOfTray = (
 			onNone: () => [],
 			onSome: (trayType) => {
 				const wanted = materialOfTray(trayType, presetId)
+				const exact = filaments.filter((filament) => filament.material === wanted)
 
-				return filaments.filter((filament) => filament.material === wanted)
+				if (exact.length > 0) return exact
+
+				return filaments.filter((filament) => filament.material === other)
 			},
 		},
 	)

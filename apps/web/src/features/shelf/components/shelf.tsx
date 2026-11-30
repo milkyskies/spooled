@@ -2,12 +2,12 @@ import { useSuspenseQueries } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
 import { AskedSlots } from "@/features/shelf/components/asked-slots"
 import { SpoolCard } from "@/features/shelf/components/spool-card"
-import { groupShelf, type MaterialGroup } from "@/features/shelf/shelf-groups"
+import { groupShelf } from "@/features/shelf/shelf-groups"
 import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
 import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
 
-const materialName = (material: MaterialGroup["material"]) => {
+const materialName = (material: string) => {
 	switch (material) {
 		case "PLA_SUPPORT":
 			return "PLA support"
@@ -15,15 +15,8 @@ const materialName = (material: MaterialGroup["material"]) => {
 			return "Unknown material"
 		case "OTHER":
 			return "Other"
-		case "PLA":
-		case "PETG":
-		case "TPU":
+		default:
 			return material
-		default: {
-			const exhaustive: never = material
-
-			return exhaustive
-		}
 	}
 }
 

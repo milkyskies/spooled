@@ -618,7 +618,7 @@
 										"type": "string",
 										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
 										"maxLength": 100,
-										"description": "The table key in tools/print/filaments.toml of the fab repository, such as elegoo-rapid-petg-white."
+										"description": "The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament."
 									},
 									"name": {
 										"type": "string",
@@ -634,12 +634,16 @@
 									},
 									"material": {
 										"type": "string",
-										"enum": [
+										"description": "The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own. Surrounding spaces are removed and letters are capitalised.",
+										"examples": [
 											"PETG",
 											"TPU",
 											"PLA",
-											"PLA_SUPPORT",
-											"OTHER"
+											"ASA",
+											"PA-CF",
+											"PC",
+											"PVA",
+											"PLA_SUPPORT"
 										]
 									},
 									"colourHex": {
@@ -662,6 +666,53 @@
 												"type": "number",
 												"exclusiveMinimum": 0,
 												"description": "Defaults to 1.75."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"slicerPreset": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"speckleColourHex": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^#[0-9a-fA-F]{6}$",
+												"description": "The fleck colour of a flecked filament such as marble, written as #rrggbb."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Free text about the filament."
 											},
 											{
 												"type": "null"
@@ -747,12 +798,16 @@
 									},
 									"material": {
 										"type": "string",
-										"enum": [
+										"description": "The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own. Surrounding spaces are removed and letters are capitalised.",
+										"examples": [
 											"PETG",
 											"TPU",
 											"PLA",
-											"PLA_SUPPORT",
-											"OTHER"
+											"ASA",
+											"PA-CF",
+											"PC",
+											"PVA",
+											"PLA_SUPPORT"
 										]
 									},
 									"colourHex": {
@@ -770,6 +825,44 @@
 									"diameterMm": {
 										"type": "number",
 										"exclusiveMinimum": 0
+									},
+									"slicerPreset": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"speckleColourHex": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^#[0-9a-fA-F]{6}$",
+												"description": "The fleck colour of a flecked filament such as marble, written as #rrggbb. Omit to keep the current one. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Free text about the filament. Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
 									}
 								},
 								"additionalProperties": false
@@ -7338,13 +7431,18 @@
 					},
 					"material": {
 						"type": "string",
-						"enum": [
+						"description": "The kind of plastic in capitals, such as PETG, TPU, PLA, ASA, PA-CF, PC or PVA. A support filament ends in _SUPPORT, such as PLA_SUPPORT. OTHER stands for a plastic with no name of its own.",
+						"examples": [
 							"PETG",
 							"TPU",
 							"PLA",
-							"PLA_SUPPORT",
-							"OTHER"
-						]
+							"ASA",
+							"PA-CF",
+							"PC",
+							"PVA",
+							"PLA_SUPPORT"
+						],
+						"pattern": "^[A-Z][A-Z0-9+-]*(_SUPPORT)?$"
 					},
 					"colourHex": {
 						"anyOf": [
@@ -7361,6 +7459,44 @@
 						"type": "number",
 						"exclusiveMinimum": 0
 					},
+					"slicerPreset": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200,
+								"description": "The Bambu Studio filament preset name, including the nozzle, such as Generic PETG @BBL X2D 0.4 nozzle."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"speckleColourHex": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^#[0-9a-fA-F]{6}$",
+								"description": "The fleck colour of a flecked filament such as marble, written as #rrggbb."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S",
+								"description": "Free text about the filament."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -7376,6 +7512,9 @@
 					"material",
 					"colourHex",
 					"diameterMm",
+					"slicerPreset",
+					"speckleColourHex",
+					"notes",
 					"createdAt",
 					"updatedAt"
 				],
