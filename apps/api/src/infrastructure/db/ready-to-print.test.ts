@@ -44,7 +44,7 @@ import { RepositoriesLive } from "./repositories-live"
 
 // These tests empty the database they run in, so they only accept one whose name ends in _test.
 const url = Option.fromUndefinedOr(process.env.TEST_DATABASE_URL).pipe(
-	Option.filter((value) => new URL(value).pathname.endsWith("_test")),
+	Option.filter((value) => URL.canParse(value) && new URL(value).pathname.endsWith("_test")),
 )
 
 const SqlTest = PgClient.layer({
