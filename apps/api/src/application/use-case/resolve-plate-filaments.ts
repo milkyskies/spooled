@@ -1,0 +1,10 @@
+import { Effect } from "effect"
+import { getFilamentByKey } from "./get-filament-by-key"
+import type { PlateFilamentLine } from "./plate-inputs"
+
+export const resolvePlateFilaments = (lines: ReadonlyArray<PlateFilamentLine>) =>
+	Effect.forEach(lines, ({ filamentKey, grams }) =>
+		getFilamentByKey(filamentKey).pipe(
+			Effect.map((filament) => ({ filamentId: filament.id, grams })),
+		),
+	).pipe(Effect.withSpan("resolvePlateFilaments"))

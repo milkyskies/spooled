@@ -1,5 +1,5 @@
 import { Effect, Option, Schema } from "effect"
-import { type Design, DesignId, DesignStatus } from "../../domain/models/design"
+import { type Design, DesignId, DesignStatus, NextStep } from "../../domain/models/design"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import { Name, Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
@@ -14,6 +14,7 @@ export const CreateDesignInput = Schema.Struct({
 	status: Schema.OptionFromOptionalNullOr(
 		DesignStatus.annotate({ description: "Defaults to drafting." }),
 	),
+	nextStep: Schema.OptionFromOptionalNullOr(NextStep),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
 })
 export type CreateDesignInput = typeof CreateDesignInput.Type
@@ -31,6 +32,7 @@ export const createDesign = (
 			slug: input.slug,
 			name: input.name,
 			status: Option.getOrElse(input.status, () => "drafting" as const),
+			nextStep: input.nextStep,
 			notes: input.notes,
 		})
 

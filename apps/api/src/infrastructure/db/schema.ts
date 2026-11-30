@@ -2,6 +2,7 @@ import { type SQL, sql } from "drizzle-orm"
 import {
 	type AnyPgColumn,
 	boolean,
+	bytea,
 	check,
 	date,
 	foreignKey,
@@ -18,6 +19,7 @@ import {
 	uuid,
 } from "drizzle-orm/pg-core"
 import { DesignStatus } from "../../domain/models/design"
+import { PictureType } from "../../domain/models/design-picture"
 import { ExpenseCategory } from "../../domain/models/expense"
 import { Material } from "../../domain/models/filament"
 import { ListingStatus } from "../../domain/models/listing"
@@ -58,10 +60,27 @@ export const designTable = pgTable(
 		slug: text("slug").notNull().unique(),
 		name: text("name").notNull(),
 		status: text("status").notNull(),
+		nextStep: text("next_step"),
 		notes: text("notes"),
 		...timestamps(),
 	},
 	(table) => [check("design_status_check", isOneOf(table.status, DesignStatus.literals))],
+)
+
+// A table of its own keeps the bytes out of every read of the designs.
+export const designPictureTable = pgTable(
+	"design_picture",
+	{
+		designId: uuid("design_id")
+			.primaryKey()
+			.references(() => designTable.id, { onDelete: "cascade" }),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check("design_picture_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
 )
 
 export const productTable = pgTable(
@@ -128,6 +147,7 @@ export const plateTable = pgTable(
 		name: text("name").notNull(),
 		minutes: integer("minutes"),
 		notes: text("notes"),
+		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [unique().on(table.designId, table.name)],
@@ -148,6 +168,24 @@ export const plateOutputTable = pgTable(
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+	],
+)
+
+export const plateFilamentTable = pgTable(
+	"plate_filament",
+	{
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		filamentId: uuid("filament_id")
+			.notNull()
+			.references(() => filamentTable.id),
+		grams: grams("grams").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		primaryKey({ columns: [table.plateId, table.filamentId] }),
+		check("plate_filament_grams_check", sql`${table.grams} > 0`),
 	],
 )
 

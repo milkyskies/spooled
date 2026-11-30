@@ -69,6 +69,8 @@ const plate = (suffix: string, name: string, quantity: number) =>
 		minutes: Option.none(),
 		notes: Option.none(),
 		outputs: [{ productId: clip.id, productSku: clip.sku, quantity }],
+		filaments: [],
+		outputsChangedAt: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
@@ -157,6 +159,10 @@ const makeTestLive = (
 				),
 			findById: unused,
 			insert: unused,
+			update: unused,
+			remove: unused,
+			hasPrintJobs: unused,
+			hasQueueEntries: unused,
 		}),
 		Layer.succeed(QueueRepository, {
 			lock: () => Effect.void,

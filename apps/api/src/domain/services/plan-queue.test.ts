@@ -25,6 +25,8 @@ const plate = (suffix: string, name: string, quantity = 1) =>
 		minutes: Option.none(),
 		notes: Option.none(),
 		outputs: [{ productId: hotelId, productSku: hotelSku, quantity }],
+		filaments: [],
+		outputsChangedAt: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
