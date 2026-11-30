@@ -21,7 +21,11 @@ import {
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
 import { ExpenseCategory } from "../../domain/models/expense"
-import { materialPattern } from "../../domain/models/filament"
+import {
+	bedTemperatureRangeC,
+	materialPattern,
+	nozzleTemperatureRangeC,
+} from "../../domain/models/filament"
 import { ListingStatus } from "../../domain/models/listing"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
@@ -39,6 +43,9 @@ const isOneOf = (column: AnyPgColumn, values: ReadonlyArray<string>): SQL =>
 
 const matches = (column: AnyPgColumn, pattern: RegExp): SQL =>
 	sql`${column} ~ ${sql.raw(`'${pattern.source}'`)}`
+
+const isWithin = (column: AnyPgColumn, range: { minimum: number; maximum: number }): SQL =>
+	sql`${column} between ${sql.raw(`${range.minimum} and ${range.maximum}`)}`
 
 const grams = (name: string) => numeric(name, { precision: 10, scale: 2, mode: "number" })
 
@@ -119,9 +126,21 @@ export const filamentTable = pgTable(
 		slicerPreset: text("slicer_preset"),
 		speckleColourHex: text("speckle_colour_hex"),
 		notes: text("notes"),
+		nozzleTemperatureC: integer("nozzle_temperature_c"),
+		bedTemperatureC: integer("bed_temperature_c"),
 		...timestamps(),
 	},
-	(table) => [check("filament_material_check", matches(table.material, materialPattern))],
+	(table) => [
+		check("filament_material_check", matches(table.material, materialPattern)),
+		check(
+			"filament_nozzle_temperature_c_check",
+			isWithin(table.nozzleTemperatureC, nozzleTemperatureRangeC),
+		),
+		check(
+			"filament_bed_temperature_c_check",
+			isWithin(table.bedTemperatureC, bedTemperatureRangeC),
+		),
+	],
 )
 
 export const spoolTable = pgTable(
