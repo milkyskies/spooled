@@ -22,6 +22,7 @@ import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
 import { SettingRepositoryLive } from "./setting-repository"
+import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
 import { TaskRepositoryLive } from "./task-repository"
@@ -38,6 +39,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	FilamentRepositoryLive,
 	FilamentTestRepositoryLive,
 	SpoolRepositoryLive,
+	SpoolChargeRepositoryLive,
 	PrintJobRepositoryLive,
 	PrintJobEditRepositoryLive,
 	SettingRepositoryLive,

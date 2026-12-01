@@ -425,6 +425,21 @@ export const printJobFilamentTable = pgTable(
 	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
 )
 
+// A row outlives the removal of its spool from the print, because a spool stopped at full still holds grams the print took.
+export const printJobSpoolChargeTable = pgTable(
+	"print_job_spool_charge",
+	{
+		printJobId: printJobId(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		takenGrams: grams("taken_grams").notNull(),
+		ceilingGrams: grams("ceiling_grams").notNull(),
+		...timestamps(),
+	},
+	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
 export const printJobOutputTable = pgTable(
 	"print_job_output",
 	{

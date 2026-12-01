@@ -10,6 +10,7 @@ import type { PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { ProductId } from "../../domain/models/product"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
+import type { SpoolCharge } from "../../domain/models/spool-charge"
 import { ProductStock, StockMovement, StockMovementId } from "../../domain/models/stock"
 import {
 	BedKey,
@@ -27,6 +28,7 @@ import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
+import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -178,6 +180,8 @@ const recordedMovements = (job: PrintJobRecord) =>
 const makeStore = ({ job = printed(), movements, spools, plates = [] }: Setup = {}) => {
 	const edits: Array<PrintJobEdit> = []
 	const locks: Array<string> = []
+	const charges = new Map<SpoolId, SpoolCharge>()
+	const stored: Array<PlateRecord> = [...plates]
 
 	return {
 		job,
@@ -185,8 +189,9 @@ const makeStore = ({ job = printed(), movements, spools, plates = [] }: Setup = 
 		spools: new Map(
 			(spools ?? [spool(whiteId, 500), spool(blackId, 200, "sealed")]).map((s) => [s.id, s]),
 		),
-		plates,
+		plates: stored,
 		edits,
+		charges,
 		writes: 0,
 		locks,
 	}
@@ -269,6 +274,15 @@ const makeTestLive = (store: Store) => {
 		Layer.succeed(PrintJobEditRepository, {
 			findByPrintJob: () => Effect.sync(() => store.edits.toReversed()),
 			insert: (edit) => Effect.sync(() => void store.edits.push(edit)),
+		}),
+		Layer.succeed(SpoolChargeRepository, {
+			findByPrintJob: () => Effect.sync(() => Array.from(store.charges.values())),
+			save: (_id, saved) =>
+				Effect.sync(() => {
+					for (const charge of saved) {
+						store.charges.set(charge.spoolId, charge)
+					}
+				}),
 		}),
 		Layer.succeed(SpoolRepository, {
 			findAll: unused,
@@ -774,6 +788,242 @@ describe("correcting the result", () => {
 			}),
 		)
 	})
+})
+
+const platePart = (suffix: number, name: string) =>
+	new PlateRecord({ ...clipPlate, id: PlateId.make(uuid(suffix)), name, outputs: [hook(1)] })
+
+// A hook is made from a body and a lid, each printed on its own plate.
+const bodyPlate = platePart(32, "body")
+const lidPlate = platePart(33, "lid")
+
+describe("changing the result of a run of a product made from several plates", () => {
+	const refused = (store: Store, outcome: PrintOutcome) =>
+		Effect.gen(function* () {
+			const before = [store.writes, store.edits.length, store.movements.length]
+			const error = yield* Effect.flip(
+				correct(store, { outcome, ...grams([whiteId, 50]), notes: Option.some("kept out") }),
+			)
+
+			expect(error).toMatchObject({ _tag: "SetResultLocked", productSkus: ["HOOK"] })
+			expect(error.message).toBe(
+				"Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates: HOOK.",
+			)
+			expect([store.writes, store.edits.length, store.movements.length]).toStrictEqual(before)
+			expect(left(store, whiteId)).toBe(500)
+		})
+
+	const run = (plate: PlateRecord, fields: Partial<PrintJobRecord>) =>
+		printed({ plate: Option.some(plate.name), plateId: Option.some(plate.id), ...fields })
+
+	it.effect("refuses it for a run that did not complete the item", () => {
+		const store = makeStore({
+			job: run(bodyPlate, { outputs: [] }),
+			plates: [bodyPlate, lidPlate],
+		})
+
+		return using(store, refused(store, "failed"))
+	})
+
+	it.effect("refuses it for the run that completed the item", () => {
+		const store = makeStore({
+			job: run(lidPlate, { outputs: [hook(1)] }),
+			plates: [bodyPlate, lidPlate],
+		})
+
+		return using(store, refused(store, "cancelled"))
+	})
+
+	it.effect("refuses to make a failed run successful when its plate is one of several", () => {
+		const store = makeStore({
+			job: unsuccessful("failed", { plate: Option.some("body") }),
+			plates: [bodyPlate, lidPlate],
+		})
+
+		return using(store, refused(store, "success"))
+	})
+
+	it.effect("refuses it for recorded items of such a product on a run that names no plate", () => {
+		const store = makeStore({
+			job: printed({ outputs: [hook(1)] }),
+			plates: [bodyPlate, lidPlate],
+		})
+
+		return using(store, refused(store, "failed"))
+	})
+
+	it.effect("refuses to bring back items of a product that has since gained a plate", () => {
+		const store = makeStore({ job: printed({ outputs: [hook(1)] }), plates: [bodyPlate] })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { outcome: "failed" })
+
+				store.plates.push(lidPlate)
+
+				const error = yield* Effect.flip(correct(store, { outcome: "success" }))
+
+				expect(error).toMatchObject({ _tag: "SetResultLocked", productSkus: ["HOOK"] })
+				expect(inStock(store)).toStrictEqual([0, 0])
+			}),
+		)
+	})
+
+	it.effect("still corrects everything else, and changes failed to cancelled", () => {
+		const store = makeStore({
+			job: unsuccessful("failed", { plate: Option.some("body") }),
+			plates: [bodyPlate, lidPlate],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { outcome: "cancelled", ...grams([whiteId, 50]) })
+
+				expect(job.outcome).toBe("cancelled")
+				expect(left(store, whiteId)).toBe(488)
+				expect(store.movements).toStrictEqual([])
+			}),
+		)
+	})
+})
+
+const Hundredths = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 150_000 }))
+
+// One save of the grams of both spools. Zero leaves the spool off the print.
+const GramsEdit = Schema.Struct({ white: Hundredths, black: Hundredths, weights: Schema.Boolean })
+
+const Chain = Schema.Array(GramsEdit).check(Schema.isMaxLength(6))
+
+const saveGrams = (store: Store, edit: typeof GramsEdit.Type) => {
+	const usages = [
+		[whiteId, edit.white / 100],
+		[blackId, edit.black / 100],
+	] as const
+
+	return correct(store, {
+		...grams(...usages.filter(([, amount]) => amount > 0)),
+		changeSpoolWeights: edit.weights,
+	})
+}
+
+const gramsOnPrint = (store: Store, id: SpoolId) =>
+	Math.round((store.job.filaments.find((usage) => usage.spoolId === id)?.grams ?? 0) * 100)
+
+const bothSpools = (store: Store) => [left(store, whiteId), left(store, blackId)]
+
+// The white spool starts anywhere, above its full weight included, with a print of 38 g recorded on it.
+const startingAt = (weight: number) =>
+	makeStore({ spools: [spool(whiteId, weight / 100), spool(blackId, 200)] })
+
+describe("the grams a print really took from a spool", () => {
+	const roundTrip = (weight: number, recorded: number, edited: number) => {
+		const store = makeStore({
+			job: printed({ filaments: [used(whiteId, recorded)] }),
+			spools: [spool(whiteId, weight)],
+		})
+
+		return using(
+			store,
+			Effect.forEach([edited, recorded], (amount) =>
+				correct(store, grams(...(amount > 0 ? [[whiteId, amount] as const] : []))).pipe(
+					Effect.map(() => left(store, whiteId)),
+				),
+			),
+		)
+	}
+
+	it.effect("comes back from the floor to the weight it started at", () =>
+		Effect.gen(function* () {
+			expect(yield* roundTrip(5, 38, 50)).toStrictEqual([0, 5])
+		}),
+	)
+
+	it.effect("comes back from a full spool to the weight it started at", () =>
+		Effect.gen(function* () {
+			expect(yield* roundTrip(990, 38, 10)).toStrictEqual([1000, 990])
+			expect(yield* roundTrip(990, 38, 0)).toStrictEqual([1000, 990])
+		}),
+	)
+
+	it.effect("comes back to a weight above full", () =>
+		Effect.gen(function* () {
+			expect(yield* roundTrip(1010, 38, 58)).toStrictEqual([990, 1010])
+		}),
+	)
+
+	it.effect("counts grams saved with the switch off as already off the spool", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { ...grams([whiteId, 41]), changeSpoolWeights: false })
+				yield* correct(store, grams([whiteId, 38]))
+
+				expect(left(store, whiteId)).toBe(503)
+			}),
+		)
+	})
+
+	it.effect.prop(
+		"lands where it started when any save in any chain is undone",
+		{ weight: Hundredths, chain: Chain },
+		({ weight, chain }) => {
+			const store = startingAt(weight)
+
+			return using(
+				store,
+				Effect.forEach(chain, (edit) =>
+					Effect.gen(function* () {
+						const weights = bothSpools(store)
+						const back = {
+							white: gramsOnPrint(store, whiteId),
+							black: gramsOnPrint(store, blackId),
+							weights: edit.weights,
+						}
+
+						yield* saveGrams(store, edit)
+						yield* saveGrams(store, back)
+
+						expect(bothSpools(store)).toStrictEqual(weights)
+
+						yield* saveGrams(store, edit)
+
+						for (const [index, current] of bothSpools(store).entries()) {
+							expect(current).toBeGreaterThanOrEqual(0)
+							expect(current).toBeLessThanOrEqual(index === 0 ? Math.max(1000, weight / 100) : 1000)
+						}
+					}),
+				),
+			)
+		},
+	)
+
+	it.effect.prop(
+		"leaves a spool at a weight that depends only on the grams now saved, with the switch on",
+		{ weight: Hundredths, chain: Chain },
+		({ weight, chain }) => {
+			const store = startingAt(weight)
+			const expected = (held: number, full: number, current: number) =>
+				Math.min(full, Math.max(0, held - current)) / 100
+
+			return using(
+				store,
+				Effect.forEach(chain, (edit) =>
+					saveGrams(store, { ...edit, weights: true }).pipe(
+						Effect.map(() =>
+							expect(bothSpools(store)).toStrictEqual([
+								expected(weight + 3800, Math.max(100_000, weight), edit.white),
+								expected(20_000, 100_000, edit.black),
+							]),
+						),
+					),
+				),
+			)
+		},
+	)
 })
 
 describe("correcting the purpose", () => {

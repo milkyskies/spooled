@@ -11,6 +11,7 @@ import type {
 	PrintPurpose,
 } from "../models/print-job"
 import type { PrintJobId } from "../models/print-job-id"
+import type { SpoolCharge } from "../models/spool-charge"
 import type { DbError } from "./db-error"
 
 export type NewPrintJob = Pick<
@@ -36,6 +37,10 @@ export type NewPrintJob = Pick<
 >
 
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
+
+// A spool of a new print, with what recording it takes from that spool.
+export type ChargedPrintJobFilament = NewPrintJobFilament &
+	Pick<SpoolCharge, "takenGrams" | "ceilingGrams">
 
 export type NewPrintJobOutput = Pick<PrintJobOutput, "productId" | "quantity">
 
@@ -88,7 +93,7 @@ export class PrintJobRepository extends Context.Service<
 		// False means the printer job id is already stored, and nothing was written.
 		readonly insert: (
 			job: NewPrintJob,
-			filaments: ReadonlyArray<NewPrintJobFilament>,
+			filaments: ReadonlyArray<ChargedPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) => Effect.Effect<boolean, DbError>
 		// Moves updatedAt forward even when the patch is empty of columns, because a correction compares it to refuse a stale save.

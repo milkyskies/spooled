@@ -2833,6 +2833,22 @@ export interface StockAlreadyGoneEncoded {
   shortages: StockAlreadyGoneEncodedShortagesItem[];
 }
 
+export type _SetResultLockedEncodedTag = typeof _SetResultLockedEncodedTag[keyof typeof _SetResultLockedEncodedTag];
+
+
+export const _SetResultLockedEncodedTag = {
+  SetResultLocked: 'SetResultLocked',
+} as const;
+
+export interface SetResultLockedEncoded {
+  _tag: _SetResultLockedEncodedTag;
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSkus: string[];
+}
+
 export type _PrintJobChangedEncodedTag = typeof _PrintJobChangedEncodedTag[keyof typeof _PrintJobChangedEncodedTag];
 
 
@@ -7595,7 +7611,7 @@ export type printJobsUpdatePrintJobResponse404 = {
 }
 
 export type printJobsUpdatePrintJobResponse409 = {
-  data: NozzleDoesNotFitEncoded | PrintJobChangedEncoded | StockAlreadyGoneEncoded
+  data: NozzleDoesNotFitEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded
   status: 409
 }
 

@@ -1,18 +1,12 @@
-import { Array as Arr, Equal, Option } from "effect"
-import type { PrintJobFilament, PrintJobRecord } from "../models/print-job"
-import type {
-	PrintJobEdit,
-	PrintJobFieldChange,
-	PrintJobNotice,
-	SpoolWeightChange,
-} from "../models/print-job-edit"
+import { Array as Arr, Equal } from "effect"
+import type { PlateRecord } from "../models/plate"
+import type { PrintJobOutput, PrintJobRecord } from "../models/print-job"
+import type { PrintJobEdit, PrintJobFieldChange } from "../models/print-job-edit"
 import type { ProductId } from "../models/product"
-import type { Spool, SpoolId } from "../models/spool"
 import type { ProductStock } from "../models/stock"
 import type { StockShortage } from "../models/stock-already-gone"
-import { Grams, PositiveGrams } from "../models/values"
-
-type Usage = Pick<PrintJobFilament, "spoolId" | "grams">
+import { gramsMoved, type Usage } from "./grams"
+import { plateSet } from "./plate-set"
 
 // What a correction can change about a print, apart from its finished items.
 export type CorrectablePrint = Pick<
@@ -32,88 +26,6 @@ export type CorrectablePrint = Pick<
 	| "rightNozzleKey"
 	| "bedKey"
 > & { readonly filaments: ReadonlyArray<Usage> }
-
-// Grams are counted in whole hundredths, which is what the database stores, so a spool moves by exactly what the print records.
-const toHundredths = (grams: number) => Math.round(grams * 100)
-
-export const storedGrams = (grams: number) => PositiveGrams.make(toHundredths(grams) / 100)
-
-export type GramsMoved = {
-	readonly spoolId: SpoolId
-	readonly from: Option.Option<Usage["grams"]>
-	readonly to: Option.Option<Usage["grams"]>
-	// Positive takes more off the spool and negative gives grams back.
-	readonly takenGrams: number
-}
-
-const gramsOn = (usages: ReadonlyArray<Usage>, spoolId: SpoolId) =>
-	Arr.findFirst(usages, (usage) => usage.spoolId === spoolId).pipe(Option.map(({ grams }) => grams))
-
-const orZero = (grams: Option.Option<number>) => toHundredths(Option.getOrElse(grams, () => 0))
-
-// One entry for each spool whose grams differ, in spool id order.
-export const gramsMoved = (
-	before: ReadonlyArray<Usage>,
-	after: ReadonlyArray<Usage>,
-): ReadonlyArray<GramsMoved> =>
-	Array.from(new Set([...before, ...after].map((usage) => usage.spoolId)))
-		.toSorted((a, b) => a.localeCompare(b))
-		.map((spoolId) => {
-			const from = gramsOn(before, spoolId)
-			const to = gramsOn(after, spoolId)
-
-			return { spoolId, from, to, takenGrams: (orZero(to) - orZero(from)) / 100 }
-		})
-		.filter((moved) => moved.takenGrams !== 0)
-
-export type SpoolShift = {
-	// None when the weight stays as it is.
-	readonly weight: Option.Option<SpoolWeightChange>
-	readonly notices: ReadonlyArray<PrintJobNotice>
-}
-
-// Moves a spool's weight by a correction. It never goes below 0, and grams given back never lift it above a full spool. The status stays, because only a real use changes it.
-export const shiftSpool = (
-	spool: Pick<Spool, "id" | "remainingGrams" | "netGrams">,
-	takenGrams: number,
-): SpoolShift => {
-	const before = toHundredths(spool.remainingGrams)
-	const wanted = before - toHundredths(takenGrams)
-	// A spool weighed above its full weight keeps that weight.
-	const ceiling = Math.max(before, toHundredths(spool.netGrams))
-	const after = Math.min(ceiling, Math.max(0, wanted))
-	const floored: ReadonlyArray<PrintJobNotice> =
-		wanted < 0
-			? [
-					{
-						_tag: "SpoolFloored",
-						spoolId: spool.id,
-						missingGrams: PositiveGrams.make(-wanted / 100),
-					},
-				]
-			: []
-	const capped: ReadonlyArray<PrintJobNotice> =
-		wanted > ceiling
-			? [
-					{
-						_tag: "SpoolCappedAtFull",
-						spoolId: spool.id,
-						droppedGrams: PositiveGrams.make((wanted - ceiling) / 100),
-					},
-				]
-			: []
-
-	return {
-		weight: Option.liftPredicate(after, (grams) => grams !== before).pipe(
-			Option.map((grams) => ({
-				spoolId: spool.id,
-				fromGrams: spool.remainingGrams,
-				toGrams: Grams.make(grams / 100),
-			})),
-		),
-		notices: [...floored, ...capped],
-	}
-}
 
 type Compared<A> = { readonly from: A; readonly to: A }
 
@@ -201,3 +113,16 @@ export const stockShortages = (
 
 		return missing > 0 ? [{ productSku, missing }] : []
 	})
+
+// The products among the items that are made from several plates. Which of their runs completes an item cannot be worked out again once a run's result changes.
+export const setProducts = (
+	plates: ReadonlyArray<PlateRecord>,
+	items: ReadonlyArray<Pick<PrintJobOutput, "productId" | "productSku">>,
+) =>
+	Array.from(
+		new Set(
+			items
+				.filter((item) => plateSet(plates, item.productId).length > 1)
+				.map((item) => item.productSku),
+		),
+	).toSorted((a, b) => a.localeCompare(b))

@@ -1,7 +1,8 @@
-import { DateTime, Effect, Option, Schema } from "effect"
+import { Array as Arr, DateTime, Effect, Option, Schema } from "effect"
 import type { BedNotFound } from "../../domain/models/bed-not-found"
 import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
+import type { PlateRecord } from "../../domain/models/plate"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import {
 	type PrintJobRecord,
@@ -20,7 +21,9 @@ import {
 } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { SpoolId } from "../../domain/models/spool"
+import type { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { StockMovementId } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
@@ -28,31 +31,30 @@ import { BedKey, Moment, NozzleKey, PositiveGrams } from "../../domain/models/va
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
-import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { CurrentActor } from "../../domain/services/current-actor"
+import { gramsMoved, storedGrams } from "../../domain/services/grams"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
-import { PlateMatch } from "../../domain/services/match-plate"
+import { matchPlate, PlateMatch } from "../../domain/services/match-plate"
 import {
 	type CorrectablePrint,
 	fieldChanges,
-	gramsMoved,
 	itemsSetAside,
-	shiftSpool,
+	setProducts,
 	stockShortages,
-	storedGrams,
 } from "../../domain/services/print-correction"
 import { stockCorrections } from "../../domain/services/print-job-stock"
+import { correctCharge } from "../../domain/services/spool-charge"
 import { getSettings } from "./get-settings"
-import { matchPrintedPlate } from "./match-printed-plate"
-import { readPlateOutputs } from "./read-plate-outputs"
 import { resolvePrintBed, resolvePrintNozzle } from "./resolve-print-setup"
 
 const CorrectedUsage = Schema.Struct({
@@ -207,29 +209,19 @@ const requireEndAfterStart = (job: PrintJobRecord, after: CorrectablePrint) =>
 		}
 	})
 
-// The items of a print that a correction makes successful and that never was: what one more run of its plate finishes.
-const itemsFromPlate = (job: PrintJobRecord, purpose: PrintPurpose) =>
-	Effect.gen(function* () {
-		const match = yield* matchPrintedPlate(job.plate, job.designId)
+// The plate the print ran: the one it points at, or else the one its plate name means.
+const printedPlate = (job: PrintJobRecord, plates: ReadonlyArray<PlateRecord>) =>
+	Option.match(job.plateId, {
+		onSome: (id) => Arr.findFirst(plates, (plate) => plate.id === id),
+		onNone: () =>
+			Option.flatMap(job.plate, (name) => {
+				const match = matchPlate(plates, { name, designId: job.designId })
 
-		if (!PlateMatch.$is("Matched")(match)) {
-			const notices: ReadonlyArray<PrintJobNotice> = [{ _tag: "ItemsUnknown" }]
-
-			return { outputs: [], plateId: job.plateId, notices }
-		}
-
-		const { plate } = match
-		const finished = yield* readPlateOutputs(plate, { forStock: purpose === "stock" })
-		const outputs = plate.outputs.flatMap((listed) =>
-			finished
-				.filter((output) => output.productId === listed.productId)
-				.map(({ quantity }) => ({ ...listed, quantity })),
-		)
-
-		return { outputs, plateId: Option.some(plate.id), notices: [] }
+				return PlateMatch.$is("Matched")(match) ? Option.some(match.plate) : Option.none()
+			}),
 	})
 
-// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back.
+// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A print that was never successful takes what its plate lists.
 const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 	Effect.gen(function* () {
 		const unchanged = { outputs: job.outputs, plateId: job.plateId, notices: [] }
@@ -237,14 +229,32 @@ const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 
 		if (wasSuccess === (after.outcome === "success")) return unchanged
 
-		if (wasSuccess) return { ...unchanged, outputs: [] }
-
 		const edits = yield* PrintJobEditRepository
-		const setAside = itemsSetAside(yield* edits.findByPrintJob(job.id))
+		const repository = yield* PlateRepository
+		const setAside = wasSuccess ? Option.none() : itemsSetAside(yield* edits.findByPrintJob(job.id))
+		const plates = yield* repository.findAll({})
+		const plate = printedPlate(job, plates)
+		const setSkus = setProducts(plates, [
+			...job.outputs,
+			...Option.getOrElse(setAside, () => []),
+			...Option.match(plate, { onNone: () => [], onSome: (found) => found.outputs }),
+		])
+
+		if (setSkus.length > 0) {
+			return yield* new SetResultLocked({ productSkus: setSkus })
+		}
+
+		if (wasSuccess) return { ...unchanged, outputs: [] }
 
 		if (Option.isSome(setAside)) return { ...unchanged, outputs: setAside.value }
 
-		return yield* itemsFromPlate(job, after.purpose)
+		if (Option.isNone(plate)) {
+			const notices: ReadonlyArray<PrintJobNotice> = [{ _tag: "ItemsUnknown" }]
+
+			return { ...unchanged, outputs: [], notices }
+		}
+
+		return { ...unchanged, outputs: plate.value.outputs, plateId: Option.some(plate.value.id) }
 	})
 
 const movementNote = (job: PrintJobRecord, after: CorrectablePrint) =>
@@ -295,11 +305,13 @@ const planSpools = (
 ) =>
 	Effect.gen(function* () {
 		const spools = yield* SpoolRepository
+		const charges = yield* SpoolChargeRepository
 		const moved = gramsMoved(job.filaments, after.filaments)
 		const weights: Array<SpoolWeightChange> = []
+		const corrected: Array<SpoolCharge> = []
 		const notices: Array<PrintJobNotice> = []
 
-		if (moved.length === 0) return { moved, weights, notices }
+		if (moved.length === 0) return { moved, weights, charges: corrected, notices }
 
 		const used = new Set(job.filaments.map((usage) => usage.spoolId))
 		const locked = new Map(
@@ -321,27 +333,37 @@ const planSpools = (
 			),
 		)
 
+		const stored = yield* charges.findByPrintJob(job.id)
+
 		if (!changeWeights) {
 			notices.push({ _tag: "SpoolWeightsKept" })
-
-			return { moved, weights, notices }
 		}
 
-		for (const { spoolId, takenGrams } of moved) {
+		for (const change of moved) {
+			const { spoolId } = change
 			const spool = Option.flatten(Option.fromUndefinedOr(locked.get(spoolId)))
 
 			if (Option.isNone(spool)) {
-				notices.push({ _tag: "SpoolDeleted", spoolId })
+				if (changeWeights) {
+					notices.push({ _tag: "SpoolDeleted", spoolId })
+				}
+
 				continue
 			}
 
-			const shift = shiftSpool(spool.value, takenGrams)
+			const correction = correctCharge({
+				spool: spool.value,
+				moved: change,
+				stored: Arr.findFirst(stored, (charge) => charge.spoolId === spoolId),
+				changeWeight: changeWeights,
+			})
 
-			weights.push(...Option.toArray(shift.weight))
-			notices.push(...shift.notices)
+			corrected.push(correction.charge)
+			weights.push(...Option.toArray(correction.weight))
+			notices.push(...correction.notices)
 		}
 
-		return { moved, weights, notices }
+		return { moved, weights, charges: corrected, notices }
 	})
 
 // Runs inside one transaction, so the print, the spool weights, the stock and the history change together or not at all. The queue lock keeps a run being recorded from counting plate runs while one changes, and the row lock keeps two corrections of one job apart.
@@ -352,6 +374,7 @@ const correct = (input: UpdatePrintJobInput) =>
 		const spools = yield* SpoolRepository
 		const stock = yield* StockRepository
 		const edits = yield* PrintJobEditRepository
+		const charges = yield* SpoolChargeRepository
 		const ids = yield* IdGenerator
 		const actor = yield* CurrentActor
 		const { id } = input
@@ -428,6 +451,8 @@ const correct = (input: UpdatePrintJobInput) =>
 			{ discard: true },
 		)
 
+		yield* charges.save(id, spoolPlan.charges)
+
 		const stockChanges: ReadonlyArray<PrintStockChange> = stockPlan.map(
 			({ productSku, quantity }) => ({ productSku, quantity }),
 		)
@@ -466,6 +491,7 @@ export const updatePrintJob = (
 	| PrintJobNotFound
 	| PrintJobChanged
 	| PrintEndsBeforeStart
+	| SetResultLocked
 	| StockAlreadyGone
 	| SpoolNotFound
 	| NozzleNotFound
@@ -476,6 +502,7 @@ export const updatePrintJob = (
 	| QueueRepository
 	| PlateRepository
 	| SpoolRepository
+	| SpoolChargeRepository
 	| StockRepository
 	| SettingRepository
 	| NozzleRepository
