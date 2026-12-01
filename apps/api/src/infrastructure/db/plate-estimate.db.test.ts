@@ -1,7 +1,8 @@
 import { describe, expect, layer } from "@effect/vitest"
 import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Effect, Layer, Option, Stream } from "effect"
+import { Effect, Layer, Option, Schema, Stream } from "effect"
+import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
@@ -61,42 +62,76 @@ const workshop = Effect.gen(function* () {
 
 const report = (status: PrinterStatus) => PrinterEvent.Reported({ status })
 
-// Tray code 2 is the slot ams1-3.
-const started = [
+// The printer prepares the run before it names its plate.
+const preparing = [
 	PrinterEvent.Connected(),
 	report({ gcodeState: "IDLE" }),
-	report({ gcodeState: "RUNNING", subtaskName: "hook-coupon", taskId: "7", trayMapping: [2] }),
+	report({ gcodeState: "PREPARE" }),
 ]
+
+// Tray code 2 is the slot ams1-3.
+const running = report({
+	gcodeState: "RUNNING",
+	subtaskName: "hook-coupon",
+	taskId: "7",
+	trayMapping: [2],
+})
 
 const finished = report({ gcodeState: "FINISH", progress: 100 })
 
-const noFile = Effect.fail(new SliceUnavailable({ reason: "no file was found" }))
+const noFile = Effect.fail(new SliceUnavailable({ kind: "unread", reason: "no file was found" }))
 
 type Database = Layer.Success<typeof TestLive>
 
 type Following = {
-	readonly startsAfterPlate: boolean
-	readonly meanwhile?: Effect.Effect<unknown, unknown, Database>
+	readonly beforePlateIsRead?: Effect.Effect<unknown, unknown, Database>
+	readonly duringPrint?: Effect.Effect<unknown, unknown, Database>
 	readonly end?: ReadonlyArray<PrinterEvent>
 	readonly file?: Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
 }
 
-// The listener's clock is set apart from the database's, which stamps each change of a plate.
+// The database stamps each change of a plate, so the listener's clock is set to the database's.
+const databaseNow = Effect.gen(function* () {
+	const client = yield* SqlClient.SqlClient
+	const rows = yield* client`select clock_timestamp() as now`
+	const [row] = yield* Schema.decodeUnknownEffect(
+		Schema.NonEmptyArray(Schema.Struct({ now: Schema.Date })),
+	)(rows)
+
+	// A plate stamped within this millisecond still counts as changed before the start.
+	return row.now.getTime() + 1
+})
+
+// A change made after this is stamped later than the listener's clock.
+const afterTheStart = <A, E, R>(change: Effect.Effect<A, E, R>) =>
+	Effect.gen(function* () {
+		const db = yield* makeWithDefaults()
+
+		yield* db.execute(sql`select pg_sleep(0.05)`)
+
+		return yield* change
+	})
+
 const follow = ({
-	startsAfterPlate,
-	meanwhile = Effect.void,
+	beforePlateIsRead = Effect.void,
+	duringPrint = Effect.void,
 	end = [finished],
 	file = noFile,
 }: Following) =>
 	Effect.gen(function* () {
 		const context = yield* Effect.context<Database>()
-		const offset = startsAfterPlate ? 60_000 : -60_000
-		const feed = Stream.fromIterable(started).pipe(
-			Stream.concat(Stream.fromEffectDrain(meanwhile.pipe(Effect.provide(context), Effect.orDie))),
+		const between = (change: Effect.Effect<unknown, unknown, Database>) =>
+			Stream.fromEffectDrain(change.pipe(Effect.provide(context), Effect.orDie))
+		const feed = Stream.fromIterable(preparing).pipe(
+			Stream.rechunk(1),
+			Stream.concat(between(beforePlateIsRead)),
+			Stream.concat(Stream.make(running)),
+			Stream.concat(between(duringPrint)),
 			Stream.concat(Stream.fromIterable(end)),
 		)
+		const startedAt = yield* databaseNow
 
-		yield* TestClock.setTime(Date.now() + offset).pipe(
+		yield* TestClock.setTime(startedAt).pipe(
 			Effect.andThen(followPrinter),
 			Effect.provide(
 				Layer.mergeAll(
@@ -124,8 +159,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("grams from the plate, against P
 				const { plate } = yield* workshop
 
 				const jobs = yield* follow({
-					startsAfterPlate: true,
-					meanwhile: changePlate({ id: plate.id, ...sliced(27.84) }),
+					duringPrint: afterTheStart(changePlate({ id: plate.id, ...sliced(27.84) })),
 				})
 
 				expect(jobs).toHaveLength(1)
@@ -138,19 +172,23 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("grams from the plate, against P
 			}),
 		)
 
-		it.effect("charges nothing when the plate changed after the print started", () =>
-			Effect.gen(function* () {
-				yield* workshop
+		it.effect(
+			"charges nothing when the plate is sliced again after the start, before it is read",
+			() =>
+				Effect.gen(function* () {
+					const { plate } = yield* workshop
 
-				const jobs = yield* follow({ startsAfterPlate: false })
+					const jobs = yield* follow({
+						beforePlateIsRead: afterTheStart(changePlate({ id: plate.id, ...sliced(27.84) })),
+					})
 
-				expect(jobs[0]).toMatchObject({
-					needsReview: true,
-					gramsEstimate: Option.none(),
-					filaments: [],
-				})
-				expect(yield* remainingGrams).toStrictEqual([1000])
-			}),
+					expect(jobs[0]).toMatchObject({
+						needsReview: true,
+						gramsEstimate: Option.none(),
+						filaments: [],
+					})
+					expect(yield* remainingGrams).toStrictEqual([1000])
+				}),
 		)
 
 		it.effect("stores that a stopped print's grams from the file are a share of progress", () =>
@@ -158,7 +196,6 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("grams from the plate, against P
 				yield* workshop
 
 				const jobs = yield* follow({
-					startsAfterPlate: true,
 					end: [report({ progress: 40 }), report({ gcodeState: "FAILED" })],
 					file: Effect.succeed([{ id: 1, grams: 50, type: "PETG", colour: "#FFFFFF" }]),
 				})

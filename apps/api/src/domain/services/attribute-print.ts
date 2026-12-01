@@ -8,6 +8,7 @@ import type { SpoolId } from "../models/spool"
 import { PositiveGrams } from "../models/values"
 import { platePerSpool } from "./charge-plate"
 import { printedPlateName } from "./printed-plate-name"
+import type { SliceUnavailable } from "./printer-files"
 import { isUsedTray, spoolOfTray } from "./spool-of-tray"
 
 const describe = ({ id, type, colour }: SlicedFilament, grams: number) =>
@@ -137,16 +138,33 @@ const plateOfRun = ({ plate, file }: FinishedPrint): PlateAtStart => {
 	)
 }
 
+// The plate of the run, unless something says that the plate known by name may not be the one that ran.
+const plateToChargeFrom = (print: FinishedPrint, { kind }: SliceUnavailable): PlateAtStart => {
+	if (kind === "plate-in-doubt") {
+		return distrusted("the file does not show that the plate of this name ran")
+	}
+
+	const laterPlate = Option.filter(print.file.plateIndex, (index) => index > 1)
+
+	if (Option.isSome(laterPlate)) {
+		return distrusted(
+			`the printer reported plate ${laterPlate.value} of its project, and one name can cover every plate of a project`,
+		)
+	}
+
+	return plateOfRun(print)
+}
+
 // Stands in for a file that could not be read, with the grams the plate had when the print started.
 const chargePlate = (
 	print: FinishedPrint,
-	fileReason: string,
+	unavailable: SliceUnavailable,
 	slots: ReadonlyArray<ListedPrinterSlot>,
 	share: Option.Option<number>,
 ): Charge => {
-	const unread = `No grams were recorded: ${fileReason}.`
+	const unread = `No grams were recorded: ${unavailable.reason}.`
 
-	return Match.value(plateOfRun(print)).pipe(
+	return Match.value(plateToChargeFrom(print, unavailable)).pipe(
 		Match.tag("Distrusted", ({ reason }) =>
 			nothingCharged([unread, `The plate's grams were not used: ${reason}.`]),
 		),
@@ -170,11 +188,13 @@ const chargePlate = (
 					),
 					problems: [],
 					remarks: [
-						`The grams are an estimate from the plate "${plate.plateName}" as it was when the print started, because the sliced file was not read: ${fileReason}.`,
+						`The grams are an estimate from the plate "${plate.plateName}" as it was when the print started, because the sliced file was not read: ${unavailable.reason}.`,
 						...(print.outcome === "success" || Option.isNone(print.progress)
 							? []
 							: [`They are the share for ${print.progress.value}% progress.`]),
 						"The filament flushed as the print starts is not counted, so the true use is a little higher.",
+						// A reprint from the printer's own screen can use an older file, and no report shows it.
+						"If this was an older slice, the grams may differ.",
 					],
 					estimate: Option.some("plate"),
 				}),
@@ -184,10 +204,10 @@ const chargePlate = (
 	)
 }
 
-// Decides which spools a finished print is charged to, and what a person still has to check. The sliced filaments are a failure holding the reason when the file could not be read.
+// Decides which spools a finished print is charged to, and what a person still has to check.
 export const attributePrint = (
 	print: FinishedPrint,
-	sliced: Result.Result<ReadonlyArray<SlicedFilament>, string>,
+	sliced: Result.Result<ReadonlyArray<SlicedFilament>, SliceUnavailable>,
 	slots: ReadonlyArray<ListedPrinterSlot>,
 ): Attribution => {
 	const timing = [
@@ -200,7 +220,7 @@ export const attributePrint = (
 	]
 	const share = usedShare(print)
 	const charged = Result.match(sliced, {
-		onFailure: (reason) => chargePlate(print, reason, slots, share),
+		onFailure: (unavailable) => chargePlate(print, unavailable, slots, share),
 		onSuccess: (found) =>
 			Option.match(share, {
 				onNone: () =>

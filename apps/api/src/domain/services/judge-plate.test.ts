@@ -36,7 +36,12 @@ const plate = (changes: Partial<PlateRecord> = {}) =>
 	})
 
 const judged = (stored: PlateRecord, start: RunStart) =>
-	judgePlate(PlateMatch.Matched({ plate: stored }), "hook-coupon", start)
+	judgePlate({
+		match: PlateMatch.Matched({ plate: stored }),
+		plateName: "hook-coupon",
+		start,
+		filaments: new Map(),
+	})
 
 const seen = RunStart.Seen({ at: at(10) })
 
@@ -87,7 +92,9 @@ describe("judgePlate", () => {
 	it("distrusts a name that plates of two designs share", () => {
 		const match = PlateMatch.Ambiguous({ name: "hook-coupon", designSlugs: ["banto", "shrimp"] })
 
-		expect(judgePlate(match, "hook-coupon", seen)).toMatchObject({
+		expect(
+			judgePlate({ match, plateName: "hook-coupon", start: seen, filaments: new Map() }),
+		).toMatchObject({
 			_tag: "Distrusted",
 			reason: 'the designs banto and shrimp each have a plate named "hook-coupon"',
 		})

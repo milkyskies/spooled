@@ -7,6 +7,7 @@ import { ListedPrinterSlot, type SlotAssignment, SlotName } from "../models/prin
 import { SpoolId } from "../models/spool"
 import { FilamentKey, Name, PositiveGrams } from "../models/values"
 import { attributePrint } from "./attribute-print"
+import { SliceUnavailable } from "./printer-files"
 
 const black = FilamentKey.make("elegoo-petg-black")
 const white = FilamentKey.make("elegoo-petg-white")
@@ -75,7 +76,7 @@ const finishedPrint = (changes: Partial<FinishedPrint> = {}): FinishedPrint => (
 	...changes,
 })
 
-const unread = Result.fail("no file was found")
+const unread = Result.fail(new SliceUnavailable({ kind: "unread", reason: "no file was found" }))
 
 const gramsOf = ({ filaments }: ReturnType<typeof attributePrint>) =>
 	Object.fromEntries(filaments.map(({ spoolId, grams }) => [spoolId, grams]))
@@ -184,6 +185,15 @@ describe("attributePrint with a file that was not read", () => {
 			"No grams were recorded: no file was found.",
 		)
 		expect(Option.getOrThrow(result.reviewNote)).toContain(note)
+	})
+
+	it("says in the note of an estimate that an older slice may have used other grams", () => {
+		const result = attributePrint(finishedPrint(), unread, blackAndWhite)
+
+		expect(Option.getOrThrow(result.reviewNote)).toContain(
+			"If this was an older slice, the grams may differ.",
+		)
+		expect(result.needsReview).toBe(false)
 	})
 
 	it("still asks for review of an estimated print whose end time is unknown", () => {

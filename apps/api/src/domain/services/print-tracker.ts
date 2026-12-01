@@ -5,6 +5,7 @@ import { PrinterJobId } from "../models/print-job"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
 import { RunStart } from "../models/run-start"
 import { printedPlateName } from "./printed-plate-name"
+import { followContinuity, interrupted, RunContinuity } from "./run-continuity"
 
 // The codes a Bambu printer reports when the user cancels. A cancelled print ends as FAILED like any other.
 const cancelCodes: ReadonlySet<number> = new Set([0x0300400c, 0x0500400e])
@@ -40,6 +41,7 @@ type Run = {
 	// True once the plate of this run has been reported as started.
 	readonly announced: boolean
 	readonly plate: Option.Option<PlateAtStart>
+	readonly continuity: RunContinuity
 }
 
 export type PrintTracker = {
@@ -133,24 +135,17 @@ export const knownStart = (run: Run, latest: PrinterStatus): Option.Option<Date>
 		Unknown: () => Option.none(),
 	})
 
-// A run seen again after a reconnection can be a later print of the same name and task id. Progress that fell or another start time shows that it is.
-const showsAnotherPrint = (run: Run, before: PrinterStatus, status: PrinterStatus) =>
-	Option.exists(
-		run.progress,
-		(percent) => status.progress !== undefined && status.progress < percent,
-	) ||
-	(before.startTime !== undefined &&
-		status.startTime !== undefined &&
-		status.startTime.getTime() !== before.startTime.getTime())
+const unproven = distrusted(
+	"the printer connection dropped, and the reports since then do not prove that this is the same print",
+)
 
-const forgetPlate = (run: Run): Run => ({
-	...run,
-	plate: Option.some(
-		distrusted(
-			"the printer connection dropped, and a later print of the same plate may have started meanwhile",
-		),
-	),
-})
+// The plate read for a run counts only while the run is known to be the print it was read for.
+const provenPlate = (run: Run): Option.Option<PlateAtStart> =>
+	RunContinuity.$match(run.continuity, {
+		Unbroken: () => run.plate,
+		Unproven: () => Option.some(unproven),
+		Lost: () => Option.some(unproven),
+	})
 
 const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): FinishedPrint => {
 	const start = knownStart(run, latest)
@@ -177,7 +172,7 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 				Option.orElse(() => plateInFileName(latest.gcodeFile)),
 			),
 		},
-		plate: run.plate,
+		plate: provenPlate(run),
 	}
 }
 
@@ -206,26 +201,22 @@ export const rememberPlate = (tracker: PrintTracker, plate: PlateAtStart): Print
 const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step => {
 	const latest = { ...tracker.latest, ...status }
 	const reportedAt = Option.some(now)
+	const phase = phaseOf(status.gcodeState)
+	const checked = Option.map(tracker.run, (run) => ({
+		...run,
+		continuity: followContinuity(run.continuity, { status, progress: run.progress, phase }),
+	}))
 
 	if (status.gcodeState === undefined) {
 		// Before the first state report of a connection, nothing says which print these fields belong to.
-		if (tracker.unseen) return [{ ...tracker, latest, reportedAt }, []]
+		if (tracker.unseen) return [{ ...tracker, latest, run: checked, reportedAt }, []]
 
-		const run = Option.map(tracker.run, (current) => observe(current, status, latest))
+		const run = Option.map(checked, (current) => observe(current, status, latest))
 
 		return announceStart({ ...tracker, latest, run, reportedAt })
 	}
 
-	const phase = phaseOf(status.gcodeState)
-	const held = tracker.unseen
-		? Option.filter(tracker.run, (run) => isSameJob(run, status)).pipe(
-				Option.map((run) =>
-					phase === "active" && showsAnotherPrint(run, tracker.latest, status)
-						? forgetPlate(run)
-						: run,
-				),
-			)
-		: tracker.run
+	const held = tracker.unseen ? Option.filter(checked, (run) => isSameJob(run, status)) : checked
 	const startsNow = phase === "active" && Option.isNone(held)
 	const previousPhase = phaseOf(tracker.latest.gcodeState)
 	const started: Option.Option<Run> = startsNow
@@ -240,6 +231,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 				fileUrl: tracker.requestedFileUrl,
 				announced: false,
 				plate: Option.none(),
+				continuity: RunContinuity.Unbroken(),
 			})
 		: held
 	const run = Option.map(started, (current) => observe(current, status, latest))
@@ -276,10 +268,19 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 	return [{ ...tracker, run }, []]
 }
 
+const reconnect = (tracker: PrintTracker): Step => {
+	const run = Option.map(tracker.run, (current) => ({
+		...current,
+		continuity: interrupted(current.continuity, tracker.latest),
+	}))
+
+	return [{ ...tracker, unseen: true, run }, []]
+}
+
 // Follows the printer's reports and returns each print that started or ended with this event.
 export const trackPrint = (tracker: PrintTracker, event: PrinterEvent, now: Date): Step =>
 	PrinterEvent.$match(event, {
-		Connected: (): Step => [{ ...tracker, unseen: true }, []],
+		Connected: () => reconnect(tracker),
 		Reported: ({ status }) => report(tracker, status, now),
 		PrintRequested: ({ fileUrl }) => requestPrint(tracker, fileUrl),
 	})

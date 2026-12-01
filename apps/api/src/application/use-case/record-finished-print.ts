@@ -16,10 +16,7 @@ export const recordFinishedPrint = (print: FinishedPrint, setup: PrintSetup) =>
 		const slots = yield* PrinterSlotRepository
 		// Read before the download, because a spool swapped after the print ends changes the slots on its own.
 		const loaded = yield* slots.findAll()
-		const sliced = yield* files.slicedFilaments(print.file).pipe(
-			Effect.mapError((error) => error.reason),
-			Effect.result,
-		)
+		const sliced = yield* files.slicedFilaments(print.file).pipe(Effect.result)
 		const attribution = attributePrint(print, sliced, loaded)
 
 		return yield* recordReportedPrint({

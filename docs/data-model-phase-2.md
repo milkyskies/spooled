@@ -121,12 +121,27 @@ Built after C is merged.
 ### Grams from the plate
 A sliced file that cannot be read leaves the grams of the recorded plate, matched by the print's `subtask_name`.
 
+The plate's grams stand in only for a file that says nothing about the plate:
+
+- A file that was read and does not hold the printed plate puts the name match in doubt, and nothing is charged. A file with several plates and no plate number from the printer does the same.
+- A plate number above 1 charges nothing from the plate, because one `subtask_name` can cover every plate of a Bambu Studio project.
+
+Reading and trusting the plate:
+
 - The listener reads the plate when it first sees the run printing under a plate name, and keeps what it read with the run. A plate sliced again during the print changes nothing.
-- The plate is trusted when one plate has the name, its slice report says current, it lists filament grams, and nothing about the plate changed after the start.
+- The plate is trusted when one plate has the name, its slice is current as [Ready to print](#the-checks) defines it (the report says current, and no filament of the plate changed after the report), it lists filament grams, and nothing about the plate changed after the start.
 - For a run the listener joined partway, such as after a restart during the print, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
-- After a reconnection, a lower progress or another start time shows that a later print may have started, and the plate is no longer trusted.
+
+After a reconnection the remembered plate counts only when the reports prove that the printer is still on the same run:
+
+- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before the connection dropped, and with no less progress.
+- Any earlier report that disagrees on one of those, or that shows the print ended, loses the proof for good. A run with no task id or no start time cannot be proven.
+- An unproven run charges nothing from the plate. A readable sliced file is charged as always.
+
+Charging:
+
 - The slot the printer reports decides the spool. Each tray the print used must hold a filament the plate lists, and each listed filament must be in exactly one of those trays. Anything else charges nothing for the whole print.
-- A charged print has `gramsEstimate: plate`, and its review note gives the reason the file was not read and says that the filament flushed as the print starts is not counted. A successful print charged this way needs no review. A stopped print takes the share of its progress.
+- A charged print has `gramsEstimate: plate`. Its review note gives the reason the file was not read, says that the filament flushed as the print starts is not counted, and says that the grams may differ if the print used an older slice. No report shows an older file being printed again from the printer's screen. A successful print charged this way needs no review. A stopped print takes the share of its progress.
 - A print that charges nothing has `needsReview: true`, and its note says why the plate's grams were not used.
 
 ## Migrations

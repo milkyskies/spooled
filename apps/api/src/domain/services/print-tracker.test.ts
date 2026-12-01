@@ -178,17 +178,10 @@ describe("rememberPlate", () => {
 
 	const first = distrusted("the first answer")
 
+	const run = { subtaskName: "hotel", taskId: "7", startTime: at(0) }
+
 	const remembered = rememberPlate(
-		trackerAfter([
-			connected,
-			idle,
-			reported({
-				gcodeState: "RUNNING",
-				subtaskName: "hotel",
-				progress: 10,
-				startTime: at(0),
-			}),
-		]),
+		trackerAfter([connected, idle, reported({ ...run, gcodeState: "RUNNING", progress: 10 })]),
 		first,
 	)
 
@@ -208,20 +201,34 @@ describe("rememberPlate", () => {
 		expect(again.run).toEqual(remembered.run)
 	})
 
-	it("gives the plate to the finished print of that run, also after a reconnection", () => {
-		const same = reported({ gcodeState: "RUNNING", progress: 20, startTime: at(0) })
-
-		expect(finishedPlate([connected, same])).toEqual([Option.some(first)])
+	it("gives the plate to the finished print of a run it never lost sight of", () => {
+		expect(finishedPlate([])).toEqual([Option.some(first)])
 	})
 
-	it.each([
-		{ sign: "less progress", status: { progress: 5 } },
-		{ sign: "another start time", status: { progress: 20, startTime: at(30) } },
-	])("distrusts the plate when a reconnection shows $sign", ({ status }) => {
-		const [plate] = finishedPlate([connected, reported({ gcodeState: "RUNNING", ...status })])
+	it("gives the plate after a reconnection once a full report proves the run", () => {
+		const proof = reported({ ...run, full: true, gcodeState: "RUNNING", progress: 20 })
+
+		expect(finishedPlate([connected, proof])).toEqual([Option.some(first)])
+	})
+
+	it("withholds the plate after a reconnection without a full report", () => {
+		const partial = reported({ ...run, gcodeState: "RUNNING", progress: 20 })
+		const [plate] = finishedPlate([connected, partial])
 
 		expect(plate).toMatchObject(
-			Option.some({ reason: expect.stringContaining("a later print of the same plate") }),
+			Option.some({ reason: expect.stringContaining("do not prove that this is the same print") }),
 		)
+	})
+
+	// A print cannot have started after spooled first saw it.
+	it("takes no start from a printer clock that is ahead of the first report", () => {
+		const [start] = changes([
+			connected,
+			reported({ gcodeState: "RUNNING", subtaskName: "hotel", startTime: at(30) }),
+		])
+			.filter(PrintChange.$is("Started"))
+			.map((change) => change.start)
+
+		expect(start).toEqual(RunStart.Unknown())
 	})
 })
