@@ -4,6 +4,7 @@ import { distrusted } from "../models/plate-at-start"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
 import { RunStart } from "../models/run-start"
 import { newPrintTracker, PrintChange, rememberPlate, trackPrint } from "./print-tracker"
+import { readingOf } from "./printer-reading"
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 29, 10, minute))
 
@@ -203,6 +204,136 @@ describe("trackPrint", () => {
 			]),
 		).toEqual([RunStart.Reported({ at: at(-30) })])
 		expect(starts([connected, printing("7")])).toEqual([RunStart.Unknown()])
+	})
+})
+
+describe("trackPrint, when the printer names a print after it appears", () => {
+	// The printer still shows the ids of the print before while the next one is prepared.
+	const before = [
+		connected,
+		reported({
+			full: true,
+			gcodeState: "FINISH",
+			subtaskName: "hotel",
+			taskId: "6",
+			jobId: "6",
+			startTime: at(-60),
+		}),
+	]
+	const preparing = reported({ gcodeState: "PREPARE" })
+	const running = reported({ gcodeState: "RUNNING" })
+	const progressed = reported({ progress: 10 })
+	const finish = reported({ gcodeState: "FINISH" })
+	const taskId = reported({ taskId: "7" })
+	const startTime = reported({ startTime: at(2) })
+	const proof = reported({
+		full: true,
+		gcodeState: "RUNNING",
+		subtaskName: "hotel",
+		taskId: "7",
+		startTime: at(2),
+		progress: 20,
+	})
+
+	const tags = (events: ReadonlyArray<PrinterEvent>) => changes(events).map(({ _tag }) => _tag)
+
+	// The part of a job id before the second is the id the printer gave, or "print" when it gave none.
+	const summaries = (events: ReadonlyArray<PrinterEvent>) =>
+		endedPrints(events).map(({ outcome, startKnown, finishedAt, printerJobId }) => ({
+			outcome,
+			startKnown,
+			endKnown: Option.isSome(finishedAt),
+			namedBy: printerJobId.split("-")[0],
+		}))
+
+	it.each([
+		{ when: "a task id once it is running", id: "7", events: [preparing, running, taskId] },
+		{ when: "a task id while preparing", id: "7", events: [preparing, taskId, running] },
+		{
+			when: "a task id and then a full report",
+			id: "7",
+			events: [preparing, running, taskId, proof],
+		},
+		{
+			when: "a start time once it is running",
+			id: "print",
+			events: [preparing, running, startTime],
+		},
+		{ when: "a start time while preparing", id: "print", events: [preparing, startTime, running] },
+		{
+			when: "a start time and then a task id",
+			id: "7",
+			events: [preparing, running, startTime, taskId],
+		},
+	])("follows one print that gets $when", ({ id, events }) => {
+		const sequence = [...before, ...events, progressed, finish]
+
+		expect(tags(sequence)).toEqual(["Started", "Finished"])
+		expect(summaries(sequence)).toEqual([
+			{ outcome: "success", startKnown: true, endKnown: true, namedBy: id },
+		])
+	})
+
+	it("names the print by a task id that arrives with its end", () => {
+		const [print] = endedPrints([
+			...before,
+			preparing,
+			running,
+			reported({ gcodeState: "FINISH", taskId: "7" }),
+		])
+
+		expect(print?.printerJobId).toMatch(/^7-/u)
+	})
+
+	it("keeps the first job id that holds an id of the printer", () => {
+		const [print] = endedPrints([
+			...before,
+			preparing,
+			running,
+			reported({ jobId: "70" }),
+			taskId,
+			finish,
+		])
+
+		expect(print?.printerJobId).toMatch(/^70-/u)
+	})
+
+	it("keeps showing the start of an ended print once the printer names it", () => {
+		const events = [
+			...before,
+			preparing,
+			running,
+			finish,
+			reported({ full: true, gcodeState: "FINISH", subtaskName: "hotel", taskId: "7" }),
+		]
+		const tracker = events.reduce(
+			(held, event, minute) => trackPrint(held, event, at(minute))[0],
+			newPrintTracker,
+		)
+
+		expect(readingOf(tracker).startedAt).toEqual(Option.some(at(2)))
+	})
+
+	it("follows the print that a report without a state shows in place of the held one", () => {
+		const sequence = [
+			connected,
+			idle,
+			preparing,
+			printing("7"),
+			reported({ taskId: "8", progress: 2 }),
+			finish,
+		]
+
+		expect(tags(sequence)).toEqual(["Started", "EndNotSeen", "Started", "Finished"])
+		expect(summaries(sequence)).toEqual([
+			{ outcome: "success", startKnown: false, endKnown: true, namedBy: "8" },
+		])
+	})
+
+	it("waits for a state before it follows another print on a new connection", () => {
+		const sequence = [connected, idle, printing("7"), connected, reported({ taskId: "8" })]
+
+		expect(tags(sequence)).toEqual(["Started", "EndNotSeen"])
 	})
 })
 

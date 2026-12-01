@@ -12,8 +12,10 @@ export const RunRecord = Schema.Struct({
 	firstSeenAt: Schema.Date,
 	// True when spooled watched the printer go from rest into the run.
 	startSeen: Schema.Boolean,
-	// Fixed when the run is first stored, so a run saved twice becomes one print job.
+	// A run saved twice becomes one print job, because the id is fixed once it holds an id of the printer.
 	printerJobId: PrinterJobId,
+	// False while the printer has given no id to put in the job id.
+	printerJobNamed: Schema.Boolean,
 	plateName: Schema.OptionFromNullOr(Name),
 	taskId: Schema.OptionFromNullOr(Schema.String),
 	// The start the printer gave, on its own clock.

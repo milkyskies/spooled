@@ -114,7 +114,7 @@ Built after C is merged.
 
 ### Behaviour
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
-- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
+- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the [run's ids](#running-prints) and its start second, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
 - A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
 
@@ -122,13 +122,15 @@ Built after C is merged.
 A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
 - A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the start, the job id, the plate name, the task id, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
+- A run takes its task id, job id, subtask id and `gcode_start_time` only from the reports since it appeared, because the printer can still show the ids of the print before.
+- `printerJobId` is the task id, else the job id, else the subtask id, followed by the second of the start. spooled sets `printerJobId` when it first stores the row, and never changes one that holds an id from the printer. A row stored without any of the three ids has the word `print` in their place until the first id arrives.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
 - At the first layer the saved [printer codes](#l-nozzles-and-build-plates), the row's nozzles and build plate, and the handled first layer commit together. A restart keeps what was linked and does not link the run a second time.
 - After a restart the newest unended row is followed again, as after a dropped connection. An older unended row is closed as "end not seen".
 
 After a dropped connection or a restart, spooled keeps two prints apart:
 
-- An idle printer, another task id or another `gcode_start_time` ends the held run as "end not seen". The run the printer shows is followed as a new one.
+- An idle printer, another task id or another `gcode_start_time` ends the held run as "end not seen". The run the printer shows is followed as a new one. A report without a `gcode_state` follows the new run in the state last reported, and on a new connection waits for a state.
 - A report without the held `gcode_start_time` also ends the held run when it shows less progress, another plate name, or a running print after a report that the print ended.
 - A full report (`msg: 0`) resumes the held run only if its task id or its `gcode_start_time` is the held one. Until a full report arrives, a partial report records nothing.
 

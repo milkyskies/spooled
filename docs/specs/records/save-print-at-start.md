@@ -14,7 +14,7 @@ spooled stores a print once the printer announces it, and settles its end in a s
 - A job has no "end not seen" result, so such a print is stored as `failed` with a review note.
 - A print that ended during an outage counts no minutes and asks for review.
 - A print first seen already finished records nothing, as before. The printer repeats a finish to every new connection, so a job made from one could repeat a print already recorded.
-- A record is resumed on the printer's task id or start time. The plate name and the progress only tell prints apart. A print with neither a task id nor a start time is closed as "end not seen" after any restart.
+- A record is resumed on the printer's task id or start time. The plate name and the progress only tell prints apart. A print with neither a task id nor a start time is closed as "end not seen" after any restart. The same holds for a print whose ids the printer had not reported when the server stopped.
 - The layer, the queue entry and the faults shown before the print are not stored.
 - The notice after an hour without a stored record is not built.
 - Nobody has checked this on the real X2D.

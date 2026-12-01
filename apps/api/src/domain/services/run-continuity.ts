@@ -30,9 +30,11 @@ export type HeldRun = {
 	readonly progress: Option.Option<number>
 }
 
-// The printer sends an empty or zero task id for a print that has none.
-export const taskIdOf = ({ taskId }: PrinterStatus) =>
-	Option.fromNullishOr(taskId).pipe(Option.filter((id) => id !== "" && id !== "0"))
+// The printer sends an empty or zero id for a print that has none.
+export const printerIdOf = (id: string | undefined) =>
+	Option.fromNullishOr(id).pipe(Option.filter((given) => given !== "" && given !== "0"))
+
+export const taskIdOf = ({ taskId }: PrinterStatus) => printerIdOf(taskId)
 
 type Observation = {
 	// The message just received, on its own.
