@@ -3,21 +3,29 @@ import { Tool, Toolkit } from "effect/ai"
 import { GetPrintJobInput, getPrintJob } from "../../application/use-case/get-print-job"
 import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
-import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import {
+	AssistantUpdatePrintJobInput,
+	updatePrintJob,
+} from "../../application/use-case/update-print-job"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintJobDetail } from "../../domain/models/print-job"
+import { PrintJobChanged } from "../../domain/models/print-job-changed"
+import { CorrectedPrintJob } from "../../domain/models/print-job-edit"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -61,10 +69,19 @@ const GetPrintJobTool = Tool.make("GetPrintJob", {
 
 const UpdatePrintJobTool = Tool.make("UpdatePrintJob", {
 	description:
-		"Change why one recorded print job was printed, or the nozzles and the build plate that were on the printer when it started, found by its id from ListPrintJobs. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. Spool grams never change. Setting the purpose a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item.",
-	parameters: UpdatePrintJobInput,
-	success: PrintJobDetail,
-	failure: Schema.Union([PrintJobNotFound, NozzleNotFound, NozzleDoesNotFit, BedNotFound]),
+		"Change why one recorded print job was printed, its notes, why it failed, or the nozzles and the build plate that were on the printer when it started, found by its id from ListPrintJobs. Pass seenUpdatedAt as the updatedAt you last read for that job: when the job changed since, nothing is saved and you read it again. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. That is refused when the items have already been sold or taken out. Grams, spools, times and the result cannot be changed here: the owner corrects those in the app. Sending what a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item. Returns the job with the edit that was recorded, or a null edit when nothing differed.",
+	parameters: AssistantUpdatePrintJobInput,
+	success: CorrectedPrintJob,
+	failure: Schema.Union([
+		PrintJobNotFound,
+		PrintJobChanged,
+		StockAlreadyGone,
+		NozzleNotFound,
+		NozzleDoesNotFit,
+		BedNotFound,
+		SpoolNotFound,
+		PrintEndsBeforeStart,
+	]),
 })
 
 export const PrintJobsToolkit = Toolkit.make(
@@ -78,6 +95,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
 			| PrintJobRepository
+			| PrintJobEditRepository
 			| DesignRepository
 			| ProductRepository
 			| SpoolRepository
