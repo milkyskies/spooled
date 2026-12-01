@@ -35,7 +35,7 @@ import {
 import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { PlateId } from "../../domain/models/plate-id"
 import type { Readiness } from "../../domain/models/readiness"
-import { DatabaseTestLive, decoded, emptyDatabase, testDatabaseUrl } from "./test-database"
+import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
 const addFilament = decoded(CreateFilamentInput, createFilament)
@@ -160,7 +160,7 @@ const allTicked = {
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
-	layer(DatabaseTestLive, { excludeTestServices: true, concurrent: false })((it) => {
+	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
 		it.effect("stores the report and temperatures, and keeps the report when it is omitted", () =>
 			Effect.gen(function* () {
 				const { plate } = yield* readyWorkshop

@@ -2,10 +2,14 @@ import { defineConfig } from "vitest/config"
 
 export default defineConfig({
 	test: {
-		include: ["src/**/*.test.ts"],
-		setupFiles: [],
-		globals: false,
-		// The database test files empty one shared database, so with a database they run one file at a time.
-		fileParallelism: !process.env.TEST_DATABASE_URL,
+		projects: [
+			{
+				test: { name: "unit", include: ["src/**/*.test.ts"], exclude: ["src/**/*.db.test.ts"] },
+			},
+			{
+				// The database tests share one database and empty it, so their files run one at a time.
+				test: { name: "database", include: ["src/**/*.db.test.ts"], fileParallelism: false },
+			},
+		],
 	},
 })

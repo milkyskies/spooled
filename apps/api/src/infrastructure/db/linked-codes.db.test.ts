@@ -9,7 +9,7 @@ import { BedRepository } from "../../domain/repositories/bed-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { Transactor } from "../../domain/repositories/transactor"
-import { DatabaseTestLive, decoded, emptyDatabase, testDatabaseUrl } from "./test-database"
+import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addNozzle = decoded(CreateNozzleInput, createNozzle)
 const addBed = decoded(CreateBedInput, createBed)
@@ -65,7 +65,7 @@ const savedCodes = Effect.gen(function* () {
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("linking printed codes, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
-	layer(DatabaseTestLive, { excludeTestServices: true, concurrent: false })((it) => {
+	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
 		it.effect("saves the codes once, and lets a second plate hold the same one", () =>
 			Effect.gen(function* () {
 				yield* chosenSetup

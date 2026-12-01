@@ -1,0 +1,2 @@
+ALTER TABLE "print_job" ADD COLUMN "grams_estimate" text;--> statement-breakpoint
+ALTER TABLE "print_job" ADD CONSTRAINT "print_job_grams_estimate_check" CHECK ("grams_estimate" in ('plate', 'progress'));

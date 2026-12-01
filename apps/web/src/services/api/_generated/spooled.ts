@@ -2642,6 +2642,14 @@ export const PrintJobDetailSource = {
   printer: 'printer',
 } as const;
 
+export type PrintJobDetailGramsEstimate = typeof PrintJobDetailGramsEstimate[keyof typeof PrintJobDetailGramsEstimate] | null;
+
+
+export const PrintJobDetailGramsEstimate = {
+  plate: 'plate',
+  progress: 'progress',
+} as const;
+
 export type PrintJobDetailFilamentsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   spoolId: string;
@@ -2714,6 +2722,7 @@ export interface PrintJobDetail {
   printerJobId: string | null;
   needsReview: boolean;
   reviewNote: string | null;
+  gramsEstimate: PrintJobDetailGramsEstimate;
   plateId: string | null;
   leftNozzleId: string | null;
   rightNozzleId: string | null;

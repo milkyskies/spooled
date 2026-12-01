@@ -15,7 +15,7 @@ const SqlTest = PgClient.layer({
 	url: Redacted.make(Option.getOrElse(testDatabaseUrl, () => "postgres://unused")),
 })
 
-export const DatabaseTestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive).pipe(
+export const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive).pipe(
 	Layer.provideMerge(SqlTest),
 )
 

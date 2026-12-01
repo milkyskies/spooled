@@ -29,6 +29,7 @@ export type NewPrintJob = Pick<
 	| "printerJobId"
 	| "needsReview"
 	| "reviewNote"
+	| "gramsEstimate"
 	| "plateId"
 	| "leftNozzleId"
 	| "rightNozzleId"

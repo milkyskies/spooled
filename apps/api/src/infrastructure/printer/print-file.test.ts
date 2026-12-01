@@ -1,8 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Option } from "effect"
+import { Option, Result } from "effect"
+import { strToU8, zipSync } from "fflate"
 import type { PrintFile } from "../../domain/models/finished-print"
 import { printFilePaths } from "./print-file-paths"
-import { printedPlate } from "./slice-info"
+import { printedPlate, readPrintedPlate } from "./slice-info"
 
 const file = (fields: Partial<PrintFile>): PrintFile => ({
 	url: Option.none(),
@@ -37,6 +38,22 @@ describe("printedPlate", () => {
 
 	it("refuses a file that holds another plate than the one printed", () => {
 		expect(printedPlate(plates, Option.some(1))).toEqual(Option.none())
+	})
+
+	it("says whether a failure puts in doubt which plate ran", () => {
+		const archive = (index: ReadonlyArray<number>) =>
+			zipSync({
+				"Metadata/slice_info.config": strToU8(
+					`<config>${index.map((n) => `<plate><metadata key="index" value="${n}"/></plate>`).join("")}</config>`,
+				),
+			})
+		const kindOf = (bytes: Uint8Array, plateIndex: Option.Option<number>) =>
+			Result.mapError(readPrintedPlate("/clip.3mf", bytes, plateIndex), ({ kind }) => kind)
+
+		expect(kindOf(archive([2]), Option.some(1))).toEqual(Result.fail("plate-in-doubt"))
+		expect(kindOf(archive([1, 2]), Option.none())).toEqual(Result.fail("plate-in-doubt"))
+		expect(kindOf(archive([]), Option.some(1))).toEqual(Result.fail("unread"))
+		expect(kindOf(strToU8("no archive"), Option.some(1))).toEqual(Result.fail("unread"))
 	})
 
 	it("takes the only plate when the printer gave no plate number", () => {
