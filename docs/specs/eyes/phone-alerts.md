@@ -66,7 +66,7 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| The push service cannot be reached | Nothing at that moment. The app's alert list marks the alert "not delivered" | The alert is retried with growing waits for 15 minutes, then stays in the list. The wait ends at 15 minutes by my choice |
+| The push service cannot be reached | Nothing at that moment. The app's alert list marks the alert "not delivered" | The alert is retried, through [events and actions](../records/events-and-actions.md), with growing waits for 15 minutes, then stays in the list. The wait ends at 15 minutes by my choice |
 | The push service refuses the phone (the app was removed) | The next time the app opens: "this phone no longer receives alerts" | The phone's registration is deleted |
 | The photo cannot be taken | Nothing | The alert goes without it |
 | Sending is slow | Nothing | A short connect limit keeps a dead internet connection from blocking the server's database, as in Bambuddy's fix for a database lock |
@@ -75,12 +75,13 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 ## What leaves the home network
 
 - With Web Push: the alert text goes, encrypted for the phone, through the push service of the phone's maker (Apple, Google or Mozilla). The service sees that a message passed, its size and its time, not its words. Push messages are small (a few kilobytes, not checked against today's limits), so a picture cannot ride inside. The phone fetches the picture from spooled when it shows the alert, which works only at home or over a private link.
-- With ntfy on its public server: the full text and picture go to that server in readable form. A self-run ntfy keeps them home but needs its own server, and an iPhone then still needs the public server for instant delivery. That last claim is not checked.
+- With ntfy on its public server: the text and picture go to that server, and ntfy's documents call the topic name "essentially a password". The documents read mention no end-to-end encryption.
+- With a self-run ntfy: the text stays home, but the phone has to reach the home server to read it. On an iPhone the server also passes a wake-up through ntfy.sh, and ntfy's known issues say an iPhone that cannot reach the server shows only "New message". On Android the app keeps its own connection to the server, so away from home nothing arrives until a private network is on.
 - The access code, serial number and key never go in a message. Plate names do. A plate name such as "hook coupons" is harmless today, and a design with a customer's name would not be, so the alert text can hide plate names (open).
 
 ## Alternatives
 
-- **ntfy.** Works without installing the web app, accepts pictures directly, and has action buttons. Costs a second service and its privacy question.
+- **ntfy.** Simpler for spooled to send, shows pictures on Android, and has action buttons (up to three). It costs a second service, and spooled is reachable only at home, so its text does not reach a phone that is away unless the public server is used. Whether pictures and buttons work on an iPhone was not found in its documents. It can be added later as a second way to deliver the same alert.
 - **Let Moss or Muse pass the message on.** They already talk to the owner. It would put alerts on a third party's uptime, and nothing says they run at 02:00.
 - **The Bambu phone app.** It sends its own alerts. Whether it does so for our X2D with Developer Mode on and the cloud unused is not checked.
 - **Email.** Needs no new app, and arrives late and unseen.
@@ -108,7 +109,7 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 ## Open
 
 - Which phone does the owner use, and is the web app installed on its home screen? The owner answers.
-- Web Push or ntfy? The owner decides.
+- Web Push or ntfy? The proposal is Web Push, because an alert away from home is the point of the feature. The owner decides.
 - Which events, if any, break through quiet hours? The owner decides.
 - Does the owner want a check from outside the home for a dead server?
 
@@ -116,3 +117,4 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 
 - Bambuddy: backend/app/services/notification_service.py, hms_notified.py, print_confirmation.py, CHANGELOG entries for #3211, #3486, #3502, #2547, #1898, #2770 and the daily digest fix
 - spooled: apps/api/src/application/use-case/follow-printer.ts, apps/api/src/domain/services/print-tracker.ts, docs/roadmap.md, docs/frontend.md
+- ntfy, read on 2026-12-01: docs.ntfy.sh (config, publish, subscribe/phone, known-issues, privacy)

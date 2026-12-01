@@ -89,6 +89,8 @@ The Developer Mode switch lives on the printer. spooled cannot turn it on and do
 
 ## The command log
 
+Commands never go through the queue of [events and actions](../records/events-and-actions.md). Only their outcomes are saved there as events.
+
 Every attempt is logged, including the ones never sent. A row holds the time, the sender, the command and its values in words, the printer's state before, the outcome, the printer's own words if it gave a reason, and the time the outcome was known. The log never holds the access code or the printer's serial number.
 
 The log is a page on the phone, newest first, one line per command, and a tap opens the row. The owner reads it when something odd happened to a print. The assistants can read it too. Proposal: keep rows for 180 days. The number is a guess.

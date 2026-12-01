@@ -23,7 +23,7 @@ The row holds what is known at the start and cannot be learned later:
 - the faults the printer already showed before the print, so [failure reasons](failure-reasons.md) can ignore them
 - the last progress and layer, saved about once a minute (the interval is a proposal)
 
-The end of a print stores its end facts first. Settling the grams is a second step that is retried and survives a restart. When the retries run out, the print is flagged for review instead of only logged.
+The end of a print stores its end facts first. Settling the grams is a second step that is retried and survives a restart, as one of the [events and actions](events-and-actions.md). When the retries run out, the print is flagged for review instead of only logged.
 
 ## Behaviour
 
