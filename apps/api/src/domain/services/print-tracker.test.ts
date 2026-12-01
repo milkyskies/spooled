@@ -66,7 +66,7 @@ describe("trackPrint", () => {
 			idle,
 			printing("7"),
 			connected,
-			reported({ gcodeState: "FINISH", taskId: "7", subtaskName: "plate-7" }),
+			reported({ full: true, gcodeState: "FINISH", taskId: "7", subtaskName: "plate-7" }),
 		])
 
 		expect(print).toMatchObject({ startKnown: true, finishedAt: Option.none() })
@@ -211,9 +211,15 @@ describe("rememberPlate", () => {
 		expect(finishedPlate([connected, proof])).toEqual([Option.some(first)])
 	})
 
-	it("withholds the plate after a reconnection without a full report", () => {
+	it("keeps a run open after a reconnection until a full report", () => {
 		const partial = reported({ ...run, gcodeState: "RUNNING", progress: 20 })
-		const [plate] = finishedPlate([connected, partial])
+
+		expect(finishedPlate([connected, partial])).toEqual([])
+	})
+
+	it("withholds the plate after a reconnection when a full report cannot prove the run", () => {
+		const untimed = reported({ full: true, taskId: "7", gcodeState: "RUNNING", progress: 20 })
+		const [plate] = finishedPlate([connected, untimed])
 
 		expect(plate).toMatchObject(
 			Option.some({ reason: expect.stringContaining("do not prove that this is the same print") }),

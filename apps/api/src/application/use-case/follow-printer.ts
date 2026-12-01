@@ -1,16 +1,21 @@
-import { DateTime, Effect, Option, Schedule, Stream } from "effect"
-import type { FinishedPrint } from "../../domain/models/finished-print"
+import { Array as Arr, Cause, DateTime, Effect, Option, Schedule, Schema, Stream } from "effect"
 import { blankReading } from "../../domain/models/live-printer-status"
 import { distrusted } from "../../domain/models/plate-at-start"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
 import type { RunStart } from "../../domain/models/run-start"
+import { PrintEnd, type RunningPrint, RunRecord } from "../../domain/models/running-print"
+import type { SlotLoad } from "../../domain/models/slot-load"
+import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { printSetup, unknownSetup } from "../../domain/services/current-setup"
 import {
 	newPrintTracker,
 	PrintChange,
 	type PrintTracker,
 	rememberPlate,
+	resumedTracker,
+	runToStore,
 	trackPrint,
 } from "../../domain/services/print-tracker"
 import { PrinterFeed } from "../../domain/services/printer-feed"
@@ -20,64 +25,72 @@ import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
 import { readFitted } from "./read-fitted"
 import { readPlateAtStart } from "./read-plate-at-start"
-import { recordFinishedPrint } from "./record-finished-print"
-import { startQueuedPlate } from "./start-queued-plate"
+import { settlePrints } from "./settle-prints"
 
 // Doubles from one second and then stays at one minute.
 const backoff = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("1 minute")])
 
-// A failure is logged with the whole print, so it can be entered by hand, and the listener carries on.
-const record = (print: FinishedPrint, setup: PrintSetup) =>
-	recordFinishedPrint(print, setup).pipe(
-		Effect.retry({ schedule: backoff, times: 10 }),
-		Effect.flatMap((job) =>
-			Effect.logInfo("recorded a finished print").pipe(
-				Effect.annotateLogs({ printJobId: job.id, needsReview: job.needsReview }),
-			),
-		),
-		Effect.catchCause((cause) =>
-			Effect.logError("could not record a finished print", cause).pipe(
-				Effect.annotateLogs({ print: JSON.stringify(print) }),
-			),
-		),
+// A restart loses at most this much progress.
+const progressSaveMs = 60_000
+
+const sameRecord = Schema.toEquivalence(RunRecord)
+
+type Saved = { readonly record: RunRecord; readonly at: Date }
+
+// The end of a run that is not yet stored. The slots are None when they could not be read.
+type Ending = {
+	readonly run: RunRecord
+	readonly setup: PrintSetup
+	readonly end: PrintEnd
+	readonly slots: Option.Option<ReadonlyArray<SlotLoad>>
+}
+
+type Followed = {
+	readonly tracker: PrintTracker
+	readonly setup: PrintSetup
+	// The running print as it was last stored.
+	readonly saved: Option.Option<Saved>
+	readonly unstored: ReadonlyArray<Ending>
+}
+
+const readSlots = Effect.gen(function* () {
+	const slots = yield* PrinterSlotRepository
+	const listed = yield* slots.findAll()
+
+	return listed.map(
+		({ slot, assignment, spoolId, filamentKey }): SlotLoad => ({
+			slot,
+			assignment,
+			spoolId,
+			filamentKey,
+		}),
 	)
+})
 
-// A failure is only logged, so the entry stays queued until the run is recorded or someone moves it.
-const startQueued = (plateName: string) =>
-	startQueuedPlate(plateName).pipe(
-		Effect.retry({ schedule: backoff, times: 10 }),
-		Effect.catchCause((cause) =>
-			Effect.logError("could not move the queue entry to printing", cause).pipe(
-				Effect.annotateLogs({ plate: plateName }),
+const logUnlessInterrupted =
+	<A>(message: string, otherwise: A) =>
+	<E, R>(effect: Effect.Effect<A, E, R>) =>
+		effect.pipe(
+			Effect.catchCauseIf(
+				(cause) => !Cause.hasInterrupts(cause),
+				(cause) => Effect.logError(message, cause).pipe(Effect.as(otherwise)),
 			),
-		),
-	)
-
-type ChangeWithSetup = { readonly change: PrintChange; readonly setup: PrintSetup }
-
-const act = ({ change, setup }: ChangeWithSetup) =>
-	PrintChange.$match(change, {
-		Started: ({ plateName }) => startQueued(plateName),
-		Finished: ({ print }) => record(print, setup),
-	})
+		)
 
 // A print whose setup cannot be read is recorded without one.
 const readSetup = readFitted.pipe(
 	Effect.map(printSetup),
-	Effect.catchCause((cause) =>
-		Effect.logError("could not read what is fitted", cause).pipe(Effect.as(unknownSetup)),
-	),
+	logUnlessInterrupted("could not read what is fitted", unknownSetup),
 )
 
 // A plate that cannot be read is never charged from.
 const readPlate = (plateName: string, start: RunStart) =>
 	readPlateAtStart(plateName, start).pipe(
-		Effect.catchCause((cause) =>
-			Effect.logError("could not read the plate of the print", cause).pipe(
-				Effect.annotateLogs({ plate: plateName }),
-				Effect.as(distrusted("spooled could not read the plate when the print started")),
-			),
+		logUnlessInterrupted(
+			"could not read the plate of the print",
+			distrusted("spooled could not read the plate when the print started"),
 		),
+		Effect.annotateLogs({ plate: plateName }),
 	)
 
 // The plate is read as its start is reported, ahead of the changes still waiting to be handled.
@@ -89,7 +102,89 @@ const rememberStartedPlates = (tracker: PrintTracker, changes: ReadonlyArray<Pri
 			readPlate(plateName, start).pipe(Effect.map((plate) => rememberPlate(held, plate))),
 	)
 
-type Followed = { readonly tracker: PrintTracker; readonly setup: PrintSetup }
+const endOf = (change: PrintChange) =>
+	PrintChange.$match(change, {
+		Started: () => Option.none<Pick<Ending, "run" | "end">>(),
+		Finished: ({ run, print }) => Option.some({ run, end: PrintEnd.cases.Seen.make({ print }) }),
+		EndNotSeen: ({ run }) => Option.some({ run, end: PrintEnd.cases.NotSeen.make({}) }),
+	})
+
+// The slots are read at once, because a spool swapped after a print ends changes them on its own.
+const endingsOf = (changes: ReadonlyArray<PrintChange>, setup: PrintSetup) =>
+	Effect.forEach(Arr.getSomes(changes.map(endOf)), (ended) =>
+		readSlots.pipe(
+			Effect.asSome,
+			logUnlessInterrupted("could not read the printer slots", Option.none()),
+			Effect.map((slots): Ending => ({ ...ended, setup, slots })),
+		),
+	)
+
+const storeEnd = ({ run, setup, end, slots }: Ending) =>
+	Effect.gen(function* () {
+		const running = yield* RunningPrintRepository
+		const loaded = yield* Option.match(slots, {
+			onNone: () => readSlots,
+			onSome: (read) => Effect.succeed(read),
+		})
+
+		yield* running.saveEnd({ run, setup, startSlots: loaded }, { end, slots: loaded })
+	})
+
+// Returns the ends that could not be stored, to be tried again at the next report.
+const storeEnds = (endings: ReadonlyArray<Ending>) =>
+	Effect.forEach(endings, (ending) =>
+		storeEnd(ending).pipe(
+			Effect.as(Option.none<Ending>()),
+			logUnlessInterrupted("could not store the end of a print", Option.some(ending)),
+			Effect.annotateLogs({ print: JSON.stringify(ending) }),
+		),
+	).pipe(Effect.map(Arr.getSomes))
+
+const isStale = (saved: Saved, record: RunRecord, now: Date) => {
+	const factsChanged = !sameRecord({ ...record, progress: saved.record.progress }, saved.record)
+	const progressChanged = !sameRecord(record, saved.record)
+
+	return factsChanged || (progressChanged && now.getTime() - saved.at.getTime() >= progressSaveMs)
+}
+
+type Saving = { readonly saved: Option.Option<Saved>; readonly inserted: boolean }
+
+// Writes the running print down, or brings what is stored up to date. A write that fails is tried again at the next report.
+const saveRunning = ({ tracker, setup, saved }: Omit<Followed, "unstored">, now: Date) =>
+	Effect.gen(function* () {
+		const running = yield* RunningPrintRepository
+		const unchanged: Saving = { saved, inserted: false }
+		const current = runToStore(tracker)
+
+		if (Option.isNone(current)) return unchanged
+
+		const record = current.value
+		const stored = { saved: Option.some({ record, at: now }) }
+		const previous = Option.filter(
+			saved,
+			(last) => last.record.firstSeenAt.getTime() === record.firstSeenAt.getTime(),
+		)
+
+		if (Option.isNone(previous)) {
+			const insert = readSlots.pipe(
+				Effect.flatMap((startSlots) => running.insert({ run: record, setup, startSlots })),
+				Effect.as<Saving>({ ...stored, inserted: true }),
+			)
+
+			return yield* insert.pipe(
+				logUnlessInterrupted("could not store the running print", unchanged),
+			)
+		}
+
+		if (!isStale(previous.value, record, now)) return unchanged
+
+		return yield* running
+			.update(record)
+			.pipe(
+				Effect.as<Saving>({ ...stored, inserted: false }),
+				logUnlessInterrupted("could not update the running print", unchanged),
+			)
+	})
 
 const startsRun = (before: PrintTracker, after: PrintTracker) =>
 	Option.isSome(after.run) &&
@@ -97,22 +192,60 @@ const startsRun = (before: PrintTracker, after: PrintTracker) =>
 		Option.exists(after.run, (run) => run.firstSeenAt === firstSeenAt),
 	)
 
-// The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it.
-const track = ({ tracker, setup }: Followed, event: PrinterEvent) =>
+// Follows one event and stores what it changed. The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it.
+const track = (followed: Followed, event: PrinterEvent) =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const now = yield* DateTime.nowAsDate
-		const [next, changes] = trackPrint(tracker, event, now)
-		const runSetup = startsRun(tracker, next) ? yield* readSetup : setup
-		const remembered = yield* rememberStartedPlates(next, changes)
+		const [next, changes] = trackPrint(followed.tracker, event, now)
+		const setup = startsRun(followed.tracker, next) ? yield* readSetup : followed.setup
+		const tracker = yield* rememberStartedPlates(next, changes)
 
-		yield* monitor.publish(readingOf(remembered))
+		yield* monitor.publish(readingOf(tracker))
 
-		return [
-			{ tracker: remembered, setup: runSetup },
-			changes.map((change) => ({ change, setup: runSetup })),
-		] as const
+		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed.setup))]
+		const unstored = yield* storeEnds(endings)
+		const { saved, inserted } = yield* saveRunning({ tracker, setup, saved: followed.saved }, now)
+		const hasWork = inserted || unstored.length < endings.length
+
+		return [{ tracker, setup, saved, unstored }, hasWork ? [now] : []] as const
 	})
+
+const abandon = (print: RunningPrint) =>
+	storeEnd({
+		run: print.run,
+		setup: print.setup,
+		end: PrintEnd.cases.NotSeen.make({}),
+		slots: Option.none(),
+	})
+
+// Picks up the print that was running when the server last stopped. The printer runs one print at a time, so any older one has ended unseen.
+const restore = Effect.gen(function* () {
+	const running = yield* RunningPrintRepository
+	const now = yield* DateTime.nowAsDate
+	const open = (yield* running.findAll()).filter((print) => Option.isNone(print.ended))
+
+	yield* Effect.forEach(open.slice(0, -1), abandon, { discard: true })
+
+	return Option.match(Arr.last(open), {
+		onNone: (): Followed => ({
+			tracker: newPrintTracker,
+			setup: unknownSetup,
+			saved: Option.none(),
+			unstored: [],
+		}),
+		onSome: ({ run, setup }): Followed => ({
+			tracker: resumedTracker(run),
+			setup,
+			saved: Option.some({ record: run, at: now }),
+			unstored: [],
+		}),
+	})
+}).pipe(
+	Effect.tapCause((cause) => Effect.logError("could not read the running print", cause)),
+	// A report followed without the stored print would record that print twice, so the listener waits for it.
+	Effect.retry(backoff),
+)
 
 // The last report's time stays, so a reader can tell how long the printer has been out of reach.
 const goOffline = Effect.gen(function* () {
@@ -139,28 +272,40 @@ const updateFitted = (event: PrinterEvent) => {
 	)
 }
 
+// Retries that have come due are looked for this often.
+const settleInterval = "10 seconds"
+
 // Runs until interrupted, reconnecting whenever the printer is unreachable.
 export const followPrinter = Effect.gen(function* () {
 	const feed = yield* PrinterFeed
-
-	yield* feed.events.pipe(
-		Stream.tapError((error) =>
-			Effect.logWarning("lost the printer connection").pipe(
-				Effect.annotateLogs({ reason: error.reason }),
-				Effect.andThen(goOffline),
+	const settleCalls = (restored: Followed) => {
+		const stored = feed.events.pipe(
+			Stream.tapError((error) =>
+				Effect.logWarning("lost the printer connection").pipe(
+					Effect.annotateLogs({ reason: error.reason }),
+					Effect.andThen(goOffline),
+				),
 			),
-		),
-		// The tracker sits after the retry, so it remembers a running print across reconnects.
-		Stream.retry(backoff),
-		Stream.tap(updateSlots),
-		Stream.tap(updateFitted),
-		Stream.mapAccumEffect(
-			(): Followed => ({ tracker: newPrintTracker, setup: unknownSetup }),
-			track,
-		),
-		// Recording downloads a file, and reports keep arriving while it does. Changes are still handled one at a time and in order, so a run is recorded before the next one takes a queue entry.
+			// The tracker sits after the retry, so it remembers a running print across reconnects.
+			Stream.retry(backoff),
+			Stream.tap(updateSlots),
+			Stream.tap(updateFitted),
+			Stream.mapAccumEffect(() => restored, track),
+		)
+		const due = Stream.merge(stored, Stream.tick(settleInterval), { haltStrategy: "left" })
+
+		// A server that has just started tries every ended print at once.
+		return Stream.make({ everyOne: true }).pipe(
+			Stream.concat(due.pipe(Stream.map(() => ({ everyOne: false })))),
+		)
+	}
+
+	yield* Stream.unwrap(restore.pipe(Effect.map(settleCalls))).pipe(
+		// Settling downloads a file, and reports keep arriving while it does. One call runs at a time.
 		Stream.buffer({ capacity: "unbounded" }),
-		Stream.runForEach(act),
+		Stream.runForEach((call) =>
+			settlePrints(call).pipe(logUnlessInterrupted<void>("could not settle the prints", undefined)),
+		),
 		// A listener that has stopped knows nothing about the printer any more.
 		Effect.ensuring(goOffline),
 	)

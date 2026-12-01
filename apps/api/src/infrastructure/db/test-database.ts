@@ -30,6 +30,8 @@ export const emptyDatabase = Effect.gen(function* () {
 	yield* migrate(db, {
 		migrationsFolder: new URL("../../../drizzle/migrations", import.meta.url).pathname,
 	})
-	yield* db.execute(sql`truncate design, filament, nozzle, bed, task, queue_entry cascade`)
+	yield* db.execute(
+		sql`truncate design, filament, nozzle, bed, task, queue_entry, running_print cascade`,
+	)
 	yield* db.execute(sql`truncate fitted_nozzle, fitted_bed`)
 })

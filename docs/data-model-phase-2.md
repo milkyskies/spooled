@@ -118,6 +118,27 @@ Built after C is merged.
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
 - A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
 
+### Running prints
+A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
+
+- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the start, the job id, the plate name, the task id, the progress, the tray mapping, the cancel facts, the file address and the plate's grams), the nozzles and build plate, and the spool in each slot at that moment.
+- Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
+- After a restart the newest unended row is followed again, as after a dropped connection. An older unended row is closed as "end not seen".
+
+After a dropped connection or a restart, spooled keeps two prints apart:
+
+- An idle printer, another task id or another `gcode_start_time` ends the held run as "end not seen". The run the printer shows is followed as a new one.
+- A report without the held `gcode_start_time` also ends the held run when it shows less progress, another plate name, or a running print after a report that the print ended.
+- A full report (`msg: 0`) resumes the held run only if its task id or its `gcode_start_time` is the held one. Until a full report arrives, a partial report records nothing.
+
+An end is recorded in two steps:
+
+- The end is stored in the row first, with the spool in each slot then.
+- The job is then recorded and the row removed, in one transaction. A slot is charged to the spool it held when the row was first stored. The spool it held at the end counts when it held none at first, or when the printer left it `asked`.
+- A failed attempt is tried again after 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and every ended row is tried when the server starts. After the tenth failure the job is recorded with no grams and `needsReview`. If that fails too, the row waits for the next start.
+- An end first reported after a dropped connection or a restart gives a job with no end time, no minutes and `needsReview`.
+- A run with an end not seen gives a `failed` job with no end time, no minutes and no grams, with `needsReview`. Its queue entry stays as it was.
+
 ### Grams from the plate
 A sliced file that cannot be read leaves the grams of the recorded plate, matched by the print's `subtask_name`.
 
@@ -130,12 +151,12 @@ Reading and trusting the plate:
 
 - The listener reads the plate when it first sees the run printing under a plate name, and keeps what it read with the run. A plate sliced again during the print changes nothing.
 - The plate is trusted when one plate has the name, its slice is current as [Ready to print](#the-checks) defines it (the report says current, and no filament of the plate changed after the report), it lists filament grams, and nothing about the plate changed after the start.
-- For a run the listener joined partway, such as after a restart during the print, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
+- For a run the listener joined partway, such as a print already running when spooled first connects, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
 
-After a reconnection the remembered plate counts only when the reports prove that the printer is still on the same run:
+After a dropped connection or a restart the remembered plate counts only when the reports prove that the printer is still on the same run:
 
-- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before the connection dropped, and with no less progress.
-- Any earlier report that disagrees on one of those, or that shows the print ended, loses the proof for good. A run with no task id or no start time cannot be proven.
+- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before, the same plate name and no less progress.
+- A report that shows the print ended before that proof, or less progress, loses the proof for good. A run with no task id or no start time cannot be proven.
 - An unproven run charges nothing from the plate. A readable sliced file is charged as always.
 
 Charging:
@@ -228,7 +249,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - With the printer variables unset, the state is `offline` and `connected` is false. The stdio MCP server runs no listener, so it always reads `offline`.
 - `PREPARE`, `SLICING` and `RUNNING` read `printing`, `PAUSE` reads `paused`, and a cancelled print reads `failed`. A new connection reads `offline` with `connected` true until its first state report, and so does a `gcode_state` with no match.
 - The print fields are null while `offline` or `idle`, and `finished` and `failed` keep them. `updatedAt` survives a lost connection.
-- `startedAt` is null when the listener joined a print partway and the printer gives no start time.
+- `startedAt` is null when the listener joined a print partway and the printer gives no start time, and after a dropped connection or a restart until a full report shows the same run.
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.

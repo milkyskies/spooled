@@ -1,27 +1,29 @@
-import type { Option } from "effect"
-import type { PlateAtStart } from "./plate-at-start"
-import type { PrinterJobId, PrintOutcome } from "./print-job"
+import { Schema } from "effect"
+import { PlateAtStart } from "./plate-at-start"
+import { PrinterJobId, PrintOutcome } from "./print-job"
 
 // Everything the printer said that helps find the sliced file of a print.
-export type PrintFile = {
-	readonly url: Option.Option<string>
-	readonly gcodeFile: Option.Option<string>
-	readonly subtaskName: Option.Option<string>
-	readonly plateIndex: Option.Option<number>
-}
+export const PrintFile = Schema.Struct({
+	url: Schema.OptionFromNullOr(Schema.String),
+	gcodeFile: Schema.OptionFromNullOr(Schema.String),
+	subtaskName: Schema.OptionFromNullOr(Schema.String),
+	plateIndex: Schema.OptionFromNullOr(Schema.Finite),
+})
+export type PrintFile = typeof PrintFile.Type
 
-export type FinishedPrint = {
-	readonly printerJobId: PrinterJobId
-	readonly outcome: PrintOutcome
-	readonly startedAt: Date
+export const FinishedPrint = Schema.Struct({
+	printerJobId: PrinterJobId,
+	outcome: PrintOutcome,
+	startedAt: Schema.Date,
 	// False when startedAt is only the moment the listener first saw the print.
-	readonly startKnown: boolean
+	startKnown: Schema.Boolean,
 	// None when the print ended while the listener was not connected.
-	readonly finishedAt: Option.Option<Date>
+	finishedAt: Schema.OptionFromNullOr(Schema.Date),
 	// The last percentage reported while the print ran.
-	readonly progress: Option.Option<number>
-	readonly trayMapping: Option.Option<ReadonlyArray<number>>
-	readonly file: PrintFile
+	progress: Schema.OptionFromNullOr(Schema.Finite),
+	trayMapping: Schema.OptionFromNullOr(Schema.Array(Schema.Int)),
+	file: PrintFile,
 	// None when spooled never saw this run printing under a plate name.
-	readonly plate: Option.Option<PlateAtStart>
-}
+	plate: Schema.OptionFromNullOr(PlateAtStart),
+})
+export type FinishedPrint = typeof FinishedPrint.Type

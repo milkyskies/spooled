@@ -1,6 +1,6 @@
 import { Array as Arr, Option, Result } from "effect"
 import type { PlateAtStart } from "../models/plate-at-start"
-import type { ListedPrinterSlot } from "../models/printer-slot"
+import type { SlotLoad } from "../models/slot-load"
 import type { SpoolId } from "../models/spool"
 import type { FilamentKey, PositiveGrams } from "../models/values"
 import { isUsedTray, type LoadedSpool, spoolOfTray } from "./spool-of-tray"
@@ -42,7 +42,7 @@ const spoolHolding = (
 export const platePerSpool = (
 	plate: TrustedPlate,
 	trayMapping: Option.Option<ReadonlyArray<number>>,
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 ): Result.Result<ReadonlyArray<PlateCharge>, ReadonlyArray<string>> => {
 	const codes = Arr.dedupe(Option.getOrElse(trayMapping, () => []).filter(isUsedTray))
 

@@ -2,8 +2,8 @@ import { Match, Option, Result } from "effect"
 import type { FinishedPrint } from "../models/finished-print"
 import { distrusted, type PlateAtStart } from "../models/plate-at-start"
 import type { GramsEstimate } from "../models/print-job"
-import type { ListedPrinterSlot } from "../models/printer-slot"
 import type { SlicedFilament } from "../models/sliced-filament"
+import type { SlotLoad } from "../models/slot-load"
 import type { SpoolId } from "../models/spool"
 import { PositiveGrams } from "../models/values"
 import { platePerSpool } from "./charge-plate"
@@ -16,7 +16,7 @@ const describe = ({ id, type, colour }: SlicedFilament, grams: number) =>
 
 const spoolFor = (
 	trayMapping: Option.Option<ReadonlyArray<number>>,
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 	filamentId: number,
 ): Result.Result<SpoolId, string> => {
 	const code = Option.flatMapNullishOr(trayMapping, (mapping) => mapping[filamentId - 1]).pipe(
@@ -83,7 +83,7 @@ const perSpool = (usages: ReadonlyArray<{ readonly spoolId: SpoolId; readonly gr
 const chargeFile = (
 	print: FinishedPrint,
 	sliced: ReadonlyArray<SlicedFilament>,
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 	share: number,
 ): Charge => {
 	const usages: Array<{ readonly spoolId: SpoolId; readonly grams: number }> = []
@@ -159,7 +159,7 @@ const plateToChargeFrom = (print: FinishedPrint, { kind }: SliceUnavailable): Pl
 const chargePlate = (
 	print: FinishedPrint,
 	unavailable: SliceUnavailable,
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 	share: Option.Option<number>,
 ): Charge => {
 	const unread = `No grams were recorded: ${unavailable.reason}.`
@@ -208,7 +208,7 @@ const chargePlate = (
 export const attributePrint = (
 	print: FinishedPrint,
 	sliced: Result.Result<ReadonlyArray<SlicedFilament>, SliceUnavailable>,
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 ): Attribution => {
 	const timing = [
 		...(print.startKnown

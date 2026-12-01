@@ -108,4 +108,4 @@ The alert channel, and how the owner reaches spooled away from home, belong to [
 ## Sources
 
 - Bambuddy: backend/app/services/print_confirmation.py, frontend/src/components/ConfirmOutcomeDialog.tsx, CHANGELOG.md (the entries on the confirmation question, the one-tap link and the reject count)
-- spooled: apps/api/src/application/use-case/record-finished-print.ts, apps/api/src/application/use-case/advance-queue.ts, apps/api/src/application/use-case/match-run-entry.ts, apps/api/src/domain/services/print-job-stock.ts, apps/api/src/domain/services/job-cost.ts, docs/data-model.md
+- spooled: apps/api/src/application/use-case/report-of-print.ts, apps/api/src/application/use-case/advance-queue.ts, apps/api/src/application/use-case/match-run-entry.ts, apps/api/src/domain/services/print-job-stock.ts, apps/api/src/domain/services/job-cost.ts, docs/data-model.md

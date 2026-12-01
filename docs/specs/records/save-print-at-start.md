@@ -4,9 +4,20 @@ Bambuddy's changelog holds a run of bug reports with one cause: a print that exi
 
 With this feature, spooled writes a print down the moment the printer announces it, and finishes the same record when the print ends. A restart in the middle of the hook-coupon plate changes nothing the owner can see. The plate keeps its start, its queue entry, its four spool choices and its progress.
 
-Today spooled records a print only when it ends. Its tracker lives in memory, along with the plate's grams it reads at the start for a [sliced file that cannot be read](../../data-model-phase-2.md#grams-from-the-plate). A restart during a print rebuilds the run with an unknown start unless the printer reports one. A print that ends while spooled is down is lost. The ten tries to save a finished print are also in memory, and after they fail the print is only written to the log. Every merge to main deploys spooled, so a restart during a print is a normal day, not a rare one.
+spooled stores a print once the printer announces it, and settles its end in a second step that survives a restart. [Running prints](../../data-model-phase-2.md#running-prints) owns the rules as built. [As built](#as-built) lists where they differ from this proposal.
 
-**Status.** partly built: the plate's grams stand in for a sliced file that cannot be read, remembered in memory. The stored row is proposed, not built · **Owns.** the running print record, and what happens to it after an outage · **Needs.** the printer connection · **Size.** medium
+**Status.** built, except the parts under [As built](#as-built) · **Owns.** the running print record, and what happens to it after an outage · **Needs.** the printer connection · **Size.** medium
+
+## As built
+
+- The running record is a table of its own, `running_print`, not a running row among the print jobs. The job is recorded from the record and the record removed in one transaction, so one print gives one job. No list or total can count a table it does not read.
+- A job has no "end not seen" result, so such a print is stored as `failed` with a review note.
+- A print that ended during an outage counts no minutes and asks for review.
+- A print first seen already finished records nothing, as before. The printer repeats a finish to every new connection, so a job made from one could repeat a print already recorded.
+- A record is resumed on the printer's task id or start time. The plate name and the progress only tell prints apart. A print with neither a task id nor a start time is closed as "end not seen" after any restart.
+- The layer, the queue entry and the faults shown before the print are not stored.
+- The notice after an hour without a stored record is not built.
+- Nobody has checked this on the real X2D.
 
 ## Decision
 
@@ -101,4 +112,4 @@ The end of a print stores its end facts first. Settling the grams is a second st
 ## Sources
 
 - Bambuddy: backend/app/main.py (the reconcile of stale active prints, the claim of a re-sent archive), CHANGELOG.md (the entries on stale prints and on a duration of 0 for an unknown end)
-- spooled: apps/api/src/domain/services/print-tracker.ts, apps/api/src/application/use-case/follow-printer.ts, apps/api/src/application/use-case/record-finished-print.ts, apps/api/src/application/use-case/record-print-job.ts, apps/api/src/domain/models/print-job.ts, apps/api/src/domain/services/judge-plate.ts, docs/data-model.md
+- spooled: apps/api/src/domain/services/print-tracker.ts, apps/api/src/application/use-case/follow-printer.ts, apps/api/src/application/use-case/settle-prints.ts, apps/api/src/application/use-case/report-of-print.ts, apps/api/src/application/use-case/record-print-job.ts, apps/api/src/domain/models/print-job.ts, apps/api/src/domain/services/judge-plate.ts, docs/data-model.md
