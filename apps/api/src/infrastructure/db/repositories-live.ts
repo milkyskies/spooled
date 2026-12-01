@@ -16,11 +16,13 @@ import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlateRepositoryLive } from "./plate-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
+import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
 import { SettingRepositoryLive } from "./setting-repository"
+import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
 import { TaskRepositoryLive } from "./task-repository"
@@ -37,7 +39,9 @@ export const RepositoriesLive = Layer.mergeAll(
 	FilamentRepositoryLive,
 	FilamentTestRepositoryLive,
 	SpoolRepositoryLive,
+	SpoolChargeRepositoryLive,
 	PrintJobRepositoryLive,
+	PrintJobEditRepositoryLive,
 	SettingRepositoryLive,
 	PlatformRepositoryLive,
 	PlatformRuleRepositoryLive,

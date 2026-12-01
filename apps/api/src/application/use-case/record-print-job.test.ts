@@ -188,6 +188,7 @@ const makeTestLive = (
 					),
 				),
 			findById: unused,
+			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {

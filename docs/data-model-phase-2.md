@@ -262,10 +262,10 @@ The owner prints for the business and for themselves on one printer, and one des
 - `personal`: something the owner keeps.
 - `gift`: given away.
 - `test`: a trial print for the business.
-- `UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes `purpose` only. An unknown id answers `PrintJobNotFound`, 404 over HTTP.
-- A change appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. Setting the purpose a job already has changes nothing. Spool grams never change.
+- [Part O](#o-correcting-a-print) says how `UpdatePrintJob` changes a recorded job.
+- A change of `purpose` or `outcome` appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. A change of purpose never changes spool grams.
 - A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
-- A job recorded before this rule keeps its movements until its purpose changes.
+- A job recorded before this rule keeps its movements until its purpose or result changes.
 
 ### Own prints
 - `GET /api/reports/own-prints` and the tool `GetOwnPrints` count the `personal` and `gift` jobs of any outcome, all time or for one `year`, the year of `startedAt` in Japan.
@@ -395,3 +395,56 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - `readyToStart` is true when the first three ticks are on, and the readiness is ready or `printAnyway` is set. An entry without a plate has nothing to check, so it needs only the three ticks. `firstLayerWatched` gates nothing.
 - The printer's report waits for none of this. A print that starts is recorded as before, because spooled cannot stop a print started in Bambu Studio or on the printer.
 
+## O. Correcting a print
+
+`UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes a recorded job. An absent field keeps the stored value, and a null clears a field that can be empty. A job cannot be deleted.
+
+### Who may change what
+- Both callers: `purpose`, `notes`, `failureReason`, `leftNozzleKey`, `rightNozzleKey`, `bedKey`.
+- The REST API only: `outcome`, `startedAt`, `finishedAt`, `minutes`, `filaments` (the whole list, each spool once, grams above 0), `changeSpoolWeights` and `needsReview`, which only takes `false`. The MCP tool has no such parameters and ignores them.
+- The limit belongs to the MCP tool. It is not a lock: an API key has no scope, so a caller holding a key can change every field over the REST API.
+- A change of grams clears `gramsEstimate`, whatever `changeSpoolWeights` says, because somebody entered the new grams. The history records the cleared mark.
+- `minutes` is never worked out from the times. `failureReason` stays until a caller clears it. `reviewNote` stays when `needsReview` is cleared.
+
+### Rules
+- `seenUpdatedAt` is required: the `updatedAt` the caller read. A job that changed since answers 409 `PrintJobChanged` and nothing is written. Every write of a job moves `updatedAt` forward by at least one millisecond.
+- A correction that changes nothing writes nothing and answers with a null `edit`.
+- Changed times that put `finishedAt` before `startedAt` answer 422 `PrintEndsBeforeStart`.
+- The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
+- Changed grams move the spool and the job's charge on that spool, as the next section describes.
+- A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
+- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
+- A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
+- The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
+- Costs are worked out on every read, so they follow the correction.
+- A repeated printer report of a stored `printerJobId` still changes nothing.
+
+### Spool weights
+A job's charge on a spool is the grams the job really took from it. The charge differs from the job's grams when the spool stopped at 0 or at full.
+
+- With `changeSpoolWeights` true, which is the default on every request, the spool changes by the new grams minus the charge. The weight then stops at 0 and at the ceiling, and the charge moves by what was applied. A spool removed from the job has new grams of 0.
+- With `changeSpoolWeights` false, the weight stays and the charge moves by the new grams minus the old grams. The charge can then be negative.
+- The ceiling is the highest of `netGrams`, the current weight and the weight the job has found the spool at. A spool heavier than full can therefore get back what the job took.
+- Changing grams and changing them back restores the weight, unless a weighing came in between.
+- `AdjustSpool` with `remainingGrams` is a weighing. In the same transaction, every charge on the spool becomes the grams its job now records for the spool, or 0 when the job no longer uses it, and each ceiling becomes the higher of `netGrams` and the new weight. Later corrections therefore move the measured weight by the difference. A change of `status` or `notes` alone keeps the charges.
+- Recording a job and correcting another job move a spool without weighing it, so they keep the charges of earlier jobs. Grams still held back at 0 or at full are settled by that job's next correction that moves the weight, which can then differ from the change in grams.
+- A spool's `status` never changes. A deleted spool changes the job alone. A new spool that does not exist answers 404 `SpoolNotFound`.
+
+### print_job_spool_charge
+The charge of one job on one spool. Recording a job writes a row for each spool. A correction that changes grams replaces the row, and a weighing settles it. A row stays after its spool leaves the job.
+
+- `printJobId` (FK print_job, cascade delete), `spoolId` (FK spool). Together they are the primary key.
+- `takenGrams`, `ceilingGrams`.
+
+A job recorded before the table existed has no row. Its charge counts as its grams.
+
+### print_job_edit
+One saved correction. Rows are only added.
+
+- `id`, `printJobId` (FK print_job, cascade delete), `actor` (the name of the API key, `local` over stdio), `at`.
+- `changes` (jsonb): one `{ field, from, to }` for each changed field. A `grams` change also names its `spoolId`, and null means the job did not use the spool. An `items` change lists the outputs before and after a change that crossed `success`.
+- `spoolWeights` (jsonb): `{ spoolId, fromGrams, toGrams }` for each spool that moved.
+- `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
+- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
+
+The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.

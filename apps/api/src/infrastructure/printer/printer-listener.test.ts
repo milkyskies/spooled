@@ -364,6 +364,7 @@ const makeTestLive = (
 					store.queue.filter((entry) => entry.status === "queued" || entry.status === "printing"),
 				),
 			findById: unused,
+			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {

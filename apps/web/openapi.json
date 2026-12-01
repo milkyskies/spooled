@@ -3213,23 +3213,26 @@
 				"security": [],
 				"responses": {
 					"200": {
-						"description": "PrintJobDetail",
+						"description": "CorrectedPrintJob",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/PrintJobDetail"
+									"$ref": "#/components/schemas/CorrectedPrintJob"
 								}
 							}
 						}
 					},
 					"404": {
-						"description": "PrintJobNotFound | NozzleNotFound | BedNotFound",
+						"description": "PrintJobNotFound | SpoolNotFound | NozzleNotFound | BedNotFound",
 						"content": {
 							"application/json": {
 								"schema": {
 									"anyOf": [
 										{
 											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SpoolNotFoundEncoded"
 										},
 										{
 											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
@@ -3243,11 +3246,34 @@
 						}
 					},
 					"409": {
-						"description": "NozzleDoesNotFit",
+						"description": "NozzleDoesNotFit | PrintJobChanged | SetResultLocked | StockAlreadyGone",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintJobChangedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SetResultLockedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StockAlreadyGoneEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "PrintEndsBeforeStart",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintEndsBeforeStartEncoded"
 								}
 							}
 						}
@@ -3259,6 +3285,12 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"seenUpdatedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
 									"purpose": {
 										"type": "string",
 										"enum": [
@@ -3268,6 +3300,28 @@
 											"gift"
 										],
 										"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+									},
+									"notes": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Omit to keep the current notes. Pass null to clear them."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"failureReason": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Why the print failed, in plain words. Omit to keep the current reason. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
 									},
 									"leftNozzleKey": {
 										"anyOf": [
@@ -3307,13 +3361,204 @@
 												"type": "null"
 											}
 										]
+									},
+									"outcome": {
+										"type": "string",
+										"enum": [
+											"success",
+											"failed",
+											"cancelled"
+										]
+									},
+									"startedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"finishedAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"minutes": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"filaments": {
+										"type": "array",
+										"items": {
+											"type": "object",
+											"properties": {
+												"spoolId": {
+													"type": "string",
+													"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+													"format": "uuid",
+													"description": "The id of the physical spool, from the spool list."
+												},
+												"grams": {
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99,
+													"description": "Filament this job used from the spool, in grams, such as 12.34."
+												}
+											},
+											"required": [
+												"spoolId",
+												"grams"
+											],
+											"additionalProperties": false
+										},
+										"description": "Every spool the job used and its grams, each spool once. It replaces the stored list."
+									},
+									"changeSpoolWeights": {
+										"type": "boolean",
+										"description": "Whether changed grams also move the spool weights. Defaults to true on every request. Send false when the spool was weighed after the print."
+									},
+									"needsReview": {
+										"type": "boolean",
+										"enum": [
+											false
+										]
 									}
 								},
+								"required": [
+									"seenUpdatedAt"
+								],
 								"additionalProperties": false
 							}
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/print-jobs/{id}/edits": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listPrintJobEdits",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PrintJobEditEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/spool-charges": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listPrintJobSpoolCharges",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"spoolId": {
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid"
+											},
+											"takenGrams": {
+												"type": "number"
+											},
+											"ceilingGrams": {
+												"type": "number",
+												"minimum": 0,
+												"maximum": 99999999.99
+											}
+										},
+										"required": [
+											"spoolId",
+											"takenGrams",
+											"ceilingGrams"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -13954,6 +14199,1330 @@
 				],
 				"additionalProperties": false
 			},
+			"PrintJobEditEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"actor": {
+						"type": "string"
+					},
+					"at": {
+						"type": "string"
+					},
+					"changes": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"outcome"
+											]
+										},
+										"from": {
+											"type": "string",
+											"enum": [
+												"success",
+												"failed",
+												"cancelled"
+											]
+										},
+										"to": {
+											"type": "string",
+											"enum": [
+												"success",
+												"failed",
+												"cancelled"
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"purpose"
+											]
+										},
+										"from": {
+											"type": "string",
+											"enum": [
+												"stock",
+												"personal",
+												"test",
+												"gift"
+											],
+											"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+										},
+										"to": {
+											"type": "string",
+											"enum": [
+												"stock",
+												"personal",
+												"test",
+												"gift"
+											],
+											"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"startedAt"
+											]
+										},
+										"from": {
+											"type": "string"
+										},
+										"to": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"finishedAt"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"minutes"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2147483647
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 2147483647
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"notes"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"failureReason"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string"
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"leftNozzle"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"rightNozzle"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"bed"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+													"maxLength": 100
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"needsReview"
+											]
+										},
+										"from": {
+											"type": "boolean"
+										},
+										"to": {
+											"type": "boolean"
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"gramsEstimate"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"plate",
+														"progress"
+													],
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"plate",
+														"progress"
+													],
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"items"
+											]
+										},
+										"from": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"productId": {
+														"type": "string",
+														"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+														"format": "uuid"
+													},
+													"productSku": {
+														"type": "string",
+														"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+														"maxLength": 100
+													},
+													"quantity": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 2147483647
+													}
+												},
+												"required": [
+													"productId",
+													"productSku",
+													"quantity"
+												],
+												"additionalProperties": false
+											}
+										},
+										"to": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"productId": {
+														"type": "string",
+														"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+														"format": "uuid"
+													},
+													"productSku": {
+														"type": "string",
+														"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+														"maxLength": 100
+													},
+													"quantity": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 2147483647
+													}
+												},
+												"required": [
+													"productId",
+													"productSku",
+													"quantity"
+												],
+												"additionalProperties": false
+											}
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
+												"grams"
+											]
+										},
+										"spoolId": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "number",
+													"minimum": 0.01,
+													"maximum": 99999999.99
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"spoolId",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								}
+							]
+						}
+					},
+					"spoolWeights": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"spoolId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"fromGrams": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 99999999.99
+								},
+								"toGrams": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 99999999.99
+								}
+							},
+							"required": [
+								"spoolId",
+								"fromGrams",
+								"toGrams"
+							],
+							"additionalProperties": false
+						}
+					},
+					"stock": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": -2147483647,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"productSku",
+								"quantity"
+							],
+							"additionalProperties": false
+						}
+					},
+					"notices": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"SpoolFloored"
+											]
+										},
+										"spoolId": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"missingGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99
+										}
+									},
+									"required": [
+										"_tag",
+										"spoolId",
+										"missingGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"SpoolCappedAtFull"
+											]
+										},
+										"spoolId": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"droppedGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99
+										}
+									},
+									"required": [
+										"_tag",
+										"spoolId",
+										"droppedGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"SpoolDeleted"
+											]
+										},
+										"spoolId": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"_tag",
+										"spoolId"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"SpoolWeightsKept"
+											]
+										}
+									},
+									"required": [
+										"_tag"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"QueueUnchanged"
+											]
+										}
+									},
+									"required": [
+										"_tag"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"ItemsUnknown"
+											]
+										}
+									},
+									"required": [
+										"_tag"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added."
+						}
+					}
+				},
+				"required": [
+					"id",
+					"printJobId",
+					"actor",
+					"at",
+					"changes",
+					"spoolWeights",
+					"stock",
+					"notices"
+				],
+				"additionalProperties": false
+			},
+			"PrintEndsBeforeStartEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintEndsBeforeStart"
+						]
+					},
+					"startedAt": {
+						"type": "string"
+					},
+					"finishedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"startedAt",
+					"finishedAt"
+				],
+				"additionalProperties": false
+			},
+			"StockAlreadyGoneEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"StockAlreadyGone"
+						]
+					},
+					"shortages": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"missing": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"productSku",
+								"missing"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"shortages"
+				],
+				"additionalProperties": false
+			},
+			"SetResultLockedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SetResultLocked"
+						]
+					},
+					"productSkus": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"productSkus"
+				],
+				"additionalProperties": false
+			},
+			"PrintJobChangedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintJobChanged"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"CorrectedPrintJob": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"startedAt": {
+						"type": "string"
+					},
+					"finishedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"plate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"success",
+							"failed",
+							"cancelled"
+						]
+					},
+					"purpose": {
+						"type": "string",
+						"enum": [
+							"stock",
+							"personal",
+							"test",
+							"gift"
+						],
+						"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+					},
+					"failureReason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"notes": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"source": {
+						"type": "string",
+						"enum": [
+							"manual",
+							"printer"
+						]
+					},
+					"printerJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"needsReview": {
+						"type": "boolean"
+					},
+					"reviewNote": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"gramsEstimate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"plate",
+									"progress"
+								],
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"plateId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"leftNozzleId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rightNozzleId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"leftNozzleKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rightNozzleKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedKey": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"spoolId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"grams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								},
+								"spoolPriceYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								},
+								"spoolNetGrams": {
+									"type": "number",
+									"minimum": 0.01,
+									"maximum": 99999999.99
+								}
+							},
+							"required": [
+								"spoolId",
+								"filamentKey",
+								"grams",
+								"spoolPriceYen",
+								"spoolNetGrams"
+							],
+							"additionalProperties": false
+						}
+					},
+					"outputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
+							"additionalProperties": false
+						}
+					},
+					"plateOutputs": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"productId": {
+									"type": "string",
+									"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+									"format": "uuid"
+								},
+								"productSku": {
+									"type": "string",
+									"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+									"maxLength": 100
+								},
+								"quantity": {
+									"type": "integer",
+									"minimum": 1,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"productId",
+								"productSku",
+								"quantity"
+							],
+							"additionalProperties": false
+						}
+					},
+					"filamentCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"electricityCostYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totalCostYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"edit": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PrintJobEditEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"startedAt",
+					"finishedAt",
+					"minutes",
+					"plate",
+					"designId",
+					"outcome",
+					"purpose",
+					"failureReason",
+					"notes",
+					"source",
+					"printerJobId",
+					"needsReview",
+					"reviewNote",
+					"gramsEstimate",
+					"plateId",
+					"leftNozzleId",
+					"rightNozzleId",
+					"bedId",
+					"createdAt",
+					"updatedAt",
+					"designSlug",
+					"leftNozzleKey",
+					"rightNozzleKey",
+					"bedKey",
+					"filaments",
+					"outputs",
+					"plateOutputs",
+					"filamentCostYen",
+					"electricityCostYen",
+					"totalCostYen",
+					"edit"
+				],
+				"additionalProperties": false
+			},
+			"OutputsRequireSuccessfulJobEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"OutputsRequireSuccessfulJob"
+						]
+					},
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"success",
+							"failed",
+							"cancelled"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"outcome"
+				],
+				"additionalProperties": false
+			},
 			"PrintJobDetail": {
 				"type": "object",
 				"properties": {
@@ -14354,30 +15923,6 @@
 					"filamentCostYen",
 					"electricityCostYen",
 					"totalCostYen"
-				],
-				"additionalProperties": false
-			},
-			"OutputsRequireSuccessfulJobEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"OutputsRequireSuccessfulJob"
-						]
-					},
-					"outcome": {
-						"type": "string",
-						"enum": [
-							"success",
-							"failed",
-							"cancelled"
-						]
-					}
-				},
-				"required": [
-					"_tag",
-					"outcome"
 				],
 				"additionalProperties": false
 			},
