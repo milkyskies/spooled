@@ -27,6 +27,7 @@ import {
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { BedKey, NozzleKey, Slug } from "../../domain/models/values"
 import {
+	type ChargedPrintJobFilament,
 	type NewPrintJob,
 	type NewPrintJobFilament,
 	type NewPrintJobOutput,
@@ -43,6 +44,7 @@ import {
 	plateOutputTable,
 	printJobFilamentTable,
 	printJobOutputTable,
+	printJobSpoolChargeTable,
 	printJobTable,
 	productTable,
 	spoolTable,
@@ -84,6 +86,23 @@ export const PrintJobRepositoryLive = Layer.effect(
 				yield* db
 					.insert(printJobFilamentTable)
 					.values(filaments.map(({ spoolId, grams }) => ({ spoolId, grams, printJobId })))
+			})
+
+		const insertCharges = (
+			printJobId: PrintJobId,
+			filaments: ReadonlyArray<ChargedPrintJobFilament>,
+		) =>
+			Effect.gen(function* () {
+				if (filaments.length === 0) return
+
+				yield* db.insert(printJobSpoolChargeTable).values(
+					filaments.map(({ spoolId, takenGrams, ceilingGrams }) => ({
+						spoolId,
+						takenGrams,
+						ceilingGrams,
+						printJobId,
+					})),
+				)
 			})
 
 		const insertOutputs = (printJobId: PrintJobId, outputs: ReadonlyArray<NewPrintJobOutput>) =>
@@ -253,7 +272,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 
 		const insert = (
 			job: NewPrintJob,
-			filaments: ReadonlyArray<NewPrintJobFilament>,
+			filaments: ReadonlyArray<ChargedPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) =>
 			wrapDbError(
@@ -281,6 +300,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 					if (inserted.length === 0) return false
 
 					yield* insertFilaments(job.id, filaments)
+					yield* insertCharges(job.id, filaments)
 					yield* insertOutputs(job.id, outputs)
 
 					return true

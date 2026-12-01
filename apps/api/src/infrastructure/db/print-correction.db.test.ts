@@ -16,6 +16,7 @@ import {
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
 import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import { Grams } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -126,6 +127,8 @@ const everything = (id: Parameters<typeof getPrintJob>[0]["id"]) =>
 		history: listPrintJobEdits({ id }),
 	})
 
+const noWeights: ReadonlyArray<number | undefined> = []
+
 describe.skipIf(Option.isNone(url))("correcting a print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
 	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
@@ -231,6 +234,105 @@ describe.skipIf(Option.isNone(url))("correcting a print, against Postgres", () =
 
 				expect(after.history).toHaveLength(1)
 				expect(after.weights[0]).toBe(1000 - (after.job.filaments[0]?.grams ?? 0))
+			}),
+		)
+
+		it.effect("remembers that a recording found less on the spool than the print used", () =>
+			Effect.gen(function* () {
+				const { first } = yield* recordedPrint
+				const spools = yield* SpoolRepository
+
+				yield* spools.update(first.id, { remainingGrams: Grams.make(5) })
+
+				const short = yield* recordJob({
+					startedAt: "2026-12-01T13:00:00Z",
+					outcome: "failed",
+					purpose: "test",
+					filaments: [{ spoolId: first.id, grams: 38 }],
+				})
+				const steps = yield* Effect.reduce(
+					[20, 38, 2, 38],
+					() => ({ job: short, weights: noWeights }),
+					(state, grams) =>
+						correct({ ...seen(state.job), filaments: [{ spoolId: first.id, grams }] }).pipe(
+							Effect.flatMap((job) =>
+								weights.pipe(Effect.map(([left]) => ({ job, weights: [...state.weights, left] }))),
+							),
+						),
+				)
+
+				// The print really took 5 g, so only a smaller figure than that gives anything back.
+				expect(steps.weights).toStrictEqual([0, 0, 3, 0])
+			}),
+		)
+
+		it.effect("remembers what a spool really got back after it left the print", () =>
+			Effect.gen(function* () {
+				const { job, first, second } = yield* recordedPrint
+				const spools = yield* SpoolRepository
+
+				yield* spools.update(first.id, { remainingGrams: Grams.make(990) })
+
+				const moved = yield* correct({
+					...seen(job),
+					filaments: [{ spoolId: second.id, grams: 38 }],
+				})
+
+				expect(yield* weights).toStrictEqual([1000, 962])
+
+				yield* correct({ ...seen(moved), filaments: [{ spoolId: first.id, grams: 38 }] })
+
+				expect(yield* weights).toStrictEqual([990, 1000])
+			}),
+		)
+
+		it.effect("refuses to change the result of a run of a set, and books nothing", () =>
+			Effect.gen(function* () {
+				const { first } = yield* recordedPrint
+
+				yield* addProduct({ designSlug: "hooks", sku: "BOX", name: "Box", stockTarget: 1 })
+
+				const plate = (name: string) =>
+					addPlate({
+						designSlug: "hooks",
+						name,
+						outputs: [{ productSku: "BOX", quantity: 1 }],
+						filaments: [{ filamentKey: "petg-white", grams: 10 }],
+					})
+				const run = (name: string, outcome: "success" | "failed") =>
+					recordJob({
+						startedAt: "2026-12-01T14:00:00Z",
+						plate: name,
+						outcome,
+						purpose: "stock",
+						filaments: [{ spoolId: first.id, grams: 10 }],
+					})
+
+				yield* plate("body")
+
+				// Recorded before the lid existed, so it can never complete a box.
+				const early = yield* run("body", "failed")
+
+				yield* plate("lid")
+
+				const body = yield* run("body", "success")
+				const lid = yield* run("lid", "success")
+				const stored = yield* hooksInStock
+				const refusals = yield* Effect.forEach(
+					[
+						{ ...seen(early), outcome: "success" as const },
+						{ ...seen(body), outcome: "failed" as const },
+						{ ...seen(lid), outcome: "failed" as const },
+					],
+					(change) => Effect.flip(correct(change)),
+				)
+
+				expect(refusals.map((error) => error._tag)).toStrictEqual([
+					"SetResultLocked",
+					"SetResultLocked",
+					"SetResultLocked",
+				])
+				expect(yield* hooksInStock).toStrictEqual(stored)
 			}),
 		)
 

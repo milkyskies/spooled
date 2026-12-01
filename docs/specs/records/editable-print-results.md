@@ -22,13 +22,13 @@ Proposal: make these fields editable after the fact:
 Proposals, built this way and not confirmed by the owner:
 
 - A print cannot be deleted.
-- The owner's app can change every field above. The assistants (Claude, Moss and Muse) can change the purpose, the nozzles and build plate, the notes and the failure reason. They cannot change grams, spools, times or the result.
+- The owner's app can change every field above. The assistants (Claude, Moss and Muse) can change the purpose, the nozzles and build plate, the notes and the failure reason. They cannot change grams, spools, times or the result. The limit is on the assistants' tool, not a lock: a caller holding an API key can still change every field through the app's own interface (the REST API).
 - The switch for the spool weight is on for every edit and never remembers its last position.
 - Changed times do not change the minutes. A print marked successful keeps its failure reason until somebody clears it.
 
 What each change does:
 
-- **Grams.** A spool's weight moves by the difference. If the print said 38 grams and the owner corrects it to 41, the spool loses 3 more grams. If the owner weighed the spool after the print, a switch on the edit ("also change the spool weight") can be turned off so the same grams are not counted twice. The switch is on by default, because that is what a correction means in most cases.
+- **Grams.** A spool's weight moves by the difference. If the print said 38 grams and the owner corrects it to 41, the spool loses 3 more grams. spooled remembers what each print really took from each spool, so changing grams and changing them back lands on the same weight, also after the weight stopped at 0 or at full. If the owner weighed the spool after the print, a switch on the edit ("also change the spool weight") can be turned off so the same grams are not counted twice. The switch is on by default, because that is what a correction means in most cases.
 - **A spool's status.** An edit never changes whether a spool is sealed, open or empty. Only a real use does that.
 - **The floor.** A spool cannot go below 0 grams. When a correction would take it lower, the weight stops at 0 and the screen says so.
 - **Cost.** Recomputed every time it is read, so nothing is stored or fixed. The unit cost of a product that used this print follows.
@@ -52,12 +52,15 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | Two phones edit one print | Each save sends only the fields that changed. A save made after somebody else changed the print is refused with "this print changed, reload", whichever fields the save changes |
 | An assistant (Claude, Moss or Muse) edits at the same time as the owner | The same rule. The history names who changed what |
 | The edit moves grams to a spool that is already empty | The spool's weight is floored at 0 and the screen warns |
-| The edit removes a spool that was charged | The grams are given back to that spool, up to the weight it had when it was full, never more. A spool that already weighs more than full keeps its weight |
+| The edit removes a spool that was charged | The spool gets back what the print really took, up to its full weight, or up to the heavier weight the print found it at |
+| The print recorded more grams than the spool had | The print really took only what was there. A later correction counts from that amount |
+| Something else changed the spool after its weight stopped at 0 or at full | The next correction that moves the weight also settles the grams that were held back, so changing grams and back may not land on the same weight |
 | A spool was weighed after the print and the owner turns the switch off | The print changes and the spool weight does not |
-| The result changes from failed to success | A print that was successful before gets its finished items back. A print that was never successful gets the items of one run of its plate. Stock gets the missing movement, and the history says why |
+| The result changes from failed to success | A print that was successful before gets its finished items back. A print that was never successful gets the items its plate lists. Stock gets the missing movement, and the history says why |
 | A print becomes successful and names no plate that spooled knows | The result changes, stock does not, and the owner is told that no finished items are known |
 | The result changes from success to failed | The stock movement of that print is reversed with a correction movement. Spools and cost are not changed |
-| A product is made from several plates and the changed print did not complete the set | The items stay on the print that completed the set. The owner changes that print too |
+| The result changes between success and not success, and the print's plate or items belong to a product made from several plates | Refused: "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates", with the products named. Failed and cancelled can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) |
+| The purpose changes on a run of a product made from several plates | The items sit on the run that completed the set, so the owner changes every run of that item |
 | The purpose or the result changes after sales used the stock | The change is refused when it would take stock below zero. The owner is told how many are missing |
 | A print is still running | Only notes can be edited. The record is not finished yet ([save a print when it starts](save-print-at-start.md)) |
 | The printer repeats its end report after an edit | The edit stays. A repeated report never overwrites a field the owner changed |
@@ -74,6 +77,7 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | The save fails halfway | "Not saved" | Nothing changes, because the print, spools and stock are saved in one step |
 | A stale value | "This print changed since you opened it" | The newer values, shown beside the owner's |
 | A refused stock correction | The number of missing items | The print as it was |
+| A changed result on a product made from several plates | The sentence above, naming the products | The print as it was |
 
 ## Alternatives
 
@@ -89,6 +93,7 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 
 ## Not in this feature
 
+- Changing whether a run of a product made from several plates succeeded: [issue 95](https://github.com/milkyskies/spooled/issues/95).
 - Deleting a print. Open below.
 - Changing a price: [cost follows price](cost-follows-price.md).
 - Estimating grams of a failed print: [grams by layer](grams-by-layer.md).
@@ -98,6 +103,7 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 - Change 38 g to 41 g with the switch on: the spool is 3 g lighter and the print reads 41 g.
 - The same with the switch off: the spool is unchanged.
 - Change a result twice in a row: stock ends where it started.
+- Change grams and change them back, at 0 g and at full too: the spool ends where it started.
 - Edit the same print on two phones: the second save is refused.
 - Send the printer's end report again: the edit survives.
 
@@ -108,4 +114,4 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 ## Sources
 
 - Bambuddy: backend/app/api/routes/archives.py (the edit route), backend/app/api/routes/print_log.py, backend/app/services/usage_repricing.py, backend/app/schemas/print_log.py
-- spooled: apps/api/src/application/use-case/update-print-job.ts, apps/api/src/application/use-case/adjust-spool.ts, apps/api/src/domain/services/print-correction.ts, apps/api/src/domain/services/print-job-stock.ts, apps/api/src/domain/services/job-cost.ts, apps/api/src/application/use-case/advance-queue.ts, docs/data-model.md
+- spooled: apps/api/src/application/use-case/update-print-job.ts, apps/api/src/application/use-case/adjust-spool.ts, apps/api/src/domain/services/print-correction.ts, apps/api/src/domain/services/spool-charge.ts, apps/api/src/domain/services/print-job-stock.ts, apps/api/src/domain/services/job-cost.ts, apps/api/src/application/use-case/advance-queue.ts, docs/data-model.md

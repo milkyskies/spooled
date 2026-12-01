@@ -374,6 +374,7 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 ### Who may change what
 - Both callers: `purpose`, `notes`, `failureReason`, `leftNozzleKey`, `rightNozzleKey`, `bedKey`.
 - The REST API only: `outcome`, `startedAt`, `finishedAt`, `minutes`, `filaments` (the whole list, each spool once, grams above 0), `changeSpoolWeights` and `needsReview`, which only takes `false`. The MCP tool has no such parameters and ignores them.
+- The limit belongs to the MCP tool. It is not a lock: an API key has no scope, so a caller holding a key can change every field over the REST API.
 - `minutes` is never worked out from the times. `failureReason` stays until a caller clears it. `reviewNote` stays when `needsReview` is cleared.
 
 ### Rules
@@ -381,11 +382,29 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - A correction that changes nothing writes nothing and answers with a null `edit`.
 - Changed times that put `finishedAt` before `startedAt` answer 422 `PrintEndsBeforeStart`.
 - The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
-- A change of grams moves the spool by the difference unless `changeSpoolWeights` is false. The default is true on every request. A weight stops at 0. Grams given back never lift a spool above `netGrams`, and a spool already above `netGrams` keeps its weight. A spool's `status` never changes. A deleted spool changes the job alone. A new spool that does not exist answers 404 `SpoolNotFound`.
-- A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what one run of its plate finishes, and has no outputs when its plate name matches no single plate.
+- Changed grams move the spool and the job's charge on that spool, as the next section describes.
+- A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
+- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
 - A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
 - The queue is never changed. Costs are worked out on every read, so they follow the correction.
 - A repeated printer report of a stored `printerJobId` still changes nothing.
+
+### Spool weights
+A job's charge on a spool is the grams the job really took from it. The charge differs from the job's grams when the spool stopped at 0 or at full.
+
+- With `changeSpoolWeights` true, which is the default on every request, the spool changes by the new grams minus the charge. The weight then stops at 0 and at the ceiling, and the charge moves by what was applied. A spool removed from the job has new grams of 0.
+- With `changeSpoolWeights` false, the weight stays and the charge moves by the new grams minus the old grams. The charge can then be negative.
+- The ceiling is the highest of `netGrams`, the current weight and the weight the job has found the spool at. A spool heavier than full can therefore get back what the job took.
+- Changing grams and changing them back restores the weight, as long as nothing else moved the spool in between. Grams held back at 0 or at full are settled by the next correction that moves the weight, even when another job or a weighing changed the spool meanwhile.
+- A spool's `status` never changes. A deleted spool changes the job alone. A new spool that does not exist answers 404 `SpoolNotFound`.
+
+### print_job_spool_charge
+The charge of one job on one spool. Recording a job writes a row for each spool, and a correction that changes grams replaces the row. A row stays after its spool leaves the job.
+
+- `printJobId` (FK print_job, cascade delete), `spoolId` (FK spool). Together they are the primary key.
+- `takenGrams`, `ceilingGrams`.
+
+A job recorded before the table existed has no row. Its charge counts as its grams.
 
 ### print_job_edit
 One saved correction. Rows are only added.

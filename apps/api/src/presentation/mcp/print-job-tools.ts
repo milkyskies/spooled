@@ -18,6 +18,7 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob } from "../../domain/models/print-job-edit"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
@@ -30,6 +31,7 @@ import type { PrintJobRepository } from "../../domain/repositories/print-job-rep
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
@@ -81,6 +83,7 @@ const UpdatePrintJobTool = Tool.make("UpdatePrintJob", {
 		BedNotFound,
 		SpoolNotFound,
 		PrintEndsBeforeStart,
+		SetResultLocked,
 	]),
 })
 
@@ -96,6 +99,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 		const services = yield* Effect.context<
 			| PrintJobRepository
 			| PrintJobEditRepository
+			| SpoolChargeRepository
 			| DesignRepository
 			| ProductRepository
 			| SpoolRepository

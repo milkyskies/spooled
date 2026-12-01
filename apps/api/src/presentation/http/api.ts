@@ -137,6 +137,7 @@ import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
+import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
@@ -408,6 +409,7 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 			BedNotFound.pipe(HttpApiSchema.status(404)),
 			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
 			PrintJobChanged.pipe(HttpApiSchema.status(409)),
+			SetResultLocked.pipe(HttpApiSchema.status(409)),
 			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
 			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
 		],

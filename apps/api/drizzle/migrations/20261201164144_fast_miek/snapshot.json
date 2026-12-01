@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "a604a8c9-f2e5-48f5-8aeb-959129afa06f",
+  "id": "1db5d9a5-05c4-4d7e-87de-38428221de0c",
   "prevIds": [
     "f3b2899f-176f-42e7-bbcd-2a97a983f7de"
   ],
@@ -171,6 +171,12 @@
     {
       "isRlsEnabled": false,
       "name": "print_job_output",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "print_job_spool_charge",
       "entityType": "tables",
       "schema": "public"
     },
@@ -3353,6 +3359,84 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "spool_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "taken_grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "ceiling_grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -5923,6 +6007,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "print_job_spool_charge_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "spool_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "spool",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "print_job_spool_charge_spool_id_spool_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "print_job_spool_charge"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "design_id"
       ],
       "schemaTo": "public",
@@ -6460,6 +6578,17 @@
       "entityType": "pks",
       "schema": "public",
       "table": "print_job_output"
+    },
+    {
+      "columns": [
+        "print_job_id",
+        "spool_id"
+      ],
+      "nameExplicit": false,
+      "name": "print_job_spool_charge_pkey",
+      "entityType": "pks",
+      "schema": "public",
+      "table": "print_job_spool_charge"
     },
     {
       "columns": [
