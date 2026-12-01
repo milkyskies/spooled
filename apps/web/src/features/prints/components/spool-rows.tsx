@@ -12,6 +12,7 @@ import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-se
 import type { PrintJob } from "@/models/print-job"
 import type { PrinterSlot } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
+import type { SpoolCharge } from "@/models/spool-charge"
 
 interface SpoolRowsProps {
 	seen: PrintJob
@@ -21,6 +22,7 @@ interface SpoolRowsProps {
 	names: EditNames
 	spools: ReadonlyArray<Spool>
 	slots: ReadonlyArray<PrinterSlot>
+	charges: ReadonlyArray<SpoolCharge>
 	changeSpoolWeights: boolean
 	onRows: (rows: ReadonlyArray<SpoolDraft>) => void
 	onChangeSpoolWeights: (change: boolean) => void
@@ -92,7 +94,7 @@ function SpoolRow(props: SpoolRowProps) {
 export function SpoolRows(props: SpoolRowsProps) {
 	const { rows, spools, names } = props
 	const added = useRef(0)
-	const moves = spoolMoves(props.seen.spools, spoolUses(rows), spools)
+	const moves = spoolMoves(props.seen.spools, spoolUses(rows), spools, props.charges)
 	const complete = props.problems.size === 0
 
 	const textOf = (spoolId: string) => {

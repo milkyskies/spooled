@@ -140,6 +140,7 @@ import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
+import { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
@@ -417,6 +418,11 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	HttpApiEndpoint.get("listPrintJobEdits", "/print-jobs/:id/edits", {
 		params: { id: PrintJobId },
 		success: Schema.Array(PrintJobEdit),
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listPrintJobSpoolCharges", "/print-jobs/:id/spool-charges", {
+		params: { id: PrintJobId },
+		success: Schema.Array(SpoolCharge),
 		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )

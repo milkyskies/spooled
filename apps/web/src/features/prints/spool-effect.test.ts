@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest"
 import { moveText, spoolMoves } from "@/features/prints/spool-effect"
+import { SpoolCharge } from "@/models/spool-charge"
 
 const black = { id: "black", netGrams: 1000, remainingGrams: 900 }
 const marble = { id: "marble", netGrams: 1000, remainingGrams: 2 }
@@ -8,7 +9,7 @@ const texts = (
 	before: ReadonlyArray<{ spoolId: string; grams: number }>,
 	after: ReadonlyArray<{ spoolId: string; grams: number }>,
 ) =>
-	spoolMoves(before, after, [black, marble]).map((move) => {
+	spoolMoves(before, after, [black, marble], []).map((move) => {
 		const text = moveText(move)
 
 		return [move.spoolId, text.change, text.limit]
@@ -38,7 +39,7 @@ describe("the effect of a correction on each spool", () => {
 		])
 	})
 
-	test("stops at the full weight, and keeps a weight that is already above it", () => {
+	test("stops at the full weight", () => {
 		expect(texts([{ spoolId: "black", grams: 120 }], [])).toEqual([
 			[
 				"black",
@@ -46,11 +47,37 @@ describe("the effect of a correction on each spool", () => {
 				"It stops at its full weight, and 20 g is not added.",
 			],
 		])
+	})
 
+	test("gives back up to the weight the print found a heavy spool at", () => {
 		const heavy = { id: "heavy", netGrams: 1000, remainingGrams: 1010 }
-		const [move] = spoolMoves([{ spoolId: "heavy", grams: 5 }], [], [heavy])
+		const before = [{ spoolId: "heavy", grams: 20 }]
+		const charge = new SpoolCharge({ spoolId: "heavy", takenGrams: 20, ceilingGrams: 1030 })
 
-		expect(move).toMatchObject({ toGrams: 1010, limit: { kind: "full", droppedGrams: 5 } })
+		expect(spoolMoves(before, [], [heavy], [charge])).toMatchObject([{ toGrams: 1030 }])
+		expect(spoolMoves(before, [], [heavy], [])).toMatchObject([
+			{ toGrams: 1010, limit: { kind: "full", droppedGrams: 20 } },
+		])
+	})
+
+	test("counts from what the print really took", () => {
+		const before = [{ spoolId: "marble", grams: 50 }]
+		const charge = new SpoolCharge({ spoolId: "marble", takenGrams: 38, ceilingGrams: 1000 })
+		const change = (grams: number) =>
+			spoolMoves(before, [{ spoolId: "marble", grams }], [marble], [charge]).map(
+				(move) => moveText(move).change,
+			)
+
+		expect(change(38)).toEqual(["keeps its weight of 2 g"])
+		expect(change(39)).toEqual(["loses 1 g more: 2 g to 1 g"])
+		expect(change(30)).toEqual(["gets 8 g back: 2 g to 10 g"])
+	})
+
+	test("counts from the charge of a spool that the print no longer names", () => {
+		const charge = new SpoolCharge({ spoolId: "black", takenGrams: 4, ceilingGrams: 1000 })
+		const [move] = spoolMoves([], [{ spoolId: "black", grams: 10 }], [black], [charge])
+
+		expect(move).toMatchObject({ takenGrams: 6, toGrams: 894 })
 	})
 
 	test("leaves a deleted spool out", () => {

@@ -97,6 +97,14 @@ describe("a save that did not work", () => {
 		expect(isStale(refused)).toBe(false)
 	})
 
+	test("names the products of a set whose result stays", () => {
+		const refused = new PrintRefused(
+			refusalOf({ _tag: "SetResultLocked", productSkus: ["HOOK-1"] }),
+		)
+
+		expect(saveProblem(refused, names).lines).toEqual(["Wall hook"])
+	})
+
 	test("tells a print that changed from a save that failed", () => {
 		const changed = new PrintRefused(
 			refusalOf({ _tag: "PrintJobChanged", id: "019ab000-0000-7000-8000-000000000001" }),

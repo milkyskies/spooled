@@ -10,6 +10,7 @@ import { CreatePlateInput, createPlate } from "../../application/use-case/create
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
 import { getPrintJob } from "../../application/use-case/get-print-job"
 import { listPrintJobEdits } from "../../application/use-case/list-print-job-edits"
+import { listPrintJobSpoolCharges } from "../../application/use-case/list-print-job-spool-charges"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import {
 	RecordSpoolPurchaseInput,
@@ -192,6 +193,21 @@ describe.skipIf(Option.isNone(url))("correcting a print, against Postgres", () =
 				expect(fine.outputs).toStrictEqual(job.outputs)
 				expect(yield* hooksInStock).toStrictEqual([2])
 				expect(yield* weights).toStrictEqual([980, 1000])
+			}),
+		)
+
+		it.effect("lists what the job took from each spool, also from one it no longer uses", () =>
+			Effect.gen(function* () {
+				const { job, first, second } = yield* recordedPrint
+
+				yield* correct({ ...seen(job), filaments: [{ spoolId: second.id, grams: 1200 }] })
+
+				const charges = yield* listPrintJobSpoolCharges({ id: job.id })
+
+				expect(charges.toSorted((a, b) => a.spoolId.localeCompare(b.spoolId))).toStrictEqual([
+					{ spoolId: first.id, takenGrams: 0, ceilingGrams: 1000 },
+					{ spoolId: second.id, takenGrams: 1000, ceilingGrams: 1000 },
+				])
 			}),
 		)
 

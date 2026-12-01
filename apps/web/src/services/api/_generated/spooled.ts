@@ -4857,6 +4857,17 @@ export type PrintJobsUpdatePrintJobBody = {
   needsReview?: false;
 };
 
+export type PrintJobsListPrintJobSpoolCharges200Item = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  takenGrams: number;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  ceilingGrams: number;
+};
+
 export type SettingsUpdateSettingsBody = {
   /**
      * The average power the printer draws while printing, in watts, such as 150.
@@ -7681,6 +7692,46 @@ export const getPrintJobsListPrintJobEditsUrl = (id: string,) => {
 export const printJobsListPrintJobEdits = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobEditsResponse> => {
 
   return apiFetch<printJobsListPrintJobEditsResponse>(getPrintJobsListPrintJobEditsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsListPrintJobSpoolChargesResponse200 = {
+  data: PrintJobsListPrintJobSpoolCharges200Item[]
+  status: 200
+}
+
+export type printJobsListPrintJobSpoolChargesResponse404 = {
+  data: PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type printJobsListPrintJobSpoolChargesResponseSuccess = (printJobsListPrintJobSpoolChargesResponse200) & {
+  headers: Headers;
+};
+export type printJobsListPrintJobSpoolChargesResponseError = (printJobsListPrintJobSpoolChargesResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsListPrintJobSpoolChargesResponse = (printJobsListPrintJobSpoolChargesResponseSuccess | printJobsListPrintJobSpoolChargesResponseError)
+
+export const getPrintJobsListPrintJobSpoolChargesUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/spool-charges`
+}
+
+export const printJobsListPrintJobSpoolCharges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobSpoolChargesResponse> => {
+
+  return apiFetch<printJobsListPrintJobSpoolChargesResponse>(getPrintJobsListPrintJobSpoolChargesUrl(id),
   {
     ...options,
     method: 'GET'

@@ -10,6 +10,7 @@ export type PrintRefusal =
 			readonly kind: "stock-gone"
 			readonly shortages: ReadonlyArray<StockAlreadyGoneEncodedShortagesItem>
 	  }
+	| { readonly kind: "set-result"; readonly productSkus: ReadonlyArray<string> }
 	| { readonly kind: "nozzle-does-not-fit" }
 	| { readonly kind: "not-found"; readonly what: "print" | "spool" | "nozzle" | "build plate" }
 
@@ -29,6 +30,8 @@ export const refusalOf = (body: printJobsUpdatePrintJobResponseError["data"]): P
 			return { kind: "ends-before-start" }
 		case "StockAlreadyGone":
 			return { kind: "stock-gone", shortages: body.shortages }
+		case "SetResultLocked":
+			return { kind: "set-result", productSkus: body.productSkus }
 		case "NozzleDoesNotFit":
 			return { kind: "nozzle-does-not-fit" }
 		case "PrintJobNotFound":

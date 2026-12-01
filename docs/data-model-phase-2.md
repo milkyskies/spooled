@@ -415,4 +415,4 @@ One saved correction. Rows are only added.
 - `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
 - `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
 
-The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first.
+The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.

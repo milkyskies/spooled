@@ -32,6 +32,7 @@ import type { Bed } from "@/models/bed"
 import type { Nozzle } from "@/models/nozzle"
 import type { PrintJob, PrintOutcome } from "@/models/print-job"
 import { getPrintJobQueryOptions } from "@/services/api/print-job/get-print-job-query-options"
+import { getSpoolChargesQueryOptions } from "@/services/api/print-job/get-spool-charges-query-options"
 import type { CorrectPrint } from "@/services/api/print-job/use-correct-print"
 import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
@@ -94,8 +95,12 @@ export function CorrectPrintForm(props: CorrectPrintFormProps) {
 	const { job, names, correct } = props
 	const id = useId()
 	const queryClient = useQueryClient()
-	const [spools, slots] = useSuspenseQueries({
-		queries: [getSpoolsQueryOptions(), getPrinterSlotsQueryOptions()],
+	const [spools, slots, charges] = useSuspenseQueries({
+		queries: [
+			getSpoolsQueryOptions(),
+			getPrinterSlotsQueryOptions(),
+			getSpoolChargesQueryOptions(job.id),
+		],
 	})
 	const [opened] = useState(job)
 	// The version that the form starts from, which the save sends. A refetch must not move it, because the owner would overwrite values they never saw.
@@ -196,6 +201,7 @@ export function CorrectPrintForm(props: CorrectPrintFormProps) {
 							names={names}
 							spools={spools.data}
 							slots={slots.data}
+							charges={charges.data}
 							changeSpoolWeights={changeSpoolWeights}
 							onRows={(rows) => set("spools", rows)}
 							onChangeSpoolWeights={setChangeSpoolWeights}

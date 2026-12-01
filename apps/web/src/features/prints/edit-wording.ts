@@ -151,6 +151,12 @@ const refusalText = (refusal: PrintRefusal, names: EditNames): ProblemText => {
 					({ productSku, missing }) => `${names.product(productSku)}, ${missing} missing`,
 				),
 			}
+		case "set-result":
+			return {
+				title:
+					"Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates:",
+				lines: refusal.productSkus.map(names.product),
+			}
 		case "nozzle-does-not-fit":
 			return { title: "Not saved. The nozzle does not fit that side.", lines: [] }
 		case "not-found":
