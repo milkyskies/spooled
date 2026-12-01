@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { migrate } from "drizzle-orm/effect-postgres/migrator"
 import { Effect, Layer, Option, Redacted, Result, Schema } from "effect"
+import { adjustSpool } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
@@ -19,6 +20,7 @@ import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/
 import { Grams } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
+import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { CurrentActor } from "../../domain/services/current-actor"
@@ -283,6 +285,103 @@ describe.skipIf(Option.isNone(url))("correcting a print, against Postgres", () =
 				yield* correct({ ...seen(moved), filaments: [{ spoolId: first.id, grams: 38 }] })
 
 				expect(yield* weights).toStrictEqual([990, 1000])
+			}),
+		)
+
+		it.effect("counts from a weighed weight, for every print that used the spool", () =>
+			Effect.gen(function* () {
+				const { job, first } = yield* recordedPrint
+				const weigh = (remainingGrams: number) =>
+					adjustSpool({ id: first.id, remainingGrams: Grams.make(remainingGrams) })
+				const change = (print: Parameters<typeof seen>[0], grams: number) =>
+					correct({ ...seen(print), filaments: [{ spoolId: first.id, grams }] })
+
+				yield* weigh(10)
+
+				// Finds 10 g on the spool, so 28 g of it stay held back.
+				const short = yield* recordJob({
+					startedAt: "2026-12-01T13:00:00Z",
+					outcome: "failed",
+					purpose: "test",
+					filaments: [{ spoolId: first.id, grams: 38 }],
+				})
+
+				yield* weigh(990)
+				yield* change(job, 10)
+
+				expect((yield* weights)[0]).toBe(1000)
+
+				yield* weigh(500)
+				yield* change(short, 39)
+
+				expect((yield* weights)[0]).toBe(499)
+
+				const earlier = yield* getPrintJob({ id: job.id })
+
+				yield* change(earlier, 11)
+
+				expect((yield* weights)[0]).toBe(498)
+			}),
+		)
+
+		it.effect("settles a spool that has left the print at nothing taken", () =>
+			Effect.gen(function* () {
+				const { job, first, second } = yield* recordedPrint
+				const weigh = (remainingGrams: number) =>
+					adjustSpool({ id: first.id, remainingGrams: Grams.make(remainingGrams) })
+
+				yield* weigh(990)
+
+				const moved = yield* correct({
+					...seen(job),
+					filaments: [{ spoolId: second.id, grams: 38 }],
+				})
+
+				yield* weigh(800)
+				yield* correct({ ...seen(moved), filaments: [{ spoolId: first.id, grams: 38 }] })
+
+				expect((yield* weights)[0]).toBe(762)
+			}),
+		)
+
+		it.effect("keeps the old weight when what the prints took cannot be settled", () =>
+			Effect.gen(function* () {
+				const { first } = yield* recordedPrint
+				const charges = yield* SpoolChargeRepository
+				const before = yield* weights
+				const error = yield* adjustSpool({ id: first.id, remainingGrams: Grams.make(500) }).pipe(
+					Effect.provideService(SpoolChargeRepository, {
+						...charges,
+						settle: () => Effect.fail(new DbError({ cause: "the disk is full" })),
+					}),
+					Effect.flip,
+				)
+
+				expect(error._tag).toBe("DbError")
+				expect(yield* weights).toStrictEqual(before)
+			}),
+		)
+
+		it.effect("comes back to the same weight when another print was recorded in between", () =>
+			Effect.gen(function* () {
+				const { job, first } = yield* recordedPrint
+
+				yield* adjustSpool({ id: first.id, remainingGrams: Grams.make(990) })
+
+				const lowered = yield* correct({
+					...seen(job),
+					filaments: [{ spoolId: first.id, grams: 10 }],
+				})
+
+				yield* recordJob({
+					startedAt: "2026-12-01T13:00:00Z",
+					outcome: "failed",
+					purpose: "test",
+					filaments: [{ spoolId: first.id, grams: 100 }],
+				})
+				yield* correct({ ...seen(lowered), filaments: [{ spoolId: first.id, grams: 38 }] })
+
+				expect((yield* weights)[0]).toBe(890)
 			}),
 		)
 

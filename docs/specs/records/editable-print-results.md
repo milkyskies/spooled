@@ -54,7 +54,8 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | The edit moves grams to a spool that is already empty | The spool's weight is floored at 0 and the screen warns |
 | The edit removes a spool that was charged | The spool gets back what the print really took, up to its full weight, or up to the heavier weight the print found it at |
 | The print recorded more grams than the spool had | The print really took only what was there. A later correction counts from that amount |
-| Something else changed the spool after its weight stopped at 0 or at full | The next correction that moves the weight also settles the grams that were held back, so changing grams and back may not land on the same weight |
+| The spool is weighed, or its grams are set by hand, after a print | The new weight counts as measured. A later correction of any earlier print moves it by the difference only |
+| Another print is recorded or corrected after a weight stopped at 0 or at full | The grams held back stay with their print. Its next correction that moves the weight includes them, so the spool can move by more or less than the change. Changing grams and back still lands on the same weight |
 | A spool was weighed after the print and the owner turns the switch off | The print changes and the spool weight does not |
 | The result changes from failed to success | A print that was successful before gets its finished items back. A print that was never successful gets the items its plate lists. Stock gets the missing movement, and the history says why |
 | A print becomes successful and names no plate that spooled knows | The result changes, stock does not, and the owner is told that no finished items are known |

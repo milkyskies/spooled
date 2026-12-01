@@ -34,6 +34,7 @@ import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { adjustSpool } from "./adjust-spool"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import {
 	AssistantUpdatePrintJobInput,
@@ -282,6 +283,14 @@ const makeTestLive = (store: Store) => {
 					for (const charge of saved) {
 						store.charges.set(charge.spoolId, charge)
 					}
+				}),
+			settle: (spoolId, ceilingGrams) =>
+				Effect.sync(() => {
+					if (!store.charges.has(spoolId)) return
+
+					const recorded = store.job.filaments.find((usage) => usage.spoolId === spoolId)
+
+					store.charges.set(spoolId, { spoolId, takenGrams: recorded?.grams ?? 0, ceilingGrams })
 				}),
 		}),
 		Layer.succeed(SpoolRepository, {
@@ -1024,6 +1033,122 @@ describe("the grams a print really took from a spool", () => {
 			)
 		},
 	)
+})
+
+describe("a weighing between corrections", () => {
+	const charged = (takenGrams: number, ceilingGrams = 1000) => ({
+		spoolId: whiteId,
+		takenGrams,
+		ceilingGrams: Grams.make(ceilingGrams),
+	})
+	const weigh = (remainingGrams: number) =>
+		adjustSpool({ id: whiteId, remainingGrams: Grams.make(remainingGrams) })
+	// A print of 38 g on a spool that had 10 g, which left the spool at 0 g.
+	const floored = () => {
+		const store = makeStore({ spools: [spool(whiteId, 0), spool(blackId, 200)] })
+
+		store.charges.set(whiteId, charged(10))
+
+		return store
+	}
+
+	for (const [edited, expected] of [
+		[39, 499],
+		[37, 501],
+	] as const) {
+		it.effect(`moves the measured weight by the difference from 38 g to ${edited} g`, () => {
+			const store = floored()
+
+			return using(
+				store,
+				Effect.gen(function* () {
+					yield* weigh(500)
+					yield* correct(store, grams([whiteId, edited]))
+
+					expect(left(store, whiteId)).toBe(expected)
+				}),
+			)
+		})
+	}
+
+	it.effect("forgets held back grams also when the next save keeps the weight", () => {
+		const store = floored()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* weigh(500)
+				yield* correct(store, { ...grams([whiteId, 39]), changeSpoolWeights: false })
+				yield* correct(store, grams([whiteId, 40]))
+
+				expect(left(store, whiteId)).toBe(499)
+			}),
+		)
+	})
+
+	it.effect("forgets grams a full spool could not take back", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* weigh(990)
+				yield* correct(store, grams([whiteId, 10]))
+
+				expect(left(store, whiteId)).toBe(1000)
+
+				yield* weigh(800)
+				yield* correct(store, grams([whiteId, 11]))
+
+				expect(left(store, whiteId)).toBe(799)
+			}),
+		)
+	})
+
+	it.effect("also settles a spool that has since left the print", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* weigh(990)
+				yield* correct(store, grams([blackId, 38]))
+				yield* weigh(800)
+				yield* correct(store, grams([whiteId, 38]))
+
+				expect(left(store, whiteId)).toBe(762)
+			}),
+		)
+	})
+
+	it.effect("forgets a weight above full that was found before the weighing", () => {
+		const store = makeStore()
+
+		store.charges.set(whiteId, charged(38, 1010))
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* weigh(990)
+				yield* correct(store, grams([whiteId, 10]))
+
+				expect(left(store, whiteId)).toBe(1000)
+			}),
+		)
+	})
+
+	it.effect("keeps what a print took when only the status or the notes change", () => {
+		const store = floored()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* adjustSpool({ id: whiteId, status: "empty", notes: Option.some("Ran out.") })
+
+				expect(store.charges.get(whiteId)).toStrictEqual(charged(10))
+			}),
+		)
+	})
 })
 
 describe("correcting the purpose", () => {

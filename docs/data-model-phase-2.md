@@ -395,11 +395,13 @@ A job's charge on a spool is the grams the job really took from it. The charge d
 - With `changeSpoolWeights` true, which is the default on every request, the spool changes by the new grams minus the charge. The weight then stops at 0 and at the ceiling, and the charge moves by what was applied. A spool removed from the job has new grams of 0.
 - With `changeSpoolWeights` false, the weight stays and the charge moves by the new grams minus the old grams. The charge can then be negative.
 - The ceiling is the highest of `netGrams`, the current weight and the weight the job has found the spool at. A spool heavier than full can therefore get back what the job took.
-- Changing grams and changing them back restores the weight, as long as nothing else moved the spool in between. Grams held back at 0 or at full are settled by the next correction that moves the weight, even when another job or a weighing changed the spool meanwhile.
+- Changing grams and changing them back restores the weight, unless a weighing came in between.
+- `AdjustSpool` with `remainingGrams` is a weighing. In the same transaction, every charge on the spool becomes the grams its job now records for the spool, or 0 when the job no longer uses it, and each ceiling becomes the higher of `netGrams` and the new weight. Later corrections therefore move the measured weight by the difference. A change of `status` or `notes` alone keeps the charges.
+- Recording a job and correcting another job move a spool without weighing it, so they keep the charges of earlier jobs. Grams still held back at 0 or at full are settled by that job's next correction that moves the weight, which can then differ from the change in grams.
 - A spool's `status` never changes. A deleted spool changes the job alone. A new spool that does not exist answers 404 `SpoolNotFound`.
 
 ### print_job_spool_charge
-The charge of one job on one spool. Recording a job writes a row for each spool, and a correction that changes grams replaces the row. A row stays after its spool leaves the job.
+The charge of one job on one spool. Recording a job writes a row for each spool. A correction that changes grams replaces the row, and a weighing settles it. A row stays after its spool leaves the job.
 
 - `printJobId` (FK print_job, cascade delete), `spoolId` (FK spool). Together they are the primary key.
 - `takenGrams`, `ceilingGrams`.
