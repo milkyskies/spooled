@@ -4,7 +4,7 @@ spooled keeps the records of the shop and follows one Bambu Lab X2D. Bambuddy is
 
 A spec is written like a decision record and holds no code. Someone can read it on a phone and agree or disagree with it. The builder reads Bambuddy's source and spooled's code when the feature is built.
 
-**Status.** proposed, nothing here is built or approved · **Owns.** the list of proposed features and the shape of a spec
+**Status.** how each proposed feature should work. Which are approved, being built or built is in the [GitHub issues](https://github.com/milkyskies/spooled/issues), one per spec · **Owns.** the list of proposed features and the shape of a spec
 
 ## Rules for a spec
 
@@ -14,6 +14,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 - A choice nobody has approved is a proposal. Only the owner's own decisions are written as decided.
 - A fact about the printer says where it comes from: seen on our X2D, read in Bambuddy's source, or not checked.
 - One owner per fact. Link to the other spec instead of repeating it.
+- An answer to an open question goes into the spec, and the line leaves its Open section. The issue tracks the work.
 
 ## Shape of a spec
 
@@ -43,7 +44,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 
 | Group | Specs |
 |---|---|
-| records | events-and-actions, save-print-at-start, editable-print-results, failure-reasons, grams-by-layer, spool-per-layer, stored-sliced-file, outcome-question, print-photos, print-statistics, orders-owed-prints, cost-follows-price |
+| records | events-and-actions, save-print-at-start, editable-print-results, failure-reasons, grams-by-layer, spool-per-layer, stored-sliced-file, outcome-question, print-photos, print-statistics, orders-owed-prints, cost-follows-price, design-versions |
 | spools | slot-release-wait, wrong-material-warning, slot-write-back, filament-backup, load-unload, humidity-and-drying, pressure-advance, filament-shortfall, reorder-forecast, spool-labels, spool-import-export, colour-names, spool-search |
 | control | printer-commands, pause-resume-stop, speed-light-temperatures-fans, skip-object, printer-errors, start-print, plate-clear, queue-times |
 | eyes | camera, phone-alerts, lock-screen-countdown, timelapse, failure-spotting, live-details |
