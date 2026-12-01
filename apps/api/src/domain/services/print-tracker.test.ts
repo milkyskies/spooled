@@ -337,6 +337,107 @@ describe("trackPrint, when the printer names a print after it appears", () => {
 	})
 })
 
+describe("trackPrint, when a run holds an id from before it appeared", () => {
+	const finishedBefore = [
+		connected,
+		reported({
+			full: true,
+			gcodeState: "FINISH",
+			subtaskName: "hotel",
+			taskId: "6",
+			progress: 100,
+		}),
+	]
+	const preparing = reported({ gcodeState: "PREPARE" })
+	const running = reported({ gcodeState: "RUNNING" })
+	const progressed = reported({ progress: 10 })
+	const finish = reported({ gcodeState: "FINISH", progress: 100 })
+	const full = (gcodeState: string, taskId: string) =>
+		reported({
+			full: true,
+			gcodeState,
+			subtaskName: "hotel",
+			taskId,
+			progress: gcodeState === "FINISH" ? 100 : 20,
+		})
+
+	const results = (events: ReadonlyArray<PrinterEvent>) => ({
+		unseen: changes(events).filter(PrintChange.$is("EndNotSeen")).length,
+		ended: endedPrints(events).map(({ outcome, startKnown, finishedAt }) => ({
+			outcome,
+			startKnown,
+			endKnown: Option.isSome(finishedAt),
+		})),
+	})
+	const oneSuccess = (endKnown: boolean) => ({
+		unseen: 0,
+		ended: [{ outcome: "success", startKnown: true, endKnown }],
+	})
+
+	describe.each([
+		{ when: "a reprint with the same id", id: "6", early: [] },
+		{
+			when: "an id sent just before it prepares",
+			id: "7",
+			early: [reported({ taskId: "7" })],
+		},
+	])("$when", ({ id, early }) => {
+		const dropped = [...finishedBefore, ...early, preparing, running, progressed, connected]
+
+		it("is settled by the finish shown after a dropped connection", () => {
+			expect(results([...dropped, full("FINISH", id)])).toStrictEqual(oneSuccess(false))
+		})
+
+		it("is followed on by the running report shown after a dropped connection", () => {
+			expect(results([...dropped, full("RUNNING", id), finish])).toStrictEqual(oneSuccess(true))
+		})
+	})
+
+	it.each([
+		{ when: "the printer shows the old one as it prepares", start: finishedBefore },
+		{ when: "spooled restarts while it prepares", start: [connected] },
+	])("takes the id that arrives once it runs, when $when", ({ start }) => {
+		const events = [
+			...start,
+			full("PREPARE", "6"),
+			running,
+			reported({ taskId: "7" }),
+			progressed,
+			finish,
+		]
+		const [print] = endedPrints(events)
+
+		expect(results(events)).toStrictEqual(oneSuccess(true))
+		expect(print?.printerJobId).toMatch(/^7-/u)
+	})
+
+	// The printer can still show the start of the print before while it prepares the next one.
+	it("does not time a print by a start shown as it prepares after a restart", () => {
+		const [print] = endedPrints([
+			connected,
+			reported({ full: true, gcodeState: "PREPARE", subtaskName: "hotel", startTime: at(-600) }),
+			running,
+			finish,
+		])
+
+		expect(print).toMatchObject({ startKnown: true, startedAt: at(1) })
+	})
+
+	it("takes the id that follows a running report with the old one", () => {
+		const events = [
+			...finishedBefore,
+			preparing,
+			full("RUNNING", "6"),
+			reported({ taskId: "7" }),
+			finish,
+		]
+		const [print] = endedPrints(events)
+
+		expect(results(events)).toStrictEqual(oneSuccess(true))
+		expect(print?.printerJobId).toMatch(/^7-/u)
+	})
+})
+
 describe("rememberPlate", () => {
 	const trackerAfter = (events: ReadonlyArray<PrinterEvent>, from = newPrintTracker) =>
 		events.reduce((tracker, event, minute) => trackPrint(tracker, event, at(minute))[0], from)

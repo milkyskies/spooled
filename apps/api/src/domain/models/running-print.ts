@@ -1,10 +1,23 @@
 import { Schema } from "effect"
 import { FinishedPrint } from "./finished-print"
+import { heldValueSchema } from "./held-value"
 import { PlateAtStart } from "./plate-at-start"
 import { PrinterJobId } from "./print-job"
 import { PrintSetup } from "./print-setup"
 import { SlotLoad } from "./slot-load"
 import { Name } from "./values"
+
+// The ids and the start time the printer showed at one moment.
+export const ShownIds = Schema.Struct({
+	taskId: Schema.OptionFromNullOr(Schema.String),
+	jobId: Schema.OptionFromNullOr(Schema.String),
+	subtaskId: Schema.OptionFromNullOr(Schema.String),
+	// The start the printer gave, on its own clock.
+	startTime: Schema.OptionFromNullOr(Schema.Date),
+})
+export type ShownIds = typeof ShownIds.Type
+
+const heldId = heldValueSchema(Schema.String)
 
 // What is known of a run on the printer that cannot be learned again after a restart.
 export const RunRecord = Schema.Struct({
@@ -12,14 +25,22 @@ export const RunRecord = Schema.Struct({
 	firstSeenAt: Schema.Date,
 	// True when spooled watched the printer go from rest into the run.
 	startSeen: Schema.Boolean,
-	// A run saved twice becomes one print job, because the id is fixed once it holds an id of the printer.
+	// True when spooled first saw the run before it had begun to print.
+	firstSeenPreparing: Schema.Boolean,
+	// A run saved twice becomes one print job, because a settled id no longer changes.
 	printerJobId: PrinterJobId,
-	// False while the printer has given no id to put in the job id.
-	printerJobNamed: Schema.Boolean,
+	// False while the id in the job id can still turn out to be the previous print's, or is missing.
+	printerJobSettled: Schema.Boolean,
 	plateName: Schema.OptionFromNullOr(Name),
-	taskId: Schema.OptionFromNullOr(Schema.String),
-	// The start the printer gave, on its own clock.
-	startTime: Schema.OptionFromNullOr(Schema.Date),
+	taskId: heldId,
+	jobId: heldId,
+	subtaskId: heldId,
+	startTime: heldValueSchema(Schema.Date),
+	// None when spooled did not see what the printer showed before this run.
+	shownBefore: Schema.OptionFromNullOr(ShownIds),
+	// True once this run has been reported as RUNNING.
+	seenRunning: Schema.Boolean,
+	pastFirstLayer: Schema.Boolean,
 	progress: Schema.OptionFromNullOr(Schema.Finite),
 	trayMapping: Schema.OptionFromNullOr(Schema.Array(Schema.Int)),
 	// The fail reason the printer already showed before this run.

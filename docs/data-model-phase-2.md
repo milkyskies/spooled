@@ -121,18 +121,51 @@ Built after C is merged.
 ### Running prints
 A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
-- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the start, the job id, the plate name, the task id, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
-- A run takes its task id, job id, subtask id and `gcode_start_time` only from the reports since it appeared, because the printer can still show the ids of the print before.
-- `printerJobId` is the task id, else the job id, else the subtask id, followed by the second of the start. spooled sets `printerJobId` when it first stores the row, and never changes one that holds an id from the printer. A row stored without any of the three ids has the word `print` in their place until the first id arrives.
+- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the [ids and start time](#ids-of-a-run), the `printerJobId`, the plate name, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
 - At the first layer the saved [printer codes](#l-nozzles-and-build-plates), the row's nozzles and build plate, and the handled first layer commit together. A restart keeps what was linked and does not link the run a second time.
 - After a restart the newest unended row is followed again, as after a dropped connection. An older unended row is closed as "end not seen".
 
-After a dropped connection or a restart, spooled keeps two prints apart:
+#### Ids of a run
+The printer can show the previous print's ids and start time while it prepares the next print, and in the first `RUNNING` reports. A run therefore holds its task id, job id, subtask id and `gcode_start_time` each as `Unknown`, `Provisional(value)` or `Confirmed(value)`. An empty id and the id `0` are no id.
 
-- An idle printer, another task id or another `gcode_start_time` ends the held run as "end not seen". The run the printer shows is followed as a new one. A report without a `gcode_state` follows the new run in the state last reported, and on a new connection waits for a state.
-- A report without the held `gcode_start_time` also ends the held run when it shows less progress, another plate name, or a running print after a report that the print ended.
-- A full report (`msg: 0`) resumes the held run only if its task id or its `gcode_start_time` is the held one. Until a full report arrives, a partial report records nothing.
+A run that appears takes what the printer shows then as `Provisional`. A dropped connection forgets those four fields of the earlier reports, so a later run cannot take them.
+
+The task id and the start time tell prints apart. Each follows this table. The job id and the subtask id are held the same way and only name the job.
+
+| The run holds | A report gives | Over one connection | After a drop or a restart |
+|---|---|---|---|
+| `Unknown` | nothing | same print, still `Unknown` | no match |
+| `Unknown` | `b` | same print, takes `b` | no match |
+| `Provisional(a)` | nothing | same print, keeps `a` | no match |
+| `Provisional(a)` | `a` | same print, keeps `a` | match |
+| `Provisional(a)` | `b` | same print, takes `b` in place of `a` | another print |
+| `Confirmed(a)` | nothing | same print, keeps `a` | no match |
+| `Confirmed(a)` | `a` | same print, keeps `a` | match |
+| `Confirmed(a)` | `b` | another print | another print |
+
+A value the run takes or keeps is `Confirmed` or stays `Provisional`. "Shown before" is the value in the last report of a rest (`IDLE`, `FINISH` or `FAILED`) on this connection. For a run that takes the place of another, "shown before" is what the other run held.
+
+| Shown before the run | Given while `RUNNING` | Given in another state | Run past its first layer |
+|---|---|---|---|
+| another value, or no value | `Confirmed` | `Provisional` | `Confirmed` |
+| the same value | `Provisional` | `Provisional` | `Confirmed` |
+| not seen, as for a print joined partway | `Provisional` | `Provisional` | `Confirmed` |
+
+The table also applies to a held `Provisional` value at every later report of the run. A held value can therefore become `Confirmed` though no report repeats it. A `Confirmed` value never changes. A run is past its first layer once a `RUNNING` report gives layer 2 or higher while the progress is above 0 and below 100 percent.
+
+After a drop or a restart:
+
+- An idle printer, or a task id or start time that the table calls another print, ends the held run as "end not seen". The run the printer shows is followed as a new one. A report without a `gcode_state` follows the new run in the state last reported, and on a new connection waits for a state.
+- A report without the held start time also ends the held run when it shows less progress, another plate name, or a running print after a report that the print ended. A held start time known to be the previous print's does not count here.
+- A full report (`msg: 0`) resumes the held run only if the task id or the start time is a match. Until a full report arrives, a partial report records nothing.
+- A full report of `FINISH` or `FAILED` can repeat the previous print's end. For a run never seen `RUNNING`, spooled resumes on such a report only if a matching value is `Confirmed`, or is known to differ from the one shown before. Otherwise a stored run is closed as "end not seen", and a run not yet stored is dropped. Nothing records the previous print again.
+
+The job id and the start of a run:
+
+- The own values of a run are all its values except a `Provisional` one equal to the value shown before.
+- `printerJobId` is the first own value among the task id, the job id and the subtask id, else the word `print`, followed by the second of the start. It follows the run until the value in it is `Confirmed`, and never changes after that.
+- A run seen going from rest into a print starts when spooled first saw it. Another run starts at its own `gcode_start_time`, if that is no later than the first sight. A run first seen preparing counts a `gcode_start_time` only once it is `Confirmed` or is known to differ from the one shown before, and otherwise starts at the first sight. Any other run without a start time has an unknown start.
 
 An end is recorded in two steps:
 
