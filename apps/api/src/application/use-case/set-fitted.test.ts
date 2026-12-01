@@ -12,11 +12,10 @@ import { updateNozzle } from "./update-nozzle"
 const makeTestLive = (store: FittedStore) =>
 	Layer.mergeAll(makeFittedLive(store), Layer.succeed(Transactor, { run: (effect) => effect }))
 
-const set = (position: FittedPosition, key: string | null, remember?: boolean) =>
+const set = (position: FittedPosition, key: string | null) =>
 	setFitted({
 		position,
 		key: Option.map(Option.fromNullOr(key), (text) => FittedItemKey.make(text)),
-		...(remember === undefined ? {} : { remember }),
 	})
 
 const left = nozzle(1, "left-04", { fits: "left" })
@@ -82,52 +81,6 @@ describe("setFitted", () => {
 
 			expect(emptied.leftNozzle).toMatchObject({ nozzle: Option.none(), assignment: "manual" })
 			expect(store.nozzlePositions[0]?.nozzleId).toEqual(Option.none())
-		}).pipe(Effect.provide(makeTestLive(store)))
-	})
-
-	it.effect("offers to remember the reported serial, and writes it when asked to", () => {
-		const store = makeFittedStore([left])
-
-		return Effect.gen(function* () {
-			yield* applyFittedReport({ nozzles: [leftReport] })
-			const offered = yield* set("left-nozzle", "left-04")
-
-			expect(offered.leftNozzle.canRemember).toBe(true)
-
-			const remembered = yield* set("left-nozzle", "left-04", true)
-
-			expect(remembered.leftNozzle.canRemember).toBe(false)
-			expect(store.nozzles[0]?.serial).toEqual(Option.some("N-1"))
-		}).pipe(Effect.provide(makeTestLive(store)))
-	})
-
-	it.effect("offers to remember the reported plate id, and writes it when asked to", () => {
-		const store = makeFittedStore([], [textured])
-
-		return Effect.gen(function* () {
-			yield* applyFittedReport({ nozzles: [], bedId: Option.some("P0101") })
-			const offered = yield* set("bed", "textured")
-
-			expect(offered.bed.canRemember).toBe(true)
-
-			yield* set("bed", "textured", true)
-
-			expect(store.beds[0]?.reportedId).toEqual(Option.some("P0101"))
-		}).pipe(Effect.provide(makeTestLive(store)))
-	})
-
-	it.effect("has nothing to remember from a blank id or from a report about another nozzle", () => {
-		const store = makeFittedStore([left], [textured])
-
-		return Effect.gen(function* () {
-			const blankBed = yield* Effect.flip(set("bed", "textured", true))
-			yield* applyFittedReport({
-				nozzles: [{ ...leftReport, diameterMm: Option.some(0.6) }],
-			})
-			const another = yield* Effect.flip(set("left-nozzle", "left-04", true))
-
-			expect([blankBed._tag, another._tag]).toEqual(["NothingToRemember", "NothingToRemember"])
-			expect(store.nozzles[0]?.serial).toEqual(Option.none())
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 

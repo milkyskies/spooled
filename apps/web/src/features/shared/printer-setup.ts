@@ -31,6 +31,10 @@ export const isRefusedOnX2d = (bedType: BedType) => refusedBedTypes.has(bedType)
 export const nozzleFacts = (nozzle: Pick<Nozzle, "diameterMm" | "flow" | "material">) =>
 	`${nozzle.diameterMm} mm, ${flowLabels[nozzle.flow]}, ${nozzle.material}`
 
+export const linkedCodeText = (code: string) => `The printer's code ${code} is linked`
+
+export const linkedSerialText = (serial: string) => `The printer's serial ${serial} is linked`
+
 export const slicedForText = (sliced: {
 	readonly nozzleDiameterMm: number | undefined
 	readonly bedType: BedType | undefined

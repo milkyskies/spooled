@@ -24,6 +24,8 @@ export const RunRecord = Schema.Struct({
 	earlierFailReason: Schema.OptionFromNullOr(Schema.Finite),
 	cancelled: Schema.Boolean,
 	fileUrl: Schema.OptionFromNullOr(Schema.String),
+	// True once the run's first layer has been acted on, so a restart does not link the printer's codes a second time.
+	firstLayerAnnounced: Schema.Boolean,
 	plate: Schema.OptionFromNullOr(PlateAtStart),
 	// False once the run was joined again without the proof its plate needs.
 	plateProvable: Schema.Boolean,

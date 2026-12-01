@@ -7,7 +7,7 @@ import { createRoot } from "react-dom/client"
 import { queryClient } from "@/lib/query/query-client"
 import { routeTree } from "./app/routeTree.gen"
 
-const router = createRouter({ routeTree })
+const router = createRouter({ routeTree, scrollRestoration: true })
 
 declare module "@tanstack/react-router" {
 	interface Register {

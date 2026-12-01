@@ -31,7 +31,6 @@ export class FittedNozzle extends Data.Class<{
 	readonly assignment: FittedAssignment
 	readonly mismatches: ReadonlyArray<FittedMismatch>
 	readonly contradicted: boolean
-	readonly canRemember: boolean
 	readonly candidateKeys: ReadonlyArray<string>
 }> {
 	static fromApi(dto: FittedNozzleEncoded): FittedNozzle {
@@ -49,7 +48,6 @@ export class FittedNozzle extends Data.Class<{
 			assignment: dto.assignment,
 			mismatches: dto.mismatches,
 			contradicted: dto.contradicted,
-			canRemember: dto.canRemember,
 			candidateKeys: dto.candidateKeys,
 		})
 	}
@@ -62,7 +60,6 @@ export class FittedBed extends Data.Class<{
 	readonly assignment: FittedAssignment
 	readonly mismatches: ReadonlyArray<FittedMismatch>
 	readonly contradicted: boolean
-	readonly canRemember: boolean
 	readonly candidateKeys: ReadonlyArray<string>
 }> {
 	static fromApi(dto: FittedBedEncoded): FittedBed {
@@ -73,7 +70,6 @@ export class FittedBed extends Data.Class<{
 			assignment: dto.assignment,
 			mismatches: dto.mismatches,
 			contradicted: dto.contradicted,
-			canRemember: dto.canRemember,
 			candidateKeys: dto.candidateKeys,
 		})
 	}

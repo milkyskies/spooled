@@ -121,8 +121,9 @@ Built after C is merged.
 ### Running prints
 A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
-- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the start, the job id, the plate name, the task id, the progress, the tray mapping, the cancel facts, the file address and the plate's grams), the nozzles and build plate, and the spool in each slot at that moment.
+- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the start, the job id, the plate name, the task id, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
+- At the first layer the saved [printer codes](#l-nozzles-and-build-plates), the row's nozzles and build plate, and the handled first layer commit together. A restart keeps what was linked and does not link the run a second time.
 - After a restart the newest unended row is followed again, as after a dropped connection. An older unended row is closed as "end not seen".
 
 After a dropped connection or a restart, spooled keeps two prints apart:
@@ -134,7 +135,7 @@ After a dropped connection or a restart, spooled keeps two prints apart:
 An end is recorded in two steps:
 
 - The end is stored in the row first, with the spool in each slot then.
-- The job is then recorded and the row removed, in one transaction. A slot is charged to the spool it held when the row was first stored. The spool it held at the end counts when it held none at first, or when the printer left it `asked`.
+- The job is then recorded and the row removed, in one transaction with its [spool charges](#print_job_spool_charge), spool weights, stock and queue entry. An end stored or settled twice gives one job and one set of charges. A slot is charged to the spool it held when the row was first stored. The spool it held at the end counts when it held none at first, or when the printer left it `asked`.
 - A failed attempt is tried again after 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and every ended row is tried when the server starts. After the tenth failure the job is recorded with no grams and `needsReview`. If that fails too, the row waits for the next start.
 - An end first reported after a dropped connection or a restart gives a job with no end time, no minutes and `needsReview`.
 - A run with an end not seen gives a `failed` job with no end time, no minutes and no grams, with `needsReview`. Its queue entry stays as it was.
@@ -283,10 +284,10 @@ The owner prints for the business and for themselves on one printer, and one des
 - `personal`: something the owner keeps.
 - `gift`: given away.
 - `test`: a trial print for the business.
-- `UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes `purpose` only. An unknown id answers `PrintJobNotFound`, 404 over HTTP.
-- A change appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. Setting the purpose a job already has changes nothing. Spool grams never change.
+- [Part O](#o-correcting-a-print) says how `UpdatePrintJob` changes a recorded job.
+- A change of `purpose` or `outcome` appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. A change of purpose never changes spool grams.
 - A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
-- A job recorded before this rule keeps its movements until its purpose changes.
+- A job recorded before this rule keeps its movements until its purpose or result changes.
 
 ### Own prints
 - `GET /api/reports/own-prints` and the tool `GetOwnPrints` count the `personal` and `gift` jobs of any outcome, all time or for one `year`, the year of `startedAt` in Japan.
@@ -329,7 +330,7 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 ### bed
 - `id`, `key` (unique slug, never changes), `name`, `bedType`, `reportedId` (nullable), `workshopItemId` (nullable FK workshop_item), `notes` (nullable), `retiredAt` (nullable).
 - `bedType` is the exact `curr_bed_type` text of Bambu Studio: `Cool Plate`, `Engineering Plate`, `High Temp Plate`, `Textured PEI Plate`, `Supertack Plate` or `3D Effect Plate` (BambuStudio `b3a27f6`, `src/libslic3r/PrintConfig.cpp:2089-2106`). The X2D refuses `Cool Plate` and `3D Effect Plate` (`resources/profiles/BBL/machine/Bambu Lab X2D.json:16`).
-- Several beds can share one `reportedId`, because the printer reports `P0101` for more than one build plate.
+- Two beds can hold the same `reportedId`. No published source says what a plate id stands for, or whether two build plates share one.
 - A worn nozzle or bed is retired with `retiredAt` and never deleted. Retiring it empties the position it is in.
 
 ### fitted_nozzle and fitted_bed
@@ -341,11 +342,13 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 ### Behaviour
 - A nozzle matches by its serial. Otherwise the only owned nozzle that fits the side and agrees with the reported diameter and flow is fitted. A bed matches only by `reportedId`. An empty serial or plate id matches nothing. Several candidates ask the owner.
 - A manual choice stays until a report contradicts it. One item that agrees then replaces it, several ask, and with none the choice stays and is shown as `contradicted` with its `mismatches`. A report that repeats the stored values changes nothing.
-- `canRemember` is true when a fitted item lacks the serial or plate id that the printer reports. `SetFitted` with `remember: true` writes it onto the item.
-- A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. `RecordPrintJob` and `UpdatePrintJob` set them by key.
+- Nobody types a serial or plate id in the app. When a run whose start spooled saw reaches its first layer, spooled saves each reported code on the item in its position, if the owner chose the item (`manual`) and the item has none. The run's print job names an item linked this way. Choosing an item saves nothing. A run joined partway, or one that ends before its first layer, saves nothing. After a dropped connection or a restart a run saves nothing until a full report proves it the same print, as [Grams from the plate](#grams-from-the-plate) requires.
+- A saved code is never replaced. A serial is saved only when no nozzle holds it, retired ones included, and the report does not contradict the nozzle. A plate id is saved even when another bed holds it, and a later report that finds both beds asks the owner.
+- spooled waits for the first layer because the X2D identifies the build plate in its start G-code (BambuStudio `cf1945f`, `resources/profiles/BBL/machine/Bambu Lab X2D 0.4 nozzle template machine_start_gcode.json`; stage `identifying_build_plate_type`, ha-bambulab `e1696e7`, `pybambu/const.py:109`). No published source says when the reported plate id changes.
+- A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. Only an item linked at the first layer fills a null. `RecordPrintJob` and `UpdatePrintJob` set them by key.
 - A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no change here, and leaves the `setup` check of [Ready to print](#n-ready-to-print) unknown.
 - A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning, and leaves the `tested` check unknown.
-- Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key, remember }` and a null `key` empties the position.
+- Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key }` and a null `key` empties the position.
 
 ## M. Listing texts, images, shop rules and sizes
 Each listing holds what its shop's form takes. A draft's texts change no cost, report or reminder.
@@ -414,3 +417,56 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - `readyToStart` is true when the first three ticks are on, and the readiness is ready or `printAnyway` is set. An entry without a plate has nothing to check, so it needs only the three ticks. `firstLayerWatched` gates nothing.
 - The printer's report waits for none of this. A print that starts is recorded as before, because spooled cannot stop a print started in Bambu Studio or on the printer.
 
+## O. Correcting a print
+
+`UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes a recorded job. An absent field keeps the stored value, and a null clears a field that can be empty. A job cannot be deleted.
+
+### Who may change what
+- Both callers: `purpose`, `notes`, `failureReason`, `leftNozzleKey`, `rightNozzleKey`, `bedKey`.
+- The REST API only: `outcome`, `startedAt`, `finishedAt`, `minutes`, `filaments` (the whole list, each spool once, grams above 0), `changeSpoolWeights` and `needsReview`, which only takes `false`. The MCP tool has no such parameters and ignores them.
+- The limit belongs to the MCP tool. It is not a lock: an API key has no scope, so a caller holding a key can change every field over the REST API.
+- A change of grams clears `gramsEstimate`, whatever `changeSpoolWeights` says, because somebody entered the new grams. The history records the cleared mark.
+- `minutes` is never worked out from the times. `failureReason` stays until a caller clears it. `reviewNote` stays when `needsReview` is cleared.
+
+### Rules
+- `seenUpdatedAt` is required: the `updatedAt` the caller read. A job that changed since answers 409 `PrintJobChanged` and nothing is written. Every write of a job moves `updatedAt` forward by at least one millisecond.
+- A correction that changes nothing writes nothing and answers with a null `edit`.
+- Changed times that put `finishedAt` before `startedAt` answer 422 `PrintEndsBeforeStart`.
+- The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
+- Changed grams move the spool and the job's charge on that spool, as the next section describes.
+- A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
+- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
+- A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
+- The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
+- Costs are worked out on every read, so they follow the correction.
+- A repeated printer report of a stored `printerJobId` still changes nothing.
+
+### Spool weights
+A job's charge on a spool is the grams the job really took from it. The charge differs from the job's grams when the spool stopped at 0 or at full.
+
+- With `changeSpoolWeights` true, which is the default on every request, the spool changes by the new grams minus the charge. The weight then stops at 0 and at the ceiling, and the charge moves by what was applied. A spool removed from the job has new grams of 0.
+- With `changeSpoolWeights` false, the weight stays and the charge moves by the new grams minus the old grams. The charge can then be negative.
+- The ceiling is the highest of `netGrams`, the current weight and the weight the job has found the spool at. A spool heavier than full can therefore get back what the job took.
+- Changing grams and changing them back restores the weight, unless a weighing came in between.
+- `AdjustSpool` with `remainingGrams` is a weighing. In the same transaction, every charge on the spool becomes the grams its job now records for the spool, or 0 when the job no longer uses it, and each ceiling becomes the higher of `netGrams` and the new weight. Later corrections therefore move the measured weight by the difference. A change of `status` or `notes` alone keeps the charges.
+- Recording a job and correcting another job move a spool without weighing it, so they keep the charges of earlier jobs. Grams still held back at 0 or at full are settled by that job's next correction that moves the weight, which can then differ from the change in grams.
+- A spool's `status` never changes. A deleted spool changes the job alone. A new spool that does not exist answers 404 `SpoolNotFound`.
+
+### print_job_spool_charge
+The charge of one job on one spool. Recording a job writes a row for each spool. A correction that changes grams replaces the row, and a weighing settles it. A row stays after its spool leaves the job.
+
+- `printJobId` (FK print_job, cascade delete), `spoolId` (FK spool). Together they are the primary key.
+- `takenGrams`, `ceilingGrams`.
+
+A job recorded before the table existed has no row. Its charge counts as its grams.
+
+### print_job_edit
+One saved correction. Rows are only added.
+
+- `id`, `printJobId` (FK print_job, cascade delete), `actor` (the name of the API key, `local` over stdio), `at`.
+- `changes` (jsonb): one `{ field, from, to }` for each changed field. A `grams` change also names its `spoolId`, and null means the job did not use the spool. An `items` change lists the outputs before and after a change that crossed `success`.
+- `spoolWeights` (jsonb): `{ spoolId, fromGrams, toGrams }` for each spool that moved.
+- `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
+- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
+
+The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.

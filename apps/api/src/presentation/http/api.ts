@@ -105,7 +105,6 @@ import { ListingNotLive } from "../../domain/models/listing-not-live"
 import { ListingNotReady } from "../../domain/models/listing-not-ready"
 import { ListingOfAnotherProduct } from "../../domain/models/listing-of-another-product"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
-import { NothingToRemember } from "../../domain/models/nothing-to-remember"
 import { Nozzle } from "../../domain/models/nozzle"
 import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
@@ -125,7 +124,10 @@ import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
+import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintJobDetail } from "../../domain/models/print-job"
+import { PrintJobChanged } from "../../domain/models/print-job-changed"
+import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
@@ -134,10 +136,13 @@ import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
+import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
+import { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
+import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
@@ -396,13 +401,28 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	HttpApiEndpoint.patch("updatePrintJob", "/print-jobs/:id", {
 		params: { id: PrintJobId },
 		payload: UpdatePrintJobChanges,
-		success: PrintJobDetail,
+		success: CorrectedPrintJob,
 		error: [
 			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
 			NozzleNotFound.pipe(HttpApiSchema.status(404)),
 			BedNotFound.pipe(HttpApiSchema.status(404)),
 			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
+			PrintJobChanged.pipe(HttpApiSchema.status(409)),
+			SetResultLocked.pipe(HttpApiSchema.status(409)),
+			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
+			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
 		],
+	}),
+	HttpApiEndpoint.get("listPrintJobEdits", "/print-jobs/:id/edits", {
+		params: { id: PrintJobId },
+		success: Schema.Array(PrintJobEdit),
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listPrintJobSpoolCharges", "/print-jobs/:id/spool-charges", {
+		params: { id: PrintJobId },
+		success: Schema.Array(SpoolCharge),
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -753,7 +773,6 @@ const FittedGroup = HttpApiGroup.make("fitted").add(
 			NozzleRetired.pipe(HttpApiSchema.status(409)),
 			BedRetired.pipe(HttpApiSchema.status(409)),
 			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			NothingToRemember.pipe(HttpApiSchema.status(409)),
 		],
 	}),
 )

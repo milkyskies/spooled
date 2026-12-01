@@ -5,8 +5,11 @@ import { Deferred, Duration, Effect, Fiber, Layer, Option, Schema, Stream } from
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { applyFittedReport } from "../../application/use-case/apply-fitted-report"
+import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
+import { CreateNozzleInput, createNozzle } from "../../application/use-case/create-nozzle"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { listSpools } from "../../application/use-case/list-spools"
@@ -17,12 +20,18 @@ import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
+import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
+import { BedRepository } from "../../domain/repositories/bed-repository"
+import { DbError } from "../../domain/repositories/db-error"
+import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
+import { Transactor } from "../../domain/repositories/transactor"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -35,6 +44,9 @@ const addPlate = decoded(CreatePlateInput, createPlate)
 const changePlate = decoded(UpdatePlateInput, updatePlate)
 const load = decoded(LoadSpoolInput, loadSpool)
 const queuePlate = decoded(AddQueueEntryInput, addQueueEntry)
+const addNozzle = decoded(CreateNozzleInput, createNozzle)
+const addBed = decoded(CreateBedInput, createBed)
+const choose = decoded(SetFittedInput, setFitted)
 
 const sliced = (grams: number) => ({
 	filaments: [{ filamentKey: "petg-white", grams }],
@@ -63,6 +75,63 @@ const workshop = Effect.gen(function* () {
 	yield* queuePlate({ plateId: plate.id, purpose: "personal", printAnyway: true })
 
 	return { plate }
+})
+
+// The owner has chosen a nozzle and a build plate that have no code yet. Another build plate holds the reported plate id, so the choice reads as contradicted until the id is saved on the chosen one too.
+const fittedWorkshop = Effect.gen(function* () {
+	const { plate } = yield* workshop
+	yield* addNozzle({
+		key: "chosen",
+		name: "Chosen",
+		diameterMm: 0.4,
+		flow: "standard",
+		material: "Hardened steel",
+		fits: "left",
+	})
+	const bed = (key: string, reportedId?: string) =>
+		addBed({ key, name: key, bedType: "Textured PEI Plate", reportedId })
+	yield* bed("older", "P0101")
+	const chosen = yield* bed("chosen")
+	yield* bed("later")
+	yield* applyFittedReport({
+		nozzles: [
+			{
+				position: "left-nozzle",
+				diameterMm: Option.some(0.4),
+				type: Option.some("HS01"),
+				serial: Option.some("N-1"),
+			},
+		],
+		bedId: Option.some("P0101"),
+	})
+	yield* choose({ position: "left-nozzle", key: "chosen" })
+	yield* choose({ position: "bed", key: "chosen" })
+	const nozzles = yield* NozzleRepository
+	const [nozzle] = yield* nozzles.findAll()
+
+	return { plate, bedId: chosen.id, nozzleId: nozzle?.id }
+})
+
+const savedCodes = Effect.gen(function* () {
+	const nozzles = yield* NozzleRepository
+	const beds = yield* BedRepository
+	const items = [
+		...(yield* nozzles.findAll()).map(({ serial }) => ["nozzle", serial] as const),
+		...(yield* beds.findAll()).map(({ key, reportedId }) => [key, reportedId] as const),
+	]
+
+	return Object.fromEntries(items.map(([key, code]) => [key, Option.getOrNull(code)]))
+})
+
+// The grams each recorded print really took from its spools.
+const charges = Effect.gen(function* () {
+	const jobs = yield* PrintJobRepository
+	const repository = yield* SpoolChargeRepository
+	const found = yield* Effect.forEach(yield* jobs.findAll({}), ({ id }) =>
+		repository.findByPrintJob(id),
+	)
+
+	return found.map((charged) => charged.map(({ takenGrams }) => takenGrams))
 })
 
 // The printer's own clock, which the identity of a print compares only with itself.
@@ -174,6 +243,46 @@ const stored = Effect.gen(function* () {
 		grams: spools.map((spool) => spool.remainingGrams),
 		queue: queue.map((entry) => entry.status),
 	}
+})
+
+const settleWith = (file: File) =>
+	settlePrints({ everyOne: true }).pipe(Effect.provide(printerFiles(file)))
+
+// A print whose end is stored and whose job is still to be recorded.
+const endedUnsettled = server([...started(), finished], {
+	file: Effect.die("the disk is full"),
+})
+
+const recordedOnce = {
+	jobs: [{ outcome: "success", filaments: [{ grams: 50 }] }],
+	running: [],
+	grams: [950],
+	queue: [],
+}
+
+// Commits as usual, and then reports a failure for the commit that removed the running print.
+const answerLost = Effect.gen(function* () {
+	const transactor = yield* Transactor
+	const running = yield* RunningPrintRepository
+
+	return Transactor.of({
+		run: (effect) =>
+			transactor
+				.run(effect)
+				.pipe(
+					Effect.tap(() =>
+						running
+							.findAll()
+							.pipe(
+								Effect.flatMap((left) =>
+									left.length === 0
+										? Effect.fail(new DbError({ cause: "the answer was lost" }))
+										: Effect.void,
+								),
+							),
+					),
+				),
+	})
 })
 
 const note = (job: { readonly reviewNote: Option.Option<string> } | undefined) =>
@@ -493,6 +602,132 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						queue: [],
 					})
 					expect(note(state.jobs[0])).toContain("the file cannot be parsed")
+				}),
+			)
+
+			it.effect.each([
+				{
+					when: "linked its codes before the restart, and links no later choice after it",
+					before: [full({ layer: 1 })],
+					chosenWhileDown: "later",
+					after: full({ layer: 2, progress: 60 }),
+					linked: true,
+				},
+				{
+					when: "reached its first layer after a restart that proved it the same print",
+					before: [],
+					chosenWhileDown: "chosen",
+					after: full({ layer: 1, progress: 60 }),
+					linked: true,
+				},
+				{
+					when: "linked its codes before a restart that could not prove it the same print",
+					before: [full({ layer: 1 })],
+					chosenWhileDown: "later",
+					after: untimed({ layer: 2, progress: 60 }),
+					linked: true,
+				},
+				{
+					when: "reached its first layer after a restart that could not prove it the same print",
+					before: [],
+					chosenWhileDown: "chosen",
+					after: untimed({ layer: 1, progress: 60 }),
+					linked: false,
+				},
+			])("settles with charges, nozzles and plate when a print $when", (restart) =>
+				Effect.gen(function* () {
+					const { plate, bedId, nozzleId } = yield* fittedWorkshop
+
+					yield* server([...started(), ...restart.before])
+					yield* choose({ position: "bed", key: restart.chosenWhileDown })
+					yield* server([connected, restart.after, finished], { file: fromFile })
+					const state = yield* stored
+
+					expect(state).toMatchObject({
+						jobs: [
+							{
+								outcome: "success",
+								plateId: Option.some(plate.id),
+								leftNozzleId: Option.fromUndefinedOr(nozzleId),
+								bedId: restart.linked ? Option.some(bedId) : Option.none(),
+								filaments: [{ grams: 50 }],
+							},
+						],
+						running: [],
+						grams: [950],
+						queue: [],
+					})
+					expect(yield* charges).toStrictEqual([[50]])
+					expect(yield* savedCodes).toStrictEqual({
+						nozzle: restart.linked ? "N-1" : null,
+						older: "P0101",
+						chosen: restart.linked ? "P0101" : null,
+						later: null,
+					})
+				}),
+			)
+
+			it.effect("saves no code when the stored print cannot take the setup that goes with it", () =>
+				Effect.gen(function* () {
+					yield* fittedWorkshop
+					const running = yield* RunningPrintRepository
+
+					yield* server([...started(), full({ layer: 1 })]).pipe(
+						Effect.provideService(RunningPrintRepository, {
+							...running,
+							saveFirstLayer: () => Effect.fail(new DbError({ cause: "the print was not saved" })),
+						}),
+					)
+
+					expect(yield* savedCodes).toMatchObject({ nozzle: null, chosen: null })
+				}),
+			)
+
+			it.effect("records one job and one set of charges when two servers settle one end", () =>
+				Effect.gen(function* () {
+					yield* workshop
+					yield* endedUnsettled
+					const bothAsked = yield* Deferred.make<void>()
+					let asked = 0
+					// Neither server stores the job before both have read the stored end.
+					const together = Effect.suspend(() => {
+						asked += 1
+
+						return asked === 2 ? Deferred.succeed(bothAsked, undefined) : Effect.void
+					}).pipe(Effect.andThen(Deferred.await(bothAsked)), Effect.andThen(fromFile))
+
+					yield* Effect.all([settleWith(together), settleWith(together)], {
+						concurrency: "unbounded",
+					})
+
+					expect(asked).toBe(2)
+					expect(yield* stored).toMatchObject(recordedOnce)
+					expect(yield* charges).toStrictEqual([[50]])
+				}),
+			)
+
+			it.effect("records one job and one set of charges when a commit's answer is lost", () =>
+				Effect.gen(function* () {
+					yield* workshop
+					yield* endedUnsettled
+					const running = yield* RunningPrintRepository
+					const [print] = yield* running.findAll()
+					const ended = Option.fromUndefinedOr(print).pipe(Option.flatMap((held) => held.ended))
+
+					yield* settleWith(fromFile).pipe(Effect.provideServiceEffect(Transactor, answerLost))
+
+					expect(yield* stored).toMatchObject(recordedOnce)
+
+					// A server that never heard that its end was stored stores the end again.
+					yield* running.saveEnd(
+						Option.getOrThrow(Option.fromUndefinedOr(print)),
+						Option.getOrThrow(ended),
+					)
+					expect((yield* stored).running).toHaveLength(1)
+					yield* settleWith(fromFile)
+
+					expect(yield* stored).toMatchObject(recordedOnce)
+					expect(yield* charges).toStrictEqual([[50]])
 				}),
 			)
 

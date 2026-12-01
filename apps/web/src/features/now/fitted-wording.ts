@@ -1,4 +1,10 @@
-import { fitsSide, flowLabels, nozzleFacts } from "@/features/shared/printer-setup"
+import {
+	fitsSide,
+	flowLabels,
+	linkedCodeText,
+	linkedSerialText,
+	nozzleFacts,
+} from "@/features/shared/printer-setup"
 import type { Bed } from "@/models/bed"
 import type {
 	FittedBed,
@@ -26,7 +32,8 @@ export interface FittedView {
 	readonly choices: ReadonlyArray<FittedItem>
 	readonly contradicted: boolean
 	readonly mismatches: ReadonlyArray<string>
-	readonly rememberedValue: string | undefined
+	// The code or serial saved on the item, by which the printer's report finds it.
+	readonly linked: string | undefined
 }
 
 const nozzleItem = (nozzle: Nozzle): FittedItem => ({
@@ -37,7 +44,8 @@ const nozzleItem = (nozzle: Nozzle): FittedItem => ({
 
 const bedItem = (bed: Bed): FittedItem => ({ key: bed.key, name: bed.name, facts: bed.bedType })
 
-const nozzleReport = (reported: ReportedNozzle | undefined) => {
+// A serial that is linked to the fitted nozzle is not said twice.
+const nozzleReport = (reported: ReportedNozzle | undefined, linked: string | undefined) => {
 	if (!reported) return undefined
 
 	const type = reported.flow
@@ -46,7 +54,7 @@ const nozzleReport = (reported: ReportedNozzle | undefined) => {
 	const parts = [
 		reported.diameterMm === undefined ? undefined : `${reported.diameterMm} mm`,
 		type,
-		reported.serial && `serial ${reported.serial}`,
+		reported.serial && reported.serial !== linked && `serial ${reported.serial}`,
 	].filter(Boolean)
 
 	return parts.length === 0 ? undefined : parts.join(", ")
@@ -78,7 +86,7 @@ export const nozzleView = (fitted: FittedNozzle, nozzles: ReadonlyArray<Nozzle>)
 	position: fitted.position,
 	item: fitted.nozzle && nozzleItem(fitted.nozzle),
 	emptied: !fitted.nozzle && fitted.assignment === "manual",
-	reports: nozzleReport(fitted.reported),
+	reports: nozzleReport(fitted.reported, fitted.nozzle?.serial),
 	asked: fitted.assignment === "asked",
 	candidates: nozzles.filter(({ key }) => fitted.candidateKeys.includes(key)).map(nozzleItem),
 	choices: nozzles
@@ -86,18 +94,21 @@ export const nozzleView = (fitted: FittedNozzle, nozzles: ReadonlyArray<Nozzle>)
 		.map(nozzleItem),
 	contradicted: fitted.contradicted,
 	mismatches: fitted.mismatches.map(mismatchText),
-	rememberedValue: fitted.canRemember ? fitted.reported?.serial : undefined,
+	linked: fitted.nozzle?.serial && linkedSerialText(fitted.nozzle.serial),
 })
 
 export const bedView = (fitted: FittedBed, beds: ReadonlyArray<Bed>): FittedView => ({
 	position: fitted.position,
 	item: fitted.bed && bedItem(fitted.bed),
 	emptied: !fitted.bed && fitted.assignment === "manual",
-	reports: fitted.reportedId && `plate id ${fitted.reportedId}`,
+	reports:
+		fitted.reportedId && fitted.reportedId !== fitted.bed?.reportedId
+			? `plate id ${fitted.reportedId}`
+			: undefined,
 	asked: fitted.assignment === "asked",
 	candidates: beds.filter(({ key }) => fitted.candidateKeys.includes(key)).map(bedItem),
 	choices: beds.filter((bed) => !bed.retired).map(bedItem),
 	contradicted: fitted.contradicted,
 	mismatches: fitted.mismatches.map(mismatchText),
-	rememberedValue: fitted.canRemember ? fitted.reportedId : undefined,
+	linked: fitted.bed?.reportedId && linkedCodeText(fitted.bed.reportedId),
 })

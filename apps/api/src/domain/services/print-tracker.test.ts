@@ -155,6 +155,40 @@ describe("trackPrint", () => {
 		expect(started).toEqual(["plate-7", "plate-7"])
 	})
 
+	it("reports the first layer once for a run whose start it saw", () => {
+		const running = (layer: number) => reported({ gcodeState: "RUNNING", layer })
+		const finish = reported({ gcodeState: "FINISH" })
+		const firstLayers = changes([
+			connected,
+			// Joined partway, so what was on the printer at the start is not known.
+			running(40),
+			finish,
+			// The earlier print's layer must not count for the next one.
+			reported({ gcodeState: "PREPARE" }),
+			reported({ gcodeState: "RUNNING" }),
+			running(0),
+			reported({ layer: 1 }),
+			connected,
+			running(2),
+			finish,
+		]).filter(PrintChange.$is("FirstLayer"))
+
+		expect(firstLayers).toHaveLength(1)
+	})
+
+	it("reports no first layer after a dropped connection until a full report proves the run", () => {
+		const run = { subtaskName: "hotel", taskId: "7", startTime: at(0) }
+		const layer = reported({ ...run, gcodeState: "RUNNING", layer: 1 })
+		const beforeDrop = [connected, idle, reported({ ...run, gcodeState: "PREPARE" }), connected]
+		const firstLayers = (events: ReadonlyArray<PrinterEvent>) =>
+			changes([...beforeDrop, ...events]).filter(PrintChange.$is("FirstLayer"))
+
+		expect(firstLayers([layer])).toHaveLength(0)
+		expect(
+			firstLayers([reported({ ...run, full: true, gcodeState: "RUNNING", layer: 1 })]),
+		).toHaveLength(1)
+	})
+
 	it("says whether it saw a start, and gives the printer's start time when it did not", () => {
 		const starts = (events: ReadonlyArray<PrinterEvent>) =>
 			changes(events)

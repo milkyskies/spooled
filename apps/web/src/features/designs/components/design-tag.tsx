@@ -1,5 +1,4 @@
 import { Link } from "@tanstack/react-router"
-import { CostLine } from "@/features/designs/components/cost-line"
 import { PictureBoard } from "@/features/designs/components/picture-board"
 import {
 	designEstimate,
@@ -8,6 +7,7 @@ import {
 	spentWording,
 } from "@/features/designs/cost-wording"
 import { statusLabels } from "@/features/designs/design-groups"
+import { CostLine } from "@/features/shared/components/cost-line"
 import { cn } from "@/lib/utils"
 import type { Design } from "@/models/design"
 import type { DesignCosts } from "@/models/design-costs"

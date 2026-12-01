@@ -295,6 +295,10 @@ const inMemoryRunningPrints = (stored: Map<number, RunningPrint>) => {
 			}),
 		update: (run) =>
 			change(run.firstSeenAt, (print) => (Option.isSome(print.ended) ? print : { ...print, run })),
+		saveFirstLayer: ({ run, setup }) =>
+			change(run.firstSeenAt, (print) =>
+				Option.isSome(print.ended) ? print : { ...print, run, setup },
+			),
 		saveEnd: (print, ended) =>
 			Effect.sync(() => {
 				const key = print.run.firstSeenAt.getTime()
@@ -423,6 +427,7 @@ const makeTestLive = (
 					store.queue.filter((entry) => entry.status === "queued" || entry.status === "printing"),
 				),
 			findById: unused,
+			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {
@@ -1664,6 +1669,83 @@ describe("printer listener, nozzles and build plate", () => {
 				rightNozzleId: Option.some(right.id),
 				bedId: Option.some(textured.id),
 			})
+		}),
+	)
+
+	it.effect("saves the plate id at the first layer and records the print on that plate", () =>
+		Effect.gen(function* () {
+			// Another build plate has the reported id, so the choice reads as contradicted until the id is saved.
+			const second = bed(815, "second")
+			const store = { ...makeStore(), fitted: makeFittedStore([], [textured, second]) }
+			store.fitted.bedPositions.push(
+				new StoredBedPosition({
+					...manualBed(second.id),
+					reportedId: Option.some("P0101"),
+					reportedAt: Option.some(new Date(0)),
+				}),
+			)
+
+			yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					...printStart(bothMapped).slice(1),
+					later("1 hour", finished),
+				],
+				store,
+			)
+
+			expect(store.fitted.beds.map(({ reportedId }) => reportedId)).toEqual([
+				Option.some("P0101"),
+				Option.some("P0101"),
+			])
+			expect(store.jobs[0]).toMatchObject({ bedId: Option.some(second.id) })
+		}),
+	)
+
+	it.effect.each([
+		{ when: "in the report that starts the run", startLayer: 1 },
+		{ when: "in a later report", startLayer: 0 },
+	])("links the plate id $when, and still charges the plate read at the start", ({ startLayer }) =>
+		Effect.gen(function* () {
+			const chosen = bed(815, "chosen")
+			const store = { ...unreadableStore([hookPlate()]), fitted: makeFittedStore([], [chosen]) }
+			store.fitted.bedPositions.push(
+				new StoredBedPosition({
+					...manualBed(chosen.id),
+					reportedId: Option.some("P0101"),
+					reportedAt: Option.some(new Date(0)),
+				}),
+			)
+			const slicedAgain = hookPlate({
+				filaments: [
+					{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+				],
+				updatedAt: new Date(400_000),
+			})
+			const feed = replay([
+				...printStart(oneColour).slice(0, -1),
+				later(
+					"2 minutes",
+					message({ ...recorded.print, mapping: oneColour, layer_num: startLayer }),
+				),
+			]).pipe(
+				Stream.concat(
+					Stream.fromEffectDrain(Effect.sync(() => store.plates.splice(0, 1, slicedAgain))),
+				),
+				Stream.concat(
+					replay([later("5 minutes", delta({ layer_num: 1 })), later("1 hour", finished)]),
+				),
+			)
+
+			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, feed)))
+
+			expect(store.fitted.beds.map(({ reportedId }) => reportedId)).toEqual([Option.some("P0101")])
+			expect(store.jobs).toHaveLength(1)
+			expect(store.jobs[0]).toMatchObject({
+				bedId: Option.some(chosen.id),
+				gramsEstimate: Option.some("plate"),
+			})
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: hookGrams })
 		}),
 	)
 

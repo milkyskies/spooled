@@ -56,7 +56,6 @@ const unreported = {
 	reportedAt: Option.none(),
 	mismatches: [],
 	contradicted: false,
-	canRemember: false,
 	candidateKeys: [],
 } as const
 

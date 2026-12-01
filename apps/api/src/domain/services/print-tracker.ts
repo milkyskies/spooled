@@ -51,6 +51,8 @@ type Run = {
 	readonly fileUrl: Option.Option<string>
 	// Fixed once the plate of this run has been reported as started.
 	readonly printerJobId: Option.Option<PrinterJobId>
+	// True once this run has been reported as printing its first layer.
+	readonly firstLayerAnnounced: boolean
 	readonly plate: Option.Option<PlateAtStart>
 	readonly continuity: RunContinuity
 }
@@ -77,6 +79,8 @@ export const newPrintTracker: PrintTracker = {
 
 export type PrintChange = Data.TaggedEnum<{
 	Started: { readonly plateName: string; readonly start: RunStart }
+	// Reported once for a run whose start was seen, so what is fitted then is what the run started on.
+	FirstLayer: object
 	Finished: { readonly run: RunRecord; readonly print: FinishedPrint }
 	// A run that started under a plate name is gone, and its end was never reported.
 	EndNotSeen: { readonly run: RunRecord }
@@ -195,6 +199,7 @@ const recordOf = (run: Run, latest: PrinterStatus): RunRecord => ({
 	earlierFailReason: run.earlierFailReason,
 	cancelled: run.cancelled,
 	fileUrl: run.fileUrl,
+	firstLayerAnnounced: run.firstLayerAnnounced,
 	plate: run.plate,
 	plateProvable: RunContinuity.$match(run.continuity, {
 		Unbroken: () => true,
@@ -216,6 +221,7 @@ const runOf = (record: RunRecord): Run => ({
 	cancelled: record.cancelled,
 	fileUrl: record.fileUrl,
 	printerJobId: Option.some(record.printerJobId),
+	firstLayerAnnounced: record.firstLayerAnnounced,
 	plate: record.plate,
 	continuity: RunContinuity.Unconfirmed({
 		plateProvable: record.plateProvable,
@@ -279,6 +285,34 @@ const announceStart = (tracker: PrintTracker): Step => {
 	return [{ ...tracker, run }, [PrintChange.Started({ plateName: plate.value, start })]]
 }
 
+// The X2D identifies the build plate in its start G-code, and no published source says when the reported plate id changes, so the first layer is the first safe moment.
+const announceFirstLayer = (tracker: PrintTracker, status: PrinterStatus): Step => {
+	const reaching = Option.filter(
+		tracker.run,
+		(run) =>
+			run.startSeen &&
+			// After a dropped connection the layer can belong to a later print, until a full report proves the run.
+			RunContinuity.$is("Unbroken")(run.continuity) &&
+			!run.firstLayerAnnounced &&
+			isPrinting(tracker.latest) &&
+			// Only the layer in this message counts, because an earlier print's layer stays among the latest fields.
+			(status.layer ?? 0) >= 1,
+	)
+
+	if (Option.isNone(reaching)) return [tracker, []]
+
+	const run = Option.some({ ...reaching.value, firstLayerAnnounced: true })
+
+	return [{ ...tracker, run }, [PrintChange.FirstLayer()]]
+}
+
+const announce = (tracker: PrintTracker, status: PrinterStatus): Step => {
+	const [started, starts] = announceStart(tracker)
+	const [layered, layers] = announceFirstLayer(started, status)
+
+	return [layered, [...starts, ...layers]]
+}
+
 // Keeps what was read of the plate with the run it was read for. The first answer stands.
 export const rememberPlate = (tracker: PrintTracker, plate: PlateAtStart): PrintTracker => ({
 	...tracker,
@@ -336,9 +370,9 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 		if (unseen) return [{ ...tracker, latest, run: held.run, reportedAt }, lost]
 
 		const run = Option.map(held.run, (current) => observe(current, status, latest))
-		const [next, started] = announceStart({ ...tracker, latest, run, reportedAt })
+		const [next, announced] = announce({ ...tracker, latest, run, reportedAt }, status)
 
-		return [next, [...lost, ...started]]
+		return [next, [...lost, ...announced]]
 	}
 
 	const startsNow = phase === "active" && Option.isNone(held.run)
@@ -357,6 +391,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 				cancelled: false,
 				fileUrl: tracker.requestedFileUrl,
 				printerJobId: Option.none(),
+				firstLayerAnnounced: false,
 				plate: Option.none(),
 				continuity: RunContinuity.Unbroken(),
 			})
@@ -378,9 +413,9 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 
 	// A print is reported only if it was seen running, so a repeated FINISH or an old one records nothing.
 	if (phase !== "ended" || Option.isNone(run)) {
-		const [announced, begun] = announceStart(next)
+		const [announced, changes] = announce(next, status)
 
-		return [announced, [...lost, ...begun]]
+		return [announced, [...lost, ...changes]]
 	}
 
 	// The end was watched only if the run was already followed on this connection.
@@ -411,7 +446,7 @@ const reconnect = (tracker: PrintTracker): Step => {
 	return [{ ...tracker, unseen: true, latest, run }, []]
 }
 
-// Follows the printer's reports and returns each print that started or ended with this event.
+// Follows the printer's reports and returns what happened to a print with this event.
 export const trackPrint = (tracker: PrintTracker, event: PrinterEvent, now: Date): Step =>
 	PrinterEvent.$match(event, {
 		Connected: () => reconnect(tracker),

@@ -53,6 +53,9 @@ export const RunningPrintRepositoryLive = Layer.effect(
 
 		const named = (firstSeenAt: Date) => eq(runningPrintTable.firstSeenAt, firstSeenAt)
 
+		const stillRunning = (firstSeenAt: Date) =>
+			and(named(firstSeenAt), isNull(runningPrintTable.ended))
+
 		const findAll = () =>
 			wrapDbError(
 				db
@@ -78,7 +81,22 @@ export const RunningPrintRepositoryLive = Layer.effect(
 						db
 							.update(runningPrintTable)
 							.set({ run: encoded, updatedAt: sql`now()` })
-							.where(and(named(run.firstSeenAt), isNull(runningPrintTable.ended))),
+							.where(stillRunning(run.firstSeenAt)),
+					),
+				),
+			).pipe(Effect.asVoid)
+
+		const saveFirstLayer: RunningPrintRepository["Service"]["saveFirstLayer"] = ({ run, setup }) =>
+			wrapDbError(
+				Effect.all({
+					run: Schema.encodeEffect(runColumn)(run),
+					setup: Schema.encodeEffect(setupColumn)(setup),
+				}).pipe(
+					Effect.flatMap((columns) =>
+						db
+							.update(runningPrintTable)
+							.set({ ...columns, updatedAt: sql`now()` })
+							.where(stillRunning(run.firstSeenAt)),
 					),
 				),
 			).pipe(Effect.asVoid)
@@ -131,6 +149,7 @@ export const RunningPrintRepositoryLive = Layer.effect(
 			findAll,
 			insert,
 			update,
+			saveFirstLayer,
 			saveEnd,
 			markQueueStarted,
 			recordFailure,

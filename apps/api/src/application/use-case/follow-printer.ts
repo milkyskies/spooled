@@ -8,7 +8,8 @@ import { PrintEnd, type RunningPrint, RunRecord } from "../../domain/models/runn
 import type { SlotLoad } from "../../domain/models/slot-load"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
-import { printSetup, unknownSetup } from "../../domain/services/current-setup"
+import { Transactor } from "../../domain/repositories/transactor"
+import { completeSetup, printSetup, unknownSetup } from "../../domain/services/current-setup"
 import {
 	newPrintTracker,
 	PrintChange,
@@ -23,6 +24,7 @@ import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { readingOf } from "../../domain/services/printer-reading"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { linkPrintedCodes } from "./link-printed-codes"
 import { readFitted } from "./read-fitted"
 import { readPlateAtStart } from "./read-plate-at-start"
 import { settlePrints } from "./settle-prints"
@@ -83,6 +85,24 @@ const readSetup = readFitted.pipe(
 	logUnlessInterrupted("could not read what is fitted", unknownSetup),
 )
 
+// The saved codes, the setup of the stored print and its handled first layer commit together, so a restart cannot keep one without the others. A failure is only logged. The next print with the same choice saves the code.
+const linkCodes = (run: Option.Option<RunRecord>, setup: PrintSetup) =>
+	Effect.gen(function* () {
+		const transactor = yield* Transactor
+		const running = yield* RunningPrintRepository
+		const link = Effect.gen(function* () {
+			const completed = completeSetup(setup, yield* linkPrintedCodes)
+
+			if (Option.isSome(run)) {
+				yield* running.saveFirstLayer({ run: run.value, setup: completed })
+			}
+
+			return completed
+		})
+
+		return yield* transactor.run(link)
+	}).pipe(logUnlessInterrupted("could not save the printer's codes", setup))
+
 // A plate that cannot be read is never charged from.
 const readPlate = (plateName: string, start: RunStart) =>
 	readPlateAtStart(plateName, start).pipe(
@@ -105,6 +125,7 @@ const rememberStartedPlates = (tracker: PrintTracker, changes: ReadonlyArray<Pri
 const endOf = (change: PrintChange) =>
 	PrintChange.$match(change, {
 		Started: () => Option.none<Pick<Ending, "run" | "end">>(),
+		FirstLayer: () => Option.none(),
 		Finished: ({ run, print }) => Option.some({ run, end: PrintEnd.cases.Seen.make({ print }) }),
 		EndNotSeen: ({ run }) => Option.some({ run, end: PrintEnd.cases.NotSeen.make({}) }),
 	})
@@ -192,14 +213,17 @@ const startsRun = (before: PrintTracker, after: PrintTracker) =>
 		Option.exists(after.run, (run) => run.firstSeenAt === firstSeenAt),
 	)
 
-// Follows one event and stores what it changed. The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it.
+// Follows one event and stores what it changed. The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it. The first layer only fills in an item that the read could not trust.
 const track = (followed: Followed, event: PrinterEvent) =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const now = yield* DateTime.nowAsDate
 		const [next, changes] = trackPrint(followed.tracker, event, now)
-		const setup = startsRun(followed.tracker, next) ? yield* readSetup : followed.setup
+		const startSetup = startsRun(followed.tracker, next) ? yield* readSetup : followed.setup
 		const tracker = yield* rememberStartedPlates(next, changes)
+		const setup = changes.some(PrintChange.$is("FirstLayer"))
+			? yield* linkCodes(runToStore(tracker), startSetup)
+			: startSetup
 
 		yield* monitor.publish(readingOf(tracker))
 
