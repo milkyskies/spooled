@@ -20,6 +20,8 @@ export interface FinishedItem {
 
 export class PrintJob extends Data.Class<{
 	readonly id: string
+	// The API's own text, because a correction sends it back unchanged and a Date would round it.
+	readonly updatedAt: string
 	readonly startedAt: Date
 	readonly finishedAt: Date | undefined
 	readonly minutes: number | undefined
@@ -47,6 +49,7 @@ export class PrintJob extends Data.Class<{
 
 		return new PrintJob({
 			id: dto.id,
+			updatedAt: dto.updatedAt,
 			startedAt: new Date(dto.startedAt),
 			finishedAt: dto.finishedAt === null ? undefined : new Date(dto.finishedAt),
 			minutes: dto.minutes ?? undefined,

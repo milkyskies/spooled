@@ -9,7 +9,7 @@ export const outcomeLabels: Record<PrintOutcome, string> = {
 	cancelled: "Cancelled",
 }
 
-const jobPurposeLabels: Record<JobPurpose, string> = {
+export const jobPurposeLabels: Record<JobPurpose, string> = {
 	stock: "for stock",
 	personal: "for myself",
 	gift: "a gift",

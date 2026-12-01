@@ -1,0 +1,115 @@
+import { describe, expect, test } from "vitest"
+import {
+	changeLine,
+	isStale,
+	noticeText,
+	saveProblem,
+	stockText,
+} from "@/features/prints/edit-wording"
+import { examplePrintJob } from "@/features/prints/example-print-job"
+import { namesFor, spoolChoiceText } from "@/features/prints/spool-names"
+import { PrintJobEdit } from "@/models/print-job-edit"
+import { PrintRefused, refusalOf } from "@/services/api/print-job/print-refused"
+
+const spoolId = "019ab000-0000-7000-8000-00000000000a"
+
+const names = namesFor({
+	job: examplePrintJob(),
+	spools: [],
+	filaments: [{ key: "pla-black", name: "PLA black" }],
+	products: [{ sku: "HOOK-1", title: "Wall hook" }],
+	nozzles: [{ key: "left-04", name: "Left 0.4" }],
+	beds: [],
+})
+
+const edit = PrintJobEdit.fromApi({
+	id: "019ab000-0000-7000-8000-0000000000e1",
+	printJobId: "019ab000-0000-7000-8000-000000000001",
+	actor: "web",
+	at: "2026-12-01T05:00:00.000Z",
+	changes: [
+		{ field: "outcome", from: "failed", to: "success" },
+		{ field: "purpose", from: "test", to: "stock" },
+		{ field: "finishedAt", from: null, to: "2026-12-01T04:00:00.000Z" },
+		{ field: "minutes", from: 60, to: null },
+		{ field: "notes", from: null, to: "weighed" },
+		{ field: "leftNozzle", from: null, to: "left-04" },
+		{ field: "needsReview", from: true, to: false },
+		{
+			field: "items",
+			from: [],
+			to: [
+				{
+					productId: "019ab000-0000-7000-8000-0000000000f1",
+					productSku: "HOOK-1",
+					quantity: 4,
+				},
+			],
+		},
+		{ field: "grams", spoolId, from: 38, to: null },
+	],
+	spoolWeights: [],
+	stock: [],
+	notices: [],
+})
+
+describe("the history", () => {
+	test("gives every change its old and new value", () => {
+		const lines = edit.changes.map((change) => {
+			const { label, from, to } = changeLine(change, names)
+
+			return `${label}: ${from} to ${to}`
+		})
+
+		expect(lines).toEqual([
+			"Result: Failed to Finished",
+			"Purpose: a test to for stock",
+			"End: Not known to Tue 1 Dec 2026, 13:00",
+			"Took: 1 h 00 m to Not known",
+			"Notes: None to weighed",
+			"Left nozzle: Not known to Left 0.4",
+			"Details: Needed to Complete",
+			"Finished items: None to 4 × Wall hook",
+			"PLA black: 38 g to Not used",
+		])
+	})
+
+	test("says what stock and the notices did", () => {
+		expect(stockText({ productSku: "HOOK-1", quantity: -2 }, names)).toBe(
+			"2 × Wall hook taken out of stock",
+		)
+		expect(noticeText({ _tag: "SpoolFloored", spoolId, missingGrams: 3 }, names)).toBe(
+			"PLA black stopped at 0 g, 3 g short.",
+		)
+		expect(noticeText({ _tag: "ItemsUnknown" }, names)).toBe(
+			"No finished items are known, so nothing was added to stock.",
+		)
+	})
+})
+
+describe("a save that did not work", () => {
+	test("counts the items that are gone", () => {
+		const refused = new PrintRefused(
+			refusalOf({ _tag: "StockAlreadyGone", shortages: [{ productSku: "HOOK-1", missing: 2 }] }),
+		)
+
+		expect(saveProblem(refused, names).lines).toEqual(["Wall hook, 2 missing"])
+		expect(isStale(refused)).toBe(false)
+	})
+
+	test("tells a print that changed from a save that failed", () => {
+		const changed = new PrintRefused(
+			refusalOf({ _tag: "PrintJobChanged", id: "019ab000-0000-7000-8000-000000000001" }),
+		)
+
+		expect(isStale(changed)).toBe(true)
+		expect(saveProblem(new Error("offline"), names).title).toBe("Not saved. Try again.")
+	})
+})
+
+test("a spool is named with its slot and what is left", () => {
+	expect(
+		spoolChoiceText({ id: spoolId, remainingGrams: 897.5 }, names, [{ slot: "A1", spoolId }]),
+	).toBe("PLA black, slot A1, 897.5 g left")
+	expect(names.spool("019ab000-0000-7000-8000-0000000000ff")).toBe("A deleted spool")
+})
