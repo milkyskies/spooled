@@ -85,7 +85,6 @@ If built:
 
 ## Open
 
-- Does the owner have an iPhone or an Android phone? The owner answers.
 - Does the owner want a card enough to accept a third-party service or a native app? The owner decides.
 - Does the third-party service accept a countdown from one end time, and what does it cost? Not checked.
 

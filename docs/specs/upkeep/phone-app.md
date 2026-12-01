@@ -85,7 +85,7 @@ A secure address is a hard requirement for part 1. Browsers install an app and r
 
 ## Open
 
-- Which phone does the owner use, and is a private network tool already on it? The owner answers.
+- Is a private network tool already on the owner's Android phone? The owner answers.
 - Does the phone trust spooled's HTTPS certificate, at home and away? Not checked.
 - Does the installed app on the owner's phone keep the key? Not checked.
 - Is a lagging title in a hidden tab acceptable?
