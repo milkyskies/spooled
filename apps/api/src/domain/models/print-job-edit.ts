@@ -1,5 +1,12 @@
 import { Schema } from "effect"
-import { PrintJobDetail, PrintMinutes, PrintOutcome, PrintPurpose, Quantity } from "./print-job"
+import {
+	GramsEstimate,
+	PrintJobDetail,
+	PrintMinutes,
+	PrintOutcome,
+	PrintPurpose,
+	Quantity,
+} from "./print-job"
 import { PrintJobId } from "./print-job-id"
 import { ProductId } from "./product"
 import { SpoolId } from "./spool"
@@ -33,6 +40,7 @@ export const PrintJobFieldChange = Schema.Union([
 	changed("rightNozzle", Schema.OptionFromNullOr(NozzleKey)),
 	changed("bed", Schema.OptionFromNullOr(BedKey)),
 	changed("needsReview", Schema.Boolean),
+	changed("gramsEstimate", Schema.OptionFromNullOr(GramsEstimate)),
 	// The finished items of the print. A changed result records them even when there are none, so changing it back can restore them.
 	changed("items", Schema.Array(PrintJobItem)),
 	// Null means the print did not use the spool.

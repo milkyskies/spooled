@@ -5,12 +5,16 @@ import type { SpoolCharge } from "../models/spool-charge"
 import { Grams, PositiveGrams } from "../models/values"
 import { type GramsMoved, toHundredths } from "./grams"
 
+// A full spool, or the weight when the spool holds more.
+export const fullestWeight = (spool: Pick<Spool, "netGrams" | "remainingGrams">) =>
+	Grams.make(Math.max(spool.netGrams, spool.remainingGrams))
+
 // What recording a print takes from a spool: its grams, or everything the spool still had.
 export const recordedCharge = (spool: Spool, grams: number): SpoolCharge => ({
 	spoolId: spool.id,
 	takenGrams:
 		(toHundredths(spool.remainingGrams) - toHundredths(spool.consume(grams).remainingGrams)) / 100,
-	ceilingGrams: Grams.make(Math.max(spool.netGrams, spool.remainingGrams)),
+	ceilingGrams: fullestWeight(spool),
 })
 
 export type ChargeCorrection = {

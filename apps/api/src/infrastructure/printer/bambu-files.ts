@@ -1,11 +1,11 @@
 import { Writable } from "node:stream"
 import { Client, FTPError } from "basic-ftp"
-import { Data, Effect, Layer, Option, Redacted, Result, Schedule } from "effect"
+import { Data, Effect, Layer, Option, Redacted, Ref, Result, Schedule } from "effect"
 import type { PrintFile } from "../../domain/models/finished-print"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import type { PrinterConnection } from "../config"
 import { printFilePaths } from "./print-file-paths"
-import { printedPlate, readSlicedPlates } from "./slice-info"
+import { readPrintedPlate } from "./slice-info"
 
 class FtpFailed extends Data.TaggedError("FtpFailed")<{ readonly cause: unknown }> {}
 
@@ -59,32 +59,69 @@ const download = (client: Client, path: string) =>
 		),
 	)
 
-const findPlate = (connection: PrinterConnection, file: PrintFile, paths: ReadonlyArray<string>) =>
+// The doubt is held outside, so that a later failure of the connection cannot lose it.
+const findPlate = (
+	connection: PrinterConnection,
+	file: PrintFile,
+	paths: ReadonlyArray<string>,
+	doubt: Ref.Ref<Option.Option<SliceUnavailable>>,
+) =>
 	Effect.gen(function* () {
 		const client = yield* connect(connection)
-		let reason = `no file was found at ${paths.join(" or ")}`
+		let unread = new SliceUnavailable({
+			kind: "unread",
+			reason: `no file was found at ${paths.join(" or ")}`,
+		})
 
 		for (const path of paths) {
 			const archive = yield* download(client, path)
 
 			if (Option.isNone(archive)) continue
 
-			const plates = readSlicedPlates(archive.value)
+			const plate = readPrintedPlate(path, archive.value, file.plateIndex)
 
-			if (Result.isFailure(plates)) {
-				reason = `${plates.failure} (${path})`
+			if (Result.isSuccess(plate)) return plate.success.filaments
+
+			if (plate.failure.kind === "plate-in-doubt") {
+				yield* Ref.set(doubt, Option.some(plate.failure))
 				continue
 			}
 
-			const plate = printedPlate(plates.success, file.plateIndex)
-
-			if (Option.isSome(plate)) return plate.value.filaments
-
-			reason = `${path} does not hold the plate that was printed`
+			unread = plate.failure
 		}
 
-		return yield* new SliceUnavailable({ reason })
+		return yield* Option.getOrElse(yield* Ref.get(doubt), () => unread)
 	}).pipe(Effect.scoped)
+
+const readFromPrinter = (
+	connection: PrinterConnection,
+	file: PrintFile,
+	paths: ReadonlyArray<string>,
+) =>
+	Effect.gen(function* () {
+		const doubt = yield* Ref.make(Option.none<SliceUnavailable>())
+		const failedBecause = (reason: string) =>
+			Ref.get(doubt).pipe(
+				Effect.flatMap((found) =>
+					Effect.fail(
+						Option.getOrElse(found, () => new SliceUnavailable({ kind: "unread", reason })),
+					),
+				),
+			)
+
+		return yield* findPlate(connection, file, paths, doubt).pipe(
+			Effect.retry({
+				schedule: Schedule.exponential("2 seconds"),
+				times: 2,
+				while: (error) => error instanceof FtpFailed,
+			}),
+			Effect.timeout("2 minutes"),
+			Effect.catchTags({
+				FtpFailed: ({ cause }) => failedBecause(`FTP failed: ${String(cause)}`),
+				TimeoutError: () => failedBecause("reading the file over FTP timed out"),
+			}),
+		)
+	})
 
 export const bambuFilesLive = (connection: PrinterConnection) =>
 	Layer.succeed(PrinterFiles, {
@@ -94,24 +131,12 @@ export const bambuFilesLive = (connection: PrinterConnection) =>
 			if (paths.length === 0) {
 				return Effect.fail(
 					new SliceUnavailable({
+						kind: "unread",
 						reason: "the printer did not name a file that can be read over FTP",
 					}),
 				)
 			}
 
-			return findPlate(connection, file, paths).pipe(
-				Effect.retry({
-					schedule: Schedule.exponential("2 seconds"),
-					times: 2,
-					while: (error) => error instanceof FtpFailed,
-				}),
-				Effect.timeout("2 minutes"),
-				Effect.catchTags({
-					FtpFailed: ({ cause }) =>
-						Effect.fail(new SliceUnavailable({ reason: `FTP failed: ${String(cause)}` })),
-					TimeoutError: () =>
-						Effect.fail(new SliceUnavailable({ reason: "reading the file over FTP timed out" })),
-				}),
-			)
+			return readFromPrinter(connection, file, paths)
 		},
 	})

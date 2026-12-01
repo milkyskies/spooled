@@ -14660,6 +14660,53 @@
 										"field": {
 											"type": "string",
 											"enum": [
+												"gramsEstimate"
+											]
+										},
+										"from": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"plate",
+														"progress"
+													],
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"to": {
+											"anyOf": [
+												{
+													"type": "string",
+													"enum": [
+														"plate",
+														"progress"
+													],
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"field",
+										"from",
+										"to"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"field": {
+											"type": "string",
+											"enum": [
 												"items"
 											]
 										},
@@ -15208,6 +15255,21 @@
 							}
 						]
 					},
+					"gramsEstimate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"plate",
+									"progress"
+								],
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"plateId": {
 						"anyOf": [
 							{
@@ -15457,6 +15519,7 @@
 					"printerJobId",
 					"needsReview",
 					"reviewNote",
+					"gramsEstimate",
 					"plateId",
 					"leftNozzleId",
 					"rightNozzleId",
@@ -15624,6 +15687,21 @@
 						"anyOf": [
 							{
 								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"gramsEstimate": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"plate",
+									"progress"
+								],
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
 							},
 							{
 								"type": "null"
@@ -15869,6 +15947,7 @@
 					"printerJobId",
 					"needsReview",
 					"reviewNote",
+					"gramsEstimate",
 					"plateId",
 					"leftNozzleId",
 					"rightNozzleId",

@@ -1,7 +1,7 @@
 import { Option, Result, Schema } from "effect"
 import type { SlotName } from "../../domain/models/printer-slot"
 import { type AmsReport, TrayReport } from "../../domain/models/tray-report"
-import { slotOfTray } from "../../domain/services/attribute-print"
+import { slotOfTray } from "../../domain/services/spool-of-tray"
 
 const Raw = Schema.Record(Schema.String, Schema.Unknown)
 type Raw = typeof Raw.Type

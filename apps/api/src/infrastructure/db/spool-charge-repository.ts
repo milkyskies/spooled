@@ -1,11 +1,13 @@
-import { eq, sql } from "drizzle-orm"
+import { and, eq, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer } from "effect"
 import type { PrintJobId } from "../../domain/models/print-job-id"
+import type { SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
+import type { Grams } from "../../domain/models/values"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { printJobSpoolChargeTable } from "./schema"
+import { printJobFilamentTable, printJobSpoolChargeTable } from "./schema"
 
 const charges = rowReaders(SpoolCharge)
 
@@ -38,6 +40,25 @@ export const SpoolChargeRepositoryLive = Layer.effect(
 				),
 			)
 
-		return SpoolChargeRepository.of({ findByPrintJob, save })
+		const settle = (spoolId: SpoolId, ceilingGrams: Grams) => {
+			const recorded = db
+				.select({ grams: printJobFilamentTable.grams })
+				.from(printJobFilamentTable)
+				.where(
+					and(
+						eq(printJobFilamentTable.printJobId, printJobSpoolChargeTable.printJobId),
+						eq(printJobFilamentTable.spoolId, printJobSpoolChargeTable.spoolId),
+					),
+				)
+
+			return wrapDbError(
+				db
+					.update(printJobSpoolChargeTable)
+					.set({ takenGrams: sql`coalesce((${recorded}), 0)`, ceilingGrams, updatedAt: sql`now()` })
+					.where(eq(printJobSpoolChargeTable.spoolId, spoolId)),
+			).pipe(Effect.asVoid)
+		}
+
+		return SpoolChargeRepository.of({ findByPrintJob, save, settle })
 	}),
 )

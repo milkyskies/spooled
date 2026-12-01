@@ -37,7 +37,12 @@ import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/no
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
-import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
+import {
+	GramsEstimate,
+	PrintOutcome,
+	PrintPurpose,
+	PrintSource,
+} from "../../domain/models/print-job"
 import type {
 	PrintJobFieldChange,
 	PrintJobNotice,
@@ -394,6 +399,7 @@ export const printJobTable = pgTable(
 		printerJobId: text("printer_job_id").unique(),
 		needsReview: boolean("needs_review").notNull().default(false),
 		reviewNote: text("review_note"),
+		gramsEstimate: text("grams_estimate"),
 		plateId: uuid("plate_id").references(() => plateTable.id),
 		leftNozzleId: uuid("left_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
 		rightNozzleId: uuid("right_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
@@ -404,6 +410,7 @@ export const printJobTable = pgTable(
 		check("print_job_outcome_check", isOneOf(table.outcome, PrintOutcome.literals)),
 		check("print_job_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
 		check("print_job_source_check", isOneOf(table.source, PrintSource.literals)),
+		check("print_job_grams_estimate_check", isOneOf(table.gramsEstimate, GramsEstimate.literals)),
 	],
 )
 
