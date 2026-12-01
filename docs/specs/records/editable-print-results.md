@@ -1,0 +1,102 @@
+# Correct a print after it is recorded
+
+A print record is only as good as what the printer and the sliced file reported. The owner knows better afterward. The spool was weighed and the print used 41 grams, not the 38 the plate said. The print was marked failed, but the owner got four good hooks out of five. The wrong spool was in slot 3.
+
+With this feature, the owner can correct a recorded print: grams per spool, which spool, times, notes, reason, result and purpose. The spool weights, the stock and the cost follow the correction, in rules that are written down below.
+
+Today the edit tool changes only the purpose, the nozzles and the build plate. A change of purpose adds correction movements to stock. Grams, spools, times, result and notes cannot be changed, and no print can be deleted. Costs are never stored, so they already follow whatever the print says.
+
+**Status.** proposed, not built · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
+
+## Decision
+
+Proposal: make these fields editable after the fact:
+
+- grams per spool: change an amount, add a spool, remove a spool, move grams from one spool to another
+- minutes, start time and end time
+- notes and the failure reason
+- the result (success, failed, cancelled) and the purpose
+- the nozzles and build plate, as today
+
+What each change does:
+
+- **Grams.** A spool's weight moves by the difference. If the print said 38 grams and the owner corrects it to 41, the spool loses 3 more grams. If the owner weighed the spool after the print, a switch on the edit ("also change the spool weight") can be turned off so the same grams are not counted twice. The switch is on by default, because that is what a correction means in most cases.
+- **A spool's status.** An edit never changes whether a spool is sealed, open or empty. Only a real use does that.
+- **The floor.** A spool cannot go below 0 grams. When a correction would take it lower, the weight stops at 0 and the screen says so.
+- **Cost.** Recomputed every time it is read, so nothing is stored or fixed. The unit cost of a product that used this print follows.
+- **Stock.** Movements are never edited. A change of result or purpose adds a correction movement, as the purpose edit does today.
+- **Queue.** The entry is not touched. A notice says "this print finished or failed the queue entry, and the edit does not undo it". The owner changes the queue entry by hand.
+
+Bambuddy's archive edit changes grams and cost on the archive and its log entry and never touches spool weights. Repricing is a separate step there. This proposal moves the spool weight on purpose, because spooled keeps the weight of each spool as a real record.
+
+## Behaviour
+
+1. The owner opens a print and taps "edit".
+2. The screen shows each field with its current value. Spools show as rows with their grams.
+3. The owner changes a number or picks another spool, and sees the effect before saving: "spool 12 loses 3 g more".
+4. The owner saves. The print, the spool weights and the stock change together or not at all.
+5. The print shows a short history line: when, what, old value, new value.
+
+## Edge cases
+
+| Situation | What happens |
+|---|---|
+| Two phones edit one print | Each save sends only the fields that changed. A save whose grams were based on an older value is refused with "this print changed, reload" |
+| An assistant (Claude, Moss or Muse) edits at the same time as the owner | The same rule. The history names who changed what |
+| The edit moves grams to a spool that is already empty | The spool's weight is floored at 0 and the screen warns |
+| The edit removes a spool that was charged | The grams are given back to that spool, up to the weight it had when it was full, never more |
+| A spool was weighed after the print and the owner turns the switch off | The print changes and the spool weight does not |
+| The result changes from failed to success | The purpose rules run again. Stock gets the missing movement, and the history says why |
+| The result changes from success to failed | The stock movement of that print is reversed with a correction movement. Spools and cost are not changed |
+| The purpose changes after sales used the stock | The change is refused when it would take stock below what has already been sold. The owner is told how many are missing |
+| A print is still running | Only notes can be edited. The record is not finished yet ([save a print when it starts](save-print-at-start.md)) |
+| The printer repeats its end report after an edit | The edit stays. A repeated report never overwrites a field the owner changed |
+| The edited time puts the end before the start | Refused with a plain message |
+| The spool in a print was deleted | The edit keeps the grams on the print and skips the weight, with a notice |
+| An old print has free-text reasons | They stay as written. The list of reasons from [failure reasons](failure-reasons.md) is offered for new edits |
+| The print has an answer from [the outcome question](outcome-question.md) | Editing the result clears the question and keeps the edit. The edit is newer |
+
+## Errors
+
+| Failure | What the owner is told | What is kept |
+|---|---|---|
+| The save fails halfway | "Not saved" | Nothing changes, because the print, spools and stock are saved in one step |
+| A stale value | "This print changed since you opened it" | The newer values, shown beside the owner's |
+| A refused stock correction | The number of missing items | The print as it was |
+
+## Alternatives
+
+- **Edit the print only and leave spool weights alone.** Simple, and what Bambuddy does, but the weight of a spool would stay wrong until the owner corrects it in a second place.
+- **Allow no edits and record a new print instead.** Doubles the print count and breaks queue and stock.
+- **Replace stock history on an edit.** Hides what happened. Movements stay append-only.
+
+## Consequences
+
+- Corrections become safe, so the owner can trust the numbers.
+- Each edit needs a history line, which is new storage.
+- Reports that sum grams must read the corrected values, which they already do.
+
+## Not in this feature
+
+- Deleting a print. Open below.
+- Changing a price: [cost follows price](cost-follows-price.md).
+- Estimating grams of a failed print: [grams by layer](grams-by-layer.md).
+
+## How we know it works
+
+- Change 38 g to 41 g with the switch on: the spool is 3 g lighter and the print reads 41 g.
+- The same with the switch off: the spool is unchanged.
+- Change a result twice in a row: stock ends where it started.
+- Edit the same print on two phones: the second save is refused.
+- Send the printer's end report again: the edit survives.
+
+## Open
+
+- May a print be deleted, and what happens to its spool weights and stock? The owner decides.
+- May the assistants change grams, or only notes? The owner decides.
+- Should the switch for the spool weight remember its last position? Proposal: no, always on.
+
+## Sources
+
+- Bambuddy: backend/app/api/routes/archives.py (the edit route), backend/app/api/routes/print_log.py, backend/app/services/usage_repricing.py, backend/app/schemas/print_log.py
+- spooled: apps/api/src/application/use-case/update-print-job.ts, apps/api/src/application/use-case/adjust-spool.ts, apps/api/src/domain/services/print-job-stock.ts, apps/api/src/domain/services/job-cost.ts, apps/api/src/application/use-case/advance-queue.ts, docs/data-model.md

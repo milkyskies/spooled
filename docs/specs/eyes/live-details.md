@@ -1,0 +1,96 @@
+# Live details of a print
+
+The printer card shows state, progress, time left and layer. A print has more going on than that. At the start the printer spends minutes levelling the bed and heating the nozzle while progress sits at zero. During a print the nozzle, bed and chamber temperatures say whether the heaters keep up. The door and the fans say why a print paused or why the chamber is too warm for PLA.
+
+With this feature, the printer card gains three things. A stage name says what the printer is doing now, such as "Heating nozzle" or "Inspecting first layer". A temperature chart shows the nozzle, bed and chamber over the last hours. A row of small facts shows the door and each fan. Example: the owner sees "Heating chamber, 31 of 60 degrees" at 0 percent and knows the print has not started, instead of wondering why nothing moves.
+
+Bambuddy has a table of 69 stage names copied from Bambu Studio's source. Bambuddy records the heater temperatures once a minute into a database and keeps them 30 days. It reads the door from one bit of a status number, and the fans from a list the printer sends. spooled today shows none of it. Its reading of the printer says "nothing of it is stored" and carries no stage, no temperature, no door and no fan.
+
+**Status.** proposed, not built · **Owns.** which live facts the printer card shows and which of them are kept · **Needs.** the printer connection. Showing needs nothing more, and no command is sent · **Size.** medium
+
+## Decision
+
+Proposal, in the order of what helps most for the least work:
+
+1. **Stage name beside the progress.** Show the stage's words from the printer's report. This is the cheapest and answers the question "is it stuck?". A stage the table does not know shows "Working (stage 74)", not an invented word, and spooled logs the number so the table can grow. Bambuddy's table has gaps too, and it marks stage 74 as "seen on an H2D".
+2. **Temperatures now.** Left nozzle, right nozzle, bed and chamber, each with its target. Shown while a print runs or a heater is on.
+3. **Door and fans.** One line: door closed or open, part cooling fan, left and right auxiliary fans, exhaust fan, each in percent. Bambuddy's source says on the X2D auxiliary part 2 is the left fan, part 10 the right one and part 3 the exhaust fan, and that the exhaust fan is listed only when the exhaust kit is fitted. Whether ours has it is not seen.
+4. **Temperature history.** One sample per minute for each heater, with its target, while the printer is connected and something is heating or printing. Kept for 30 days, Bambuddy's period, as a number the owner can change. A chart for the print is on its page, and a chart for the last 24 hours is on the printer card.
+
+All four only read. Setting a temperature or a fan is in [speed, light, temperatures and fans](../control/speed-light-temperatures-fans.md), and it is a command that needs Developer Mode and a confirmation.
+
+## Behaviour
+
+1. The card shows the stage as a line under the progress bar: "Heating nozzle" or "Printing". During the first minutes the card shows the stage name in place of "0 percent".
+2. A tap on the card opens the details: four temperatures, the door, the fans.
+3. A chart button opens the history. Hours back are chosen from 1, 6, 24 and 168. Each heater has a line and a thin line for its target. A pause or an error stage is marked on the time axis.
+4. Everything shows how old it is. A value more than 30 seconds old shows its age. After the connection is lost, the details stay on screen greyed out with "last report at 14:02", never as if live.
+
+## Edge cases
+
+| Situation | What happens |
+|---|---|
+| The printer sends only changes | A value that is not in a report keeps its earlier value. A value that was never reported is shown as unknown, not as zero |
+| The first report after spooled starts | The details are unknown until the full report arrives. spooled asks for it on connecting, as it does now |
+| The connection is lost | The details grey out with the time of the last report. The chart shows a gap, not a straight line across it |
+| The server restarts during a print | Stored samples stay. A gap shows for the minutes lost |
+| A temperature is outside what a nozzle can reach | Bambuddy ignores a nozzle reading below minus 50 or above 500 degrees as garbage. spooled does the same and keeps the old value |
+| Which nozzle a number belongs to | On two-nozzle printers Bambuddy found one field that mirrors the left nozzle, and reads both from a separate list. On our X2D the two readings are not yet seen. The first use must be compared with the printer's own screen. To avoid heating anything for the test, compare during a real print |
+| The parked nozzle | The nozzle not in use is cooler. That is normal, and the card does not warn |
+| The chamber's reading | The chamber's number can be encoded in a way that tells whether its heater is on, on an H2D. Not seen on our X2D. The chamber limit is 65 degrees, from the printer's page |
+| The door sensor | Bambuddy's source lists the X2D among models with a door sensor. A model with no sensor kept showing "Door closed" forever, so the card shows the door only if the printer has reported it at least once. Not seen on our X2D |
+| A stage that does not fit the state | The printer is idle and the last stage shows leftover. The stage line is hidden when the state is idle or finished |
+| A leftover layer from the last print | After a print starts, one report can carry the old print's final layer. Bambuddy saw 357 of 357 on an H2S. spooled ignores a layer until the new print reports one below the old total |
+| A pause stage | "Paused: door open", "Paused: filament ran out" and the like are shown in words. The cause also goes to [printer errors](../control/printer-errors.md) |
+| Fan speeds have different scales on different firmware | Bambuddy converts them. Our values need checking against the printer's screen |
+| A print from Studio | Same details. They come from the report, not from the file |
+| Two phones | Each reads the same server state. There is no per-phone setting |
+| The owner opens the chart for 168 hours | About 10,000 points per heater. The server reduces them to a few hundred before sending |
+
+## Errors
+
+| Failure | What the owner is told | What is kept |
+|---|---|---|
+| A sample cannot be stored | Nothing. It is logged | The next sample is tried a minute later |
+| The history table grows | Nothing | Old rows are deleted daily. Bambuddy found that a retention of zero or less deleted everything, so the minimum is one day |
+| A report cannot be read | Nothing | Everything shown stays as it was |
+
+## Alternatives
+
+- **Show only the stage.** Smallest. The owner has no way to see a heater that fails to keep up.
+- **Keep no history.** No storage, but a chart of a ruined print is what shows the nozzle dropped 30 degrees in the middle.
+- **Sample every few seconds.** Bambuddy found a minute enough for heaters. Finer data costs rows and adds nothing a phone can show.
+- **Store only during prints.** Smaller still, and misses the preheat and cooldown, which are the interesting parts.
+
+## Consequences
+
+- The printer card gets denser. On a phone, the stage and one line of temperatures show, and the rest sits behind a tap.
+- spooled stores something new from the printer. It stores only numbers, and a few thousand rows a day.
+- The stage table has to be looked after when firmware adds stages.
+
+## Not in this feature
+
+- Changing a temperature or a fan: [speed, light, temperatures and fans](../control/speed-light-temperatures-fans.md).
+- The error codes in words: [printer errors](../control/printer-errors.md).
+- Humidity and drying of the AMS: [humidity and drying](../spools/humidity-and-drying.md).
+- Alerts for any of these: [phone alerts](phone-alerts.md).
+
+## How we know it works
+
+- A fake report with a stage the table lacks shows "Working (stage n)".
+- A report without a temperature leaves the old value, and a connection loss greys it out.
+- A chart across a restart shows a gap.
+- On the real X2D: watch a print from the cold start and compare stage, four temperatures, the door and the fans with the printer's screen at five moments. Open the door during a print.
+
+## Open
+
+- Which stages does our X2D send, and what are their numbers? Seen only by watching one.
+- Which field carries the right nozzle's temperature on our firmware, 01.03.00.00?
+- How long should history be kept? The owner decides.
+- Does our X2D have the exhaust fan kit?
+
+## Sources
+
+- Bambuddy: backend/app/services/bambu_mqtt.py (stage table, temperature, fan and door parsing), backend/app/api/routes/printer_sensor_history.py, backend/app/main.py (the history recorder), CHANGELOG entries for #1866, #3373, #3521, the history retention fix and the leftover layer fix
+- spooled: apps/api/src/domain/models/live-printer-status.ts, apps/api/src/domain/models/printer-report.ts, apps/api/src/infrastructure/printer/report.ts, docs/frontend.md
+- Printer facts: docs/making/research/2026-12-01-bambuddy-port-list.md in the fab repository
