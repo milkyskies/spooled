@@ -1,5 +1,8 @@
-import { Data, Option } from "effect"
+import { Data, type Equivalence, Option } from "effect"
+import type { HeldValue } from "../models/held-value"
 import type { PrinterStatus } from "../models/printer-report"
+import type { ShownIds } from "../models/running-print"
+import { type Before, isReplacedPrint, ownValue, shownOwnValue, valueIn } from "./held-value"
 import { printedPlateName } from "./printed-plate-name"
 
 export type Phase = "active" | "ended" | "idle" | "unknown"
@@ -23,8 +26,10 @@ export const Judgement = Data.taggedEnum<Judgement>()
 
 // What was learned of the run while it was followed.
 export type HeldRun = {
-	readonly taskId: Option.Option<string>
-	readonly startTime: Option.Option<Date>
+	readonly taskId: HeldValue<string>
+	readonly startTime: HeldValue<Date>
+	readonly shownBefore: Option.Option<ShownIds>
+	readonly seenRunning: boolean
 	// None until the run has been printing under a plate name, because earlier reports can carry the name of the print before.
 	readonly plateName: Option.Option<string>
 	readonly progress: Option.Option<number>
@@ -34,7 +39,23 @@ export type HeldRun = {
 export const printerIdOf = (id: string | undefined) =>
 	Option.fromNullishOr(id).pipe(Option.filter((given) => given !== "" && given !== "0"))
 
-export const taskIdOf = ({ taskId }: PrinterStatus) => printerIdOf(taskId)
+export const shownIdsOf = (status: PrinterStatus): ShownIds => ({
+	taskId: printerIdOf(status.taskId),
+	jobId: printerIdOf(status.jobId),
+	subtaskId: printerIdOf(status.subtaskId),
+	startTime: Option.fromNullishOr(status.startTime),
+})
+
+export const sameId: Equivalence.Equivalence<string> = (first, second) => first === second
+
+export const sameMoment: Equivalence.Equivalence<Date> = (first, second) =>
+	first.getTime() === second.getTime()
+
+export const taskIdBefore = ({ shownBefore }: Pick<HeldRun, "shownBefore">): Before<string> =>
+	Option.map(shownBefore, ({ taskId }) => taskId)
+
+export const startTimeBefore = ({ shownBefore }: Pick<HeldRun, "shownBefore">): Before<Date> =>
+	Option.map(shownBefore, ({ startTime }) => startTime)
 
 type Observation = {
 	// The message just received, on its own.
@@ -43,26 +64,29 @@ type Observation = {
 }
 
 // True when both sides know a value and the two values are equal.
-const matches = <A>(held: Option.Option<A>, reported: Option.Option<A>) =>
-	Option.exists(held, (value) => Option.contains(reported, value))
+const matches = <A>(
+	held: Option.Option<A>,
+	reported: Option.Option<A>,
+	same: Equivalence.Equivalence<A>,
+) => Option.exists(held, (value) => Option.exists(reported, (other) => same(value, other)))
 
-const differs = <A>(held: Option.Option<A>, reported: Option.Option<A>) =>
-	Option.exists(held, (value) => Option.exists(reported, (other) => other !== value))
+const differs = <A>(
+	held: Option.Option<A>,
+	reported: Option.Option<A>,
+	same: Equivalence.Equivalence<A>,
+) => Option.exists(held, (value) => Option.exists(reported, (other) => !same(value, other)))
 
-const startMillis = (startTime: Option.Option<Date>) => Option.map(startTime, (at) => at.getTime())
+// After a drop or a restart, a provisional value counts as held just as a confirmed one does.
+const compare = (held: HeldRun, status: PrinterStatus) => {
+	const reported = shownIdsOf(status)
+	const taskId = [valueIn(held.taskId), reported.taskId, sameId] as const
+	const startTime = [valueIn(held.startTime), reported.startTime, sameMoment] as const
 
-const identifiers = (held: HeldRun, status: PrinterStatus) => ({
-	taskId: [held.taskId, taskIdOf(status)] as const,
-	startTime: [
-		startMillis(held.startTime),
-		startMillis(Option.fromNullishOr(status.startTime)),
-	] as const,
-})
-
-const namesAnotherJob = (held: HeldRun, status: PrinterStatus) => {
-	const { taskId, startTime } = identifiers(held, status)
-
-	return differs(...taskId) || differs(...startTime)
+	return {
+		taskMatches: matches(...taskId),
+		startMatches: matches(...startTime),
+		namesAnotherJob: differs(...taskId) || differs(...startTime),
+	}
 }
 
 // A cancel can reset the percentage to zero as the print ends, so a zero then is no fall.
@@ -79,24 +103,42 @@ const progressFell = (held: HeldRun, { status, phase }: Observation) =>
 const contradicts = (endHeard: boolean, held: HeldRun, observation: Observation) =>
 	(endHeard && observation.phase === "active") ||
 	progressFell(held, observation) ||
-	differs(held.plateName, printedPlateName(Option.fromNullishOr(observation.status.subtaskName)))
+	differs(
+		held.plateName,
+		printedPlateName(Option.fromNullishOr(observation.status.subtaskName)),
+		sameId,
+	)
 
 const same = (continuity: RunContinuity) => Judgement.SamePrint({ continuity })
 
 type Unconfirmed = Extract<RunContinuity, { readonly _tag: "Unconfirmed" }>
 
+// The printer repeats a finish to every new connection. An end can be the previous print's unless the run was seen running, or an id or start time that is not that print's says otherwise.
+const canBeEarlierEnd = (held: HeldRun, { status }: Observation) => {
+	const reported = shownIdsOf(status)
+	const ownTaskId = shownOwnValue(held.taskId, taskIdBefore(held), sameId)
+	const ownStartTime = shownOwnValue(held.startTime, startTimeBefore(held), sameMoment)
+
+	return (
+		!held.seenRunning &&
+		!matches(ownTaskId, reported.taskId, sameId) &&
+		!matches(ownStartTime, reported.startTime, sameMoment)
+	)
+}
+
 // A full report settles the question. It is the same print only if the task id or the start time says so, and its plate is proven only if both do while it is seen still going.
 const confirm = (continuity: Unconfirmed, held: HeldRun, observation: Observation): Judgement => {
 	const { status, phase } = observation
-	const { taskId, startTime } = identifiers(held, status)
+	const { taskMatches, startMatches } = compare(held, status)
 
-	if (!matches(...taskId) && !matches(...startTime)) return Judgement.OtherPrint()
+	if (!taskMatches && !startMatches) return Judgement.OtherPrint()
+	if (phase === "ended" && canBeEarlierEnd(held, observation)) return Judgement.OtherPrint()
 
 	const proven =
 		continuity.plateProvable &&
 		phase === "active" &&
-		matches(...taskId) &&
-		matches(...startTime) &&
+		taskMatches &&
+		startMatches &&
 		!contradicts(continuity.endHeard, held, observation) &&
 		(Option.isNone(held.progress) || status.progress !== undefined)
 
@@ -110,20 +152,28 @@ export const judgeRun = (
 	observation: Observation,
 ): Judgement => {
 	// Over one connection the printer reports each end, so only another job id or start says that this is another print.
-	const followed = () =>
-		Option.isSome(held.plateName) && namesAnotherJob(held, observation.status)
-			? Judgement.OtherPrint()
-			: same(continuity)
+	const followed = () => {
+		const reported = shownIdsOf(observation.status)
+		const replaced =
+			isReplacedPrint(held.taskId, reported.taskId, sameId) ||
+			isReplacedPrint(held.startTime, reported.startTime, sameMoment)
+
+		return replaced ? Judgement.OtherPrint() : same(continuity)
+	}
 
 	return RunContinuity.$match(continuity, {
 		Unbroken: followed,
 		Rejoined: followed,
 		Unconfirmed: (waiting): Judgement => {
 			const { status, phase } = observation
-			const sameStart = matches(...identifiers(held, status).startTime)
+			const sameStart = matches(
+				ownValue(held.startTime, startTimeBefore(held), sameMoment),
+				shownIdsOf(status).startTime,
+				sameMoment,
+			)
 			// A report with the held start time is never split off, because both prints could be stored under one job id.
 			const another =
-				namesAnotherJob(held, status) ||
+				compare(held, status).namesAnotherJob ||
 				(!sameStart && contradicts(waiting.endHeard, held, observation))
 
 			if (another) return Judgement.OtherPrint()

@@ -177,14 +177,32 @@ const started = (status: PrinterStatus = {}) => [...preparing, full(status)]
 
 const finished = report({ gcodeState: "FINISH", progress: 100 })
 
+const previousStart = new Date("2025-12-31T00:00:00Z")
+
 // The printer still shows the ids of the print before while the next one is prepared.
-const afterAnother = [
+const shownThenPreparing = (taskId: string) => [
 	connected,
-	full({ gcodeState: "FINISH", taskId: "6", progress: 100 }),
+	full({ gcodeState: "FINISH", taskId, startTime: previousStart, progress: 100 }),
 	report({ gcodeState: "PREPARE" }),
 ]
 
+const afterAnother = shownThenPreparing("6")
+
+// The print before had no task id.
+const afterUnnamed = shownThenPreparing("0")
+
 const running = report({ gcodeState: "RUNNING" })
+
+// A full report from the X2D with no start time, showing the id of one print.
+const shows = (taskId: string, gcodeState: string) =>
+	untimed({ gcodeState, taskId, progress: gcodeState === "FINISH" ? 100 : 20 })
+
+const afterUntimed = (...early: ReadonlyArray<PrinterEvent>) => [
+	connected,
+	shows("6", "FINISH"),
+	...early,
+	report({ gcodeState: "PREPARE" }),
+]
 
 const progressed = report({ progress: 10, trayMapping: [2] })
 
@@ -865,7 +883,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				Effect.gen(function* () {
 					yield* workshop
 
-					yield* server([...afterAnother, running, report({ startTime: printerStart })])
+					yield* server([...afterUnnamed, running, report({ startTime: printerStart })])
 					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
 
 					expect(yield* outcomes).toStrictEqual(settledOnce(success("7")))
@@ -877,10 +895,25 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				Effect.gen(function* () {
 					yield* workshop
 
-					yield* server([...afterAnother, running])
+					yield* server([...afterUnnamed, running])
 					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
 
 					expect(yield* outcomes).toStrictEqual(settledOnce(unseenEnd("print"), success("7")))
+				}),
+			)
+
+			// The stored print holds the earlier print's id, because its own had not arrived. Another id is another print.
+			it.effect("keeps a stored print apart when a restart shows another id than it holds", () =>
+				Effect.gen(function* () {
+					yield* workshop
+
+					yield* server([...afterAnother, running, report({ startTime: printerStart })])
+					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
+
+					// The start time is the one the stored print held, so it does not time the second record.
+					expect(yield* outcomes).toStrictEqual(
+						settledOnce(unseenEnd("print"), success("7", false)),
+					)
 				}),
 			)
 
@@ -895,6 +928,79 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 
 					// The server did not see the second print start, so it has no minutes.
 					expect(yield* outcomes).toStrictEqual(settledOnce(unseenEnd("6"), success("7", false)))
+				}),
+			)
+
+			const reprints = [
+				{ when: "a reprint with the same id", id: "6", namedBy: "print", early: [] },
+				{
+					when: "an id sent just before it prepares",
+					id: "7",
+					namedBy: "7",
+					early: [report({ taskId: "7" })],
+				},
+			]
+
+			it.effect.each(reprints)(
+				"records $when once, from the finish shown after a restart",
+				({ id, namedBy, early }) =>
+					Effect.gen(function* () {
+						yield* workshop
+
+						yield* server([...afterUntimed(...early), running, progressed])
+						yield* server([connected, shows(id, "FINISH")], { file: fromFile })
+						yield* server([connected, shows(id, "FINISH")], { file: fromFile })
+
+						expect(yield* outcomes).toStrictEqual(settledOnce(success(namedBy, false)))
+					}),
+			)
+
+			it.effect.each(reprints)(
+				"records $when once, with its minutes, when a restart finds it running",
+				({ id, namedBy, early }) =>
+					Effect.gen(function* () {
+						yield* workshop
+
+						yield* server([...afterUntimed(...early), running, progressed], { apart: "1 minute" })
+						yield* server([connected, shows(id, "RUNNING"), finished], {
+							file: fromFile,
+							apart: "1 minute",
+						})
+
+						expect(yield* outcomes).toStrictEqual(settledOnce(success(namedBy)))
+					}),
+			)
+
+			it.effect.each([
+				{ when: "the printer shows the old one as it prepares", start: afterUntimed() },
+				{ when: "the server restarts while it prepares", start: [connected] },
+			])("records one print under the id that arrives once it runs, when $when", ({ start }) =>
+				Effect.gen(function* () {
+					yield* workshop
+
+					yield* server(
+						[
+							...start,
+							shows("6", "PREPARE"),
+							running,
+							report({ taskId: "7" }),
+							progressed,
+							finished,
+						],
+						{ file: fromFile, apart: "1 minute" },
+					)
+
+					expect(yield* outcomes).toStrictEqual(settledOnce(success("7")))
+				}),
+			)
+
+			it.effect("records nothing for an earlier finish shown before the next print ran", () =>
+				Effect.gen(function* () {
+					yield* workshop
+
+					yield* server([...afterUntimed(), connected, shows("6", "FINISH")], { file: fromFile })
+
+					expect(yield* stored).toMatchObject({ jobs: [], running: [], grams: [1000] })
 				}),
 			)
 

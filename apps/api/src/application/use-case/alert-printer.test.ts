@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { TestClock } from "effect/testing"
+import { HeldValue } from "../../domain/models/held-value"
 import { blankReading } from "../../domain/models/live-printer-status"
 import { PrinterJobId } from "../../domain/models/print-job"
 import type { RunningPrint } from "../../domain/models/running-print"
@@ -22,10 +23,16 @@ const onThePrinter: RunningPrint = {
 		firstSeenAt: new Date(0),
 		startSeen: true,
 		printerJobId: PrinterJobId.make("job-1"),
-		printerJobNamed: true,
+		firstSeenPreparing: false,
+		printerJobSettled: true,
 		plateName: Option.some(Name.make("cable-clips")),
-		taskId: Option.none(),
-		startTime: Option.none(),
+		taskId: HeldValue.Unknown(),
+		jobId: HeldValue.Unknown(),
+		subtaskId: HeldValue.Unknown(),
+		startTime: HeldValue.Unknown(),
+		shownBefore: Option.none(),
+		seenRunning: true,
+		pastFirstLayer: true,
 		progress: Option.some(40),
 		trayMapping: Option.none(),
 		earlierFailReason: Option.none(),

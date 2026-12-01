@@ -1,20 +1,25 @@
-import { Data, Option } from "effect"
+import { Array as Arr, Data, Option } from "effect"
 import type { FinishedPrint } from "../models/finished-print"
+import { HeldValue } from "../models/held-value"
 import { distrusted, type PlateAtStart } from "../models/plate-at-start"
 import { PrinterJobId } from "../models/print-job"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
 import { RunStart } from "../models/run-start"
-import type { RunRecord } from "../models/running-print"
+import type { RunRecord, ShownIds } from "../models/running-print"
 import { Name } from "../models/values"
+import { ownValue, provisional, shownOwnValue, takeIn, valueIn } from "./held-value"
 import { printedPlateName } from "./printed-plate-name"
 import {
 	interrupted,
 	Judgement,
 	judgeRun,
 	type Phase,
-	printerIdOf,
 	RunContinuity,
-	taskIdOf,
+	sameId,
+	sameMoment,
+	shownIdsOf,
+	startTimeBefore,
+	taskIdBefore,
 } from "./run-continuity"
 
 // The codes a Bambu printer reports when the user cancels. A cancelled print ends as FAILED like any other.
@@ -37,17 +42,26 @@ const phaseOf = (gcodeState: string | undefined): Phase => {
 	}
 }
 
-// The id the run's print job will carry, and whether an id of the printer is part of it.
-type JobName = { readonly id: PrinterJobId; readonly fromPrinter: boolean }
+// The printer is still getting ready to print.
+const isPreparing = ({ gcodeState }: PrinterStatus) =>
+	gcodeState === "PREPARE" || gcodeState === "SLICING"
+
+// The id the run's print job will carry. It is settled once the id of the printer in it is confirmed.
+type JobName = { readonly id: PrinterJobId; readonly settled: boolean }
 
 type Run = {
 	readonly firstSeenAt: Date
 	readonly startSeen: boolean
-	readonly taskId: Option.Option<string>
-	readonly jobId: Option.Option<string>
-	readonly subtaskId: Option.Option<string>
+	readonly firstSeenPreparing: boolean
+	readonly taskId: HeldValue<string>
+	readonly jobId: HeldValue<string>
+	readonly subtaskId: HeldValue<string>
 	// The start the printer gave, on its own clock.
-	readonly startTime: Option.Option<Date>
+	readonly startTime: HeldValue<Date>
+	// None when spooled did not see what the printer showed before this run.
+	readonly shownBefore: Option.Option<ShownIds>
+	readonly seenRunning: boolean
+	readonly pastFirstLayer: boolean
 	// None until the run has been printing under a plate name.
 	readonly plateName: Option.Option<string>
 	readonly progress: Option.Option<number>
@@ -55,7 +69,7 @@ type Run = {
 	readonly earlierFailReason: Option.Option<number>
 	readonly cancelled: boolean
 	readonly fileUrl: Option.Option<string>
-	// Fixed once the plate of this run has been reported as started. A name without an id of the printer is replaced by the first name that has one.
+	// None until the plate of this run has been reported as started. Until the name is settled it follows what the run holds.
 	readonly jobName: Option.Option<JobName>
 	// True once this run has been reported as printing its first layer.
 	readonly firstLayerAnnounced: boolean
@@ -67,6 +81,8 @@ export type PrintTracker = {
 	// True from a new connection until its first state report.
 	readonly unseen: boolean
 	readonly latest: PrinterStatus
+	// What the printer showed when it last reported a rest on this connection.
+	readonly rest: Option.Option<ShownIds>
 	readonly requestedFileUrl: Option.Option<string>
 	readonly run: Option.Option<Run>
 	// The run the printer last reported as ended, for as long as it keeps reporting that end.
@@ -77,6 +93,7 @@ export type PrintTracker = {
 export const newPrintTracker: PrintTracker = {
 	unseen: true,
 	latest: {},
+	rest: Option.none(),
 	requestedFileUrl: Option.none(),
 	run: Option.none(),
 	ended: Option.none(),
@@ -98,15 +115,26 @@ type Step = readonly [PrintTracker, ReadonlyArray<PrintChange>]
 const isPrinting = ({ gcodeState }: PrinterStatus) =>
 	gcodeState === "RUNNING" || gcodeState === "PAUSE"
 
-// A run the printer has not named yet is not told apart by a task id.
-const isSameJob = (run: Run, status: PrinterStatus) =>
-	Option.match(taskIdOf(status), {
-		onNone: () => true,
-		onSome: (taskId) => Option.isNone(run.taskId) || Option.contains(run.taskId, taskId),
-	}) &&
-	(status.subtaskName === undefined || Option.contains(run.plateName, status.subtaskName.trim()))
+// A run the printer has not named yet is not told apart by a task id. Over one connection a provisional id is not either, because the run's own can still arrive.
+const isSameJob = (run: Run, status: PrinterStatus, unseen: boolean) => {
+	const matchesTask = (held: string) =>
+		Option.match(shownIdsOf(status).taskId, {
+			onNone: () => true,
+			onSome: (taskId) => taskId === held,
+		})
+	const sameTask = HeldValue.$match(run.taskId, {
+		Unknown: () => true,
+		Provisional: ({ value }) => !unseen || matchesTask(value),
+		Confirmed: ({ value }) => matchesTask(value),
+	})
 
-// The status is the message just received, and latest is every field received so far including it. Only the message names the run, because a kept id or start time can be the print before's.
+	return (
+		sameTask &&
+		(status.subtaskName === undefined || Option.contains(run.plateName, status.subtaskName.trim()))
+	)
+}
+
+// The status is the message just received, and latest is every field received so far including it.
 const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run => {
 	// A cancel can reset the percentage to zero as the print ends, so a zero then is ignored.
 	const isFinalProgress = phaseOf(latest.gcodeState) === "ended" && (status.progress ?? 0) > 0
@@ -114,9 +142,25 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 		status.progress !== undefined && (isPrinting(latest) || isFinalProgress)
 			? Option.some(status.progress)
 			: run.progress
+	const isRunning = latest.gcodeState === "RUNNING"
+	// A layer left over from the print before can come at 0 or 100 percent, so a layer counts only between them.
+	const isPastFirstLayer =
+		run.pastFirstLayer ||
+		(isRunning &&
+			(status.layer ?? 0) >= 2 &&
+			Option.exists(progress, (percent) => percent > 0 && percent < 100))
+	const reported = shownIdsOf(status)
+	const intake = { isRunning, isPastFirstLayer }
+	const takeId = (held: HeldValue<string>, key: "taskId" | "jobId" | "subtaskId") =>
+		takeIn(held, {
+			...intake,
+			reported: reported[key],
+			before: Option.map(run.shownBefore, (shown) => shown[key]),
+			same: sameId,
+		})
 	// The mapping is kept from early in the print, because an AMS that switches to a backup spool rewrites it.
 	const trayMapping = Option.orElse(run.trayMapping, () =>
-		latest.gcodeState === "RUNNING" && Option.exists(progress, (percent) => percent >= 1)
+		isRunning && Option.exists(progress, (percent) => percent >= 1)
 			? Option.fromNullishOr(latest.trayMapping)
 			: Option.none(),
 	)
@@ -132,10 +176,17 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 
 	return rename({
 		...run,
-		taskId: Option.orElse(taskIdOf(status), () => run.taskId),
-		jobId: Option.orElse(printerIdOf(status.jobId), () => run.jobId),
-		subtaskId: Option.orElse(printerIdOf(status.subtaskId), () => run.subtaskId),
-		startTime: Option.orElse(Option.fromNullishOr(status.startTime), () => run.startTime),
+		taskId: takeId(run.taskId, "taskId"),
+		jobId: takeId(run.jobId, "jobId"),
+		subtaskId: takeId(run.subtaskId, "subtaskId"),
+		startTime: takeIn(run.startTime, {
+			...intake,
+			reported: reported.startTime,
+			before: startTimeBefore(run),
+			same: sameMoment,
+		}),
+		seenRunning: run.seenRunning || isRunning,
+		pastFirstLayer: isPastFirstLayer,
 		plateName: Option.orElse(printedName, () => run.plateName),
 		progress,
 		trayMapping,
@@ -146,21 +197,29 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 const plateInFileName = (gcodeFile: string | undefined) =>
 	Option.fromNullishOr(gcodeFile?.match(/plate_(\d+)\.gcode$/u)?.[1]).pipe(Option.map(Number))
 
-type StartFacts = Pick<RunRecord, "firstSeenAt" | "startSeen" | "startTime">
+type StartFacts = Pick<
+	RunRecord,
+	"firstSeenAt" | "firstSeenPreparing" | "startSeen" | "startTime" | "shownBefore"
+>
 
 const runStart = (run: StartFacts): RunStart => {
 	if (run.startSeen) return RunStart.Seen({ at: run.firstSeenAt })
 
-	return run.startTime.pipe(
+	// While a printer prepares, it can still show the start of the print before.
+	const given = run.firstSeenPreparing ? shownOwnValue : ownValue
+
+	return given(run.startTime, startTimeBefore(run), sameMoment).pipe(
 		Option.filter((startTime) => startTime <= run.firstSeenAt),
 		Option.match({
-			onNone: () => RunStart.Unknown(),
+			// A run first seen getting ready has not begun to print, so that moment stands for its start.
+			onNone: () =>
+				run.firstSeenPreparing ? RunStart.Seen({ at: run.firstSeenAt }) : RunStart.Unknown(),
 			onSome: (at) => RunStart.Reported({ at }),
 		}),
 	)
 }
 
-// None when the listener joined the run partway and the printer gives no start time.
+// None when the listener joined a print partway and the printer gives no start time.
 export const knownStart = (run: StartFacts): Option.Option<Date> =>
 	RunStart.$match(runStart(run), {
 		Seen: ({ at }) => Option.some(at),
@@ -174,26 +233,30 @@ export const startedAtOf = (run: StartFacts) =>
 
 // The printer's task id alone can repeat between prints, so the start second makes the id unique.
 const jobNameOf = (run: Run): JobName => {
-	const given = run.taskId.pipe(
-		Option.orElse(() => run.jobId),
-		Option.orElse(() => run.subtaskId),
+	const given = Arr.findFirst(
+		[
+			{ held: run.taskId, before: taskIdBefore(run) },
+			{ held: run.jobId, before: Option.map(run.shownBefore, ({ jobId }) => jobId) },
+			{ held: run.subtaskId, before: Option.map(run.shownBefore, ({ subtaskId }) => subtaskId) },
+		],
+		({ held, before }) => Option.isSome(ownValue(held, before, sameId)),
 	)
-	const reference = Option.getOrElse(given, () => "print")
+	const reference = given.pipe(
+		Option.flatMap(({ held }) => valueIn(held)),
+		Option.getOrElse(() => "print"),
+	)
 	const second = Math.floor(startedAtOf(run).getTime() / 1000)
 
 	return {
 		id: PrinterJobId.make(`${reference.trim().slice(0, 100)}-${second}`),
-		fromPrinter: Option.isSome(given),
+		settled: Option.exists(given, ({ held }) => HeldValue.$is("Confirmed")(held)),
 	}
 }
 
-const rename = (run: Run): Run => {
-	if (!Option.exists(run.jobName, ({ fromPrinter }) => !fromPrinter)) return run
-
-	const name = jobNameOf(run)
-
-	return name.fromPrinter ? { ...run, jobName: Option.some(name) } : run
-}
+const rename = (run: Run): Run =>
+	Option.exists(run.jobName, ({ settled }) => !settled)
+		? { ...run, jobName: Option.some(jobNameOf(run)) }
+		: run
 
 const unproven = distrusted(
 	"the printer connection dropped or spooled restarted, and the reports since then do not prove that this is the same print",
@@ -213,11 +276,17 @@ const recordOf = (run: Run): RunRecord => {
 	return {
 		firstSeenAt: run.firstSeenAt,
 		startSeen: run.startSeen,
+		firstSeenPreparing: run.firstSeenPreparing,
 		printerJobId: jobName.id,
-		printerJobNamed: jobName.fromPrinter,
+		printerJobSettled: jobName.settled,
 		plateName: Option.map(run.plateName, (name) => Name.make(name)),
 		taskId: run.taskId,
+		jobId: run.jobId,
+		subtaskId: run.subtaskId,
 		startTime: run.startTime,
+		shownBefore: run.shownBefore,
+		seenRunning: run.seenRunning,
+		pastFirstLayer: run.pastFirstLayer,
 		progress: run.progress,
 		trayMapping: run.trayMapping,
 		earlierFailReason: run.earlierFailReason,
@@ -237,17 +306,21 @@ const recordOf = (run: Run): RunRecord => {
 const runOf = (record: RunRecord): Run => ({
 	firstSeenAt: record.firstSeenAt,
 	startSeen: record.startSeen,
+	firstSeenPreparing: record.firstSeenPreparing,
 	taskId: record.taskId,
-	jobId: Option.none(),
-	subtaskId: Option.none(),
+	jobId: record.jobId,
+	subtaskId: record.subtaskId,
 	startTime: record.startTime,
+	shownBefore: record.shownBefore,
+	seenRunning: record.seenRunning,
+	pastFirstLayer: record.pastFirstLayer,
 	plateName: record.plateName,
 	progress: record.progress,
 	trayMapping: record.trayMapping,
 	earlierFailReason: record.earlierFailReason,
 	cancelled: record.cancelled,
 	fileUrl: record.fileUrl,
-	jobName: Option.some({ id: record.printerJobId, fromPrinter: record.printerJobNamed }),
+	jobName: Option.some({ id: record.printerJobId, settled: record.printerJobSettled }),
 	firstLayerAnnounced: record.firstLayerAnnounced,
 	plate: record.plate,
 	continuity: RunContinuity.Unconfirmed({
@@ -261,12 +334,13 @@ export const resumedTracker = (record: RunRecord): PrintTracker => ({
 	run: Option.some(runOf(record)),
 })
 
-const isConfirmed = ({ continuity }: Run) => !RunContinuity.$is("Unconfirmed")(continuity)
+// True while the reports are known to show this run.
+const isFollowed = ({ continuity }: Run) => !RunContinuity.$is("Unconfirmed")(continuity)
 
 // The run as it should be stored now. None until it has started under a plate name, and while it is not known to be the print on the printer.
 export const runToStore = ({ run }: PrintTracker): Option.Option<RunRecord> =>
 	run.pipe(
-		Option.filter((current) => Option.isSome(current.jobName) && isConfirmed(current)),
+		Option.filter((current) => Option.isSome(current.jobName) && isFollowed(current)),
 		Option.map(recordOf),
 	)
 
@@ -299,7 +373,7 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 const announceStart = (tracker: PrintTracker): Step => {
 	const starting = Option.filter(
 		tracker.run,
-		(run) => Option.isNone(run.jobName) && isConfirmed(run) && isPrinting(tracker.latest),
+		(run) => Option.isNone(run.jobName) && isFollowed(run) && isPrinting(tracker.latest),
 	)
 	const plate = printedPlateName(Option.fromNullishOr(tracker.latest.subtaskName))
 
@@ -349,28 +423,44 @@ export const rememberPlate = (tracker: PrintTracker, plate: PlateAtStart): Print
 	})),
 })
 
-// A run as it appears, before anything of the report that shows it is taken in.
+// A run as it appears, before anything of the report that shows it is taken in. It holds what the printer shows then as provisional, because that can be the print before's.
 const appearingRun = (
 	{ requestedFileUrl }: PrintTracker,
 	latest: PrinterStatus,
-	{ firstSeenAt, startSeen }: Pick<Run, "firstSeenAt" | "startSeen">,
-): Run => ({
-	firstSeenAt,
-	startSeen,
-	taskId: Option.none(),
-	jobId: Option.none(),
-	subtaskId: Option.none(),
-	startTime: Option.none(),
-	plateName: Option.none(),
-	progress: Option.none(),
-	trayMapping: Option.none(),
-	earlierFailReason: Option.fromNullishOr(latest.failReason),
-	cancelled: false,
-	fileUrl: requestedFileUrl,
-	jobName: Option.none(),
-	firstLayerAnnounced: false,
-	plate: Option.none(),
-	continuity: RunContinuity.Unbroken(),
+	{ firstSeenAt, startSeen, shownBefore }: Pick<Run, "firstSeenAt" | "startSeen" | "shownBefore">,
+): Run => {
+	const shown = shownIdsOf(latest)
+
+	return {
+		firstSeenAt,
+		startSeen,
+		firstSeenPreparing: isPreparing(latest),
+		taskId: provisional(shown.taskId),
+		jobId: provisional(shown.jobId),
+		subtaskId: provisional(shown.subtaskId),
+		startTime: provisional(shown.startTime),
+		shownBefore,
+		seenRunning: false,
+		pastFirstLayer: false,
+		plateName: Option.none(),
+		progress: Option.none(),
+		trayMapping: Option.none(),
+		earlierFailReason: Option.fromNullishOr(latest.failReason),
+		cancelled: false,
+		fileUrl: requestedFileUrl,
+		jobName: Option.none(),
+		firstLayerAnnounced: false,
+		plate: Option.none(),
+		continuity: RunContinuity.Unbroken(),
+	}
+}
+
+// What the printer showed before a run that takes the place of another is what that one held.
+const heldBy = (run: Run): ShownIds => ({
+	taskId: valueIn(run.taskId),
+	jobId: valueIn(run.jobId),
+	subtaskId: valueIn(run.subtaskId),
+	startTime: valueIn(run.startTime),
 })
 
 type Held = {
@@ -407,30 +497,36 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 	const latest = { ...tracker.latest, ...status }
 	const reportedAt = Option.some(now)
 	const phase = phaseOf(status.gcodeState)
+	const atRest = phase === "idle" || phase === "ended"
+	const rest = atRest ? Option.some(shownIdsOf(latest)) : tracker.rest
+	const received = { ...tracker, latest, rest, reportedAt }
 	const held = holdOn(tracker, status, phase)
 	const lost = endsNotSeen(held.gone)
+	const shownBefore = Option.match(held.gone, {
+		onNone: () => tracker.rest,
+		onSome: (gone) => Option.some(heldBy(gone)),
+	})
 	// Before the first state report of a connection, nothing says which print these fields belong to.
 	const unseen = tracker.unseen && status.gcodeState === undefined
 
 	// Nothing of a report is taken into a run that is not yet known to be the print it shows.
-	if (Option.exists(held.run, (run) => !isConfirmed(run))) {
-		return [{ ...tracker, unseen, latest, run: held.run, reportedAt }, lost]
+	if (Option.exists(held.run, (run) => !isFollowed(run))) {
+		return [{ ...received, unseen, run: held.run }, lost]
 	}
 
 	if (status.gcodeState === undefined) {
-		if (unseen) return [{ ...tracker, latest, run: held.run, reportedAt }, lost]
+		if (unseen) return [{ ...received, run: held.run }, lost]
 
 		// A report that splits the held run off shows another print, which is in the state last reported.
 		const replaced = Option.isSome(held.gone) && phaseOf(latest.gcodeState) === "active"
 		const shown = replaced
-			? Option.some(appearingRun(tracker, latest, { firstSeenAt: now, startSeen: false }))
+			? Option.some(
+					appearingRun(tracker, latest, { firstSeenAt: now, startSeen: false, shownBefore }),
+				)
 			: held.run
 		const run = Option.map(shown, (current) => observe(current, status, latest))
 		const requestedFileUrl = replaced ? Option.none() : tracker.requestedFileUrl
-		const [next, announced] = announce(
-			{ ...tracker, latest, requestedFileUrl, run, reportedAt },
-			status,
-		)
+		const [next, announced] = announce({ ...received, requestedFileUrl, run }, status)
 
 		return [next, [...lost, ...announced]]
 	}
@@ -440,21 +536,20 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 	const fromRest = previousPhase === "idle" || previousPhase === "ended"
 	const startSeen = !tracker.unseen && fromRest && Option.isNone(held.gone)
 	const started = startsNow
-		? Option.some(appearingRun(tracker, latest, { firstSeenAt: now, startSeen }))
+		? Option.some(appearingRun(tracker, latest, { firstSeenAt: now, startSeen, shownBefore }))
 		: held.run
 	const run = Option.map(started, (current) => observe(current, status, latest))
 	const next: PrintTracker = {
+		...received,
 		unseen: false,
-		latest,
 		requestedFileUrl: startsNow ? Option.none() : tracker.requestedFileUrl,
-		run: phase === "idle" || phase === "ended" ? Option.none() : run,
+		run: atRest ? Option.none() : run,
 		ended:
 			phase === "ended"
 				? Option.orElse(run, () =>
-						Option.filter(tracker.ended, (previous) => isSameJob(previous, status)),
+						Option.filter(tracker.ended, (previous) => isSameJob(previous, status, tracker.unseen)),
 					)
 				: Option.none(),
-		reportedAt,
 	}
 
 	// A print is reported only if it was seen running, so a repeated FINISH or an old one records nothing.
@@ -465,7 +560,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 	}
 
 	// The end was watched only if the run was already followed on this connection.
-	const watched = !tracker.unseen && Option.exists(tracker.run, isConfirmed)
+	const watched = !tracker.unseen && Option.exists(tracker.run, isFollowed)
 	const endedAt = watched ? Option.some(now) : Option.none()
 
 	return [next, [...lost, finish(run.value, latest, endedAt)]]
@@ -481,15 +576,15 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 	return [{ ...tracker, run }, []]
 }
 
-// The plate name is forgotten, so one print's is never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
+// The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
 const reconnect = (tracker: PrintTracker): Step => {
-	const { subtaskName, printError, ...latest } = tracker.latest
+	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, ...latest } = tracker.latest
 	const run = Option.map(tracker.run, (current) => ({
 		...current,
 		continuity: interrupted(current.continuity),
 	}))
 
-	return [{ ...tracker, unseen: true, latest, run }, []]
+	return [{ ...tracker, unseen: true, latest, rest: Option.none(), run }, []]
 }
 
 // Follows the printer's reports and returns what happened to a print with this event.
