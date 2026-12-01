@@ -413,7 +413,8 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
 - A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
 - A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
-- The queue is never changed. Costs are worked out on every read, so they follow the correction.
+- The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
+- Costs are worked out on every read, so they follow the correction.
 - A repeated printer report of a stored `printerJobId` still changes nothing.
 
 ### Spool weights

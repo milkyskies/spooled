@@ -18,6 +18,7 @@ export const examplePrintJob = (fields: Partial<PrintJobDetail> = {}) =>
 		printerJobId: null,
 		needsReview: false,
 		reviewNote: null,
+		gramsEstimate: null,
 		plateId: null,
 		leftNozzleId: null,
 		rightNozzleId: null,

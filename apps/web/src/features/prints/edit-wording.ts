@@ -1,5 +1,6 @@
-import { gramsText, momentText } from "@/features/prints/print-detail-wording"
+import { momentText } from "@/features/prints/print-detail-wording"
 import {
+	gramsText,
 	jobPurposeLabels,
 	nameOfPart,
 	outcomeLabels,
@@ -7,7 +8,7 @@ import {
 } from "@/features/shared/print-wording"
 import { positionLabels } from "@/features/shared/printer-setup"
 import { formatGrams } from "@/lib/format"
-import type { FinishedItem } from "@/models/print-job"
+import type { FinishedItem, GramsEstimate } from "@/models/print-job"
 import type {
 	PrintChange,
 	PrintJobEdit,
@@ -42,6 +43,22 @@ const itemsText = (items: ReadonlyArray<FinishedItem>, names: EditNames) =>
 	items.length === 0
 		? "None"
 		: items.map((item) => `${item.quantity} × ${names.product(item.productSku)}`).join(", ")
+
+const estimateText = (estimate: GramsEstimate | undefined) => {
+	switch (estimate) {
+		case "plate":
+			return "Estimated from the plate"
+		case "progress":
+			return "Estimated from the progress"
+		case undefined:
+			return "Not an estimate"
+		default: {
+			const exhaustive: never = estimate
+
+			return exhaustive
+		}
+	}
+}
 
 const line = <Value>(
 	label: string,
@@ -78,6 +95,8 @@ export const changeLine = (change: PrintChange, names: EditNames): ChangeLine =>
 			return line(positionLabels.bed, change, partText(names.beds))
 		case "needsReview":
 			return line("Details", change, (needed) => (needed ? "Needed" : "Complete"))
+		case "gramsEstimate":
+			return line("Grams", change, estimateText)
 		case "items":
 			return line("Finished items", change, (items) => itemsText(items, names))
 		case "grams":

@@ -7,6 +7,9 @@ export type JobPurpose = PrintJobDetail["purpose"]
 
 export type PrintSource = PrintJobDetail["source"]
 
+// What the grams of a print were worked out from when nobody measured them.
+export type GramsEstimate = "plate" | "progress"
+
 export interface UsedSpool {
 	readonly spoolId: string
 	readonly filamentKey: string
@@ -32,6 +35,7 @@ export class PrintJob extends Data.Class<{
 	readonly failureReason: string | undefined
 	readonly notes: string | undefined
 	readonly source: PrintSource
+	readonly gramsEstimate: GramsEstimate | undefined
 	readonly needsDetails: boolean
 	readonly reviewNote: string | undefined
 	readonly leftNozzleKey: string | undefined
@@ -60,6 +64,7 @@ export class PrintJob extends Data.Class<{
 			failureReason: dto.failureReason ?? undefined,
 			notes: dto.notes ?? undefined,
 			source: dto.source,
+			gramsEstimate: dto.gramsEstimate ?? undefined,
 			needsDetails: dto.needsReview,
 			reviewNote: dto.reviewNote ?? undefined,
 			leftNozzleKey: dto.leftNozzleKey ?? undefined,

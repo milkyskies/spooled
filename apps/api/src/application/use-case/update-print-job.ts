@@ -53,6 +53,7 @@ import {
 	stockShortages,
 } from "../../domain/services/print-correction"
 import { stockCorrections } from "../../domain/services/print-job-stock"
+import { mayHaveAdvanced } from "../../domain/services/queue-advanced"
 import { correctCharge } from "../../domain/services/spool-charge"
 import { getSettings } from "./get-settings"
 import { resolvePrintBed, resolvePrintNozzle } from "./resolve-print-setup"
@@ -261,6 +262,26 @@ const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 		return { ...unchanged, outputs: plate.value.outputs, plateId: Option.some(plate.value.id) }
 	})
 
+// The queue is never changed, so the owner is told when the print may have moved it.
+const queueNotices = (job: PrintJobRecord, after: CorrectablePrint) =>
+	Effect.gen(function* () {
+		const queue = yield* QueueRepository
+		const plates = yield* PlateRepository
+		const unmoved: ReadonlyArray<PrintJobNotice> = []
+		const unchanged: ReadonlyArray<PrintJobNotice> = [{ _tag: "QueueUnchanged" }]
+
+		// An entry is only ever advanced by a print that names a plate.
+		if (job.outcome === after.outcome || Option.isNone(job.plate)) return unmoved
+
+		const plate = printedPlate(job, yield* plates.findAll({ name: job.plate.value }))
+		const runs = yield* queue.findRuns({
+			printJobId: job.id,
+			plateId: Option.orElse(job.plateId, () => Option.map(plate, (found) => found.id)),
+		})
+
+		return mayHaveAdvanced(job, runs) ? unchanged : unmoved
+	})
+
 const movementNote = (job: PrintJobRecord, after: CorrectablePrint) =>
 	[
 		...(job.outcome === after.outcome
@@ -410,9 +431,7 @@ const correct = (input: UpdatePrintJobInput) =>
 			changeWeights: input.changeSpoolWeights ?? true,
 		})
 		const crossedSuccess = (job.outcome === "success") !== (after.outcome === "success")
-		// A queue entry is only ever advanced by a print that names a plate.
-		const queueNotices: ReadonlyArray<PrintJobNotice> =
-			job.outcome !== after.outcome && Option.isSome(job.plate) ? [{ _tag: "QueueUnchanged" }] : []
+		const queueLeftAlone = yield* queueNotices(job, after)
 		const at = DateTime.toDateUtc(yield* DateTime.now)
 
 		yield* printJobs.update(id, {
@@ -474,7 +493,7 @@ const correct = (input: UpdatePrintJobInput) =>
 			],
 			spoolWeights: spoolPlan.weights,
 			stock: stockChanges,
-			notices: [...items.notices, ...spoolPlan.notices, ...queueNotices],
+			notices: [...items.notices, ...spoolPlan.notices, ...queueLeftAlone],
 		})
 
 		yield* edits.insert(edit)

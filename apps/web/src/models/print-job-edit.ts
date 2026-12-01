@@ -1,5 +1,5 @@
 import { Data } from "effect"
-import type { FinishedItem, JobPurpose, PrintOutcome } from "@/models/print-job"
+import type { FinishedItem, GramsEstimate, JobPurpose, PrintOutcome } from "@/models/print-job"
 import type {
 	PrintJobEditEncoded,
 	PrintJobEditEncodedChangesItem,
@@ -22,6 +22,7 @@ export type PrintChange =
 	| ({ readonly field: "notes" | "failureReason" } & Changed<string | undefined>)
 	| ({ readonly field: "leftNozzle" | "rightNozzle" | "bed" } & Changed<string | undefined>)
 	| ({ readonly field: "needsReview" } & Changed<boolean>)
+	| ({ readonly field: "gramsEstimate" } & Changed<GramsEstimate | undefined>)
 	| ({ readonly field: "items" } & Changed<ReadonlyArray<FinishedItem>>)
 	| ({ readonly field: "grams"; readonly spoolId: string } & Changed<number | undefined>)
 
@@ -45,6 +46,8 @@ const changeFromApi = (dto: PrintJobEditEncodedChangesItem): PrintChange => {
 		case "finishedAt":
 			return { field: dto.field, from: momentOf(dto.from), to: momentOf(dto.to) }
 		case "minutes":
+			return { field: dto.field, from: dto.from ?? undefined, to: dto.to ?? undefined }
+		case "gramsEstimate":
 			return { field: dto.field, from: dto.from ?? undefined, to: dto.to ?? undefined }
 		case "notes":
 		case "failureReason":

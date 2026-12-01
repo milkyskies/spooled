@@ -47,6 +47,7 @@ const edit = PrintJobEdit.fromApi({
 			],
 		},
 		{ field: "grams", spoolId, from: 38, to: null },
+		{ field: "gramsEstimate", from: "plate", to: null },
 	],
 	spoolWeights: [],
 	stock: [],
@@ -71,6 +72,7 @@ describe("the history", () => {
 			"Details: Needed to Complete",
 			"Finished items: None to 4 × Wall hook",
 			"PLA black: 38 g to Not used",
+			"Grams: Estimated from the plate to Not an estimate",
 		])
 	})
 
