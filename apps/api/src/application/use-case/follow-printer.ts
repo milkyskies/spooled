@@ -3,7 +3,7 @@ import type { FinishedPrint } from "../../domain/models/finished-print"
 import { blankReading } from "../../domain/models/live-printer-status"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
-import { printSetup, unknownSetup } from "../../domain/services/current-setup"
+import { completeSetup, printSetup, unknownSetup } from "../../domain/services/current-setup"
 import {
 	newPrintTracker,
 	PrintChange,
@@ -15,6 +15,7 @@ import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { readingOf } from "../../domain/services/printer-reading"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { linkPrintedCodes } from "./link-printed-codes"
 import { readFitted } from "./read-fitted"
 import { recordFinishedPrint } from "./record-finished-print"
 import { startQueuedPlate } from "./start-queued-plate"
@@ -54,6 +55,8 @@ type ChangeWithSetup = { readonly change: PrintChange; readonly setup: PrintSetu
 const act = ({ change, setup }: ChangeWithSetup) =>
 	PrintChange.$match(change, {
 		Started: ({ plateName }) => startQueued(plateName),
+		// Handled as the report arrives, before a later one can change what is fitted.
+		FirstLayer: () => Effect.void,
 		Finished: ({ print }) => record(print, setup),
 	})
 
@@ -65,6 +68,15 @@ const readSetup = readFitted.pipe(
 	),
 )
 
+// A failure is only logged. The next print with the same choice saves the code.
+const linkCodes = (setup: PrintSetup) =>
+	linkPrintedCodes.pipe(
+		Effect.map((linked) => completeSetup(setup, linked)),
+		Effect.catchCause((cause) =>
+			Effect.logError("could not save the printer's codes", cause).pipe(Effect.as(setup)),
+		),
+	)
+
 type Followed = { readonly tracker: PrintTracker; readonly setup: PrintSetup }
 
 const startsRun = (before: PrintTracker, after: PrintTracker) =>
@@ -73,13 +85,16 @@ const startsRun = (before: PrintTracker, after: PrintTracker) =>
 		Option.exists(after.run, (run) => run.firstSeenAt === firstSeenAt),
 	)
 
-// The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it.
+// The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it. The first layer only fills in an item that the read could not trust.
 const track = ({ tracker, setup }: Followed, event: PrinterEvent) =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const now = yield* DateTime.nowAsDate
 		const [next, changes] = trackPrint(tracker, event, now)
-		const runSetup = startsRun(tracker, next) ? yield* readSetup : setup
+		const startSetup = startsRun(tracker, next) ? yield* readSetup : setup
+		const runSetup = changes.some(PrintChange.$is("FirstLayer"))
+			? yield* linkCodes(startSetup)
+			: startSetup
 
 		yield* monitor.publish(readingOf(next))
 

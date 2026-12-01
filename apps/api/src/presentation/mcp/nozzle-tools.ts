@@ -21,7 +21,7 @@ const ListNozzlesTool = Tool.make("ListNozzles", {
 
 const CreateNozzleTool = Tool.make("CreateNozzle", {
 	description:
-		"Record one nozzle the owner has. Record only a nozzle the owner named, never one guessed from what the printer reports. A position whose report agrees with this nozzle alone is then filled with it.",
+		"Record one nozzle the owner has. Record only a nozzle the owner named, never one guessed from what the printer reports. Leave serial out unless the owner gives it, because spooled saves it by itself when a print starts on the nozzle chosen with SetFitted. A position whose report agrees with this nozzle alone is then filled with it.",
 	parameters: CreateNozzleInput,
 	success: Nozzle,
 	failure: Schema.Union([DuplicateNozzleKey, DuplicateNozzleSerial, WorkshopItemNotFound]),

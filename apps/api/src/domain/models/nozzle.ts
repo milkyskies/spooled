@@ -24,7 +24,7 @@ export type NozzleFits = typeof NozzleFits.Type
 
 export const NozzleSerial = Name.annotate({
 	description:
-		"The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known.",
+		"The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose.",
 })
 
 export class Nozzle extends Schema.Class<Nozzle>("Nozzle")({

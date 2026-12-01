@@ -6937,7 +6937,7 @@
 												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 												"minLength": 1,
 												"maxLength": 200,
-												"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+												"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose."
 											},
 											{
 												"type": "null"
@@ -7260,7 +7260,7 @@
 												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 												"minLength": 1,
 												"maxLength": 200,
-												"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known."
+												"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known. spooled saves it when a print starts on the build plate the owner chose."
 											},
 											{
 												"type": "null"
@@ -7520,7 +7520,7 @@
 						}
 					},
 					"409": {
-						"description": "NozzleRetired | BedRetired | NozzleDoesNotFit | NothingToRemember",
+						"description": "NozzleRetired | BedRetired | NozzleDoesNotFit",
 						"content": {
 							"application/json": {
 								"schema": {
@@ -7533,9 +7533,6 @@
 										},
 										{
 											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
-										},
-										{
-											"$ref": "#/components/schemas/NothingToRememberEncoded"
 										}
 									]
 								}
@@ -7561,10 +7558,6 @@
 												"type": "null"
 											}
 										]
-									},
-									"remember": {
-										"type": "boolean",
-										"description": "True also writes the serial or plate id the printer reports for this position onto the item, so the printer's report finds it next time. Ask the owner first, and only when canRemember is true."
 									}
 								},
 								"required": [
@@ -10491,30 +10484,6 @@
 				],
 				"additionalProperties": false
 			},
-			"NothingToRememberEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"NothingToRemember"
-						]
-					},
-					"position": {
-						"type": "string",
-						"enum": [
-							"left-nozzle",
-							"right-nozzle",
-							"bed"
-						]
-					}
-				},
-				"required": [
-					"_tag",
-					"position"
-				],
-				"additionalProperties": false
-			},
 			"NozzleDoesNotFitEncoded": {
 				"type": "object",
 				"properties": {
@@ -10727,10 +10696,6 @@
 						"type": "boolean",
 						"description": "True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong."
 					},
-					"canRemember": {
-						"type": "boolean",
-						"description": "True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true."
-					},
 					"bed": {
 						"anyOf": [
 							{
@@ -10766,7 +10731,6 @@
 					"reportedAt",
 					"mismatches",
 					"contradicted",
-					"canRemember",
 					"bed",
 					"reportedId",
 					"candidateKeys"
@@ -10811,7 +10775,7 @@
 								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 								"minLength": 1,
 								"maxLength": 200,
-								"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known."
+								"description": "The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known. spooled saves it when a print starts on the build plate the owner chose."
 							},
 							{
 								"type": "null"
@@ -10942,10 +10906,6 @@
 						"type": "boolean",
 						"description": "True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong."
 					},
-					"canRemember": {
-						"type": "boolean",
-						"description": "True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true."
-					},
 					"nozzle": {
 						"anyOf": [
 							{
@@ -11058,7 +11018,6 @@
 					"reportedAt",
 					"mismatches",
 					"contradicted",
-					"canRemember",
 					"nozzle",
 					"reported",
 					"candidateKeys"
@@ -11125,7 +11084,7 @@
 								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 								"minLength": 1,
 								"maxLength": 200,
-								"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+								"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose."
 							},
 							{
 								"type": "null"
@@ -11245,7 +11204,7 @@
 						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 						"minLength": 1,
 						"maxLength": 200,
-						"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known."
+						"description": "The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose."
 					}
 				},
 				"required": [

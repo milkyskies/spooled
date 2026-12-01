@@ -1,9 +1,5 @@
-import { PgClient } from "@effect/sql-pg"
 import { describe, expect, layer } from "@effect/vitest"
-import { sql } from "drizzle-orm"
-import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { migrate } from "drizzle-orm/effect-postgres/migrator"
-import { Array as Arr, Effect, Layer, Option, Redacted, Schema } from "effect"
+import { Array as Arr, Effect, Option } from "effect"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { completeTask } from "../../application/use-case/complete-task"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
@@ -39,24 +35,7 @@ import {
 import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { PlateId } from "../../domain/models/plate-id"
 import type { Readiness } from "../../domain/models/readiness"
-import { IdGeneratorLive } from "../../domain/services/id-generator"
-import { RepositoriesLive } from "./repositories-live"
-
-// These tests empty the database they run in, so they only accept one whose name ends in _test.
-const url = Option.fromUndefinedOr(process.env.TEST_DATABASE_URL).pipe(
-	Option.filter((value) => URL.canParse(value) && new URL(value).pathname.endsWith("_test")),
-)
-
-const SqlTest = PgClient.layer({
-	url: Redacted.make(Option.getOrElse(url, () => "postgres://unused")),
-})
-
-const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive).pipe(Layer.provideMerge(SqlTest))
-
-const decoded =
-	<A, I, B, E, R>(schema: Schema.Codec<A, I>, useCase: (input: A) => Effect.Effect<B, E, R>) =>
-	(input: I) =>
-		Schema.decodeUnknownEffect(schema)(input).pipe(Effect.flatMap(useCase))
+import { DatabaseTestLive, decoded, emptyDatabase, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
 const addFilament = decoded(CreateFilamentInput, createFilament)
@@ -74,16 +53,6 @@ const changeRun = decoded(UpdateQueueEntryInput, updateQueueEntry)
 const addTasks = decoded(CreateTasksInput, createTasks)
 const changeTask = decoded(UpdateTaskInput, updateTask)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
-
-const emptyDatabase = Effect.gen(function* () {
-	const db = yield* makeWithDefaults()
-
-	yield* migrate(db, {
-		migrationsFolder: new URL("../../../drizzle/migrations", import.meta.url).pathname,
-	})
-	yield* db.execute(sql`truncate design, filament, nozzle, bed, task, queue_entry cascade`)
-	yield* db.execute(sql`truncate fitted_nozzle, fitted_bed`)
-})
 
 const fittedOn = (position: "left-nozzle" | "right-nozzle") => ({
 	nozzleKey: position === "left-nozzle" ? "left-04" : "right-04",
@@ -189,9 +158,9 @@ const allTicked = {
 	firstLayerWatched: true,
 }
 
-describe.skipIf(Option.isNone(url))("ready to print, against Postgres", () => {
+describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
-	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
+	layer(DatabaseTestLive, { excludeTestServices: true, concurrent: false })((it) => {
 		it.effect("stores the report and temperatures, and keeps the report when it is omitted", () =>
 			Effect.gen(function* () {
 				const { plate } = yield* readyWorkshop

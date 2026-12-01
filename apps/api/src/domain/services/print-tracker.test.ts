@@ -152,4 +152,25 @@ describe("trackPrint", () => {
 
 		expect(started).toEqual(["plate-7", "plate-7"])
 	})
+
+	it("reports the first layer once for a run whose start it saw", () => {
+		const running = (layer: number) => reported({ gcodeState: "RUNNING", layer })
+		const finish = reported({ gcodeState: "FINISH" })
+		const firstLayers = changes([
+			connected,
+			// Joined partway, so what was on the printer at the start is not known.
+			running(40),
+			finish,
+			// The earlier print's layer must not count for the next one.
+			reported({ gcodeState: "PREPARE" }),
+			reported({ gcodeState: "RUNNING" }),
+			running(0),
+			reported({ layer: 1 }),
+			connected,
+			running(2),
+			finish,
+		]).filter(PrintChange.$is("FirstLayer"))
+
+		expect(firstLayers).toHaveLength(1)
+	})
 })

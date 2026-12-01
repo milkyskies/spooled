@@ -24,15 +24,6 @@ const describeNozzle = (
 		nozzles.find(({ id }) => Option.contains(position.nozzleId, id)),
 	)
 	const type = Option.flatMap(position.reportedType, decodeNozzleType)
-	const isSerialFree =
-		Option.isSome(position.reportedSerial) &&
-		!nozzles.some((other) =>
-			Option.exists(other.serial, (serial) => Option.contains(position.reportedSerial, serial)),
-		)
-
-	const contradicted = Option.exists(nozzle, (fitted) =>
-		contradictsNozzle(fitted, position, nozzles),
-	)
 
 	return new FittedNozzle({
 		position: position.position,
@@ -51,13 +42,7 @@ const describeNozzle = (
 			onNone: () => [],
 			onSome: (fitted) => nozzleMismatches(fitted, position, nozzles),
 		}),
-		contradicted,
-		canRemember:
-			position.assignment === "manual" &&
-			isSerialFree &&
-			// A contradicting report comes from another nozzle, so its serial is not this one's.
-			!contradicted &&
-			Option.exists(nozzle, ({ serial }) => Option.isNone(serial)),
+		contradicted: Option.exists(nozzle, (fitted) => contradictsNozzle(fitted, position, nozzles)),
 		// A candidate fitted elsewhere, retired or changed since the question was asked cannot be the answer.
 		candidateKeys: nozzles
 			.filter(
@@ -85,10 +70,6 @@ const describeBed = (position: StoredBedPosition, beds: ReadonlyArray<Bed>): Fit
 		reportedId: position.reportedId,
 		mismatches,
 		contradicted: mismatches.length > 0,
-		canRemember:
-			position.assignment === "manual" &&
-			Option.isSome(position.reportedId) &&
-			Option.exists(bed, ({ reportedId }) => Option.isNone(reportedId)),
 		candidateKeys: beds
 			.filter(
 				({ id, retiredAt }) => position.candidateBedIds.includes(id) && Option.isNone(retiredAt),

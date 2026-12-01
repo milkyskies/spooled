@@ -1,6 +1,7 @@
 import { Check } from "lucide-react"
 import { useState } from "react"
 import type { FittedItem, FittedView } from "@/features/now/fitted-wording"
+import { AddPart } from "@/features/shared/components/add-part"
 import { positionLabels } from "@/features/shared/printer-setup"
 import { Button } from "@/features/shared/ui/button"
 import { cn } from "@/lib/utils"
@@ -51,11 +52,8 @@ export function FittedRow(props: FittedRowProps) {
 	const [changing, setChanging] = useState(false)
 	const setFitted = useSetFitted()
 
-	const choose = (key: string | undefined, remember = false) =>
-		setFitted.mutate(
-			{ position: view.position, key, remember },
-			{ onSuccess: () => setChanging(false) },
-		)
+	const choose = (key: string | undefined) =>
+		setFitted.mutate({ position: view.position, key }, { onSuccess: () => setChanging(false) })
 
 	return (
 		<li className="flex flex-col gap-2 py-3">
@@ -74,17 +72,16 @@ export function FittedRow(props: FittedRowProps) {
 					{view.reports && (
 						<p className="text-xs text-muted-foreground">The printer reports {view.reports}.</p>
 					)}
+					{view.linked && <p className="text-xs text-muted-foreground">{view.linked}</p>}
 				</div>
-				{(view.item || view.choices.length > 0) && (
-					<Button
-						variant="outline"
-						aria-expanded={changing}
-						aria-label={`Change the ${label.toLowerCase()}`}
-						onClick={() => setChanging(!changing)}
-					>
-						{changing ? "Close" : "Change"}
-					</Button>
-				)}
+				<Button
+					variant="outline"
+					aria-expanded={changing}
+					aria-label={`Change the ${label.toLowerCase()}`}
+					onClick={() => setChanging(!changing)}
+				>
+					{changing ? "Close" : "Change"}
+				</Button>
 			</div>
 			{view.mismatches.length > 0 && (
 				<div
@@ -110,28 +107,8 @@ export function FittedRow(props: FittedRowProps) {
 					/>
 				</div>
 			)}
-			{view.item && view.rememberedValue && !changing && (
-				<div className="flex flex-wrap items-center justify-between gap-2 border-l-2 pl-3">
-					<p className="min-w-0 flex-1 basis-40 text-sm wrap-anywhere">
-						Remember {view.rememberedValue} for {view.item.name}, so the printer&rsquo;s report
-						finds it next time?
-					</p>
-					<Button
-						variant="outline"
-						disabled={setFitted.isPending}
-						onClick={() => choose(view.item?.key, true)}
-					>
-						Remember
-					</Button>
-				</div>
-			)}
 			{changing && (
 				<div className="flex flex-col gap-2">
-					{view.choices.length === 0 && (
-						<p className="text-sm text-muted-foreground">
-							Nothing that fits here is recorded yet. Claude adds it through MCP.
-						</p>
-					)}
 					<ItemChoices
 						items={view.choices}
 						currentKey={view.item?.key}
@@ -148,6 +125,7 @@ export function FittedRow(props: FittedRowProps) {
 							Nothing fitted
 						</Button>
 					)}
+					<AddPart for={view.position} className="w-full justify-start" onCreated={choose} />
 				</div>
 			)}
 			{setFitted.isError && (

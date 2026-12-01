@@ -68,10 +68,6 @@ const fittedFields = {
 		description:
 			"True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong.",
 	}),
-	canRemember: Schema.Boolean.annotate({
-		description:
-			"True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true.",
-	}),
 }
 
 export class FittedNozzle extends Schema.Class<FittedNozzle>("FittedNozzle")({

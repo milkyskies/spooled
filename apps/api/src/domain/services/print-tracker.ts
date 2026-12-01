@@ -37,6 +37,8 @@ type Run = {
 	readonly fileUrl: Option.Option<string>
 	// True once the plate of this run has been reported as started.
 	readonly announced: boolean
+	// True once this run has been reported as printing its first layer.
+	readonly firstLayerAnnounced: boolean
 }
 
 export type PrintTracker = {
@@ -61,6 +63,8 @@ export const newPrintTracker: PrintTracker = {
 
 export type PrintChange = Data.TaggedEnum<{
 	Started: { readonly plateName: string }
+	// Reported once for a run whose start was seen, so what is fitted then is what the run started on.
+	FirstLayer: object
 	Finished: { readonly print: FinishedPrint }
 }>
 export const PrintChange = Data.taggedEnum<PrintChange>()
@@ -159,6 +163,32 @@ const announceStart = (tracker: PrintTracker): Step => {
 	return [{ ...tracker, run }, [PrintChange.Started({ plateName: plate.value })]]
 }
 
+// The X2D identifies the build plate in its start G-code, and no published source says when the reported plate id changes, so the first layer is the first safe moment.
+const announceFirstLayer = (tracker: PrintTracker, status: PrinterStatus): Step => {
+	const reaching = Option.filter(
+		tracker.run,
+		(run) =>
+			run.startSeen &&
+			!run.firstLayerAnnounced &&
+			isPrinting(tracker.latest) &&
+			// Only the layer in this message counts, because an earlier print's layer stays among the latest fields.
+			(status.layer ?? 0) >= 1,
+	)
+
+	if (Option.isNone(reaching)) return [tracker, []]
+
+	const run = Option.some({ ...reaching.value, firstLayerAnnounced: true })
+
+	return [{ ...tracker, run }, [PrintChange.FirstLayer()]]
+}
+
+const announce = (tracker: PrintTracker, status: PrinterStatus): Step => {
+	const [started, starts] = announceStart(tracker)
+	const [layered, layers] = announceFirstLayer(started, status)
+
+	return [layered, [...starts, ...layers]]
+}
+
 const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step => {
 	const latest = { ...tracker.latest, ...status }
 	const reportedAt = Option.some(now)
@@ -169,7 +199,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 
 		const run = Option.map(tracker.run, (current) => observe(current, status, latest))
 
-		return announceStart({ ...tracker, latest, run, reportedAt })
+		return announce({ ...tracker, latest, run, reportedAt }, status)
 	}
 
 	const phase = phaseOf(status.gcodeState)
@@ -189,6 +219,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 				cancelled: false,
 				fileUrl: tracker.requestedFileUrl,
 				announced: false,
+				firstLayerAnnounced: false,
 			})
 		: held
 	const run = Option.map(started, (current) => observe(current, status, latest))
@@ -207,7 +238,7 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 	}
 
 	// A print is reported only if it was seen running, so a repeated FINISH or an old one records nothing.
-	if (phase !== "ended" || Option.isNone(run)) return announceStart(next)
+	if (phase !== "ended" || Option.isNone(run)) return announce(next, status)
 
 	const endedAt = tracker.unseen ? Option.none() : Option.some(now)
 	const print = finish(run.value, latest, endedAt)
@@ -225,7 +256,7 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 	return [{ ...tracker, run }, []]
 }
 
-// Follows the printer's reports and returns each print that started or ended with this event.
+// Follows the printer's reports and returns what happened to a print with this event.
 export const trackPrint = (tracker: PrintTracker, event: PrinterEvent, now: Date): Step =>
 	PrinterEvent.$match(event, {
 		Connected: (): Step => [{ ...tracker, unseen: true }, []],

@@ -1059,6 +1059,36 @@ describe("printer listener, nozzles and build plate", () => {
 		}),
 	)
 
+	it.effect("saves the plate id at the first layer and records the print on that plate", () =>
+		Effect.gen(function* () {
+			// Another build plate has the reported id, so the choice reads as contradicted until the id is saved.
+			const second = bed(815, "second")
+			const store = { ...makeStore(), fitted: makeFittedStore([], [textured, second]) }
+			store.fitted.bedPositions.push(
+				new StoredBedPosition({
+					...manualBed(second.id),
+					reportedId: Option.some("P0101"),
+					reportedAt: Option.some(new Date(0)),
+				}),
+			)
+
+			yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					...printStart(bothMapped).slice(1),
+					later("1 hour", finished),
+				],
+				store,
+			)
+
+			expect(store.fitted.beds.map(({ reportedId }) => reportedId)).toEqual([
+				Option.some("P0101"),
+				Option.some("P0101"),
+			])
+			expect(store.jobs[0]).toMatchObject({ bedId: Option.some(second.id) })
+		}),
+	)
+
 	it.effect("records no nozzle that the report contradicts", () =>
 		Effect.gen(function* () {
 			const store = { ...makeStore(), fitted: makeFittedStore([left06]) }

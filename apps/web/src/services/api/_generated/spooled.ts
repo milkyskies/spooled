@@ -867,27 +867,6 @@ export interface ListedPlate {
   readiness: ListedPlateReadiness;
 }
 
-export type _NothingToRememberEncodedTag = typeof _NothingToRememberEncodedTag[keyof typeof _NothingToRememberEncodedTag];
-
-
-export const _NothingToRememberEncodedTag = {
-  NothingToRemember: 'NothingToRemember',
-} as const;
-
-export type NothingToRememberEncodedPosition = typeof NothingToRememberEncodedPosition[keyof typeof NothingToRememberEncodedPosition];
-
-
-export const NothingToRememberEncodedPosition = {
-  'left-nozzle': 'left-nozzle',
-  'right-nozzle': 'right-nozzle',
-  bed: 'bed',
-} as const;
-
-export interface NothingToRememberEncoded {
-  _tag: _NothingToRememberEncodedTag;
-  position: NothingToRememberEncodedPosition;
-}
-
 export type _NozzleDoesNotFitEncodedTag = typeof _NozzleDoesNotFitEncodedTag[keyof typeof _NozzleDoesNotFitEncodedTag];
 
 
@@ -1125,8 +1104,6 @@ export interface FittedNozzleEncoded {
   mismatches: FittedNozzleEncodedMismatchesItem[];
   /** True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong. */
   contradicted: boolean;
-  /** True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true. */
-  canRemember: boolean;
   nozzle: NozzleEncoded | null;
   reported: FittedNozzleEncodedReported;
   /**
@@ -1219,8 +1196,6 @@ export interface FittedBedEncoded {
   mismatches: FittedBedEncodedMismatchesItem[];
   /** True when the report says something else is fitted. A nozzle with the reported serial is never contradicted, even if its recorded diameter or flow is wrong. */
   contradicted: boolean;
-  /** True when the item was fitted by hand and the printer reports an id the item does not have yet. Ask the owner, then call SetFitted again with remember true. */
-  canRemember: boolean;
   bed: BedEncoded | null;
   reportedId: string | null;
   /**
@@ -1275,7 +1250,7 @@ export const _DuplicateNozzleSerialEncodedTag = {
 export interface DuplicateNozzleSerialEncoded {
   _tag: _DuplicateNozzleSerialEncodedTag;
   /**
-     * The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known.
+     * The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose.
      * @minLength 1
      * @maxLength 200
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
@@ -5444,8 +5419,6 @@ export type BedsUpdateBedBody = {
 
 export type FittedSetFittedBody = {
   key: string | null;
-  /** True also writes the serial or plate id the printer reports for this position onto the item, so the printer's report finds it next time. Ask the owner first, and only when canRemember is true. */
-  remember?: boolean;
 };
 
 export type PlatesListPlatesParams = {
@@ -9188,7 +9161,7 @@ export type fittedSetFittedResponse404 = {
 }
 
 export type fittedSetFittedResponse409 = {
-  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded | NothingToRememberEncoded
+  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded
   status: 409
 }
 

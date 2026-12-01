@@ -15,7 +15,6 @@ export function FittedPanel() {
 		nozzleView(fitted.data.rightNozzle, nozzles.data),
 		bedView(fitted.data.bed, beds.data),
 	]
-	const recorded = nozzles.data.length + beds.data.length
 
 	return (
 		<Panel title="On the printer">
@@ -24,12 +23,6 @@ export function FittedPanel() {
 					<FittedRow key={view.position} view={view} />
 				))}
 			</ul>
-			{recorded === 0 && (
-				<p className="text-sm text-muted-foreground">
-					No nozzles or build plates are recorded yet. Claude adds them through MCP, and then they
-					can be chosen here.
-				</p>
-			)}
 		</Panel>
 	)
 }
