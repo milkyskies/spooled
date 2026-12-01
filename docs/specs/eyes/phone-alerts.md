@@ -24,6 +24,8 @@ Proposal for the events, all switchable one by one:
 
 Proposal for delivery: use Web Push to the installed web app described in [the phone app](../upkeep/phone-app.md), and keep an alert list inside the app as the record. Web Push needs the app on the home screen, a secure address and permission from the owner. On an iPhone the app must be installed first. That comes from Apple's documentation as I remember it and is not checked on the owner's phone. The alternative is ntfy, a small service that does only this. See Alternatives.
 
+The owner's phone is Android, as the owner said on 2026-12-01.
+
 An alert never starts, stops or heats anything. Buttons in an alert open spooled on the right page. They do not act on the printer. The one exception is the answer to "how did the print come out", which changes a record and nothing else. It belongs to [outcome question](../records/outcome-question.md).
 
 ## Behaviour
@@ -108,7 +110,7 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 
 ## Open
 
-- Which phone does the owner use, and is the web app installed on its home screen? The owner answers.
+- Does an alert arrive at once on the owner's own Android phone after hours without touching it? Battery saving differs by phone maker. Checked on the phone.
 - Web Push or ntfy? The proposal is Web Push, because an alert away from home is the point of the feature. The owner decides.
 - Which events, if any, break through quiet hours? The owner decides.
 - Does the owner want a check from outside the home for a dead server?
