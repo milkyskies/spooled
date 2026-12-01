@@ -5,7 +5,11 @@ import { FilamentId } from "../../domain/models/filament"
 import type { NozzleId } from "../../domain/models/nozzle"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord, type PrintOutcome } from "../../domain/models/print-job"
+import {
+	type GramsEstimate,
+	PrintJobRecord,
+	type PrintOutcome,
+} from "../../domain/models/print-job"
 import type { PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { ProductId } from "../../domain/models/product"
@@ -101,6 +105,7 @@ const printed = (fields: Partial<PrintJobRecord> = {}) =>
 		printerJobId: Option.none(),
 		needsReview: false,
 		reviewNote: Option.none(),
+		gramsEstimate: Option.none(),
 		plateId: Option.none(),
 		filaments: [used(whiteId, 38)],
 		outputs: [clip(4), hook(1)],
@@ -1033,6 +1038,50 @@ describe("the grams a print really took from a spool", () => {
 			)
 		},
 	)
+})
+
+describe("correcting grams that were estimated", () => {
+	const estimated = () =>
+		makeStore({ job: printed({ gramsEstimate: Option.some<GramsEstimate>("plate") }) })
+
+	for (const changeSpoolWeights of [true, false]) {
+		it.effect(`stops calling them an estimate, switch ${changeSpoolWeights ? "on" : "off"}`, () => {
+			const store = estimated()
+
+			return using(
+				store,
+				Effect.gen(function* () {
+					const corrected = yield* correct(store, {
+						...grams([whiteId, 41]),
+						changeSpoolWeights,
+					})
+
+					expect(corrected.gramsEstimate).toStrictEqual(Option.none())
+					expect(Option.getOrThrow(corrected.edit).changes).toContainEqual({
+						field: "gramsEstimate",
+						from: Option.some("plate"),
+						to: Option.none(),
+					})
+				}),
+			)
+		})
+	}
+
+	it.effect("keeps calling them an estimate when no grams change", () => {
+		const store = estimated()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const corrected = yield* correct(store, {
+					...grams([whiteId, 38]),
+					notes: Option.some("Weighed nothing."),
+				})
+
+				expect(corrected.gramsEstimate).toStrictEqual(Option.some("plate"))
+			}),
+		)
+	})
 })
 
 describe("a weighing between corrections", () => {

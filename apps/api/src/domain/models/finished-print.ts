@@ -1,4 +1,5 @@
 import type { Option } from "effect"
+import type { PlateAtStart } from "./plate-at-start"
 import type { PrinterJobId, PrintOutcome } from "./print-job"
 
 // Everything the printer said that helps find the sliced file of a print.
@@ -21,4 +22,6 @@ export type FinishedPrint = {
 	readonly progress: Option.Option<number>
 	readonly trayMapping: Option.Option<ReadonlyArray<number>>
 	readonly file: PrintFile
+	// None when spooled never saw this run printing under a plate name.
+	readonly plate: Option.Option<PlateAtStart>
 }

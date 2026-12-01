@@ -170,6 +170,11 @@ const setupPatch = (input: UpdatePrintJobInput) =>
 const corrected = (job: PrintJobRecord, input: UpdatePrintJobInput) =>
 	Effect.gen(function* () {
 		const setup = yield* setupPatch(input)
+		const filaments =
+			input.filaments?.map(({ spoolId, grams }) => ({ spoolId, grams: storedGrams(grams) })) ??
+			job.filaments
+		// Grams somebody entered are no longer the printer listener's estimate.
+		const enteredGrams = gramsMoved(job.filaments, filaments).length > 0
 		const after: CorrectablePrint = {
 			outcome: input.outcome ?? job.outcome,
 			purpose: input.purpose ?? job.purpose,
@@ -185,9 +190,8 @@ const corrected = (job: PrintJobRecord, input: UpdatePrintJobInput) =>
 			leftNozzleKey: input.leftNozzleKey ?? job.leftNozzleKey,
 			rightNozzleKey: input.rightNozzleKey ?? job.rightNozzleKey,
 			bedKey: input.bedKey ?? job.bedKey,
-			filaments:
-				input.filaments?.map(({ spoolId, grams }) => ({ spoolId, grams: storedGrams(grams) })) ??
-				job.filaments,
+			gramsEstimate: enteredGrams ? Option.none() : job.gramsEstimate,
+			filaments,
 		}
 
 		return after
@@ -420,6 +424,7 @@ const correct = (input: UpdatePrintJobInput) =>
 			failureReason: after.failureReason,
 			notes: after.notes,
 			needsReview: after.needsReview,
+			gramsEstimate: after.gramsEstimate,
 			plateId: items.plateId,
 			leftNozzleId: after.leftNozzleId,
 			rightNozzleId: after.rightNozzleId,

@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "1db5d9a5-05c4-4d7e-87de-38428221de0c",
+  "id": "b91c30f0-a4b8-405e-b399-e2638b3818e1",
   "prevIds": [
     "f3b2899f-176f-42e7-bbcd-2a97a983f7de"
   ],
@@ -158,12 +158,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "print_job_edit",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "print_job_filament",
       "entityType": "tables",
       "schema": "public"
@@ -171,12 +165,6 @@
     {
       "isRlsEnabled": false,
       "name": "print_job_output",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "print_job_spool_charge",
       "entityType": "tables",
       "schema": "public"
     },
@@ -3099,136 +3087,6 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "print_job_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "actor",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "changes",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "spool_weights",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "stock",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "jsonb",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "notices",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
       "name": "print_job_id",
       "entityType": "columns",
       "schema": "public",
@@ -3350,84 +3208,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "print_job_output"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "print_job_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "spool_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "type": "numeric(10,2)",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "taken_grams",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "type": "numeric(10,2)",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "ceiling_grams",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job_spool_charge"
     },
     {
       "type": "uuid",
@@ -3607,6 +3387,19 @@
       "generated": null,
       "identity": null,
       "name": "review_note",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "grams_estimate",
       "entityType": "columns",
       "schema": "public",
       "table": "print_job"
@@ -5359,34 +5152,6 @@
       "table": "listing_image"
     },
     {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "print_job_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "at",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "print_job_edit_print_job_id_at_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
       "nameExplicit": false,
       "columns": [
         {
@@ -5931,23 +5696,6 @@
       ],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "print_job_edit_print_job_id_print_job_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "print_job_edit"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "print_job_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "print_job",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "print_job_filament_print_job_id_print_job_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -6003,40 +5751,6 @@
       "entityType": "fks",
       "schema": "public",
       "table": "print_job_output"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "print_job_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "print_job",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "print_job_spool_charge_print_job_id_print_job_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "spool_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "spool",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "print_job_spool_charge_spool_id_spool_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "print_job_spool_charge"
     },
     {
       "nameExplicit": false,
@@ -6581,17 +6295,6 @@
     },
     {
       "columns": [
-        "print_job_id",
-        "spool_id"
-      ],
-      "nameExplicit": false,
-      "name": "print_job_spool_charge_pkey",
-      "entityType": "pks",
-      "schema": "public",
-      "table": "print_job_spool_charge"
-    },
-    {
-      "columns": [
         "product_id",
         "packaging_item_id"
       ],
@@ -6801,16 +6504,6 @@
       "name": "platform_pkey",
       "schema": "public",
       "table": "platform",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
-      "name": "print_job_edit_pkey",
-      "schema": "public",
-      "table": "print_job_edit",
       "entityType": "pks"
     },
     {
@@ -7482,6 +7175,13 @@
     {
       "value": "\"source\" in ('manual', 'printer')",
       "name": "print_job_source_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_job"
+    },
+    {
+      "value": "\"grams_estimate\" in ('plate', 'progress')",
+      "name": "print_job_grams_estimate_check",
       "entityType": "checks",
       "schema": "public",
       "table": "print_job"

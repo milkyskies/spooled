@@ -1,59 +1,31 @@
-import { Option, Result } from "effect"
+import { Match, Option, Result } from "effect"
 import type { FinishedPrint } from "../models/finished-print"
-import { type PrinterSlot, SlotName } from "../models/printer-slot"
+import { distrusted, type PlateAtStart } from "../models/plate-at-start"
+import type { GramsEstimate } from "../models/print-job"
+import type { ListedPrinterSlot } from "../models/printer-slot"
 import type { SlicedFilament } from "../models/sliced-filament"
 import type { SpoolId } from "../models/spool"
 import { PositiveGrams } from "../models/values"
-
-const unusedTray = 0xffff
-
-// A tray code is the AMS unit number times 256 plus the tray number. Regular units are 0 to 3, AMS HT units start at 128, 255 is the external holder and 254 the second one.
-export const slotOfTray = (code: number): Result.Result<SlotName, string> => {
-	const unit = code >> 8
-	const tray = code & 0xff
-
-	if (unit <= 3 && tray <= 3) return Result.succeed(SlotName.make(`ams${unit + 1}-${tray + 1}`))
-
-	if (unit >= 128 && unit < 136 && tray === 0) {
-		return Result.succeed(SlotName.make(`amsht${unit - 127}-1`))
-	}
-
-	if (unit === 255 && tray === 0) return Result.succeed(SlotName.make("external"))
-
-	if (unit === 254 && tray === 0) return Result.succeed(SlotName.make("external2"))
-
-	return Result.fail(`an unrecognised tray (code ${code})`)
-}
+import { platePerSpool } from "./charge-plate"
+import { printedPlateName } from "./printed-plate-name"
+import type { SliceUnavailable } from "./printer-files"
+import { isUsedTray, spoolOfTray } from "./spool-of-tray"
 
 const describe = ({ id, type, colour }: SlicedFilament, grams: number) =>
 	`Filament ${id} (${type} ${colour}, ${grams.toFixed(2)} g)`
 
 const spoolFor = (
 	trayMapping: Option.Option<ReadonlyArray<number>>,
-	slots: ReadonlyArray<PrinterSlot>,
+	slots: ReadonlyArray<ListedPrinterSlot>,
 	filamentId: number,
 ): Result.Result<SpoolId, string> => {
-	const code = Option.flatMapNullishOr(trayMapping, (mapping) => mapping[filamentId - 1])
-
-	if (Option.isNone(code) || code.value === unusedTray) {
-		return Result.fail("has no tray in the printer's report")
-	}
-
-	return slotOfTray(code.value).pipe(
-		Result.mapError((place) => `came from ${place}`),
-		Result.flatMap((slot) => {
-			const stored = slots.find((candidate) => candidate.slot === slot)
-			const missing =
-				stored?.assignment === "asked"
-					? "is waiting for someone to say which spool it holds"
-					: "has no spool loaded"
-
-			return Option.fromNullishOr(stored).pipe(
-				Option.flatMap((found) => found.spoolId),
-				Result.fromOption(() => `came from ${slot}, which ${missing}`),
-			)
-		}),
+	const code = Option.flatMapNullishOr(trayMapping, (mapping) => mapping[filamentId - 1]).pipe(
+		Option.filter(isUsedTray),
 	)
+
+	if (Option.isNone(code)) return Result.fail("has no tray in the printer's report")
+
+	return spoolOfTray(slots, code.value).pipe(Result.map(({ spoolId }) => spoolId))
 }
 
 export type Attribution = {
@@ -61,9 +33,28 @@ export type Attribution = {
 		readonly spoolId: SpoolId
 		readonly grams: typeof PositiveGrams.Type
 	}>
+	// None when the grams are not an estimate, or none were recorded.
+	readonly gramsEstimate: Option.Option<GramsEstimate>
 	readonly needsReview: boolean
 	readonly reviewNote: Option.Option<string>
 }
+
+type Charge = {
+	readonly filaments: Attribution["filaments"]
+	// What a person still has to check.
+	readonly problems: ReadonlyArray<string>
+	// What is worth knowing and needs no check.
+	readonly remarks: ReadonlyArray<string>
+	// What the grams are if they are an estimate.
+	readonly estimate: Option.Option<GramsEstimate>
+}
+
+const nothingCharged = (problems: ReadonlyArray<string>): Charge => ({
+	filaments: [],
+	problems,
+	remarks: [],
+	estimate: Option.none(),
+})
 
 const roundGrams = (grams: number) => Math.round(grams * 100) / 100
 
@@ -73,13 +64,29 @@ const usedShare = ({ outcome, progress }: FinishedPrint): Option.Option<number> 
 		? Option.some(1)
 		: Option.map(progress, (percent) => Math.min(Math.max(percent, 0), 100) / 100)
 
-const chargeSpools = (
+// Two filaments can come from one spool, and a job lists each spool once. Grams that round to nothing are left out.
+const perSpool = (usages: ReadonlyArray<{ readonly spoolId: SpoolId; readonly grams: number }>) => {
+	const gramsBySpool = new Map<SpoolId, number>()
+
+	for (const { spoolId, grams } of usages) {
+		if (roundGrams(grams) === 0) continue
+
+		gramsBySpool.set(spoolId, (gramsBySpool.get(spoolId) ?? 0) + grams)
+	}
+
+	return Array.from(gramsBySpool, ([spoolId, grams]) => ({
+		spoolId,
+		grams: PositiveGrams.make(roundGrams(grams)),
+	}))
+}
+
+const chargeFile = (
 	print: FinishedPrint,
 	sliced: ReadonlyArray<SlicedFilament>,
-	slots: ReadonlyArray<PrinterSlot>,
+	slots: ReadonlyArray<ListedPrinterSlot>,
 	share: number,
-) => {
-	const gramsBySpool = new Map<SpoolId, number>()
+): Charge => {
+	const usages: Array<{ readonly spoolId: SpoolId; readonly grams: number }> = []
 	const problems: Array<string> = []
 
 	for (const filament of sliced) {
@@ -94,23 +101,114 @@ const chargeSpools = (
 			continue
 		}
 
-		gramsBySpool.set(spool.success, (gramsBySpool.get(spool.success) ?? 0) + grams)
+		usages.push({ spoolId: spool.success, grams })
 	}
 
-	// Two slicer filaments can come from one tray, and a job lists each spool once.
-	const filaments = Array.from(gramsBySpool, ([spoolId, grams]) => ({
-		spoolId,
-		grams: PositiveGrams.make(roundGrams(grams)),
-	}))
+	const stopped = print.outcome !== "success"
 
-	return { filaments, problems }
+	return {
+		filaments: perSpool(usages),
+		problems,
+		remarks:
+			stopped && Option.isSome(print.progress)
+				? [`Grams are estimated from ${print.progress.value}% progress.`]
+				: [],
+		estimate: stopped ? Option.some("progress" as const) : Option.none(),
+	}
 }
 
-// Decides which spools a finished print is charged to, and what a person still has to check. The sliced filaments are a failure holding the reason when the file could not be read.
+// What was remembered of the plate, if it is the plate the print ended as.
+const plateOfRun = ({ plate, file }: FinishedPrint): PlateAtStart => {
+	const name = printedPlateName(file.subtaskName)
+
+	if (Option.isNone(name)) return distrusted("the printer named no plate")
+
+	if (Option.isNone(plate)) {
+		return distrusted(`spooled did not see this print running as the plate "${name.value}"`)
+	}
+
+	return Match.value(plate.value).pipe(
+		Match.tag("Trusted", (trusted) =>
+			trusted.plateName === name.value
+				? trusted
+				: distrusted(`the print started as "${trusted.plateName}" and ended as "${name.value}"`),
+		),
+		Match.tag("Distrusted", (withheld) => withheld),
+		Match.exhaustive,
+	)
+}
+
+// The plate of the run, unless something says that the plate known by name may not be the one that ran.
+const plateToChargeFrom = (print: FinishedPrint, { kind }: SliceUnavailable): PlateAtStart => {
+	if (kind === "plate-in-doubt") {
+		return distrusted("the file does not show that the plate of this name ran")
+	}
+
+	const laterPlate = Option.filter(print.file.plateIndex, (index) => index > 1)
+
+	if (Option.isSome(laterPlate)) {
+		return distrusted(
+			`the printer reported plate ${laterPlate.value} of its project, and one name can cover every plate of a project`,
+		)
+	}
+
+	return plateOfRun(print)
+}
+
+// Stands in for a file that could not be read, with the grams the plate had when the print started.
+const chargePlate = (
+	print: FinishedPrint,
+	unavailable: SliceUnavailable,
+	slots: ReadonlyArray<ListedPrinterSlot>,
+	share: Option.Option<number>,
+): Charge => {
+	const unread = `No grams were recorded: ${unavailable.reason}.`
+
+	return Match.value(plateToChargeFrom(print, unavailable)).pipe(
+		Match.tag("Distrusted", ({ reason }) =>
+			nothingCharged([unread, `The plate's grams were not used: ${reason}.`]),
+		),
+		Match.tag("Trusted", (plate) => {
+			if (Option.isNone(share)) {
+				return nothingCharged([
+					unread,
+					"The printer reported no progress to estimate them from.",
+					...plate.filaments.map(
+						({ filamentKey, grams }) => `${filamentKey} (${grams.toFixed(2)} g) was planned.`,
+					),
+				])
+			}
+
+			return Result.match(platePerSpool(plate, print.trayMapping, slots), {
+				onFailure: (problems) =>
+					nothingCharged([unread, "The plate's grams were not used.", ...problems]),
+				onSuccess: (charges): Charge => ({
+					filaments: perSpool(
+						charges.map(({ spoolId, grams }) => ({ spoolId, grams: grams * share.value })),
+					),
+					problems: [],
+					remarks: [
+						`The grams are an estimate from the plate "${plate.plateName}" as it was when the print started, because the sliced file was not read: ${unavailable.reason}.`,
+						...(print.outcome === "success" || Option.isNone(print.progress)
+							? []
+							: [`They are the share for ${print.progress.value}% progress.`]),
+						"The filament flushed as the print starts is not counted, so the true use is a little higher.",
+						// A reprint from the printer's own screen can use an older file, and no report shows it.
+						"If this was an older slice, the grams may differ.",
+					],
+					estimate: Option.some("plate"),
+				}),
+			})
+		}),
+		Match.exhaustive,
+	)
+}
+
+// Decides which spools a finished print is charged to, and what a person still has to check.
 export const attributePrint = (
 	print: FinishedPrint,
-	sliced: Result.Result<ReadonlyArray<SlicedFilament>, string>,
-	slots: ReadonlyArray<PrinterSlot>,
+	sliced: Result.Result<ReadonlyArray<SlicedFilament>, SliceUnavailable>,
+	slots: ReadonlyArray<ListedPrinterSlot>,
 ): Attribution => {
 	const timing = [
 		...(print.startKnown
@@ -122,31 +220,23 @@ export const attributePrint = (
 	]
 	const share = usedShare(print)
 	const charged = Result.match(sliced, {
-		onFailure: (reason) => ({
-			filaments: [],
-			problems: [`No grams were recorded: ${reason}.`],
-		}),
+		onFailure: (unavailable) => chargePlate(print, unavailable, slots, share),
 		onSuccess: (found) =>
 			Option.match(share, {
-				onNone: () => ({
-					filaments: [],
-					problems: [
+				onNone: () =>
+					nothingCharged([
 						"No grams were recorded: the printer reported no progress to estimate them from.",
 						...found.map((filament) => `${describe(filament, filament.grams)} was planned.`),
-					],
-				}),
-				onSome: (used) => chargeSpools(print, found, slots, used),
+					]),
+				onSome: (used) => chargeFile(print, found, slots, used),
 			}),
 	})
-	const estimate =
-		print.outcome !== "success" && Result.isSuccess(sliced) && Option.isSome(print.progress)
-			? [`Grams are estimated from ${print.progress.value}% progress.`]
-			: []
 	const problems = [...timing, ...charged.problems]
-	const notes = [...problems, ...estimate]
+	const notes = [...problems, ...charged.remarks]
 
 	return {
 		filaments: charged.filaments,
+		gramsEstimate: Option.filter(charged.estimate, () => charged.filaments.length > 0),
 		needsReview: problems.length > 0,
 		reviewNote: notes.length > 0 ? Option.some(notes.join(" ")) : Option.none(),
 	}

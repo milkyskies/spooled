@@ -4,6 +4,8 @@ import type { AmsReport } from "./tray-report"
 
 // What one message from the printer carries. A field the message omits keeps its earlier value, because the printer sends only what changed.
 export type PrinterStatus = {
+	// True for a report that carries every field, such as the answer to a request for all of them.
+	readonly full?: boolean
 	readonly gcodeState?: string
 	readonly subtaskName?: string
 	readonly gcodeFile?: string

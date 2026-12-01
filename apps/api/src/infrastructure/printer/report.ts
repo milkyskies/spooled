@@ -25,6 +25,8 @@ const read = <A>(
 	})
 
 const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
+	// The printer marks a full report with 0 and one that carries only changes with 1.
+	...read(Numeric, print.msg, (msg) => ({ full: msg === 0 })),
 	...read(Schema.String, print.gcode_state, (gcodeState) => ({ gcodeState })),
 	...read(Schema.String, print.subtask_name, (subtaskName) => ({ subtaskName })),
 	...read(Schema.String, print.gcode_file, (gcodeFile) => ({ gcodeFile })),

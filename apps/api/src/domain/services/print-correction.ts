@@ -19,6 +19,7 @@ export type CorrectablePrint = Pick<
 	| "notes"
 	| "failureReason"
 	| "needsReview"
+	| "gramsEstimate"
 	| "leftNozzleId"
 	| "rightNozzleId"
 	| "bedId"
@@ -77,6 +78,10 @@ export const fieldChanges = (
 	),
 	...differing(before.needsReview, after.needsReview, (values) => ({
 		field: "needsReview",
+		...values,
+	})),
+	...differing(before.gramsEstimate, after.gramsEstimate, (values) => ({
+		field: "gramsEstimate",
 		...values,
 	})),
 	...gramsMoved(before.filaments, after.filaments).map(({ spoolId, from, to }) => ({
