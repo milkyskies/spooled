@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { formatAge, formatClock, formatMinutes, todayIso } from "./format"
+import {
+	formatAge,
+	formatClock,
+	formatGrams,
+	formatMinutes,
+	japanClock,
+	japanDay,
+	todayIso,
+} from "./format"
 
 describe("formatMinutes", () => {
 	it("writes minutes alone under an hour", () => {
@@ -34,5 +42,20 @@ describe("formatAge", () => {
 describe("todayIso", () => {
 	it("writes the local calendar date", () => {
 		expect(todayIso(new Date(2026, 10, 30, 0, 17))).toBe("2026-11-30")
+	})
+})
+
+describe("japanDay and japanClock", () => {
+	it("read a moment as it stands in Japan", () => {
+		const moment = new Date("2026-11-30T15:05:00Z")
+
+		expect(japanDay(moment)).toBe("2026-12-01")
+		expect(japanClock(moment)).toBe("00:05")
+	})
+})
+
+describe("formatGrams", () => {
+	it("hides the error of adding decimal grams", () => {
+		expect(formatGrams(0.1 + 0.2)).toBe("0.3 g")
 	})
 })

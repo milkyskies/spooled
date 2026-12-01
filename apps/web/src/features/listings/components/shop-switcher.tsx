@@ -15,6 +15,7 @@ export function ShopSwitcher(props: ShopSwitcherProps) {
 					to="/listings/$id"
 					params={{ id: listing.id }}
 					replace
+					resetScroll={false}
 					className="-mt-px -ml-px flex min-h-12 flex-1 basis-26 flex-col items-center justify-center border border-input px-2 py-1 text-center first:rounded-l-md last:rounded-r-md hover:bg-muted"
 					activeProps={{
 						className: "relative z-10 border-foreground! bg-selected! text-selected-foreground!",

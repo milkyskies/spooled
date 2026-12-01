@@ -1,9 +1,10 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { useState } from "react"
-import { printFacts, printSetupText } from "@/features/designs/print-history-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { printFacts, printMinutesText, printSetupText } from "@/features/shared/print-wording"
 import { Button } from "@/features/shared/ui/button"
-import { formatDate, formatMinutes, todayIso } from "@/lib/format"
+import { formatDate, todayIso } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getBedsQueryOptions } from "@/services/api/bed/get-beds-query-options"
 import { getNozzlesQueryOptions } from "@/services/api/nozzle/get-nozzles-query-options"
@@ -32,24 +33,28 @@ export function PrintHistory(props: PrintHistoryProps) {
 
 	return (
 		<Panel title="Prints" aside={jobs.data.length}>
-			<ul className="max-w-xl divide-y tile px-3 py-1">
+			<ul className="max-w-xl divide-y overflow-hidden tile">
 				{shown.map((job) => (
-					<li key={job.id} className="grid grid-cols-[4rem_minmax(0,1fr)_auto] gap-x-3 py-2">
-						<time className="text-sm" dateTime={job.startedAt.toISOString()}>
-							{formatDate(todayIso(job.startedAt))}
-						</time>
-						<div className="min-w-0 wrap-anywhere">
-							<p className="text-sm font-medium">{job.plate ?? "No plate recorded"}</p>
-							<p className={cn("text-xs", job.outcome === "failed" && "text-late")}>
-								{printFacts(job)}
-							</p>
-							<p className="text-xs text-muted-foreground">
-								{printSetupText(job, nozzles.data, beds.data)}
-							</p>
-						</div>
-						<p className="text-sm">
-							{job.minutes === undefined ? "—" : formatMinutes(job.minutes)}
-						</p>
+					<li key={job.id}>
+						<Link
+							to="/prints/$id"
+							params={{ id: job.id }}
+							className="grid grid-cols-[4rem_minmax(0,1fr)_auto] gap-x-3 px-3 py-2 -outline-offset-2 hover:bg-muted"
+						>
+							<time className="text-sm" dateTime={job.startedAt.toISOString()}>
+								{formatDate(todayIso(job.startedAt))}
+							</time>
+							<span className="min-w-0 wrap-anywhere">
+								<span className="block text-sm font-medium">{job.title}</span>
+								<span className={cn("block text-xs", job.outcome === "failed" && "text-late")}>
+									{printFacts(job)}
+								</span>
+								<span className="block text-xs text-muted-foreground">
+									{printSetupText(job, nozzles.data, beds.data)}
+								</span>
+							</span>
+							<span className="text-right text-sm">{printMinutesText(job.minutes)}</span>
+						</Link>
 					</li>
 				))}
 			</ul>

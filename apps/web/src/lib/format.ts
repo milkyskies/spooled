@@ -32,3 +32,27 @@ export const formatAge = (moment: Date, now: Date = new Date()) => {
 const yen = new Intl.NumberFormat("ja-JP", { style: "currency", currency: "JPY" })
 
 export const formatYen = (amount: number) => yen.format(amount)
+
+export const yenOrUnknown = (amount: number | undefined) =>
+	amount === undefined ? "Unknown" : formatYen(amount)
+
+const wholeHundredths = new Intl.NumberFormat("en", { maximumFractionDigits: 2 })
+
+export const formatGrams = (grams: number) => `${wholeHundredths.format(grams)} g`
+
+// Swedish writes a date as yyyy-MM-dd.
+const japanDayFormat = new Intl.DateTimeFormat("sv-SE", {
+	timeZone: "Asia/Tokyo",
+	dateStyle: "short",
+})
+
+const japanClockFormat = new Intl.DateTimeFormat("sv-SE", {
+	timeZone: "Asia/Tokyo",
+	timeStyle: "short",
+})
+
+export const japanDay = (moment: Date) => japanDayFormat.format(moment)
+
+export const japanClock = (moment: Date) => japanClockFormat.format(moment)
+
+export const formatDayOfYear = (isoDate: string) => format(parseISO(isoDate), "EEE d MMM yyyy")

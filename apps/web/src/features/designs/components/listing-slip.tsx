@@ -1,13 +1,12 @@
 import { Link } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
-import { CostLine } from "@/features/designs/components/cost-line"
 import {
 	listingGapWording,
 	listingStatusLabels,
 	platformLabels,
-	yenOrUnknown,
 } from "@/features/designs/cost-wording"
-import { formatYen } from "@/lib/format"
+import { CostLine } from "@/features/shared/components/cost-line"
+import { formatYen, yenOrUnknown } from "@/lib/format"
 import type { ListingCost } from "@/models/design-costs"
 
 interface ListingSlipProps {

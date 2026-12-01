@@ -6,7 +6,7 @@ With this feature, spooled gets a Prints screen with every run, newest first, an
 
 Today past runs show only in the Prints panel of one design's page. The Benchy, the size test and the bed scraper belong to no design, so they show nowhere in the app. The assistants can already read every run.
 
-**Status.** the owner agreed to the two screens on 2026-12-01, nothing built · **Owns.** the list of runs and the page of one run · **Needs.** nothing · **Size.** small
+**Status.** the owner agreed to the two screens on 2026-12-01, both built, not tried on the owner's phone · **Owns.** the list of runs and the page of one run · **Needs.** nothing · **Size.** small
 
 ## Decision
 

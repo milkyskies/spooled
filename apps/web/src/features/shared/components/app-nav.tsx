@@ -4,6 +4,7 @@ import { useEffect, useRef } from "react"
 const screens = [
 	{ to: "/", label: "Now" },
 	{ to: "/day", label: "Day strip" },
+	{ to: "/prints", label: "Prints" },
 	{ to: "/shelf", label: "Shelf" },
 	{ to: "/designs", label: "Designs" },
 	{ to: "/listings", label: "Listings" },
