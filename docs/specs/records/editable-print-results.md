@@ -4,9 +4,9 @@ A print record is only as good as what the printer and the sliced file reported.
 
 With this feature, the owner can correct a recorded print: grams per spool, which spool, times, notes, reason, result and purpose. The spool weights, the stock and the cost follow the correction, in rules that are written down below.
 
-Today the server accepts every correction below and keeps a history of each one. The app has no screen for corrections yet. The assistants can change the purpose, the nozzles and build plate, the notes and the failure reason. No print can be deleted. Costs are never stored, so they follow whatever the print says.
+Today the server accepts every correction below and keeps a history of each one. The print's page in the app makes the corrections and shows the history. The assistants can change the purpose, the nozzles and build plate, the notes and the failure reason. No print can be deleted. Costs are never stored, so they follow whatever the print says.
 
-**Status.** built in the server, no screen yet · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
+**Status.** built · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
 
 ## Decision
 

@@ -137,7 +137,7 @@ function PrintDetails(props: PrintDetailsProps) {
 					</div>
 				</>
 			)}
-			<Panel title="Changes" className="max-w-5xl">
+			<Panel title="Changes" className="mt-2 max-w-5xl">
 				<PanelBoundary>
 					<PrintHistory id={job.id} names={names} />
 				</PanelBoundary>

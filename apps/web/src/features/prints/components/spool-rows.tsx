@@ -77,7 +77,7 @@ function SpoolRow(props: SpoolRowProps) {
 				</div>
 				<Button
 					variant="outline"
-					size="icon"
+					className="size-11 px-0"
 					aria-label="Remove this spool"
 					onClick={props.onRemove}
 				>

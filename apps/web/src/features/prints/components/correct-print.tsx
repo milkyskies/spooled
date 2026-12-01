@@ -306,7 +306,7 @@ export function CorrectPrintForm(props: CorrectPrintFormProps) {
 				</div>
 				{tried && !isValid(problems) && (
 					<p role="alert" className="text-sm font-medium text-late">
-						Not saved. Some fields need a look.
+						Not saved. The fields marked in red are not right yet.
 					</p>
 				)}
 				{correct.isError && !stale && <SaveProblem problem={saveProblem(correct.error, names)} />}
