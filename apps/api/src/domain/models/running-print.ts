@@ -65,5 +65,7 @@ export const RunningPrint = Schema.Struct({
 	// None before the first failure, and again once the attempts have run out.
 	nextAttemptAt: Schema.OptionFromNullOr(Schema.Date),
 	lastError: Schema.OptionFromNullOr(Schema.String),
+	// When the stored print last changed.
+	updatedAt: Schema.Date,
 })
 export type RunningPrint = typeof RunningPrint.Type

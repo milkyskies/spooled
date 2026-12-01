@@ -1,10 +1,21 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
-import { Deferred, type Duration, Effect, Fiber, Layer, Option, Result, Stream } from "effect"
+import {
+	DateTime,
+	Deferred,
+	type Duration,
+	Effect,
+	Fiber,
+	Layer,
+	Option,
+	Result,
+	Stream,
+} from "effect"
 import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import { makeAlertStore, makeAlertsLive } from "../../application/use-case/in-memory-alerts"
 import {
 	bed,
 	makeFittedLive,
@@ -243,6 +254,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 		readings,
 		runningPrints,
 		fitted: makeFittedStore(),
+		alerts: makeAlertStore(),
 		fileProblem,
 		// The sliced file the printer holds.
 		archive: sliced,
@@ -265,13 +277,14 @@ const slot = (name: string, spoolId: SpoolId) =>
 		updatedAt: new Date(0),
 	})
 
-const unsettled = (print: NewRunningPrint): RunningPrint => ({
+const unsettled = (print: NewRunningPrint, updatedAt: Date): RunningPrint => ({
 	...print,
 	queueStarted: false,
 	ended: Option.none(),
 	attempts: 0,
 	nextAttemptAt: Option.none(),
 	lastError: Option.none(),
+	updatedAt,
 })
 
 const inMemoryRunningPrints = (stored: Map<number, RunningPrint>) => {
@@ -288,26 +301,40 @@ const inMemoryRunningPrints = (stored: Map<number, RunningPrint>) => {
 				[...stored].toSorted(([first], [second]) => first - second).map(([, print]) => print),
 			),
 		insert: (print) =>
-			Effect.sync(() => {
-				const key = print.run.firstSeenAt.getTime()
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((now) =>
+					Effect.sync(() => {
+						const key = print.run.firstSeenAt.getTime()
 
-				if (!stored.has(key)) stored.set(key, unsettled(print))
-			}),
+						if (!stored.has(key)) stored.set(key, unsettled(print, now))
+					}),
+				),
+			),
 		update: (run) =>
-			change(run.firstSeenAt, (print) => (Option.isSome(print.ended) ? print : { ...print, run })),
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((updatedAt) =>
+					change(run.firstSeenAt, (print) =>
+						Option.isSome(print.ended) ? print : { ...print, run, updatedAt },
+					),
+				),
+			),
 		saveFirstLayer: ({ run, setup }) =>
 			change(run.firstSeenAt, (print) =>
 				Option.isSome(print.ended) ? print : { ...print, run, setup },
 			),
 		saveEnd: (print, ended) =>
-			Effect.sync(() => {
-				const key = print.run.firstSeenAt.getTime()
-				const held = stored.get(key) ?? { ...unsettled(print), queueStarted: true }
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((now) =>
+					Effect.sync(() => {
+						const key = print.run.firstSeenAt.getTime()
+						const held = stored.get(key) ?? { ...unsettled(print, now), queueStarted: true }
 
-				if (Option.isNone(held.ended)) {
-					stored.set(key, { ...held, run: print.run, ended: Option.some(ended) })
-				}
-			}),
+						if (Option.isNone(held.ended)) {
+							stored.set(key, { ...held, run: print.run, ended: Option.some(ended) })
+						}
+					}),
+				),
+			),
 		markQueueStarted: (firstSeenAt) =>
 			change(firstSeenAt, (print) => ({ ...print, queueStarted: true })),
 		recordFailure: (firstSeenAt, failure) =>
@@ -343,6 +370,7 @@ const makeTestLive = (
 	return Layer.mergeAll(
 		inMemoryRunningPrints(store.runningPrints),
 		makeFittedLive(store.fitted),
+		makeAlertsLive(store.alerts),
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
@@ -391,7 +419,8 @@ const makeTestLive = (
 			save: unused,
 		}),
 		Layer.succeed(IdGenerator, {
-			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
+			nextId: () =>
+				Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-${String(++nextId).padStart(12, "0")}`),
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
@@ -1769,6 +1798,106 @@ describe("printer listener, nozzles and build plate", () => {
 				rightNozzleId: Option.none(),
 				bedId: Option.none(),
 			})
+		}),
+	)
+})
+
+const alertSubjects = (store: ReturnType<typeof makeStore>) =>
+	[...store.alerts.alerts.values()].map((alert) => alert.subject)
+
+// The full report a printer sends when the server connects after the print has ended.
+const foundFinished = message({
+	...recorded.print,
+	mapping: bothMapped,
+	gcode_state: "FINISH",
+	mc_percent: 100,
+})
+
+const reconnected = [later(0, PrinterEvent.Connected()), later(0, foundFinished)]
+
+describe("printer listener, alerts", () => {
+	it.effect("announces a finished print once, with what its job recorded", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 hour", finished),
+				later("1 minute", finished),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([
+				{
+					_tag: "PrintEnded",
+					outcome: "success",
+					reportedLate: false,
+					recorded: Option.some({ printJobId: store.jobs[0]?.id, gramsEstimated: false }),
+				},
+			])
+		}),
+	)
+
+	it.effect("announces a failed print with the progress it reached", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("20 minutes", delta({ mc_percent: 43 })),
+				later("1 second", delta({ gcode_state: "FAILED" })),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([
+				{ _tag: "PrintEnded", outcome: "failed", progressPercent: Option.some(43) },
+			])
+		}),
+	)
+
+	it.effect("announces an end it finds after a restart, once over further restarts", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(printStart(bothMapped))
+
+			yield* TestClock.adjust("1 hour")
+			yield* follow(reconnected, store)
+			yield* follow(reconnected, store)
+
+			expect(alertSubjects(store)).toMatchObject([
+				{ _tag: "PrintEnded", outcome: "success", reportedLate: true },
+			])
+		}),
+	)
+
+	it.effect("says nothing of an end found long after the print was last heard of", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(printStart(bothMapped))
+
+			yield* TestClock.adjust("7 hours")
+			yield* follow(reconnected, store)
+
+			expect(store.jobs).toHaveLength(1)
+			expect(alertSubjects(store)).toEqual([])
+		}),
+	)
+
+	it.effect("announces an error that pauses the print, once over repeated reports", () =>
+		Effect.gen(function* () {
+			const paused = delta({ gcode_state: "PAUSE", print_error: 0x03008004 })
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 minute", paused),
+				later("1 second", paused),
+				later("1 second", PrinterEvent.Connected()),
+				later("1 second", paused),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([{ _tag: "PrinterProblem", code: 0x03008004 }])
+		}),
+	)
+
+	it.effect("says nothing of a pause the owner asked for", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 minute", delta({ gcode_state: "PAUSE", print_error: 0 })),
+			])
+
+			expect(alertSubjects(store)).toEqual([])
 		}),
 	)
 })

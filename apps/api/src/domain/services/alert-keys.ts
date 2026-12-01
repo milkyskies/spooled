@@ -1,0 +1,12 @@
+import type { AlertId } from "../models/alert-id"
+import type { PrinterJobId } from "../models/print-job"
+
+// A key starts with the kind of thing it names, so every open alert of one kind can be closed together.
+export const alertKeys = {
+	printEnd: (printerJobId: PrinterJobId) => `end:${printerJobId}`,
+	problems: "problem:",
+	problem: (code: number) => `problem:${code}`,
+	lost: (firstSeenAt: Date) => `lost:${firstSeenAt.toISOString()}`,
+	summary: (id: AlertId) => `summary:${id}`,
+	test: (id: AlertId) => `test:${id}`,
+}

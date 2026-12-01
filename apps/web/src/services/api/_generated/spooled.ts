@@ -5,6 +5,83 @@
  * OpenAPI spec version: 0.0.1
  */
 import { apiFetch } from '../api-fetch';
+export type _AlertsNotSetUpEncodedTag = typeof _AlertsNotSetUpEncodedTag[keyof typeof _AlertsNotSetUpEncodedTag];
+
+
+export const _AlertsNotSetUpEncodedTag = {
+  AlertsNotSetUp: 'AlertsNotSetUp',
+} as const;
+
+export interface AlertsNotSetUpEncoded {
+  _tag: _AlertsNotSetUpEncodedTag;
+}
+
+export type _AlertPhoneNotFoundEncodedTag = typeof _AlertPhoneNotFoundEncodedTag[keyof typeof _AlertPhoneNotFoundEncodedTag];
+
+
+export const _AlertPhoneNotFoundEncodedTag = {
+  AlertPhoneNotFound: 'AlertPhoneNotFound',
+} as const;
+
+export interface AlertPhoneNotFoundEncoded {
+  _tag: _AlertPhoneNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export interface AlertPhoneEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  label: string;
+  createdAt: string;
+}
+
+export type AlertSettingsEncodedQuietHours = {
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  end: string;
+} | null;
+
+export interface AlertSettingsEncoded {
+  printFinished: boolean;
+  printFailed: boolean;
+  printerProblem: boolean;
+  printerLost: boolean;
+  quietHours: AlertSettingsEncodedQuietHours;
+}
+
+export type AlertEntryEncodedStatus = typeof AlertEntryEncodedStatus[keyof typeof AlertEntryEncodedStatus];
+
+
+export const AlertEntryEncodedStatus = {
+  waiting: 'waiting',
+  held: 'held',
+  sending: 'sending',
+  retrying: 'retrying',
+  delivered: 'delivered',
+  partlyDelivered: 'partlyDelivered',
+  notDelivered: 'notDelivered',
+} as const;
+
+export interface AlertEntryEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  createdAt: string;
+  title: string;
+  body: string;
+  path: string;
+  status: AlertEntryEncodedStatus;
+  note: string;
+}
+
+export interface AlertOverviewEncoded {
+  publicKey: string | null;
+  settings: AlertSettingsEncoded;
+  phones: AlertPhoneEncoded[];
+  alerts: AlertEntryEncoded[];
+}
+
 export type LivePrinterStatusState = typeof LivePrinterStatusState[keyof typeof LivePrinterStatusState];
 
 
@@ -6140,6 +6217,35 @@ export type QueueUpdateQueueEntryBody = {
   firstLayerWatched?: boolean;
 };
 
+export type AlertsUpdateAlertSettingsBodyQuietHours = {
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  start: string;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  end: string;
+} | null;
+
+export type AlertsUpdateAlertSettingsBody = {
+  printFinished?: boolean;
+  printFailed?: boolean;
+  printerProblem?: boolean;
+  printerLost?: boolean;
+  quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
+};
+
+export type AlertsRegisterAlertPhoneBodyKeys = {
+  /** @pattern ^[A-Za-z0-9_-]{87}=?$ */
+  p256dh: string;
+  /** @pattern ^[A-Za-z0-9_-]{22}(==)?$ */
+  auth: string;
+};
+
+export type AlertsRegisterAlertPhoneBody = {
+  /** @maxLength 2000 */
+  endpoint: string;
+  keys: AlertsRegisterAlertPhoneBodyKeys;
+  label: string;
+};
+
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
   const seen = new Set<string>();
   const layers: [string, string | readonly string[]][][] = [];
@@ -10092,6 +10198,190 @@ export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFe
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export type alertsGetAlertOverviewResponse200 = {
+  data: AlertOverviewEncoded
+  status: 200
+}
+
+export type alertsGetAlertOverviewResponseSuccess = (alertsGetAlertOverviewResponse200) & {
+  headers: Headers;
+};
+;
+
+export type alertsGetAlertOverviewResponse = (alertsGetAlertOverviewResponseSuccess)
+
+export const getAlertsGetAlertOverviewUrl = () => {
+
+
+
+
+  return `/api/alerts`
+}
+
+export const alertsGetAlertOverview = async ( options?: Parameters<typeof apiFetch>[1]): Promise<alertsGetAlertOverviewResponse> => {
+
+  return apiFetch<alertsGetAlertOverviewResponse>(getAlertsGetAlertOverviewUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type alertsUpdateAlertSettingsResponse200 = {
+  data: AlertSettingsEncoded
+  status: 200
+}
+
+export type alertsUpdateAlertSettingsResponseSuccess = (alertsUpdateAlertSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type alertsUpdateAlertSettingsResponse = (alertsUpdateAlertSettingsResponseSuccess)
+
+export const getAlertsUpdateAlertSettingsUrl = () => {
+
+
+
+
+  return `/api/alerts/settings`
+}
+
+export const alertsUpdateAlertSettings = async (alertsUpdateAlertSettingsBody: AlertsUpdateAlertSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<alertsUpdateAlertSettingsResponse> => {
+
+  return apiFetch<alertsUpdateAlertSettingsResponse>(getAlertsUpdateAlertSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(alertsUpdateAlertSettingsBody)
+  }
+);}
+
+
+
+export type alertsRegisterAlertPhoneResponse200 = {
+  data: AlertPhoneEncoded
+  status: 200
+}
+
+export type alertsRegisterAlertPhoneResponse409 = {
+  data: AlertsNotSetUpEncoded
+  status: 409
+}
+
+export type alertsRegisterAlertPhoneResponseSuccess = (alertsRegisterAlertPhoneResponse200) & {
+  headers: Headers;
+};
+export type alertsRegisterAlertPhoneResponseError = (alertsRegisterAlertPhoneResponse409) & {
+  headers: Headers;
+};
+
+export type alertsRegisterAlertPhoneResponse = (alertsRegisterAlertPhoneResponseSuccess | alertsRegisterAlertPhoneResponseError)
+
+export const getAlertsRegisterAlertPhoneUrl = () => {
+
+
+
+
+  return `/api/alerts/phones`
+}
+
+export const alertsRegisterAlertPhone = async (alertsRegisterAlertPhoneBody: AlertsRegisterAlertPhoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<alertsRegisterAlertPhoneResponse> => {
+
+  return apiFetch<alertsRegisterAlertPhoneResponse>(getAlertsRegisterAlertPhoneUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(alertsRegisterAlertPhoneBody)
+  }
+);}
+
+
+
+export type alertsRemoveAlertPhoneResponse204 = {
+  data: void
+  status: 204
+}
+
+export type alertsRemoveAlertPhoneResponseSuccess = (alertsRemoveAlertPhoneResponse204) & {
+  headers: Headers;
+};
+;
+
+export type alertsRemoveAlertPhoneResponse = (alertsRemoveAlertPhoneResponseSuccess)
+
+export const getAlertsRemoveAlertPhoneUrl = (id: string,) => {
+
+
+
+
+  return `/api/alerts/phones/${id}`
+}
+
+export const alertsRemoveAlertPhone = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<alertsRemoveAlertPhoneResponse> => {
+
+  return apiFetch<alertsRemoveAlertPhoneResponse>(getAlertsRemoveAlertPhoneUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type alertsSendTestAlertResponse204 = {
+  data: void
+  status: 204
+}
+
+export type alertsSendTestAlertResponse404 = {
+  data: AlertPhoneNotFoundEncoded
+  status: 404
+}
+
+export type alertsSendTestAlertResponse409 = {
+  data: AlertsNotSetUpEncoded
+  status: 409
+}
+
+export type alertsSendTestAlertResponseSuccess = (alertsSendTestAlertResponse204) & {
+  headers: Headers;
+};
+export type alertsSendTestAlertResponseError = (alertsSendTestAlertResponse404 | alertsSendTestAlertResponse409) & {
+  headers: Headers;
+};
+
+export type alertsSendTestAlertResponse = (alertsSendTestAlertResponseSuccess | alertsSendTestAlertResponseError)
+
+export const getAlertsSendTestAlertUrl = (id: string,) => {
+
+
+
+
+  return `/api/alerts/phones/${id}/test`
+}
+
+export const alertsSendTestAlert = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<alertsSendTestAlertResponse> => {
+
+  return apiFetch<alertsSendTestAlertResponse>(getAlertsSendTestAlertUrl(id),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

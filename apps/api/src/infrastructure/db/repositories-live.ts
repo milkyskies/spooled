@@ -1,4 +1,7 @@
 import { Layer } from "effect"
+import { AlertPhoneRepositoryLive } from "./alert-phone-repository"
+import { AlertRepositoryLive } from "./alert-repository"
+import { AlertSettingsRepositoryLive } from "./alert-settings-repository"
 import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { BedRepositoryLive } from "./bed-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
@@ -62,5 +65,8 @@ export const RepositoriesLive = Layer.mergeAll(
 	BedRepositoryLive,
 	FittedRepositoryLive,
 	TaskRepositoryLive,
+	AlertRepositoryLive,
+	AlertPhoneRepositoryLive,
+	AlertSettingsRepositoryLive,
 	TransactorLive,
 )

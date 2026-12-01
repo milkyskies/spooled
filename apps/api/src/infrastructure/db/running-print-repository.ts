@@ -24,6 +24,7 @@ const Row = Schema.Struct({
 	attempts: Schema.Int,
 	nextAttemptAt: Schema.OptionFromNullOr(Schema.Date),
 	lastError: Schema.OptionFromNullOr(Schema.String),
+	updatedAt: Schema.Date,
 })
 
 const decodeRow = Schema.decodeUnknownEffect(Row)

@@ -1,4 +1,14 @@
-import { Array as Arr, Cause, DateTime, Effect, Option, Schedule, Schema, Stream } from "effect"
+import {
+	Array as Arr,
+	Cause,
+	DateTime,
+	Effect,
+	Equal,
+	Option,
+	Schedule,
+	Schema,
+	Stream,
+} from "effect"
 import { blankReading } from "../../domain/models/live-printer-status"
 import { distrusted } from "../../domain/models/plate-at-start"
 import type { PrintSetup } from "../../domain/models/print-setup"
@@ -21,10 +31,13 @@ import {
 } from "../../domain/services/print-tracker"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { ProblemReading, problemReading } from "../../domain/services/printer-problem"
 import { readingOf } from "../../domain/services/printer-reading"
+import { alertPrintEnd } from "./alert-print-end"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
 import { linkPrintedCodes } from "./link-printed-codes"
+import { notePrinterProblem } from "./note-printer-problem"
 import { readFitted } from "./read-fitted"
 import { readPlateAtStart } from "./read-plate-at-start"
 import { settlePrints } from "./settle-prints"
@@ -45,6 +58,8 @@ type Ending = {
 	readonly setup: PrintSetup
 	readonly end: PrintEnd
 	readonly slots: Option.Option<ReadonlyArray<SlotLoad>>
+	// When the printer last reported the run before the report that ended it.
+	readonly heardAt: Option.Option<Date>
 }
 
 type Followed = {
@@ -53,6 +68,10 @@ type Followed = {
 	// The running print as it was last stored.
 	readonly saved: Option.Option<Saved>
 	readonly unstored: ReadonlyArray<Ending>
+	// When the printer last reported the run.
+	readonly heardAt: Option.Option<Date>
+	// The printer's error as it was last noted.
+	readonly problem: ProblemReading
 }
 
 const readSlots = Effect.gen(function* () {
@@ -131,24 +150,31 @@ const endOf = (change: PrintChange) =>
 	})
 
 // The slots are read at once, because a spool swapped after a print ends changes them on its own.
-const endingsOf = (changes: ReadonlyArray<PrintChange>, setup: PrintSetup) =>
+const endingsOf = (
+	changes: ReadonlyArray<PrintChange>,
+	{ setup, heardAt }: Pick<Followed, "setup" | "heardAt">,
+) =>
 	Effect.forEach(Arr.getSomes(changes.map(endOf)), (ended) =>
 		readSlots.pipe(
 			Effect.asSome,
 			logUnlessInterrupted("could not read the printer slots", Option.none()),
-			Effect.map((slots): Ending => ({ ...ended, setup, slots })),
+			Effect.map((slots): Ending => ({ ...ended, setup, slots, heardAt })),
 		),
 	)
 
-const storeEnd = ({ run, setup, end, slots }: Ending) =>
+// The end and its alert commit together.
+const storeEnd = ({ run, setup, end, slots, heardAt }: Ending) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
+		const transactor = yield* Transactor
 		const loaded = yield* Option.match(slots, {
 			onNone: () => readSlots,
 			onSome: (read) => Effect.succeed(read),
 		})
 
-		yield* running.saveEnd({ run, setup, startSlots: loaded }, { end, slots: loaded })
+		const save = running.saveEnd({ run, setup, startSlots: loaded }, { end, slots: loaded })
+
+		yield* transactor.run(save.pipe(Effect.andThen(alertPrintEnd({ run, end, heardAt }))))
 	})
 
 // Returns the ends that could not be stored, to be tried again at the next report.
@@ -171,7 +197,10 @@ const isStale = (saved: Saved, record: RunRecord, now: Date) => {
 type Saving = { readonly saved: Option.Option<Saved>; readonly inserted: boolean }
 
 // Writes the running print down, or brings what is stored up to date. A write that fails is tried again at the next report.
-const saveRunning = ({ tracker, setup, saved }: Omit<Followed, "unstored">, now: Date) =>
+const saveRunning = (
+	{ tracker, setup, saved }: Pick<Followed, "tracker" | "setup" | "saved">,
+	now: Date,
+) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
 		const unchanged: Saving = { saved, inserted: false }
@@ -207,6 +236,18 @@ const saveRunning = ({ tracker, setup, saved }: Omit<Followed, "unstored">, now:
 			)
 	})
 
+// A reading that cannot be noted is tried again at the next report.
+const noteProblem = (noted: ProblemReading, reading: ProblemReading) => {
+	if (ProblemReading.$is("Unknown")(reading) || Equal.equals(noted, reading)) {
+		return Effect.succeed(noted)
+	}
+
+	return notePrinterProblem(reading).pipe(
+		Effect.as(reading),
+		logUnlessInterrupted("could not note the printer's error", noted),
+	)
+}
+
 const startsRun = (before: PrintTracker, after: PrintTracker) =>
 	Option.isSome(after.run) &&
 	!Option.exists(before.run, ({ firstSeenAt }) =>
@@ -227,12 +268,15 @@ const track = (followed: Followed, event: PrinterEvent) =>
 
 		yield* monitor.publish(readingOf(tracker))
 
-		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed.setup))]
+		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed))]
 		const unstored = yield* storeEnds(endings)
 		const { saved, inserted } = yield* saveRunning({ tracker, setup, saved: followed.saved }, now)
+		const problem = yield* noteProblem(followed.problem, problemReading(tracker))
 		const hasWork = inserted || unstored.length < endings.length
+		const reportsRun = !tracker.unseen && Option.isSome(runToStore(tracker))
+		const heardAt = reportsRun ? Option.some(now) : followed.heardAt
 
-		return [{ tracker, setup, saved, unstored }, hasWork ? [now] : []] as const
+		return [{ tracker, setup, saved, unstored, heardAt, problem }, hasWork ? [now] : []] as const
 	})
 
 const abandon = (print: RunningPrint) =>
@@ -241,6 +285,7 @@ const abandon = (print: RunningPrint) =>
 		setup: print.setup,
 		end: PrintEnd.cases.NotSeen.make({}),
 		slots: Option.none(),
+		heardAt: Option.some(print.updatedAt),
 	})
 
 // Picks up the print that was running when the server last stopped. The printer runs one print at a time, so any older one has ended unseen.
@@ -257,12 +302,16 @@ const restore = Effect.gen(function* () {
 			setup: unknownSetup,
 			saved: Option.none(),
 			unstored: [],
+			heardAt: Option.none(),
+			problem: ProblemReading.Unknown(),
 		}),
-		onSome: ({ run, setup }): Followed => ({
+		onSome: ({ run, setup, updatedAt }): Followed => ({
 			tracker: resumedTracker(run),
 			setup,
 			saved: Option.some({ record: run, at: now }),
 			unstored: [],
+			heardAt: Option.some(updatedAt),
+			problem: ProblemReading.Unknown(),
 		}),
 	})
 }).pipe(

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { migrate } from "drizzle-orm/effect-postgres/migrator"
 import { Effect, Layer, Option, Redacted, Schema } from "effect"
+import { AlertChannelOff } from "../../domain/services/alert-channel"
 import { IdGeneratorLive } from "../../domain/services/id-generator"
 import { RepositoriesLive } from "./repositories-live"
 
@@ -15,7 +16,7 @@ const SqlTest = PgClient.layer({
 	url: Redacted.make(Option.getOrElse(testDatabaseUrl, () => "postgres://unused")),
 })
 
-export const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive).pipe(
+export const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive, AlertChannelOff).pipe(
 	Layer.provideMerge(SqlTest),
 )
 
@@ -31,7 +32,7 @@ export const emptyDatabase = Effect.gen(function* () {
 		migrationsFolder: new URL("../../../drizzle/migrations", import.meta.url).pathname,
 	})
 	yield* db.execute(
-		sql`truncate design, filament, nozzle, bed, task, queue_entry, running_print cascade`,
+		sql`truncate design, filament, nozzle, bed, task, queue_entry, running_print, alert, alert_phone cascade`,
 	)
 	yield* db.execute(sql`truncate fitted_nozzle, fitted_bed`)
 })

@@ -1,0 +1,56 @@
+// This worker shows alerts and opens the app when one is tapped. It has no fetch handler and keeps no files, so it can never serve an old app.
+
+self.addEventListener("install", () => self.skipWaiting())
+
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()))
+
+// A browser requires a notification for every push, so a message that cannot be read still shows one.
+const readMessage = (data) => {
+	const fallback = { title: "spooled", body: "Open spooled to see what happened.", path: "/" }
+
+	try {
+		return { ...fallback, ...data?.json() }
+	} catch {
+		return fallback
+	}
+}
+
+self.addEventListener("push", (event) => {
+	const { title, body, path, tag } = readMessage(event.data)
+
+	event.waitUntil(
+		self.registration.showNotification(title, {
+			body,
+			tag,
+			data: { path },
+			icon: "/icons/icon-192.png",
+			badge: "/icons/badge-96.png",
+		}),
+	)
+})
+
+const pageAt = (path) => {
+	const url = new URL(path, self.location.origin)
+
+	return url.origin === self.location.origin ? url.href : self.location.origin
+}
+
+const open = async (url) => {
+	const [page] = await self.clients.matchAll({ type: "window", includeUncontrolled: true })
+
+	if (!page) return self.clients.openWindow(url)
+
+	// A browser refuses to move a page this worker does not control yet.
+	try {
+		const focused = await page.focus()
+
+		return await focused.navigate(url)
+	} catch {
+		return self.clients.openWindow(url)
+	}
+}
+
+self.addEventListener("notificationclick", (event) => {
+	event.notification.close()
+	event.waitUntil(open(pageAt(event.notification.data?.path ?? "/")))
+})
