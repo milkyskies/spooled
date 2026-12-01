@@ -10,7 +10,7 @@ spooled already holds every number needed: each recorded print has an outcome, m
 
 ## Decision
 
-Proposal: one Prints page with a range of days (this month by default, with last month, this year and a free range) and these cards, each a plain list a phone can show.
+Proposal: the Prints screen from [print history](print-history.md) gets a range of days (this month by default, with last month, this year and a free range) and these cards, each a plain list a phone can show.
 
 - **Runs and success rate.** Completed runs divided by completed plus failed. Cancelled runs are counted and shown apart, and stay out of the rate. This is Bambuddy's rule, which it adopted because stopping a job on purpose says nothing about the printer.
 - **Waste.** Grams and yen of failed and cancelled runs, with the share of all filament used. Broken down by failure reason once [failure reasons](failure-reasons.md) records them.
@@ -27,7 +27,7 @@ Days are Japan days. A purpose filter (stock, personal, test, gift) narrows ever
 1. The owner opens Prints on the phone and sees the current month.
 2. Cards stack from top to bottom in the order above. Each card says how many runs it counts.
 3. Changing the range reloads every card at once.
-4. Tapping a run anywhere opens that print.
+4. Tapping a run anywhere opens its page from [print history](print-history.md).
 
 The assistants read the same numbers through one tool, so a question like "how much did failures cost last month" has one answer in both places.
 
