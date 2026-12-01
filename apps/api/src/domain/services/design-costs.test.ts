@@ -115,6 +115,7 @@ const job = ({
 		printerJobId: Option.none(),
 		needsReview: false,
 		reviewNote: Option.none(),
+		gramsEstimate: Option.none(),
 		startedAt: new Date(0),
 		finishedAt: Option.none(),
 		minutes: Option.some(60),

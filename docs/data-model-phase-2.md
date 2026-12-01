@@ -115,8 +115,19 @@ Built after C is merged.
 ### Behaviour
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
 - When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
-- Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. A missing file, an unmapped slot or a slot with no spool gives `needsReview`.
-- A failed print records grams in proportion to progress (`mc_percent`), with a review note saying the grams are estimated.
+- Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
+- A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
+
+### Grams from the plate
+A sliced file that cannot be read leaves the grams of the recorded plate, matched by the print's `subtask_name`.
+
+- The listener reads the plate when it first sees the run printing under a plate name, and keeps what it read with the run. A plate sliced again during the print changes nothing.
+- The plate is trusted when one plate has the name, its slice report says current, it lists filament grams, and nothing about the plate changed after the start.
+- For a run the listener joined partway, such as after a restart during the print, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
+- After a reconnection, a lower progress or another start time shows that a later print may have started, and the plate is no longer trusted.
+- The slot the printer reports decides the spool. Each tray the print used must hold a filament the plate lists, and each listed filament must be in exactly one of those trays. Anything else charges nothing for the whole print.
+- A charged print has `gramsEstimate: plate`, and its review note gives the reason the file was not read and says that the filament flushed as the print starts is not counted. A successful print charged this way needs no review. A stopped print takes the share of its progress.
+- A print that charges nothing has `needsReview: true`, and its note says why the plate's grams were not used.
 
 ## Migrations
 

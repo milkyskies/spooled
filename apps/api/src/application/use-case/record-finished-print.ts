@@ -37,6 +37,7 @@ export const recordFinishedPrint = (print: FinishedPrint, setup: PrintSetup) =>
 			printerJobId: Option.some(print.printerJobId),
 			needsReview: Option.some(attribution.needsReview),
 			reviewNote: attribution.reviewNote,
+			gramsEstimate: attribution.gramsEstimate,
 			filaments: attribution.filaments,
 			outputs: Option.none(),
 			setup,

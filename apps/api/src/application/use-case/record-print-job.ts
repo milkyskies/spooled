@@ -5,6 +5,7 @@ import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import {
+	type GramsEstimate,
 	PrinterJobId,
 	type PrintJobDetail,
 	PrintMinutes,
@@ -151,6 +152,8 @@ type SetupKey = "leftNozzleKey" | "rightNozzleKey" | "bedKey"
 // What the printer reports about a print. It names no purpose, and its setup is what spooled had stored as fitted.
 type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	readonly setup: PrintSetup
+	// Only the listener estimates grams, so a job entered by hand is never marked.
+	readonly gramsEstimate: Option.Option<GramsEstimate>
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -259,6 +262,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 				source: Option.getOrElse(input.source, () => "manual" as const),
 				printerJobId: input.printerJobId,
 				...reviewOf(input, match),
+				gramsEstimate: input.gramsEstimate,
 				plateId: Option.map(printedPlate, (plate) => plate.id),
 				...input.setup,
 			},
@@ -359,7 +363,12 @@ export const recordPrintJob = (
 			bedId: yield* resolvePrintBed(input.bedKey),
 		}
 
-		return yield* record({ ...input, setup, purpose: Option.some(input.purpose) })
+		return yield* record({
+			...input,
+			setup,
+			gramsEstimate: Option.none(),
+			purpose: Option.some(input.purpose),
+		})
 	})
 
 // The printer cannot say why it printed, so the job takes the purpose of the queue entry of its run, and is stock without one.

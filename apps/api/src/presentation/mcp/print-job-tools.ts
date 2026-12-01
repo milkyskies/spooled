@@ -45,7 +45,7 @@ const RecordPrintJobTool = Tool.make("RecordPrintJob", {
 
 const ListPrintJobsTool = Tool.make("ListPrintJobs", {
 	description:
-		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone. Filter by design slug, outcome, purpose, needsReview, or start time: startedFrom is included and startedBefore is excluded. A job with needsReview true is one the printer listener could not fully attribute, and its reviewNote says what is missing.",
+		"Read the recorded runs of the 3D printer, newest first, each with the filament it used, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone. Filter by design slug, outcome, purpose, needsReview, or start time: startedFrom is included and startedBefore is excluded. A job with needsReview true is one the printer listener could not fully attribute, and its reviewNote says what is missing. A job with gramsEstimate \"plate\" or \"progress\" holds estimated grams, so call them an estimate when you report them. \"plate\" means the printer's sliced file could not be read and the grams of the recorded plate were charged; the reviewNote says why. Estimated grams are already off the spools.",
 	parameters: ListPrintJobsInput,
 	success: Schema.Struct({ printJobs: Schema.Array(PrintJobDetail) }),
 	failure: DesignNotFound,
@@ -53,7 +53,7 @@ const ListPrintJobsTool = Tool.make("ListPrintJobs", {
 
 const GetPrintJobTool = Tool.make("GetPrintJob", {
 	description:
-		"Read one recorded run of the 3D printer by its id: the filament it used from each spool, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone.",
+		"Read one recorded run of the 3D printer by its id: the filament it used from each spool, the items it produced and its filament, electricity and total cost in yen. A job with no minutes has a null electricity cost, and its total counts filament alone. A job with gramsEstimate \"plate\" or \"progress\" holds estimated grams, which are already off the spools, and its reviewNote says how they were estimated.",
 	parameters: GetPrintJobInput,
 	success: PrintJobDetail,
 	failure: PrintJobNotFound,

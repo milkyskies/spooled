@@ -1,13 +1,16 @@
 import { DateTime, Effect, Option, Schedule, Stream } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import { blankReading } from "../../domain/models/live-printer-status"
+import { distrusted } from "../../domain/models/plate-at-start"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
+import type { RunStart } from "../../domain/models/run-start"
 import { printSetup, unknownSetup } from "../../domain/services/current-setup"
 import {
 	newPrintTracker,
 	PrintChange,
 	type PrintTracker,
+	rememberPlate,
 	trackPrint,
 } from "../../domain/services/print-tracker"
 import { PrinterFeed } from "../../domain/services/printer-feed"
@@ -16,6 +19,7 @@ import { readingOf } from "../../domain/services/printer-reading"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
 import { readFitted } from "./read-fitted"
+import { readPlateAtStart } from "./read-plate-at-start"
 import { recordFinishedPrint } from "./record-finished-print"
 import { startQueuedPlate } from "./start-queued-plate"
 
@@ -65,6 +69,26 @@ const readSetup = readFitted.pipe(
 	),
 )
 
+// A plate that cannot be read is never charged from.
+const readPlate = (plateName: string, start: RunStart) =>
+	readPlateAtStart(plateName, start).pipe(
+		Effect.catchCause((cause) =>
+			Effect.logError("could not read the plate of the print", cause).pipe(
+				Effect.annotateLogs({ plate: plateName }),
+				Effect.as(distrusted("spooled could not read the plate when the print started")),
+			),
+		),
+	)
+
+// The plate is read as its start is reported, ahead of the changes still waiting to be handled.
+const rememberStartedPlates = (tracker: PrintTracker, changes: ReadonlyArray<PrintChange>) =>
+	Effect.reduce(
+		changes.filter(PrintChange.$is("Started")),
+		() => tracker,
+		(held, { plateName, start }) =>
+			readPlate(plateName, start).pipe(Effect.map((plate) => rememberPlate(held, plate))),
+	)
+
 type Followed = { readonly tracker: PrintTracker; readonly setup: PrintSetup }
 
 const startsRun = (before: PrintTracker, after: PrintTracker) =>
@@ -80,11 +104,12 @@ const track = ({ tracker, setup }: Followed, event: PrinterEvent) =>
 		const now = yield* DateTime.nowAsDate
 		const [next, changes] = trackPrint(tracker, event, now)
 		const runSetup = startsRun(tracker, next) ? yield* readSetup : setup
+		const remembered = yield* rememberStartedPlates(next, changes)
 
-		yield* monitor.publish(readingOf(next))
+		yield* monitor.publish(readingOf(remembered))
 
 		return [
-			{ tracker: next, setup: runSetup },
+			{ tracker: remembered, setup: runSetup },
 			changes.map((change) => ({ change, setup: runSetup })),
 		] as const
 	})

@@ -28,7 +28,7 @@ import { PlateId } from "../../domain/models/plate-id"
 import { PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrinterEvent } from "../../domain/models/printer-report"
-import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
+import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { defaultSettings } from "../../domain/models/settings"
@@ -43,6 +43,7 @@ import {
 	Slug,
 	Yen,
 } from "../../domain/models/values"
+import { DbError } from "../../domain/repositories/db-error"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
@@ -101,6 +102,14 @@ const printStart = (mapping: ReadonlyArray<number>) => [
 const finished = delta({ gcode_state: "FINISH", mc_percent: 100 })
 
 const unused = () => Effect.die("not used")
+
+const whiteKey = FilamentKey.make("elegoo-rapid-petg-white")
+const supportKey = FilamentKey.make("bambu-support-for-pla")
+
+const filamentKeys = new Map([
+	[whiteId, whiteKey],
+	[supportId, supportKey],
+])
 
 const clipsPlateId = PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b20")
 
@@ -169,6 +178,7 @@ const earlierSuccess = new PrintJobRecord({
 	printerJobId: Option.none(),
 	needsReview: false,
 	reviewNote: Option.none(),
+	gramsEstimate: Option.none(),
 	plateId: Option.none(),
 	filaments: [
 		{
@@ -191,7 +201,8 @@ const earlierSuccess = new PrintJobRecord({
 	updatedAt: new Date(0),
 })
 
-const makeStore = () => {
+// A file problem is why the sliced file cannot be read. Without one the fixture is read.
+const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const spool = (id: SpoolId) =>
 		new Spool({
 			id,
@@ -224,6 +235,8 @@ const makeStore = () => {
 		queue,
 		readings,
 		fitted: makeFittedStore(),
+		fileProblem,
+		platesUnreadable: false,
 	}
 }
 
@@ -267,7 +280,10 @@ const makeTestLive = (
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
 			slicedFilaments: (file) =>
-				readSlicedPlates(sliced).pipe(
+				Option.match(store.fileProblem, {
+					onNone: () => readSlicedPlates(sliced),
+					onSome: (reason): ReturnType<typeof readSlicedPlates> => Result.fail(reason),
+				}).pipe(
 					Result.flatMap((plates) =>
 						printedPlate(plates, file.plateIndex).pipe(
 							Result.fromOption(() => "the plate is not in the file"),
@@ -282,10 +298,14 @@ const makeTestLive = (
 		Layer.succeed(PrinterSlotRepository, {
 			findAll: () =>
 				Effect.sync(() =>
-					Array.from(store.slots.values(), (stored) => ({
-						...stored,
-						filamentKey: Option.none(),
-					})),
+					Array.from(
+						store.slots.values(),
+						(stored) =>
+							new ListedPrinterSlot({
+								...stored,
+								filamentKey: Option.flatMapNullishOr(stored.spoolId, (id) => filamentKeys.get(id)),
+							}),
+					),
 				),
 			unload: unused,
 			put: unused,
@@ -324,7 +344,12 @@ const makeTestLive = (
 			update: unused,
 		}),
 		Layer.succeed(PlateRepository, {
-			findAll: () => Effect.sync(() => store.plates),
+			findAll: () =>
+				Effect.suspend(() =>
+					store.platesUnreadable
+						? Effect.fail(new DbError({ cause: "gone" }))
+						: Effect.succeed(store.plates),
+				),
 			findById: unused,
 			insert: unused,
 			update: unused,
@@ -470,6 +495,7 @@ describe("printer listener", () => {
 				printerJobId: Option.some("2906-60"),
 				needsReview: false,
 				reviewNote: Option.none(),
+				gramsEstimate: Option.none(),
 			})
 			expect(gramsBySpool(job)).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
 			expect(store.spools.get(whiteId)?.remainingGrams).toBe(962.72)
@@ -540,6 +566,7 @@ describe("printer listener", () => {
 			expect(job?.outcome).toBe("failed")
 			expect(job?.needsReview).toBe(false)
 			expect(job?.reviewNote).toEqual(Option.some("Grams are estimated from 40% progress."))
+			expect(job?.gramsEstimate).toEqual(Option.some("progress"))
 			expect(gramsBySpool(job)).toEqual({ [whiteId]: 14.91, [supportId]: 3.36 })
 		}),
 	)
@@ -774,6 +801,7 @@ describe("printer listener", () => {
 				printerJobId: Option.none(),
 				needsReview: Option.none(),
 				reviewNote: Option.none(),
+				gramsEstimate: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
 				setup: unknownSetup,
@@ -789,6 +817,267 @@ describe("printer listener", () => {
 			expect(store.jobs[0]?.purpose).toBe(lost.purpose)
 			expect(store.queue.map((entry) => entry.status)).toEqual(lost.statuses)
 			expect(cost.unitCostYen).toEqual(Option.some(lost.unitCostYen))
+		}),
+	)
+})
+
+const hookGrams = 53.22
+
+const hookPlate = (changes: Partial<PlateRecord> = {}) =>
+	new PlateRecord({
+		...clipsPlate,
+		filaments: [
+			{ filamentKey: whiteKey, grams: PositiveGrams.make(hookGrams), temperatures: Option.none() },
+		],
+		slice: Option.some({ current: true, changed: [], checkedAt: new Date(0) }),
+		...changes,
+	})
+
+const noFile = "the printer did not name a file that can be read over FTP"
+
+const unreadableStore = (plates: ReadonlyArray<PlateRecord>) => {
+	const store = makeStore(Option.some(noFile))
+	store.plates.push(...plates)
+
+	return store
+}
+
+// Only the first slicer filament is used, and it comes from the white spool in ams1-3.
+const oneColour = [2]
+
+const noteOf = (job: PrintJobRecord | undefined) =>
+	Option.getOrElse(job?.reviewNote ?? Option.none(), () => "")
+
+describe("printer listener, a file that cannot be read", () => {
+	// The same plate sliced again at a moment of the test clock, which starts at zero.
+	const slicedAgain = (at: Date) =>
+		hookPlate({
+			filaments: [
+				{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+			],
+			updatedAt: at,
+		})
+
+	const meanwhile = (change: () => void) => Stream.fromEffectDrain(Effect.sync(change))
+
+	const followFeed = (
+		feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
+		store: ReturnType<typeof makeStore>,
+	) => followPrinter.pipe(Effect.provide(makeTestLive(store, feed)), Effect.as(store))
+
+	const expectNothingCharged = (store: ReturnType<typeof makeStore>, why: string) => {
+		const [job] = store.jobs
+
+		expect(store.jobs).toHaveLength(1)
+		expect(job).toMatchObject({ needsReview: true, gramsEstimate: Option.none() })
+		expect(gramsBySpool(job)).toEqual({})
+		expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		expect(noteOf(job)).toContain(`No grams were recorded: ${noFile}.`)
+		expect(noteOf(job)).toContain(why)
+	}
+
+	it.effect("charges the plate's grams to the spool in the reported slot, as an estimate", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[...printStart(oneColour), later("1 hour", finished)],
+				unreadableStore([hookPlate()]),
+			)
+			const [job] = store.jobs
+
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 53.22 })
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(946.78)
+			expect(store.spools.get(supportId)?.remainingGrams).toBe(1000)
+			expect(job).toMatchObject({ needsReview: false, gramsEstimate: Option.some("plate") })
+			expect(noteOf(job)).toBe(
+				`The grams are an estimate from the plate "cable-clips" as it was when the print started, because the sliced file was not read: ${noFile}. The filament flushed as the print starts is not counted, so the true use is a little higher.`,
+			)
+		}),
+	)
+
+	it.effect("charges a stopped print the share of its progress", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[
+					...printStart(oneColour),
+					later("20 minutes", delta({ mc_percent: 40 })),
+					later("1 minute", delta({ gcode_state: "FAILED" })),
+				],
+				unreadableStore([hookPlate()]),
+			)
+			const [job] = store.jobs
+
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 21.29 })
+			expect(job?.gramsEstimate).toEqual(Option.some("plate"))
+			expect(noteOf(job)).toContain("They are the share for 40% progress.")
+		}),
+	)
+
+	it.effect("keeps the grams of the start when the plate is sliced again during the print", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+
+			yield* followFeed(
+				replay(printStart(oneColour)).pipe(
+					Stream.concat(meanwhile(() => store.plates.splice(0, 1, slicedAgain(new Date(400_000))))),
+					Stream.concat(replay([later("1 hour", finished)])),
+				),
+				store,
+			)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+		}),
+	)
+
+	it.effect("takes the grams of a readable file over the plate's", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(hookPlate())
+
+			yield* follow([...printStart(oneColour), later("1 hour", finished)], store)
+
+			// The fixture's file holds two filaments, and this print maps only the first to a tray.
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28 })
+			expect(store.jobs[0]?.gramsEstimate).toEqual(Option.none())
+		}),
+	)
+
+	it.effect.each([
+		{ plate: "no plate", plates: [], why: 'no plate is recorded under the name "cable-clips"' },
+		{
+			plate: "an old slice",
+			plates: [
+				hookPlate({
+					slice: Option.some({ current: false, changed: ["hook.step"], checkedAt: new Date(0) }),
+				}),
+			],
+			why: "was not current when the print started",
+		},
+		{
+			plate: "a plate listing another filament than the slot holds",
+			plates: [
+				hookPlate({
+					filaments: [
+						{ filamentKey: supportKey, grams: PositiveGrams.make(5), temperatures: Option.none() },
+					],
+				}),
+			],
+			why: "The slot ams1-3 holds elegoo-rapid-petg-white, which the plate does not list.",
+		},
+		{
+			plate: "a plate changed after the print started",
+			plates: [slicedAgain(new Date(90_000))],
+			why: 'the plate "cable-clips" was changed after this print started',
+		},
+	])("charges nothing and asks for review with $plate", ({ plates, why }) =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[...printStart(oneColour), later("1 hour", finished)],
+				unreadableStore(plates),
+			)
+
+			expectNothingCharged(store, why)
+		}),
+	)
+
+	it.effect("records the print without grams when the plate cannot be read at the start", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+			store.platesUnreadable = true
+
+			yield* followFeed(
+				replay(printStart(oneColour)).pipe(
+					Stream.concat(
+						meanwhile(() => {
+							store.platesUnreadable = false
+						}),
+					),
+					Stream.concat(replay([later("1 hour", finished)])),
+				),
+				store,
+			)
+
+			expectNothingCharged(store, "spooled could not read the plate when the print started")
+		}),
+	)
+
+	// A restarted spooled joins the print twenty minutes in. The printer says it started at ten.
+	const joinedPartway = (startTime: Record<string, unknown>) => [
+		later("20 minutes", PrinterEvent.Connected()),
+		later(0, message({ ...recorded.print, mapping: oneColour, ...startTime })),
+		later("1 hour", finished),
+	]
+	const startedAtTen = { gcode_start_time: "600" }
+
+	it.effect("charges a print it joined partway when the plate is older than its start", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(joinedPartway(startedAtTen), unreadableStore([hookPlate()]))
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+			expect(store.jobs[0]).toMatchObject({
+				needsReview: false,
+				gramsEstimate: Option.some("plate"),
+			})
+		}),
+	)
+
+	it.effect.each([
+		{
+			case: "the plate changed since the printer's start",
+			plate: slicedAgain(new Date(900_000)),
+			startTime: startedAtTen,
+			why: "was not last changed clearly before the start the printer gave",
+		},
+		{
+			case: "the printer gives no start time",
+			plate: hookPlate(),
+			startTime: {},
+			why: "the printer gave no start time",
+		},
+	])("charges nothing for a print it joined partway when $case", ({ plate, startTime, why }) =>
+		Effect.gen(function* () {
+			const store = yield* follow(joinedPartway(startTime), unreadableStore([plate]))
+
+			expectNothingCharged(store, why)
+		}),
+	)
+
+	it.effect("keeps the grams of the start across a reconnection", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+
+			yield* followFeed(
+				replay(printStart(oneColour)).pipe(
+					Stream.concat(meanwhile(() => store.plates.splice(0, 1, slicedAgain(new Date(400_000))))),
+					Stream.concat(
+						replay([
+							later("10 minutes", PrinterEvent.Connected()),
+							later(0, running(oneColour)),
+							later("1 hour", finished),
+						]),
+					),
+				),
+				store,
+			)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+		}),
+	)
+
+	it.effect("charges nothing when the progress fell across a reconnection", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[
+					...printStart(oneColour),
+					later("20 minutes", delta({ mc_percent: 60 })),
+					later("10 minutes", PrinterEvent.Connected()),
+					// The recorded report is at 2 percent, so another print of the name has started.
+					later(0, running(oneColour)),
+					later("1 hour", finished),
+				],
+				unreadableStore([hookPlate()]),
+			)
+
+			expectNothingCharged(store, "a later print of the same plate may have started meanwhile")
 		}),
 	)
 })
