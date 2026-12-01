@@ -1,0 +1,256 @@
+import { PgClient } from "@effect/sql-pg"
+import { describe, expect, layer } from "@effect/vitest"
+import { sql } from "drizzle-orm"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
+import { migrate } from "drizzle-orm/effect-postgres/migrator"
+import { Effect, Layer, Option, Redacted, Result, Schema } from "effect"
+import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
+import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
+import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
+import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
+import { getPrintJob } from "../../application/use-case/get-print-job"
+import { listPrintJobEdits } from "../../application/use-case/list-print-job-edits"
+import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
+import {
+	RecordSpoolPurchaseInput,
+	recordSpoolPurchase,
+} from "../../application/use-case/record-spool-purchase"
+import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import { DbError } from "../../domain/repositories/db-error"
+import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
+import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { StockRepository } from "../../domain/repositories/stock-repository"
+import { CurrentActor } from "../../domain/services/current-actor"
+import { IdGeneratorLive } from "../../domain/services/id-generator"
+import { RepositoriesLive } from "./repositories-live"
+
+// These tests empty the database they run in, so they only accept one whose name ends in _test.
+const url = Option.fromUndefinedOr(process.env.TEST_DATABASE_URL).pipe(
+	Option.filter((value) => URL.canParse(value) && new URL(value).pathname.endsWith("_test")),
+)
+
+const SqlTest = PgClient.layer({
+	url: Redacted.make(Option.getOrElse(url, () => "postgres://unused")),
+})
+
+const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive).pipe(Layer.provideMerge(SqlTest))
+
+const decoded =
+	<A, I, B, E, R>(schema: Schema.Codec<A, I>, useCase: (input: A) => Effect.Effect<B, E, R>) =>
+	(input: I) =>
+		Schema.decodeUnknownEffect(schema)(input).pipe(Effect.flatMap(useCase))
+
+const addDesign = decoded(CreateDesignInput, createDesign)
+const addFilament = decoded(CreateFilamentInput, createFilament)
+const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
+const addProduct = decoded(CreateProductInput, createProduct)
+const addPlate = decoded(CreatePlateInput, createPlate)
+const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
+const correct = decoded(UpdatePrintJobInput, updatePrintJob)
+
+const emptyDatabase = Effect.gen(function* () {
+	const db = yield* makeWithDefaults()
+
+	yield* migrate(db, {
+		migrationsFolder: new URL("../../../drizzle/migrations", import.meta.url).pathname,
+	})
+	yield* db.execute(sql`truncate design, filament, nozzle, bed, task, queue_entry cascade`)
+})
+
+// Two spools of 1000 g, and a stock print of two hooks that used 38 g of the first.
+const recordedPrint = Effect.gen(function* () {
+	yield* emptyDatabase
+	yield* addDesign({ slug: "hooks", name: "Hooks" })
+	yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+
+	const purchase = {
+		filamentKey: "petg-white",
+		shop: "Amazon",
+		purchasedOn: "2026-11-20",
+		priceYen: 2000,
+		netGrams: 1000,
+	}
+	const first = yield* buySpool(purchase)
+	const second = yield* buySpool(purchase)
+
+	yield* addProduct({ designSlug: "hooks", sku: "HOOK", name: "Hook", stockTarget: 2 })
+	yield* addPlate({
+		designSlug: "hooks",
+		name: "pair",
+		outputs: [{ productSku: "HOOK", quantity: 2 }],
+		filaments: [{ filamentKey: "petg-white", grams: 38 }],
+	})
+
+	const report = {
+		startedAt: "2026-12-01T10:00:00Z",
+		finishedAt: "2026-12-01T12:00:00Z",
+		minutes: 120,
+		plate: "pair",
+		outcome: "success" as const,
+		purpose: "stock" as const,
+		source: "printer" as const,
+		printerJobId: "printer-1",
+		needsReview: true,
+		reviewNote: "The spool is a guess.",
+		filaments: [{ spoolId: first.id, grams: 38 }],
+	}
+	const job = yield* recordJob(report)
+
+	return { job, report, first, second }
+})
+
+const seen = (job: { readonly id: string; readonly updatedAt: Date }) => ({
+	id: job.id,
+	seenUpdatedAt: job.updatedAt.toISOString(),
+})
+
+const weights = Effect.gen(function* () {
+	const spools = yield* SpoolRepository
+	const found = yield* spools.findAll({})
+
+	return found.toSorted((a, b) => a.id.localeCompare(b.id)).map((spool) => spool.remainingGrams)
+})
+
+const hooksInStock = Effect.gen(function* () {
+	const stock = yield* StockRepository
+	const rows = yield* stock.findStock({})
+
+	return rows.map((row) => row.quantity)
+})
+
+const everything = (id: Parameters<typeof getPrintJob>[0]["id"]) =>
+	Effect.all({
+		job: getPrintJob({ id }),
+		weights,
+		stock: hooksInStock,
+		history: listPrintJobEdits({ id }),
+	})
+
+describe.skipIf(Option.isNone(url))("correcting a print, against Postgres", () => {
+	// The tests share one database, so they run one at a time.
+	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
+		it.effect("stores every corrected field and replaces the spools used", () =>
+			Effect.gen(function* () {
+				const { job, second } = yield* recordedPrint
+				const changed = yield* correct({
+					...seen(job),
+					startedAt: "2026-12-01T09:30:00Z",
+					finishedAt: null,
+					minutes: null,
+					outcome: "failed",
+					purpose: "test",
+					failureReason: "Warped.",
+					notes: "Brim next time.",
+					needsReview: false,
+					filaments: [{ spoolId: second.id, grams: 12.345 }],
+				})
+
+				expect(changed).toMatchObject({
+					startedAt: new Date("2026-12-01T09:30:00Z"),
+					finishedAt: Option.none(),
+					minutes: Option.none(),
+					outcome: "failed",
+					purpose: "test",
+					failureReason: Option.some("Warped."),
+					notes: Option.some("Brim next time."),
+					needsReview: false,
+					reviewNote: Option.some("The spool is a guess."),
+					outputs: [],
+					filaments: [{ spoolId: second.id, grams: 12.35 }],
+				})
+				expect(yield* weights).toStrictEqual([1000, 987.65])
+				expect(yield* hooksInStock).toStrictEqual([0])
+				expect(changed.updatedAt.getTime()).toBeGreaterThan(job.updatedAt.getTime())
+
+				const cleared = yield* correct({ ...seen(changed), failureReason: null, notes: null })
+
+				expect([cleared.failureReason, cleared.notes]).toStrictEqual([Option.none(), Option.none()])
+				expect(cleared.filaments).toStrictEqual(changed.filaments)
+			}),
+		)
+
+		it.effect("reads the history back as it was saved, newest first, and restores the items", () =>
+			Effect.gen(function* () {
+				const { job, first } = yield* recordedPrint
+				const failed = yield* correct({
+					...seen(job),
+					outcome: "failed",
+					finishedAt: "2026-12-01T11:00:00Z",
+					filaments: [{ spoolId: first.id, grams: 20 }],
+				}).pipe(Effect.provideService(CurrentActor, { name: "owner-app" }))
+				const fine = yield* correct({ ...seen(failed), outcome: "success" })
+				const history = yield* listPrintJobEdits({ id: job.id })
+
+				expect(history).toStrictEqual([
+					Option.getOrThrow(fine.edit),
+					Option.getOrThrow(failed.edit),
+				])
+				expect(history.map((edit) => edit.actor)).toStrictEqual(["local", "owner-app"])
+				expect(fine.outputs).toStrictEqual(job.outputs)
+				expect(yield* hooksInStock).toStrictEqual([2])
+				expect(yield* weights).toStrictEqual([980, 1000])
+			}),
+		)
+
+		it.effect("changes nothing at all when one write of the correction fails", () =>
+			Effect.gen(function* () {
+				const { job, second } = yield* recordedPrint
+				const before = yield* everything(job.id)
+				const edits = yield* PrintJobEditRepository
+				// The history is the last write, so the job, the stock and the spools are written before it fails.
+				const error = yield* correct({
+					...seen(job),
+					outcome: "failed",
+					filaments: [{ spoolId: second.id, grams: 50 }],
+				}).pipe(
+					Effect.provideService(PrintJobEditRepository, {
+						...edits,
+						insert: () => Effect.fail(new DbError({ cause: "the disk is full" })),
+					}),
+					Effect.flip,
+				)
+
+				expect(error._tag).toBe("DbError")
+				expect(yield* everything(job.id)).toStrictEqual(before)
+			}),
+		)
+
+		it.effect("saves one of two corrections made at the same moment from the same reading", () =>
+			Effect.gen(function* () {
+				const { job, first } = yield* recordedPrint
+				const save = (grams: number) =>
+					correct({ ...seen(job), filaments: [{ spoolId: first.id, grams }] }).pipe(Effect.result)
+				const results = yield* Effect.all([save(41), save(50)], { concurrency: 2 })
+
+				expect(results.filter(Result.isSuccess)).toHaveLength(1)
+				expect(results.filter(Result.isFailure).map((result) => result.failure)).toMatchObject([
+					{ _tag: "PrintJobChanged" },
+				])
+
+				const after = yield* everything(job.id)
+
+				expect(after.history).toHaveLength(1)
+				expect(after.weights[0]).toBe(1000 - (after.job.filaments[0]?.grams ?? 0))
+			}),
+		)
+
+		it.effect("keeps the correction when the printer reports the same end again", () =>
+			Effect.gen(function* () {
+				const { job, report, first } = yield* recordedPrint
+
+				yield* correct({
+					...seen(job),
+					outcome: "failed",
+					filaments: [{ spoolId: first.id, grams: 20 }],
+				})
+
+				const corrected = yield* everything(job.id)
+				const again = yield* recordJob(report)
+
+				expect(again.id).toBe(job.id)
+				expect(again.outcome).toBe("failed")
+				expect(yield* everything(job.id)).toStrictEqual(corrected)
+			}),
+		)
+	})
+})

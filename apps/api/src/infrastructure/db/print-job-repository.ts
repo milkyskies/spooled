@@ -73,6 +73,28 @@ export const PrintJobRepositoryLive = Layer.effect(
 	Effect.gen(function* () {
 		const db = yield* makeWithDefaults()
 
+		const insertFilaments = (
+			printJobId: PrintJobId,
+			filaments: ReadonlyArray<NewPrintJobFilament>,
+		) =>
+			Effect.gen(function* () {
+				// Drizzle rejects an insert with no rows.
+				if (filaments.length === 0) return
+
+				yield* db
+					.insert(printJobFilamentTable)
+					.values(filaments.map(({ spoolId, grams }) => ({ spoolId, grams, printJobId })))
+			})
+
+		const insertOutputs = (printJobId: PrintJobId, outputs: ReadonlyArray<NewPrintJobOutput>) =>
+			Effect.gen(function* () {
+				if (outputs.length === 0) return
+
+				yield* db
+					.insert(printJobOutputTable)
+					.values(outputs.map(({ productId, quantity }) => ({ productId, quantity, printJobId })))
+			})
+
 		const findWhere = (condition: SQL | undefined) =>
 			Effect.gen(function* () {
 				const found = yield* jobs.many(
@@ -191,17 +213,38 @@ export const PrintJobRepositoryLive = Layer.effect(
 		// Drizzle leaves a column untouched when its value is undefined.
 		const update = (id: PrintJobId, patch: PrintJobPatch) =>
 			wrapDbError(
-				db
-					.update(printJobTable)
-					.set({
-						purpose: patch.purpose,
-						leftNozzleId: patch.leftNozzleId && Option.getOrNull(patch.leftNozzleId),
-						rightNozzleId: patch.rightNozzleId && Option.getOrNull(patch.rightNozzleId),
-						bedId: patch.bedId && Option.getOrNull(patch.bedId),
-						updatedAt: sql`now()`,
-					})
-					.where(eq(printJobTable.id, id)),
-			).pipe(Effect.asVoid)
+				Effect.gen(function* () {
+					yield* db
+						.update(printJobTable)
+						.set({
+							startedAt: patch.startedAt,
+							finishedAt: patch.finishedAt && Option.getOrNull(patch.finishedAt),
+							minutes: patch.minutes && Option.getOrNull(patch.minutes),
+							outcome: patch.outcome,
+							purpose: patch.purpose,
+							failureReason: patch.failureReason && Option.getOrNull(patch.failureReason),
+							notes: patch.notes && Option.getOrNull(patch.notes),
+							needsReview: patch.needsReview,
+							plateId: patch.plateId && Option.getOrNull(patch.plateId),
+							leftNozzleId: patch.leftNozzleId && Option.getOrNull(patch.leftNozzleId),
+							rightNozzleId: patch.rightNozzleId && Option.getOrNull(patch.rightNozzleId),
+							bedId: patch.bedId && Option.getOrNull(patch.bedId),
+							// Strictly later even for two writes in the same millisecond, which is all a client can compare.
+							updatedAt: sql`greatest(now(), ${printJobTable.updatedAt} + interval '1 millisecond')`,
+						})
+						.where(eq(printJobTable.id, id))
+
+					if (patch.filaments !== undefined) {
+						yield* db.delete(printJobFilamentTable).where(eq(printJobFilamentTable.printJobId, id))
+						yield* insertFilaments(id, patch.filaments)
+					}
+
+					if (patch.outputs !== undefined) {
+						yield* db.delete(printJobOutputTable).where(eq(printJobOutputTable.printJobId, id))
+						yield* insertOutputs(id, patch.outputs)
+					}
+				}),
+			)
 
 		const findByPrinterJobId = (printerJobId: PrinterJobId) =>
 			findWhere(eq(printJobTable.printerJobId, printerJobId)).pipe(
@@ -237,18 +280,8 @@ export const PrintJobRepositoryLive = Layer.effect(
 
 					if (inserted.length === 0) return false
 
-					// Drizzle rejects an insert with no rows.
-					if (filaments.length > 0) {
-						yield* db
-							.insert(printJobFilamentTable)
-							.values(filaments.map((filament) => ({ ...filament, printJobId: job.id })))
-					}
-
-					if (outputs.length > 0) {
-						yield* db
-							.insert(printJobOutputTable)
-							.values(outputs.map((output) => ({ ...output, printJobId: job.id })))
-					}
+					yield* insertFilaments(job.id, filaments)
+					yield* insertOutputs(job.id, outputs)
 
 					return true
 				}),

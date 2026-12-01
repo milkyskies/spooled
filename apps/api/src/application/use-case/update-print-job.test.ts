@@ -1,39 +1,97 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Option } from "effect"
-import { PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
+import { Effect, Layer, Option, Schema } from "effect"
+import { DesignId } from "../../domain/models/design"
+import { FilamentId } from "../../domain/models/filament"
+import type { NozzleId } from "../../domain/models/nozzle"
+import { PlateRecord } from "../../domain/models/plate"
+import { PlateId } from "../../domain/models/plate-id"
+import { PrintJobRecord, type PrintOutcome } from "../../domain/models/print-job"
+import type { PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { ProductId } from "../../domain/models/product"
-import { StockMovement, StockMovementId } from "../../domain/models/stock"
-import { BedKey, NozzleKey, Sku } from "../../domain/models/values"
+import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
+import { ProductStock, StockMovement, StockMovementId } from "../../domain/models/stock"
+import {
+	BedKey,
+	CalendarDate,
+	FilamentKey,
+	Grams,
+	NozzleKey,
+	PositiveGrams,
+	Sku,
+	Slug,
+	Yen,
+} from "../../domain/models/values"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
+import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
-import { updatePrintJob } from "./update-print-job"
+import {
+	AssistantUpdatePrintJobInput,
+	UpdatePrintJobInput,
+	updatePrintJob,
+} from "./update-print-job"
 
-const jobId = PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
-const clipId = ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
-const hookId = ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12")
+const uuid = (suffix: number) => `01902d4e-7a1c-7c3f-bf2a-${suffix.toString().padStart(12, "0")}`
 
-const outputs = [
-	{ productId: clipId, productSku: Sku.make("CLIP"), quantity: 4 },
-	{ productId: hookId, productSku: Sku.make("HOOK"), quantity: 1 },
-]
+const jobId = PrintJobId.make(uuid(1))
+const clipId = ProductId.make(uuid(11))
+const hookId = ProductId.make(uuid(12))
+const whiteId = SpoolId.make(uuid(21))
+const blackId = SpoolId.make(uuid(22))
+const goneId = SpoolId.make(uuid(23))
+const plateId = PlateId.make(uuid(31))
+const designId = DesignId.make(uuid(41))
 
-const printed = (purpose: PrintPurpose) =>
+const skus = new Map([
+	[clipId, Sku.make("CLIP")],
+	[hookId, Sku.make("HOOK")],
+])
+
+const clip = (quantity: number) => ({ productId: clipId, productSku: Sku.make("CLIP"), quantity })
+const hook = (quantity: number) => ({ productId: hookId, productSku: Sku.make("HOOK"), quantity })
+
+const used = (spoolId: SpoolId, grams: number) => ({
+	spoolId,
+	filamentKey: FilamentKey.make("petg"),
+	grams: PositiveGrams.make(grams),
+	spoolPriceYen: Yen.make(2000),
+	spoolNetGrams: PositiveGrams.make(1000),
+})
+
+const spool = (id: SpoolId, remainingGrams: number, status: SpoolStatus = "open") =>
+	new Spool({
+		id,
+		filamentId: FilamentId.make(uuid(51)),
+		shop: "Amazon",
+		purchasedOn: CalendarDate.make("2026-11-20"),
+		priceYen: Yen.make(2000),
+		netGrams: PositiveGrams.make(1000),
+		remainingGrams: Grams.make(remainingGrams),
+		status,
+		notes: Option.none(),
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+const printed = (fields: Partial<PrintJobRecord> = {}) =>
 	new PrintJobRecord({
 		id: jobId,
-		startedAt: new Date(0),
-		finishedAt: Option.none(),
-		minutes: Option.none(),
+		startedAt: new Date("2026-12-01T10:00:00Z"),
+		finishedAt: Option.some(new Date("2026-12-01T12:00:00Z")),
+		minutes: Option.some(120),
 		plate: Option.none(),
 		designId: Option.none(),
 		designSlug: Option.none(),
 		outcome: "success",
-		purpose,
+		purpose: "stock",
 		failureReason: Option.none(),
 		notes: Option.none(),
 		source: "manual",
@@ -41,8 +99,8 @@ const printed = (purpose: PrintPurpose) =>
 		needsReview: false,
 		reviewNote: Option.none(),
 		plateId: Option.none(),
-		filaments: [],
-		outputs,
+		filaments: [used(whiteId, 38)],
+		outputs: [clip(4), hook(1)],
 		plateOutputs: [],
 		leftNozzleId: Option.none(),
 		rightNozzleId: Option.none(),
@@ -52,13 +110,18 @@ const printed = (purpose: PrintPurpose) =>
 		bedKey: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
+		...fields,
 	})
+
+// A job that did not succeed has no finished items.
+const unsuccessful = (outcome: PrintOutcome, fields: Partial<PrintJobRecord> = {}) =>
+	printed({ outcome, outputs: [], ...fields })
 
 const movement = (productId: ProductId, quantity: number, index: number) =>
 	new StockMovement({
-		id: StockMovementId.make(`01902d4e-7a1c-7c3f-bf2a-0000000001${index}0`),
+		id: StockMovementId.make(uuid(600 + index)),
 		productId,
-		productSku: Sku.make("CLIP"),
+		productSku: skus.get(productId) ?? Sku.make("OTHER"),
 		quantity,
 		reason: "printed",
 		printJobId: Option.some(jobId),
@@ -69,58 +132,193 @@ const movement = (productId: ProductId, quantity: number, index: number) =>
 		updatedAt: new Date(0),
 	})
 
+const sold = (productId: ProductId, quantity: number, index: number) =>
+	new StockMovement({
+		...movement(productId, -quantity, index),
+		reason: "sold",
+		printJobId: Option.none(),
+	})
+
 const direct = nozzle(901, "direct-04", { fits: "left" })
 const bowden = nozzle(902, "bowden-06", { diameterMm: 0.6, fits: "right" })
 const textured = bed(903, "textured")
 
-const unused = () => Effect.die("not used")
-
-const makeStore = (purpose: PrintPurpose, movements: ReadonlyArray<StockMovement>) => ({
-	job: printed(purpose),
-	movements: [...movements],
+const clipPlate = new PlateRecord({
+	id: plateId,
+	designId,
+	designSlug: Slug.make("clips"),
+	name: "clips",
+	minutes: Option.none(),
+	notes: Option.none(),
+	nozzleDiameterMm: Option.none(),
+	bedType: Option.none(),
+	slice: Option.none(),
+	outputsChangedAt: Option.none(),
+	createdAt: new Date(0),
+	updatedAt: new Date(0),
+	outputs: [clip(4)],
+	filaments: [],
 })
 
-const inStock = (store: ReturnType<typeof makeStore>) =>
-	[clipId, hookId].map((productId) =>
-		store.movements
-			.filter((stored) => stored.productId === productId)
-			.reduce((sum, stored) => sum + stored.quantity, 0),
-	)
+const nozzleKey = (id: NozzleId) => (id === direct.id ? direct.key : bowden.key)
 
-const makeTestLive = (store: ReturnType<typeof makeStore>) => {
-	let nextId = 0
+type Setup = {
+	readonly job?: PrintJobRecord
+	// Defaults to the movements that recording the job would have written.
+	readonly movements?: ReadonlyArray<StockMovement>
+	readonly spools?: ReadonlyArray<Spool>
+	readonly plates?: ReadonlyArray<PlateRecord>
+}
+
+const recordedMovements = (job: PrintJobRecord) =>
+	job.purpose === "stock"
+		? job.outputs.map((output, index) => movement(output.productId, output.quantity, index))
+		: []
+
+const makeStore = ({ job = printed(), movements, spools, plates = [] }: Setup = {}) => {
+	const edits: Array<PrintJobEdit> = []
+	const locks: Array<string> = []
+
+	return {
+		job,
+		movements: [...(movements ?? recordedMovements(job))],
+		spools: new Map(
+			(spools ?? [spool(whiteId, 500), spool(blackId, 200, "sealed")]).map((s) => [s.id, s]),
+		),
+		plates,
+		edits,
+		writes: 0,
+		locks,
+	}
+}
+
+type Store = ReturnType<typeof makeStore>
+
+const unused = () => Effect.die("not used")
+
+const quantityOf = (store: Store, productId: ProductId) =>
+	store.movements
+		.filter((stored) => stored.productId === productId)
+		.reduce((sum, stored) => sum + stored.quantity, 0)
+
+const inStock = (store: Store) => [quantityOf(store, clipId), quantityOf(store, hookId)]
+
+const left = (store: Store, id: SpoolId) => store.spools.get(id)?.remainingGrams
+
+const makeTestLive = (store: Store) => {
+	let nextId = 100
 
 	return Layer.mergeAll(
 		makeFittedLive(makeFittedStore([direct, bowden], [textured])),
-		Layer.succeed(IdGenerator, {
-			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
-		}),
+		Layer.succeed(IdGenerator, { nextId: () => Effect.sync(() => uuid(++nextId)) }),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(QueueRepository, {
-			lock: () => Effect.void,
+			lock: () => Effect.sync(() => void store.locks.push("queue")),
 			findActive: unused,
 			findById: unused,
 			insert: unused,
 			update: unused,
 		}),
+		Layer.succeed(PlateRepository, {
+			findAll: ({ name }) =>
+				Effect.succeed(store.plates.filter((plate) => name === undefined || plate.name === name)),
+			findById: unused,
+			insert: unused,
+			update: unused,
+			remove: unused,
+			hasPrintJobs: unused,
+			hasQueueEntries: unused,
+		}),
 		Layer.succeed(PrintJobRepository, {
-			countPlateRuns: unused,
+			countPlateRuns: () => Effect.succeed(new Map()),
 			findAll: unused,
 			findById: (id) =>
 				Effect.sync(() => Option.liftPredicate(store.job, (stored) => stored.id === id)),
 			findForUpdate: (id) =>
-				Effect.sync(() => Option.liftPredicate(store.job, (stored) => stored.id === id)),
+				Effect.sync(() => {
+					store.locks.push("job")
+
+					return Option.liftPredicate(store.job, (stored) => stored.id === id)
+				}),
 			findByPrinterJobId: unused,
 			insert: unused,
-			update: (_id, patch) =>
+			update: (_id, { filaments, outputs, ...patch }) =>
 				Effect.sync(() => {
-					store.job = new PrintJobRecord({ ...store.job, ...patch })
+					store.writes += 1
+					const next = { ...store.job, ...patch }
+
+					store.job = new PrintJobRecord({
+						...next,
+						// The database reads each key back through its id.
+						leftNozzleKey: Option.map(next.leftNozzleId, nozzleKey),
+						rightNozzleKey: Option.map(next.rightNozzleId, nozzleKey),
+						bedKey: Option.map(next.bedId, () => textured.key),
+						filaments:
+							filaments?.map(({ spoolId, grams }) => used(spoolId, grams)) ?? store.job.filaments,
+						outputs:
+							outputs?.map(({ productId, quantity }) => ({
+								productId,
+								productSku: skus.get(productId) ?? Sku.make("OTHER"),
+								quantity,
+							})) ?? store.job.outputs,
+						updatedAt: new Date(store.job.updatedAt.getTime() + 1),
+					})
+				}),
+		}),
+		Layer.succeed(PrintJobEditRepository, {
+			findByPrintJob: () => Effect.sync(() => store.edits.toReversed()),
+			insert: (edit) => Effect.sync(() => void store.edits.push(edit)),
+		}),
+		Layer.succeed(SpoolRepository, {
+			findAll: unused,
+			findForUpdate: (id) =>
+				Effect.sync(() => {
+					store.locks.push(id)
+
+					return Option.fromUndefinedOr(store.spools.get(id))
+				}),
+			insert: unused,
+			update: (id, patch) =>
+				Effect.sync(() => {
+					const found = Option.fromUndefinedOr(store.spools.get(id))
+					const changed = Option.map(
+						found,
+						(stored) =>
+							new Spool({
+								...stored,
+								remainingGrams: patch.remainingGrams ?? stored.remainingGrams,
+								status: patch.status ?? stored.status,
+							}),
+					)
+
+					Option.map(changed, (next) => store.spools.set(id, next))
+
+					return changed
 				}),
 		}),
 		Layer.succeed(StockRepository, {
-			findStock: unused,
-			findMovements: () => Effect.sync(() => store.movements),
+			findMovements: ({ printJobId, reason }) =>
+				Effect.sync(() =>
+					store.movements.filter(
+						(stored) =>
+							stored.reason === reason && Option.getOrUndefined(stored.printJobId) === printJobId,
+					),
+				),
+			findStock: ({ productId }) =>
+				Effect.sync(() =>
+					Array.from(skus, ([id, productSku]) => ({ id, productSku }))
+						.filter(({ id }) => productId === undefined || id === productId)
+						.map(
+							({ id, productSku }) =>
+								new ProductStock({
+									productId: id,
+									productSku,
+									productName: productSku,
+									quantity: quantityOf(store, id),
+								}),
+						),
+				),
 			insert: (added) =>
 				Effect.sync(() => {
 					store.movements.push(
@@ -128,7 +326,7 @@ const makeTestLive = (store: ReturnType<typeof makeStore>) => {
 							(stored) =>
 								new StockMovement({
 									...stored,
-									productSku: Sku.make("CLIP"),
+									productSku: skus.get(stored.productId) ?? Sku.make("OTHER"),
 									createdAt: new Date(0),
 									updatedAt: new Date(0),
 								}),
@@ -139,110 +337,788 @@ const makeTestLive = (store: ReturnType<typeof makeStore>) => {
 	)
 }
 
-describe("updatePrintJob", () => {
-	it.effect("keeps the job's stock at its outputs when stock and at zero otherwise", () => {
-		const store = makeStore("stock", [movement(clipId, 4, 1), movement(hookId, 1, 2)])
-		const change = (purpose: PrintPurpose) =>
-			updatePrintJob({ id: jobId, purpose }).pipe(
-				Effect.map((job) => [job.purpose, ...inStock(store)]),
-			)
+type Changes = Omit<UpdatePrintJobInput, "id" | "seenUpdatedAt">
 
-		return Effect.gen(function* () {
-			const steps = yield* Effect.forEach(
-				["personal", "personal", "gift", "stock", "stock", "test", "stock"] as const,
-				change,
-			)
+// A correction by someone who has just read the job.
+const correct = (store: Store, changes: Changes) =>
+	Effect.suspend(() =>
+		updatePrintJob({ id: jobId, seenUpdatedAt: store.job.updatedAt, ...changes }),
+	)
 
-			expect(steps).toStrictEqual([
-				["personal", 0, 0],
-				["personal", 0, 0],
-				["gift", 0, 0],
-				["stock", 4, 1],
-				["stock", 4, 1],
-				["test", 0, 0],
-				["stock", 4, 1],
-			])
-			// Two movements at the start and two for each change that crosses between stock and the rest.
-			expect(store.movements).toHaveLength(10)
-		}).pipe(Effect.provide(makeTestLive(store)))
+const grams = (...usages: ReadonlyArray<readonly [SpoolId, number]>) => ({
+	filaments: usages.map(([spoolId, amount]) => ({ spoolId, grams: PositiveGrams.make(amount) })),
+})
+
+const using = <A, E, R>(store: Store, effect: Effect.Effect<A, E, R>) =>
+	effect.pipe(Effect.provide(makeTestLive(store)))
+
+describe("correcting grams", () => {
+	it.effect("takes the difference off the spool and works the cost out again", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const before = yield* correct(store, { notes: Option.some("first") })
+				const after = yield* correct(store, grams([whiteId, 41]))
+
+				expect(left(store, whiteId)).toBe(497)
+				expect([before.filamentCostYen, after.filamentCostYen]).toStrictEqual([76, 82])
+				expect(Option.map(after.edit, (edit) => edit.spoolWeights)).toStrictEqual(
+					Option.some([{ spoolId: whiteId, fromGrams: 500, toGrams: 497 }]),
+				)
+				expect(Option.map(after.edit, (edit) => edit.changes)).toStrictEqual(
+					Option.some([
+						{ field: "grams", spoolId: whiteId, from: Option.some(38), to: Option.some(41) },
+					]),
+				)
+			}),
+		)
 	})
 
-	// A job recorded before only stock prints counted keeps its movements until its purpose changes.
-	it.effect("leaves old movements alone until the purpose changes, then removes them", () => {
-		const store = makeStore("personal", [movement(clipId, 4, 1), movement(hookId, 1, 2)])
+	it.effect("changes only the record when the spool weight is left alone", () => {
+		const store = makeStore()
 
-		return Effect.gen(function* () {
-			yield* updatePrintJob({ id: jobId, purpose: "personal" })
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, {
+					...grams([whiteId, 41]),
+					changeSpoolWeights: false,
+				})
 
-			expect(inStock(store)).toStrictEqual([4, 1])
+				expect(left(store, whiteId)).toBe(500)
+				expect(job.filaments.map((usage) => usage.grams)).toStrictEqual([41])
+				expect(job.filamentCostYen).toBe(82)
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "SpoolWeightsKept" }]),
+				)
 
-			yield* updatePrintJob({ id: jobId, purpose: "gift" })
+				// The choice is not remembered: the next correction moves the weight again.
+				yield* correct(store, grams([whiteId, 40]))
 
-			expect(inStock(store)).toStrictEqual([0, 0])
-		}).pipe(Effect.provide(makeTestLive(store)))
+				expect(left(store, whiteId)).toBe(501)
+			}),
+		)
 	})
 
-	it.effect("sets, keeps and clears the nozzles and build plate, and moves no stock", () => {
-		const store = makeStore("stock", [movement(clipId, 4, 1), movement(hookId, 1, 2)])
-		const setup = () => [store.job.leftNozzleId, store.job.rightNozzleId, store.job.bedId]
+	it.effect("moves the weight by exact hundredths of a gram", () => {
+		const store = makeStore({
+			job: printed({ filaments: [used(whiteId, 0.1)] }),
+			spools: [spool(whiteId, 0.3)],
+		})
 
-		return Effect.gen(function* () {
-			yield* updatePrintJob({
-				id: jobId,
-				leftNozzleKey: Option.some(direct.key),
-				rightNozzleKey: Option.some(bowden.key),
-				bedKey: Option.some(textured.key),
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, grams([whiteId, 0.2]))
+
+				expect(left(store, whiteId)).toBe(0.2)
+			}),
+		)
+	})
+
+	it.effect("never changes a spool's status", () => {
+		const store = makeStore({
+			spools: [spool(whiteId, 0, "empty"), spool(blackId, 200, "sealed")],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, grams([whiteId, 30], [blackId, 5]))
+
+				expect(
+					Array.from(store.spools.values(), (s) => [s.remainingGrams, s.status]),
+				).toStrictEqual([
+					[8, "empty"],
+					[195, "sealed"],
+				])
+			}),
+		)
+	})
+
+	it.effect("stops a spool at 0 g, says so, and still saves the print", () => {
+		const store = makeStore({ spools: [spool(whiteId, 2)] })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, grams([whiteId, 41.5]))
+
+				expect(left(store, whiteId)).toBe(0)
+				expect(job.filaments.map((usage) => usage.grams)).toStrictEqual([41.5])
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "SpoolFloored", spoolId: whiteId, missingGrams: 1.5 }]),
+				)
+			}),
+		)
+	})
+
+	it.effect("warns again for a spool that was already at 0 g", () => {
+		const store = makeStore({ spools: [spool(whiteId, 0, "empty")] })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, grams([whiteId, 39]))
+
+				expect(left(store, whiteId)).toBe(0)
+				expect(Option.map(job.edit, (edit) => [edit.spoolWeights, edit.notices])).toStrictEqual(
+					Option.some([[], [{ _tag: "SpoolFloored", spoolId: whiteId, missingGrams: 1 }]]),
+				)
+			}),
+		)
+	})
+
+	it.effect("gives a removed spool its grams back and takes them from the added one", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, grams([blackId, 40]))
+
+				expect([left(store, whiteId), left(store, blackId)]).toStrictEqual([538, 160])
+				expect(job.filaments.map((usage) => usage.spoolId)).toStrictEqual([blackId])
+				expect(Option.map(job.edit, (edit) => edit.changes)).toStrictEqual(
+					Option.some([
+						{ field: "grams", spoolId: whiteId, from: Option.some(38), to: Option.none() },
+						{ field: "grams", spoolId: blackId, from: Option.none(), to: Option.some(40) },
+					]),
+				)
+			}),
+		)
+	})
+
+	it.effect("never gives a spool back past its full weight", () => {
+		const store = makeStore({ spools: [spool(whiteId, 990)] })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, grams())
+
+				expect(left(store, whiteId)).toBe(1000)
+				expect(job.filaments).toStrictEqual([])
+				expect(job.filamentCostYen).toBe(0)
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "SpoolCappedAtFull", spoolId: whiteId, droppedGrams: 28 }]),
+				)
+			}),
+		)
+	})
+
+	it.effect("leaves a spool recorded above full where it is when grams come back", () => {
+		const store = makeStore({ spools: [spool(whiteId, 1010)] })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, grams([whiteId, 30]))
+
+				expect(left(store, whiteId)).toBe(1010)
+			}),
+		)
+	})
+
+	it.effect("changes the record alone for a spool that has been deleted", () => {
+		const store = makeStore({
+			job: printed({ filaments: [used(goneId, 10), used(whiteId, 38)] }),
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, grams([goneId, 12], [whiteId, 39]))
+
+				expect(job.filaments.map((usage) => usage.grams)).toStrictEqual([12, 39])
+				expect(left(store, whiteId)).toBe(499)
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "SpoolDeleted", spoolId: goneId }]),
+				)
+			}),
+		)
+	})
+
+	it.effect("refuses an added spool nothing has, and writes nothing", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const error = yield* Effect.flip(correct(store, grams([whiteId, 41], [goneId, 5])))
+
+				expect(error).toMatchObject({ _tag: "SpoolNotFound", id: goneId })
+				expect([store.writes, store.edits.length, left(store, whiteId)]).toStrictEqual([0, 0, 500])
+			}),
+		)
+	})
+
+	it.effect("locks the queue, then the job, then every spool in id order", () => {
+		const store = makeStore({ job: printed({ filaments: [used(blackId, 3)] }) })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, grams([whiteId, 4], [blackId, 3]))
+
+				expect(store.locks).toStrictEqual(["queue", "job", whiteId, blackId])
+			}),
+		)
+	})
+})
+
+describe("correcting the result", () => {
+	it.effect("adds the plate's items to stock when a failed print turns out fine", () => {
+		const store = makeStore({
+			job: unsuccessful("failed", { plate: Option.some("clips") }),
+			plates: [clipPlate],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { outcome: "success" })
+
+				expect(inStock(store)).toStrictEqual([4, 0])
+				expect(job.plateId).toStrictEqual(Option.some(plateId))
+				expect(job.outputs).toStrictEqual([clip(4)])
+				expect(left(store, whiteId)).toBe(500)
+				expect(Option.map(job.edit, (edit) => [edit.stock, edit.notices])).toStrictEqual(
+					Option.some([[{ productSku: "CLIP", quantity: 4 }], [{ _tag: "QueueUnchanged" }]]),
+				)
+				expect(store.movements.map((stored) => stored.notes)).toStrictEqual([
+					Option.some("The job's result changed from failed to success."),
+				])
+			}),
+		)
+	})
+
+	it.effect("adds nothing and says so when no finished items are known", () => {
+		const store = makeStore({ job: unsuccessful("cancelled") })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { outcome: "success" })
+
+				expect(job.outcome).toBe("success")
+				expect(store.movements).toStrictEqual([])
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "ItemsUnknown" }]),
+				)
+			}),
+		)
+	})
+
+	it.effect(
+		"takes the items out again when a print turns out failed, and keeps its filament",
+		() => {
+			const store = makeStore()
+
+			return using(
+				store,
+				Effect.gen(function* () {
+					const job = yield* correct(store, {
+						outcome: "failed",
+						failureReason: Option.some("Warped."),
+					})
+
+					expect(inStock(store)).toStrictEqual([0, 0])
+					expect(job.outputs).toStrictEqual([])
+					expect(job.failureReason).toStrictEqual(Option.some("Warped."))
+					expect(left(store, whiteId)).toBe(500)
+					expect(job.filamentCostYen).toBe(76)
+					expect(Option.map(job.edit, (edit) => [edit.stock, edit.notices])).toStrictEqual(
+						Option.some([
+							[
+								{ productSku: "CLIP", quantity: -4 },
+								{ productSku: "HOOK", quantity: -1 },
+							],
+							// A print that names no plate never advanced a queue entry.
+							[],
+						]),
+					)
+				}),
+			)
+		},
+	)
+
+	it.effect("ends where it started when the result is changed back and forth", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const steps = yield* Effect.forEach(
+					["failed", "success", "cancelled", "failed", "success"] as const,
+					(outcome) => correct(store, { outcome }).pipe(Effect.map(() => inStock(store))),
+				)
+
+				expect(steps).toStrictEqual([
+					[0, 0],
+					[4, 1],
+					[0, 0],
+					[0, 0],
+					[4, 1],
+				])
+				expect(store.job.outputs).toStrictEqual([clip(4), hook(1)])
+				expect(store.edits).toHaveLength(5)
+				expect(left(store, whiteId)).toBe(500)
+			}),
+		)
+	})
+
+	it.effect("brings back an empty list of items rather than reading the plate again", () => {
+		const store = makeStore({
+			job: printed({ plate: Option.some("clips"), outputs: [] }),
+			plates: [clipPlate],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { outcome: "failed" })
+				yield* correct(store, { outcome: "success" })
+
+				expect(store.job.outputs).toStrictEqual([])
+				expect(store.movements).toStrictEqual([])
+			}),
+		)
+	})
+
+	it.effect("keeps the items of a print that is not for stock out of stock", () => {
+		const store = makeStore({ job: printed({ purpose: "personal" }) })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { outcome: "failed" })
+				const job = yield* correct(store, { outcome: "success" })
+
+				expect(job.outputs).toStrictEqual([clip(4), hook(1)])
+				expect(store.movements).toStrictEqual([])
+			}),
+		)
+	})
+
+	it.effect(
+		"refuses to remove items that are already gone, with the count, and writes nothing",
+		() => {
+			const job = printed()
+			const store = makeStore({
+				job,
+				movements: [...recordedMovements(job), sold(clipId, 3, 10), sold(hookId, 1, 11)],
 			})
 
-			expect(setup()).toStrictEqual([
-				Option.some(direct.id),
-				Option.some(bowden.id),
-				Option.some(textured.id),
-			])
+			return using(
+				store,
+				Effect.gen(function* () {
+					const refused = {
+						_tag: "StockAlreadyGone",
+						shortages: [
+							{ productSku: "CLIP", missing: 3 },
+							{ productSku: "HOOK", missing: 1 },
+						],
+					}
+					const byResult = yield* Effect.flip(
+						correct(store, { outcome: "failed", ...grams([whiteId, 50]) }),
+					)
+					const byPurpose = yield* Effect.flip(correct(store, { purpose: "personal" }))
 
-			yield* updatePrintJob({ id: jobId, rightNozzleKey: Option.none() })
+					expect(byResult).toMatchObject(refused)
+					expect(byPurpose).toMatchObject(refused)
+					expect([store.writes, store.edits.length, store.movements.length]).toStrictEqual([
+						0, 0, 4,
+					])
+					expect(left(store, whiteId)).toBe(500)
+				}),
+			)
+		},
+	)
 
-			expect(setup()).toStrictEqual([
-				Option.some(direct.id),
-				Option.none(),
-				Option.some(textured.id),
-			])
-			expect(store.job.purpose).toBe("stock")
-			expect(store.movements).toHaveLength(2)
-		}).pipe(Effect.provide(makeTestLive(store)))
+	it.effect("removes the items when other stock covers what was sold", () => {
+		const job = printed()
+		const found = new StockMovement({ ...sold(clipId, -3, 12), reason: "adjust" })
+		const store = makeStore({
+			job,
+			movements: [...recordedMovements(job), found, sold(clipId, 3, 10)],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { outcome: "failed" })
+
+				expect(inStock(store)).toStrictEqual([0, 0])
+			}),
+		)
+	})
+
+	it.effect("leaves the queue alone and says so for a print that names a plate", () => {
+		const store = makeStore({
+			job: printed({ plate: Option.some("clips"), plateId: Option.some(plateId) }),
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				// The queue stub dies on every call but the lock, so reaching the end proves the queue was not written.
+				const job = yield* correct(store, { outcome: "failed" })
+
+				expect(job.plateId).toStrictEqual(Option.some(plateId))
+				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+					Option.some([{ _tag: "QueueUnchanged" }]),
+				)
+			}),
+		)
+	})
+})
+
+describe("correcting the purpose", () => {
+	it.effect("keeps the job's stock at its items when stock and at zero otherwise", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const steps = yield* Effect.forEach(
+					["personal", "personal", "gift", "stock", "stock", "test", "stock"] as const,
+					(purpose) =>
+						correct(store, { purpose }).pipe(Effect.map((job) => [job.purpose, ...inStock(store)])),
+				)
+
+				expect(steps).toStrictEqual([
+					["personal", 0, 0],
+					["personal", 0, 0],
+					["gift", 0, 0],
+					["stock", 4, 1],
+					["stock", 4, 1],
+					["test", 0, 0],
+					["stock", 4, 1],
+				])
+				// Two movements at the start and two for each change that crosses between stock and the rest.
+				expect(store.movements).toHaveLength(10)
+			}),
+		)
+	})
+
+	// A job recorded before only stock prints counted keeps its movements until its result or purpose changes.
+	it.effect("leaves old movements alone until the purpose changes, then removes them", () => {
+		const store = makeStore({
+			job: printed({ purpose: "personal" }),
+			movements: [movement(clipId, 4, 1), movement(hookId, 1, 2)],
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { notes: Option.some("kept") })
+
+				expect(inStock(store)).toStrictEqual([4, 1])
+
+				yield* correct(store, { purpose: "gift" })
+
+				expect(inStock(store)).toStrictEqual([0, 0])
+			}),
+		)
+	})
+})
+
+describe("correcting the other details", () => {
+	it.effect("sets, keeps and clears the nozzles and build plate, and moves no stock", () => {
+		const store = makeStore()
+		const setup = () => [store.job.leftNozzleId, store.job.rightNozzleId, store.job.bedId]
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, {
+					leftNozzleKey: Option.some(direct.key),
+					rightNozzleKey: Option.some(bowden.key),
+					bedKey: Option.some(textured.key),
+				})
+
+				expect(setup()).toStrictEqual([
+					Option.some(direct.id),
+					Option.some(bowden.id),
+					Option.some(textured.id),
+				])
+
+				const cleared = yield* correct(store, { rightNozzleKey: Option.none() })
+
+				expect(setup()).toStrictEqual([
+					Option.some(direct.id),
+					Option.none(),
+					Option.some(textured.id),
+				])
+				expect(Option.map(cleared.edit, (edit) => edit.changes)).toStrictEqual(
+					Option.some([{ field: "rightNozzle", from: Option.some(bowden.key), to: Option.none() }]),
+				)
+				expect(store.movements).toHaveLength(2)
+			}),
+		)
 	})
 
 	it.effect("refuses a nozzle that does not fit the side and a key nothing has", () => {
-		const store = makeStore("stock", [])
+		const store = makeStore()
 
-		return Effect.gen(function* () {
-			const wrongSide = yield* Effect.flip(
-				updatePrintJob({ id: jobId, leftNozzleKey: Option.some(bowden.key) }),
-			)
-			const noNozzle = yield* Effect.flip(
-				updatePrintJob({ id: jobId, leftNozzleKey: Option.some(NozzleKey.make("none")) }),
-			)
-			const noBed = yield* Effect.flip(
-				updatePrintJob({ id: jobId, bedKey: Option.some(BedKey.make("none")) }),
-			)
+		return using(
+			store,
+			Effect.gen(function* () {
+				const wrongSide = yield* Effect.flip(
+					correct(store, { leftNozzleKey: Option.some(bowden.key) }),
+				)
+				const noNozzle = yield* Effect.flip(
+					correct(store, { leftNozzleKey: Option.some(NozzleKey.make("none")) }),
+				)
+				const noBed = yield* Effect.flip(
+					correct(store, { bedKey: Option.some(BedKey.make("none")) }),
+				)
 
-			expect([wrongSide._tag, noNozzle._tag, noBed._tag]).toStrictEqual([
-				"NozzleDoesNotFit",
-				"NozzleNotFound",
-				"BedNotFound",
-			])
-		}).pipe(Effect.provide(makeTestLive(store)))
+				expect([wrongSide._tag, noNozzle._tag, noBed._tag]).toStrictEqual([
+					"NozzleDoesNotFit",
+					"NozzleNotFound",
+					"BedNotFound",
+				])
+			}),
+		)
+	})
+
+	it.effect("changes the times and minutes, and works electricity out again", () => {
+		const store = makeStore()
+		const startedAt = new Date("2026-12-01T09:00:00Z")
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, {
+					startedAt,
+					finishedAt: Option.none(),
+					minutes: Option.none(),
+				})
+
+				expect([job.startedAt, job.finishedAt, job.minutes]).toStrictEqual([
+					startedAt,
+					Option.none(),
+					Option.none(),
+				])
+				expect(job.electricityCostYen).toStrictEqual(Option.none())
+				expect(Option.map(job.edit, (edit) => edit.changes.map((c) => c.field))).toStrictEqual(
+					Option.some(["startedAt", "finishedAt", "minutes"]),
+				)
+			}),
+		)
+	})
+
+	it.effect("refuses an end before the start, and allows an end at the start", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const early = yield* Effect.flip(
+					correct(store, { finishedAt: Option.some(new Date("2026-12-01T09:59:00Z")) }),
+				)
+				const late = yield* Effect.flip(
+					correct(store, { startedAt: new Date("2026-12-01T12:01:00Z") }),
+				)
+
+				expect([early._tag, late._tag]).toStrictEqual([
+					"PrintEndsBeforeStart",
+					"PrintEndsBeforeStart",
+				])
+				expect(store.writes).toBe(0)
+
+				yield* correct(store, { finishedAt: Option.some(store.job.startedAt) })
+
+				expect(store.writes).toBe(1)
+			}),
+		)
+	})
+
+	it.effect("corrects another field of a print whose stored times are the wrong way round", () => {
+		const store = makeStore({
+			job: printed({ finishedAt: Option.some(new Date("2026-12-01T09:00:00Z")) }),
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { notes: Option.some("clock was off") })
+
+				expect(job.notes).toStrictEqual(Option.some("clock was off"))
+			}),
+		)
+	})
+
+	it.effect("clears the needs-review mark and keeps the review note", () => {
+		const store = makeStore({
+			job: printed({ needsReview: true, reviewNote: Option.some("Spool unknown.") }),
+		})
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { needsReview: false })
+
+				expect([job.needsReview, job.reviewNote]).toStrictEqual([
+					false,
+					Option.some("Spool unknown."),
+				])
+			}),
+		)
+	})
+
+	it.effect("writes nothing at all when everything sent is already so", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, {
+					outcome: "success",
+					purpose: "stock",
+					startedAt: new Date("2026-12-01T10:00:00Z"),
+					finishedAt: Option.some(new Date("2026-12-01T12:00:00Z")),
+					minutes: Option.some(120),
+					notes: Option.none(),
+					needsReview: false,
+					...grams([whiteId, 38]),
+				})
+
+				expect(job.edit).toStrictEqual(Option.none())
+				expect([store.writes, store.edits.length, store.movements.length]).toStrictEqual([0, 0, 2])
+				expect(job.updatedAt).toStrictEqual(new Date(0))
+			}),
+		)
 	})
 
 	it.effect("fails for an id no job has", () => {
-		const store = makeStore("stock", [])
+		const store = makeStore()
 
-		return Effect.gen(function* () {
-			const unknown = PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b99")
-			const error = yield* Effect.flip(updatePrintJob({ id: unknown, purpose: "personal" }))
+		return using(
+			store,
+			Effect.gen(function* () {
+				const error = yield* Effect.flip(
+					updatePrintJob({
+						id: PrintJobId.make(uuid(99)),
+						seenUpdatedAt: new Date(0),
+						purpose: "personal",
+					}),
+				)
 
-			expect(error._tag).toBe("PrintJobNotFound")
-			expect(store.movements).toStrictEqual([])
-		}).pipe(Effect.provide(makeTestLive(store)))
+				expect(error._tag).toBe("PrintJobNotFound")
+				expect(store.movements).toHaveLength(2)
+			}),
+		)
 	})
+})
+
+describe("history and stale corrections", () => {
+	it.effect("records who changed what, and when", () => {
+		const store = makeStore()
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* correct(store, { notes: Option.some("first") })
+				yield* correct(store, { notes: Option.some("second") }).pipe(
+					Effect.provideService(CurrentActor, { name: "moss" }),
+				)
+
+				expect(store.edits.map((edit) => [edit.actor, edit.changes])).toStrictEqual([
+					["local", [{ field: "notes", from: Option.none(), to: Option.some("first") }]],
+					["moss", [{ field: "notes", from: Option.some("first"), to: Option.some("second") }]],
+				])
+				expect(store.edits.every((edit) => edit.printJobId === jobId)).toBe(true)
+			}),
+		)
+	})
+
+	it.effect("refuses the second of two saves made from the same reading", () => {
+		const store = makeStore()
+		const seenUpdatedAt = store.job.updatedAt
+		const save = (amount: number) =>
+			updatePrintJob({ id: jobId, seenUpdatedAt, ...grams([whiteId, amount]) })
+
+		return using(
+			store,
+			Effect.gen(function* () {
+				yield* save(41)
+
+				const second = yield* Effect.flip(save(50))
+
+				expect(second).toMatchObject({ _tag: "PrintJobChanged", id: jobId })
+				expect(left(store, whiteId)).toBe(497)
+				expect(store.edits).toHaveLength(1)
+			}),
+		)
+	})
+})
+
+describe("what each caller may send", () => {
+	const sent = {
+		id: jobId,
+		seenUpdatedAt: "2026-12-01T12:00:00.000Z",
+		notes: "Brim lifted.",
+		failureReason: null,
+		outcome: "failed",
+		startedAt: "2026-12-01T09:00:00Z",
+		finishedAt: null,
+		minutes: 3,
+		filaments: [{ spoolId: whiteId, grams: 1 }],
+		changeSpoolWeights: false,
+		needsReview: false,
+	}
+
+	it.effect("drops what an assistant may not change", () =>
+		Effect.gen(function* () {
+			const input = yield* Schema.decodeUnknownEffect(AssistantUpdatePrintJobInput)(sent)
+
+			expect(Object.keys(input).toSorted()).toStrictEqual([
+				"failureReason",
+				"id",
+				"notes",
+				"seenUpdatedAt",
+			])
+			expect([input.notes, input.failureReason]).toStrictEqual([
+				Option.some("Brim lifted."),
+				Option.none(),
+			])
+		}),
+	)
+
+	it.effect("accepts every field from the owner's app", () =>
+		Effect.gen(function* () {
+			const input = yield* Schema.decodeUnknownEffect(UpdatePrintJobInput)(sent)
+
+			expect(Object.keys(input).toSorted()).toStrictEqual(Object.keys(sent).toSorted())
+		}),
+	)
+
+	it.effect("rejects a spool listed twice, zero grams and marking a print for review", () =>
+		Effect.gen(function* () {
+			const decode = Schema.decodeUnknownEffect(UpdatePrintJobInput)
+			const seen = { id: jobId, seenUpdatedAt: sent.seenUpdatedAt }
+			const rejected = yield* Effect.forEach(
+				[
+					{
+						...seen,
+						filaments: [
+							{ spoolId: whiteId, grams: 1 },
+							{ spoolId: whiteId, grams: 2 },
+						],
+					},
+					{ ...seen, filaments: [{ spoolId: whiteId, grams: 0 }] },
+					{ ...seen, needsReview: true },
+					{ id: jobId, notes: "no reading" },
+				],
+				(input) => Effect.flip(decode(input)),
+			)
+
+			expect(rejected).toHaveLength(4)
+		}),
+	)
 })
