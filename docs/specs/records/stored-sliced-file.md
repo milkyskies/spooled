@@ -14,11 +14,13 @@ Proposal: keep one stored copy for each distinct slice, and link every print tha
 
 Where a copy can come from, best first:
 
-1. **The USB stick.** Studio writes the exact file there. Port 990 serves external storage. This is the one exact route. There is no stick in the printer yet.
-2. **The Mac, at slicing time.** The plate tool already holds the file. This is the file "as sliced". It may differ from what the printer got, because a print started from the Studio window slices again (unverified).
-3. **The file spooled itself sends** through [start print](../control/start-print.md). This is exact by construction.
+1. **The file spooled itself sends** through [start print](../control/start-print.md). This is exact by construction. Start print needs a USB stick in the printer.
+2. **The USB stick, for a file sent there on purpose.** In Studio that means Send with External picked, and then starting the print. The stick then holds the exact file, and port 990 serves external storage. There is no stick in the printer yet. None of this has been tried on our X2D.
+3. **The Mac, at slicing time.** The plate tool already holds the file. This is the file "as sliced". It may differ from what the printer got, because a print started from the Studio window slices again (unverified).
 
-Studio's internal memory is not readable. When the printer reports a path that means internal memory, spooled stores nothing from the printer and says so.
+**Studio's Print button never uses the stick.** By Bambuddy's own warning text, that button sends to internal memory on the H2 series, P2S and X2D, even with a stick in and "Store sent files on external storage" switched on. Not tested on our X2D. So a stick changes nothing for a print started with that button.
+
+The printer's internal memory is not readable. When the printer reports a path that means internal memory, spooled stores nothing from the printer and says so.
 
 Two files are the same slice when the fingerprint of their layers matches: the sum of the plate's G-code parts with their names and sizes, as Bambuddy computes it. A new wrapper around the same slice still matches. The copy with the most information wins, and a copy is only linked to a print after a check of the plate name and the layer count.
 
@@ -45,10 +47,10 @@ Rules:
 |---|---|
 | The same slice arrives twice, in a new wrapper | One copy. The second source adds only its link |
 | The slice changed in a small way | A different fingerprint, a new copy, and the old one stays |
-| The file Studio sent differs from the Mac's copy | If a stick copy exists, it wins. If not, the print is linked to the Mac's copy with "as sliced, not checked" |
+| The file Studio sent differs from the Mac's copy | If the file was sent to the stick on purpose, the stick's copy wins. If not, the print is linked to the Mac's copy with "as sliced, not checked" |
 | The layer count of the stored file differs from the print | Not linked. The print says "file not matched" |
-| The print was sent as internal memory | Nothing is read from the printer. The Mac's copy is offered if the plate name matches |
-| There is no stick | Route 1 is not available. Routes 2 and 3 work |
+| The print was sent to internal memory, as Studio's Print button does with or without a stick | Nothing is read from the printer. The Mac's copy is offered if the plate name matches |
+| There is no stick | Only the Mac's copy is available |
 | The stick is full or removed during the print | Nothing is done to it. Studio and the printer deal with it |
 | The printer is busy | The download waits until the print ends, and waits for any other transfer |
 | The connection drops during a download | Dropped and tried again at the next end of a print. A half file is never kept |
@@ -77,7 +79,7 @@ Rules:
 
 - Reprints and checks of old prints become possible.
 - Storage grows by about half a megabyte for each distinct slice.
-- A stick makes a big difference: with it, exact files; without, "as sliced".
+- A stick gives exact files only for prints spooled starts and for files sent to the stick on purpose. A print from Studio's Print button stays "as sliced".
 
 ## Not in this feature
 
@@ -91,7 +93,7 @@ Rules:
 - A file with a new wrapper matches the old one.
 - A print is linked only when the name and layer count match.
 - A download is not started while another transfer runs.
-- On the real X2D: list port 990 with no stick, then with one. Not done.
+- On the real X2D: list port 990 with no stick, then with one. With the stick in, print once with Studio's Print button and once through Send with External, and see which file appears. Not done.
 
 ## Open
 
@@ -103,4 +105,4 @@ Rules:
 
 - Bambuddy: backend/app/services/archive_gcode_hash.py, backend/app/services/print_storage.py, backend/app/main.py (the claim of a re-sent archive), CHANGELOG.md (the entries on the file transfer, the internal path and the lost Studio connection)
 - spooled: apps/api/src/infrastructure/printer/bambu-files.ts, apps/api/src/infrastructure/printer/print-file-paths.ts, apps/api/src/infrastructure/printer/slice-info.ts, apps/api/src/application/use-case/record-finished-print.ts
-- fab: docs/making/plates.md, docs/making/research/2026-12-01-bambuddy-port-list.md
+- fab: docs/making/plates.md, docs/making/printer.md (USB port), docs/making/research/2026-12-01-bambuddy-port-list.md
