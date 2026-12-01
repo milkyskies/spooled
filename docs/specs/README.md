@@ -37,6 +37,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 - Bambu Studio stays the slicer.
 - One printer, one owner, mostly on a phone.
 - Ported code keeps Bambuddy's AGPL copyright notice in a marked folder.
+- Ported code is rewritten in spooled's functional style, with pattern matching over every case. Bambuddy's Python is never copied line by line.
 
 ## The specs
 
