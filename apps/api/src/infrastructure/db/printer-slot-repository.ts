@@ -33,13 +33,14 @@ export const PrinterSlotRepositoryLive = Layer.effect(
 			wrapDbError(
 				db
 					.update(printerSlotTable)
-					.set({ spoolId: null, assignment: "manual", updatedAt: sql`now()` })
+					.set({ spoolId: null, emptySince: null, assignment: "manual", updatedAt: sql`now()` })
 					.where(eq(printerSlotTable.spoolId, spoolId)),
 			).pipe(Effect.asVoid)
 
 		const put = (slot: SlotName, spoolId: Option.Option<SpoolId>) => {
 			const choice = {
 				spoolId: Option.getOrNull(spoolId),
+				emptySince: null,
 				assignment: "manual",
 				candidateSpoolIds: [],
 			}
@@ -72,6 +73,7 @@ export const PrinterSlotRepositoryLive = Layer.effect(
 				reportedColourHex: Option.getOrNull(state.reportedColourHex),
 				reportedPresetId: Option.getOrNull(state.reportedPresetId),
 				reportedAt: Option.getOrNull(state.reportedAt),
+				emptySince: Option.getOrNull(state.emptySince),
 				assignment: state.assignment,
 				candidateSpoolIds: [...state.candidateSpoolIds],
 			}

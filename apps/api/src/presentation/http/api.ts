@@ -3,8 +3,11 @@ import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/ht
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
+import { AnswerPrintQuestionChanges } from "../../application/use-case/answer-print-question"
+import { SetPrinterBaselineInput } from "../../application/use-case/change-upkeep"
 import { ConfirmSpoolImportInput } from "../../application/use-case/confirm-spool-import"
 import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
+import { CorrectSpoolPurchaseChanges } from "../../application/use-case/correct-spool-purchase"
 import { CreateBedInput } from "../../application/use-case/create-bed"
 import { CreateDesignInput } from "../../application/use-case/create-design"
 import { CreateFilamentInput } from "../../application/use-case/create-filament"
@@ -14,14 +17,17 @@ import { CreatePackagingItemInput } from "../../application/use-case/create-pack
 import { CreatePlateInput } from "../../application/use-case/create-plate"
 import { CreateProductInput } from "../../application/use-case/create-product"
 import { CreateTasksInput } from "../../application/use-case/create-tasks"
+import { CreateUpkeepTaskInput } from "../../application/use-case/create-upkeep-task"
 import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
 import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
+import { GetPrintStatisticsInput } from "../../application/use-case/get-print-statistics"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListFilamentTestsInput } from "../../application/use-case/list-filament-tests"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
+import { OwedPrints } from "../../application/use-case/list-owed-prints"
 import { ListPlatesInput } from "../../application/use-case/list-plates"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
@@ -31,6 +37,7 @@ import { ListStockMovementsInput } from "../../application/use-case/list-stock-m
 import { ListTasksInput } from "../../application/use-case/list-tasks"
 import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop-items"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
+import { OwnerUpkeepDonePayload } from "../../application/use-case/mark-upkeep-done"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
 import { PreviewSpoolImportInput } from "../../application/use-case/preview-spool-import"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
@@ -61,6 +68,7 @@ import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
+import { UpdateReorderSettingsChanges } from "../../application/use-case/update-reorder-settings"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
@@ -69,10 +77,12 @@ import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
 import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
 import { AlertSettings } from "../../domain/models/alert-settings"
 import { AlertsNotSetUp } from "../../domain/models/alerts-not-set-up"
+import { AnsweredPrintJob } from "../../domain/models/answered-print-job"
 import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
 import { CashTotal } from "../../domain/models/cash-total"
+import { ColourNames } from "../../domain/models/colour-names"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
@@ -114,6 +124,7 @@ import { ListingNotLive } from "../../domain/models/listing-not-live"
 import { ListingNotReady } from "../../domain/models/listing-not-ready"
 import { ListingOfAnotherProduct } from "../../domain/models/listing-of-another-product"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
+import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { Nozzle } from "../../domain/models/nozzle"
 import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
@@ -139,14 +150,21 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { PrintQuestion } from "../../domain/models/print-question"
+import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
+import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
+import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
+import { PrintStatistics } from "../../domain/models/print-statistics"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
-import { ProductCost } from "../../domain/models/product-cost"
+import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
+import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
+import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
 import {
@@ -155,6 +173,8 @@ import {
 	SpoolImportResult,
 } from "../../domain/models/spool-file"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
+import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import { Task, TaskId } from "../../domain/models/task"
@@ -162,6 +182,18 @@ import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
 import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
+import {
+	UpkeepLogEntry,
+	UpkeepLogEntryId,
+	UpkeepOverview,
+	UpkeepTaskId,
+} from "../../domain/models/upkeep"
+import {
+	UpkeepIntervalNeedsSource,
+	UpkeepLogEntryNotFound,
+	UpkeepOwnerMissing,
+	UpkeepTaskNotFound,
+} from "../../domain/models/upkeep-errors"
 import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
@@ -281,6 +313,40 @@ const TasksGroup = HttpApiGroup.make("tasks").add(
 	}),
 )
 
+const UpkeepGroup = HttpApiGroup.make("upkeep").add(
+	HttpApiEndpoint.get("getUpkeep", "/upkeep", { success: UpkeepOverview }),
+	HttpApiEndpoint.post("createUpkeepTask", "/upkeep/tasks", {
+		payload: CreateUpkeepTaskInput,
+		success: Schema.Struct({ id: UpkeepTaskId }).pipe(HttpApiSchema.status(201)),
+		error: [
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			UpkeepOwnerMissing.pipe(HttpApiSchema.status(422)),
+			UpkeepIntervalNeedsSource.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.delete("deleteUpkeepTask", "/upkeep/tasks/:id", {
+		params: { id: UpkeepTaskId },
+		success: HttpApiSchema.NoContent,
+		error: UpkeepTaskNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("markUpkeepDone", "/upkeep/tasks/:id/done", {
+		params: { id: UpkeepTaskId },
+		payload: OwnerUpkeepDonePayload,
+		success: UpkeepLogEntry,
+		error: UpkeepTaskNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.delete("deleteUpkeepLogEntry", "/upkeep/log/:id", {
+		params: { id: UpkeepLogEntryId },
+		success: HttpApiSchema.NoContent,
+		error: UpkeepLogEntryNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.put("setPrinterBaseline", "/upkeep/printer-baseline", {
+		payload: SetPrinterBaselineInput,
+		success: HttpApiSchema.NoContent,
+	}),
+)
+
 const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("listProducts", "/products", {
 		query: ListProductsInput,
@@ -298,7 +364,7 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
 		params: { sku: Sku },
 		query: ProductCostRange,
-		success: ProductCost,
+		success: ProductCostBreakdown,
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {
@@ -399,6 +465,32 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 		success: Spool,
 		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
 	}),
+	HttpApiEndpoint.patch("correctSpoolPurchase", "/spools/:id/purchase", {
+		params: { id: SpoolId },
+		payload: CorrectSpoolPurchaseChanges,
+		success: CorrectedSpoolPurchase,
+		error: [
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			SpoolPurchaseChanged.pipe(HttpApiSchema.status(409)),
+			NetGramsBelowRemaining.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.get("getColourNames", "/colour-names", { success: ColourNames }),
+	HttpApiEndpoint.get("getReorderForecast", "/reorder", { success: ReorderForecast }),
+	HttpApiEndpoint.patch("updateReorderSettings", "/reorder/settings", {
+		payload: UpdateReorderSettingsChanges,
+		success: ReorderSettings,
+	}),
+	HttpApiEndpoint.post("previewSpoolPurchase", "/spools/:id/purchase-effect", {
+		params: { id: SpoolId },
+		payload: CorrectSpoolPurchaseChanges,
+		success: PurchaseEffect,
+		error: [
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			SpoolPurchaseChanged.pipe(HttpApiSchema.status(409)),
+			NetGramsBelowRemaining.pipe(HttpApiSchema.status(422)),
+		],
+	}),
 )
 
 const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
@@ -438,6 +530,33 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 			PrintJobChanged.pipe(HttpApiSchema.status(409)),
 			SetResultLocked.pipe(HttpApiSchema.status(409)),
 			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
+			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.get("listOpenPrintQuestions", "/print-questions", {
+		success: Schema.Array(PrintQuestion),
+	}),
+	HttpApiEndpoint.get("getPrintQuestion", "/print-jobs/:id/question", {
+		params: { id: PrintJobId },
+		success: PrintQuestion,
+		error: PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("answerPrintQuestion", "/print-jobs/:id/question/answer", {
+		params: { id: PrintJobId },
+		payload: AnswerPrintQuestionChanges,
+		success: AnsweredPrintJob,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
+			PrintQuestionRefused.pipe(HttpApiSchema.status(403)),
+			PrintQuestionAnswered.pipe(HttpApiSchema.status(409)),
+			PrintJobChanged.pipe(HttpApiSchema.status(409)),
+			SetResultLocked.pipe(HttpApiSchema.status(409)),
+			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
 			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
 		],
 	}),
@@ -716,6 +835,10 @@ const ReportsGroup = HttpApiGroup.make("reports").add(
 		query: GetOwnPrintsInput.fields,
 		success: OwnPrints,
 	}),
+	HttpApiEndpoint.get("getPrintStatistics", "/reports/print-statistics", {
+		query: GetPrintStatisticsInput.fields,
+		success: PrintStatistics,
+	}),
 	HttpApiEndpoint.get("getYearReport", "/reports/year/:year", {
 		params: GetYearReportInput.fields,
 		query: { format: Schema.optionalKey(Schema.Literals(["json", "csv"])) },
@@ -729,6 +852,9 @@ const ReportsGroup = HttpApiGroup.make("reports").add(
 const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	HttpApiEndpoint.get("listSlots", "/printer-slots", {
 		success: Schema.Array(ListedPrinterSlot),
+	}),
+	HttpApiEndpoint.get("getSlotMismatches", "/slot-mismatches", {
+		success: Schema.Array(SlotMismatch),
 	}),
 	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
 		params: { slot: SlotName },
@@ -848,6 +974,9 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
 	}),
+	HttpApiEndpoint.get("listOwedPrints", "/queue/owed", {
+		success: OwedPrints,
+	}),
 	HttpApiEndpoint.post("planQueue", "/queue/plan", {
 		success: PlanQueueResult,
 	}),
@@ -932,5 +1061,6 @@ export class Api extends HttpApi.make("api")
 		QueueGroup,
 		PrinterGroup,
 		AlertsGroup,
+		UpkeepGroup,
 	)
 	.prefix("/api") {}

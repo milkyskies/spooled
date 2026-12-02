@@ -1,3 +1,4 @@
+import { faultWording } from "@/features/now/fault-wording"
 import { formatMinutes } from "@/lib/format"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 
@@ -6,6 +7,7 @@ export interface RunningPrint {
 	readonly name: string
 	readonly progress: string | undefined
 	readonly left: string | undefined
+	readonly fault: string | undefined
 }
 
 const runningLabel = (state: PrinterState) => {
@@ -41,5 +43,6 @@ export const runningPrint = (status: PrinterStatus): RunningPrint | undefined =>
 			status.remainingMinutes === undefined
 				? undefined
 				: `${formatMinutes(status.remainingMinutes)} left`,
+		fault: faultWording(status.faults)?.title,
 	}
 }

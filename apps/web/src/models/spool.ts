@@ -7,7 +7,6 @@ export class Spool extends Data.Class<{
 	readonly id: string
 	readonly filamentKey: string
 	readonly shop: string
-	// YYYY-MM-DD.
 	readonly purchasedOn: string
 	readonly priceYen: number
 	readonly netGrams: number

@@ -5,6 +5,9 @@ export const alertEvents = [
 	"printFailed",
 	"printerProblem",
 	"printerLost",
+	"upkeepDue",
+	"filamentShort",
+	"slotMismatch",
 ] as const satisfies ReadonlyArray<AlertEvent>
 
 export const eventLabels: Record<AlertEvent, string> = {
@@ -12,6 +15,9 @@ export const eventLabels: Record<AlertEvent, string> = {
 	printFailed: "A print failed or was cancelled",
 	printerProblem: "The printer stopped on a problem",
 	printerLost: "The printer was lost during a print, after 5 minutes",
+	upkeepDue: "Upkeep is due, from print hours",
+	filamentShort: "A print starts on a spool that holds less than the plate needs",
+	slotMismatch: "A spool does not match what the printer reports for its slot",
 }
 
 // True for a status the owner has to notice in the list.

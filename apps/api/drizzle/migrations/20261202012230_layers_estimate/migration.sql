@@ -1,0 +1,1 @@
+ALTER TABLE "print_job" DROP CONSTRAINT "print_job_grams_estimate_check", ADD CONSTRAINT "print_job_grams_estimate_check" CHECK ("grams_estimate" in ('plate', 'progress', 'layers', 'layer-count'));

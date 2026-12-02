@@ -33,7 +33,9 @@ import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { ProblemReading, problemReading } from "../../domain/services/printer-problem"
 import { readingOf } from "../../domain/services/printer-reading"
+import { alertFilamentShort } from "./alert-filament-short"
 import { alertPrintEnd } from "./alert-print-end"
+import { alertSlotMismatch } from "./alert-slot-mismatch"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
 import { linkPrintedCodes } from "./link-printed-codes"
@@ -218,6 +220,12 @@ const saveRunning = (
 		if (Option.isNone(previous)) {
 			const insert = readSlots.pipe(
 				Effect.flatMap((startSlots) => running.insert({ run: record, setup, startSlots })),
+				Effect.tap(() =>
+					alertFilamentShort(record).pipe(
+						Effect.asVoid,
+						logUnlessInterrupted<void>("could not alert a filament shortfall", undefined),
+					),
+				),
 				Effect.as<Saving>({ ...stored, inserted: true }),
 			)
 
@@ -333,6 +341,7 @@ const updateSlots = (event: PrinterEvent) => {
 	if (event._tag !== "Reported" || event.ams === undefined) return Effect.void
 
 	return applyTrayReport(event.ams).pipe(
+		Effect.flatMap((written) => (written ? alertSlotMismatch : Effect.void)),
 		Effect.catchCause((cause) => Effect.logError("could not update the printer slots", cause)),
 	)
 }

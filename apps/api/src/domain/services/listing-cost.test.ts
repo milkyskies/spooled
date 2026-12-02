@@ -60,6 +60,7 @@ const box: PackagingLine = {
 	productId: product,
 	packagingItemId: PackagingItemId.make(uuid("d1")),
 	name: "Box",
+	kind: "packaging",
 	quantity: 2,
 	unitCostYen: Yen.make(40),
 }

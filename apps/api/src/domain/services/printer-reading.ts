@@ -2,6 +2,7 @@ import { Option } from "effect"
 import { blankReading, PrinterReading, type PrinterState } from "../models/live-printer-status"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
+import { faultsOf } from "./printer-faults"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
 	switch (gcodeState) {
@@ -32,15 +33,17 @@ export const readingOf = ({
 }: PrintTracker): PrinterReading => {
 	// The fields kept from an earlier connection may be out of date until the printer states them again.
 	const state = unseen ? "offline" : stateOf(latest.gcodeState)
+	const faults = unseen ? [] : faultsOf(latest)
 
 	if (state === "offline" || state === "idle") {
-		return blankReading({ connected: true, state, updatedAt })
+		return blankReading({ connected: true, state, updatedAt, faults })
 	}
 
 	return new PrinterReading({
 		connected: true,
 		state,
 		updatedAt,
+		faults,
 		plate: printedPlateName(Option.fromNullishOr(latest.subtaskName)),
 		progressPercent: Option.fromNullishOr(latest.progress),
 		remainingMinutes: Option.fromNullishOr(latest.remainingMinutes),

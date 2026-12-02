@@ -75,6 +75,8 @@ export type PrintJobFilter = {
 	readonly startedFrom?: Date
 	readonly startedBefore?: Date
 	readonly needsReview?: boolean
+	// Jobs that point at one of these plates and were recorded at or after the moment.
+	readonly plateRuns?: { readonly plateIds: ReadonlyArray<PlateId>; readonly recordedFrom: Date }
 }
 
 export class PrintJobRepository extends Context.Service<

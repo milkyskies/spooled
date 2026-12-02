@@ -39,7 +39,7 @@ const body = new PlateRecord({
 	name: "body",
 	minutes: Option.some(60),
 	notes: Option.none(),
-	outputs: [{ productId: hotel.id, productSku: hotel.sku, quantity: 2 }],
+	outputs: [{ productId: hotel.id, productSku: hotel.sku, quantity: 2, way: 1 }],
 	filaments: [{ filamentKey: marble, grams: PositiveGrams.make(100), temperatures: Option.none() }],
 	slice: Option.none(),
 	outputsChangedAt: Option.none(),
