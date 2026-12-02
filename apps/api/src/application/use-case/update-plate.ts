@@ -87,7 +87,11 @@ export type UpdatePlateInput = typeof UpdatePlateInput.Type
 
 const listsTheSame = (
 	plate: PlateRecord,
-	lines: ReadonlyArray<{ readonly productId: string; readonly quantity: number; readonly way: number }>,
+	lines: ReadonlyArray<{
+		readonly productId: string
+		readonly quantity: number
+		readonly way: number
+	}>,
 ): boolean =>
 	plate.outputs.length === lines.length &&
 	plate.outputs.every((output) =>

@@ -16,16 +16,16 @@ import { ListPlatesInput, listPlates } from "../../application/use-case/list-pla
 import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
 import { listProducts } from "../../application/use-case/list-products"
 import { ListTasksInput, listTasks } from "../../application/use-case/list-tasks"
-import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import { recordAgentWrite } from "../../application/use-case/record-agent-write"
+import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import { SetStockTargetInput, setStockTarget } from "../../application/use-case/set-stock-target"
 import { UpdateDesignInput, updateDesign } from "../../application/use-case/update-design"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
-import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { UpdateProductInput, updateProduct } from "../../application/use-case/update-product"
-import { CurrentActor } from "../../domain/services/current-actor"
+import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { AgentWrite, AgentWriteId } from "../../domain/models/agent-write"
 import { AgentWriteRepository } from "../../domain/repositories/agent-write-repository"
+import { CurrentActor } from "../../domain/services/current-actor"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -209,18 +209,25 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					yield* recordAgentWrite({ tool: "UpdateDesign", payload: { slug: "shrimp-hotel" } }).pipe(
 						asMoss,
 					)
-					yield* recordAgentWrite({ tool: "SetStockTarget", payload: { sku: "SHRIMP-HOTEL" } }).pipe(
-						asMoss,
-					)
+					yield* recordAgentWrite({
+						tool: "SetStockTarget",
+						payload: { sku: "SHRIMP-HOTEL" },
+					}).pipe(asMoss)
 					yield* changeDesign({ slug: "shrimp-stones", newSlug: "stones" })
 
 					const writes = yield* AgentWriteRepository
-					const ofDesign = yield* writes.find({ subject: { kind: "design", ref: "stones" }, limit: 10 })
+					const ofDesign = yield* writes.find({
+						subject: { kind: "design", ref: "stones" },
+						limit: 10,
+					})
 					const ofProduct = yield* writes.find({
 						subject: { kind: "product", ref: "SHRIMP-STONES" },
 						limit: 10,
 					})
-					const stale = yield* writes.find({ subject: { kind: "design", ref: "shrimp-hotel" }, limit: 10 })
+					const stale = yield* writes.find({
+						subject: { kind: "design", ref: "shrimp-hotel" },
+						limit: 10,
+					})
 
 					expect(ofDesign).toHaveLength(1)
 					expect(ofProduct).toHaveLength(1)
@@ -242,10 +249,9 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 
 					yield* changeTask({ id: first.id, designSlug: "shrimp-hotel" })
 
-					expect((yield* readTasks({ designSlug: "shrimp-stones" })).map((task) => task.text)).toEqual([
-						"Measure the shrimp",
-						"Second task",
-					])
+					expect(
+						(yield* readTasks({ designSlug: "shrimp-stones" })).map((task) => task.text),
+					).toEqual(["Measure the shrimp", "Second task"])
 				}),
 			)
 
