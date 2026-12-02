@@ -1,6 +1,6 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { subjectText, toolText, countText } from "@/features/assistants/write-wording"
+import { countText, subjectText, toolText } from "@/features/assistants/write-wording"
 import { Panel } from "@/features/shared/components/panel"
 import { formatDateOf, japanClock } from "@/lib/format"
 import type { AgentWrite, Assistant } from "@/models/agent-write"

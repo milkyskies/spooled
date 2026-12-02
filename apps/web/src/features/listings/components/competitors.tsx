@@ -1,12 +1,12 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { ExternalLink, Plus } from "lucide-react"
 import { useState } from "react"
-import { CompetitorForm } from "@/features/listings/components/competitor-form"
 import {
 	type CompetitorListing,
 	groupByCompetitor,
 	priceChange,
 } from "@/features/listings/competitor-groups"
+import { CompetitorForm } from "@/features/listings/components/competitor-form"
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
 import { formatDateOf, formatYen, japanClock } from "@/lib/format"
@@ -83,7 +83,9 @@ function CompetitorEntry(props: { competitor: CompetitorListing; listingId: stri
 									{snapshot.imageUrls.length} {snapshot.imageUrls.length === 1 ? "image" : "images"}
 								</span>
 							)}
-							{snapshot.note !== undefined && <span className="wrap-anywhere">{snapshot.note}</span>}
+							{snapshot.note !== undefined && (
+								<span className="wrap-anywhere">{snapshot.note}</span>
+							)}
 							<div className="flex items-center justify-between gap-3 text-muted-foreground">
 								<span>Saved by {snapshot.savedBy}</span>
 								<Button

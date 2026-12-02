@@ -545,8 +545,14 @@ export const agentWriteTable = pgTable(
 	(table) => [
 		index("agent_write_actor_at_idx").on(table.actor, table.at),
 		index("agent_write_subject_idx").on(table.subjectKind, table.subjectRef, table.at),
-		check("agent_write_subject_check", sql`(${table.subjectKind} is null) = (${table.subjectRef} is null)`),
-		check("agent_write_subject_kind_check", isOneOf(table.subjectKind, AgentWriteSubjectKind.literals)),
+		check(
+			"agent_write_subject_check",
+			sql`(${table.subjectKind} is null) = (${table.subjectRef} is null)`,
+		),
+		check(
+			"agent_write_subject_kind_check",
+			isOneOf(table.subjectKind, AgentWriteSubjectKind.literals),
+		),
 	],
 )
 

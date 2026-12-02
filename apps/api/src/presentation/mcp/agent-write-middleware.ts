@@ -1,8 +1,8 @@
 import { Cause, Effect } from "effect"
 import { McpServer } from "effect/ai"
 import { recordAgentWrite } from "../../application/use-case/record-agent-write"
-import { AgentWriteRepository } from "../../domain/repositories/agent-write-repository"
-import { IdGenerator } from "../../domain/services/id-generator"
+import type { AgentWriteRepository } from "../../domain/repositories/agent-write-repository"
+import type { IdGenerator } from "../../domain/services/id-generator"
 
 // A call that was refused or failed changed nothing, so only a successful call of a tool that is not read-only is kept.
 export const agentWriteMiddleware = (readOnlyTools: ReadonlySet<string>) =>
@@ -17,7 +17,10 @@ export const agentWriteMiddleware = (readOnlyTools: ReadonlySet<string>) =>
 							Effect.tap((result) =>
 								isRefusal(result)
 									? Effect.void
-									: recordAgentWrite({ tool: target, payload: Reflect.get(Object(payload), "arguments") }).pipe(
+									: recordAgentWrite({
+											tool: target,
+											payload: Reflect.get(Object(payload), "arguments"),
+										}).pipe(
 											Effect.provide(services),
 											Effect.catchCause((cause) =>
 												Effect.logWarning("Could not keep who wrote", Cause.pretty(cause)),

@@ -1,5 +1,8 @@
 import { Effect, Option, Schema } from "effect"
-import { type CompetitorSnapshot, CompetitorSnapshotId } from "../../domain/models/competitor-snapshot"
+import {
+	type CompetitorSnapshot,
+	CompetitorSnapshotId,
+} from "../../domain/models/competitor-snapshot"
 import { CompetitorSnapshotNotFound } from "../../domain/models/competitor-snapshot-not-found"
 import { CompetitorSnapshotRepository } from "../../domain/repositories/competitor-snapshot-repository"
 import type { DbError } from "../../domain/repositories/db-error"

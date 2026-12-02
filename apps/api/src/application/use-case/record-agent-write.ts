@@ -1,7 +1,7 @@
 import { DateTime, Effect, Option, Schema } from "effect"
 import { AgentWrite, AgentWriteId } from "../../domain/models/agent-write"
-import type { DbError } from "../../domain/repositories/db-error"
 import { AgentWriteRepository } from "../../domain/repositories/agent-write-repository"
+import type { DbError } from "../../domain/repositories/db-error"
 import { subjectOfCall } from "../../domain/services/agent-write-subject"
 import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"

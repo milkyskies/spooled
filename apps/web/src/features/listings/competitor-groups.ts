@@ -29,7 +29,9 @@ export const priceChange = (history: ReadonlyArray<CompetitorSnapshot>, index: n
 	const current = history[index]
 	const before = history[index + 1]
 
-	return current === undefined || before === undefined ? undefined : current.priceYen - before.priceYen
+	return current === undefined || before === undefined
+		? undefined
+		: current.priceYen - before.priceYen
 }
 
 // One address per line, because that is how a phone pastes a list.

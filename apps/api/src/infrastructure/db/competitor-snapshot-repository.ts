@@ -30,7 +30,9 @@ export const CompetitorSnapshotRepositoryLive = Layer.effect(
 		const insert = (snapshot: CompetitorSnapshot) =>
 			wrapDbError(
 				encode(snapshot).pipe(
-					Effect.flatMap((row) => db.insert(competitorSnapshotTable).values({ ...row, imageUrls: [...row.imageUrls] })),
+					Effect.flatMap((row) =>
+						db.insert(competitorSnapshotTable).values({ ...row, imageUrls: [...row.imageUrls] }),
+					),
 					Effect.asVoid,
 				),
 			)

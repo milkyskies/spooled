@@ -16,7 +16,7 @@ import {
 	saveCompetitorSnapshot,
 } from "../../application/use-case/save-competitor-snapshot"
 import { CompetitorSnapshotNotFound } from "../../domain/models/competitor-snapshot-not-found"
-import type { ListingId } from "../../domain/models/listing"
+import { ListingId } from "../../domain/models/listing"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
 import { CurrentActor } from "../../domain/services/current-actor"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
@@ -83,7 +83,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("competitor snapshots and agent 
 				yield* fresh
 
 				const error = yield* rival(
-					"00000000-0000-4000-8000-000000000000" as ListingId,
+					ListingId.make("00000000-0000-4000-8000-000000000000"),
 					1000,
 					"2026-12-01T10:00:00+09:00",
 				).pipe(Effect.flip)
@@ -111,7 +111,9 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("competitor snapshots and agent 
 			Effect.gen(function* () {
 				yield* fresh
 
-				yield* recordAgentWrite({ tool: "UpdateListing", payload: { id: "l-1" } }).pipe(asKey("moss"))
+				yield* recordAgentWrite({ tool: "UpdateListing", payload: { id: "l-1" } }).pipe(
+					asKey("moss"),
+				)
 				yield* TestClock.adjust(Duration.seconds(1))
 				yield* recordAgentWrite({ tool: "CreateDesign", payload: { slug: "shrimp-hotel" } }).pipe(
 					asKey("muse"),
@@ -128,7 +130,10 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("competitor snapshots and agent 
 					["moss", 1],
 				])
 
-				const ofDesign = yield* listAgentWrites({ subjectKind: "design", subjectRef: "shrimp-hotel" })
+				const ofDesign = yield* listAgentWrites({
+					subjectKind: "design",
+					subjectRef: "shrimp-hotel",
+				})
 
 				expect(ofDesign.map(({ actor, tool }) => [actor, tool])).toEqual([
 					["muse", "UpdateDesign"],
@@ -137,9 +142,9 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("competitor snapshots and agent 
 
 				const ofMoss = yield* listAgentWrites({ actor: "moss" })
 
-				expect(ofMoss.map(({ tool, subjectKind }) => [tool, Option.getOrNull(subjectKind)])).toEqual(
-					[["UpdateListing", "listing"]],
-				)
+				expect(
+					ofMoss.map(({ tool, subjectKind }) => [tool, Option.getOrNull(subjectKind)]),
+				).toEqual([["UpdateListing", "listing"]])
 			}),
 		)
 	})

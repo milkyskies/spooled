@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft, ExternalLink } from "lucide-react"
+import { WrittenBy } from "@/features/assistants/components/written-by"
 import { Competitors } from "@/features/listings/components/competitors"
 import { ListingFields } from "@/features/listings/components/listing-fields"
 import { ListingImages } from "@/features/listings/components/listing-images"
@@ -8,7 +9,6 @@ import { ListingStatusPicker } from "@/features/listings/components/listing-stat
 import { OlderText } from "@/features/listings/components/older-text"
 import { ShopSwitcher } from "@/features/listings/components/shop-switcher"
 import { StartFromShop } from "@/features/listings/components/start-from-shop"
-import { WrittenBy } from "@/features/assistants/components/written-by"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { getListingsQueryOptions } from "@/services/api/listing/get-listings-query-options"
 
