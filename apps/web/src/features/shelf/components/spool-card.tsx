@@ -35,6 +35,7 @@ function FilamentSettings(props: FilamentSettingsProps) {
 
 interface SpoolCardProps {
 	item: ShelfSpool
+	colourName: string | undefined
 }
 
 export function SpoolCard(props: SpoolCardProps) {
@@ -82,7 +83,7 @@ export function SpoolCard(props: SpoolCardProps) {
 							{filament?.name ?? spool.filamentKey}
 						</span>
 						<span className="block text-xs text-muted-foreground">
-							{filament?.brand ?? "Unknown filament"}
+							{[filament?.brand ?? "Unknown filament", props.colourName].filter(Boolean).join(", ")}
 						</span>
 					</span>
 					<span className="mt-auto flex flex-col gap-1">

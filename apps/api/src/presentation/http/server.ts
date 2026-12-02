@@ -31,6 +31,7 @@ import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
 import { TasksHandlersLive } from "./task-handlers"
+import { UpkeepHandlersLive } from "./upkeep-handlers"
 import { WorkshopItemsHandlersLive } from "./workshop-item-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
@@ -60,6 +61,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		QueueHandlersLive,
 		PrinterHandlersLive,
 		AlertsHandlersLive,
+		UpkeepHandlersLive,
 	]),
 )
 

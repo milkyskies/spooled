@@ -5,6 +5,198 @@
  * OpenAPI spec version: 0.0.1
  */
 import { apiFetch } from '../api-fetch';
+export type _UpkeepLogEntryNotFoundEncodedTag = typeof _UpkeepLogEntryNotFoundEncodedTag[keyof typeof _UpkeepLogEntryNotFoundEncodedTag];
+
+
+export const _UpkeepLogEntryNotFoundEncodedTag = {
+  UpkeepLogEntryNotFound: 'UpkeepLogEntryNotFound',
+} as const;
+
+export interface UpkeepLogEntryNotFoundEncoded {
+  _tag: _UpkeepLogEntryNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _UpkeepTaskNotFoundEncodedTag = typeof _UpkeepTaskNotFoundEncodedTag[keyof typeof _UpkeepTaskNotFoundEncodedTag];
+
+
+export const _UpkeepTaskNotFoundEncodedTag = {
+  UpkeepTaskNotFound: 'UpkeepTaskNotFound',
+} as const;
+
+export interface UpkeepTaskNotFoundEncoded {
+  _tag: _UpkeepTaskNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export interface UpkeepLogEntryEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  taskId: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  taskName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  ownerName: string;
+  doneAt: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  minutesAtDone: number;
+  comment: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  doneBy: string;
+}
+
+export type _UpkeepIntervalNeedsSourceEncodedTag = typeof _UpkeepIntervalNeedsSourceEncodedTag[keyof typeof _UpkeepIntervalNeedsSourceEncodedTag];
+
+
+export const _UpkeepIntervalNeedsSourceEncodedTag = {
+  UpkeepIntervalNeedsSource: 'UpkeepIntervalNeedsSource',
+} as const;
+
+export interface UpkeepIntervalNeedsSourceEncoded {
+  _tag: _UpkeepIntervalNeedsSourceEncodedTag;
+}
+
+export type _UpkeepOwnerMissingEncodedTag = typeof _UpkeepOwnerMissingEncodedTag[keyof typeof _UpkeepOwnerMissingEncodedTag];
+
+
+export const _UpkeepOwnerMissingEncodedTag = {
+  UpkeepOwnerMissing: 'UpkeepOwnerMissing',
+} as const;
+
+export type UpkeepOwnerMissingEncodedOwnerKind = typeof UpkeepOwnerMissingEncodedOwnerKind[keyof typeof UpkeepOwnerMissingEncodedOwnerKind];
+
+
+export const UpkeepOwnerMissingEncodedOwnerKind = {
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export interface UpkeepOwnerMissingEncoded {
+  _tag: _UpkeepOwnerMissingEncodedTag;
+  ownerKind: UpkeepOwnerMissingEncodedOwnerKind;
+}
+
+export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
+
+
+export const _BedNotFoundEncodedTag = {
+  BedNotFound: 'BedNotFound',
+} as const;
+
+export interface BedNotFoundEncoded {
+  _tag: _BedNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
+
+
+export const _NozzleNotFoundEncodedTag = {
+  NozzleNotFound: 'NozzleNotFound',
+} as const;
+
+export interface NozzleNotFoundEncoded {
+  _tag: _NozzleNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+/**
+ * What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted.
+ */
+export type UpkeepTaskStatusEncodedOwnerKind = typeof UpkeepTaskStatusEncodedOwnerKind[keyof typeof UpkeepTaskStatusEncodedOwnerKind];
+
+
+export const UpkeepTaskStatusEncodedOwnerKind = {
+  printer: 'printer',
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export type UpkeepTaskStatusEncodedState = typeof UpkeepTaskStatusEncodedState[keyof typeof UpkeepTaskStatusEncodedState];
+
+
+export const UpkeepTaskStatusEncodedState = {
+  ok: 'ok',
+  due: 'due',
+  noInterval: 'noInterval',
+} as const;
+
+export interface UpkeepTaskStatusEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  note: string | null;
+  /** What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted. */
+  ownerKind: UpkeepTaskStatusEncodedOwnerKind;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  ownerName: string;
+  intervalHours: number | null;
+  intervalSource: string | null;
+  state: UpkeepTaskStatusEncodedState;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  minutesSinceDone: number;
+  lastDoneAt: string | null;
+  /**
+     * Runs of the owner that have no recorded minutes, so the hours are at least this.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  runsWithoutMinutes: number;
+}
+
+export interface UpkeepOverviewEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printerBaselineMinutes: number;
+  /**
+     * Printer print minutes, the recorded runs plus the baseline.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printerMinutes: number;
+  tasks: UpkeepTaskStatusEncoded[];
+  log: UpkeepLogEntryEncoded[];
+}
+
 export type _AlertsNotSetUpEncodedTag = typeof _AlertsNotSetUpEncodedTag[keyof typeof _AlertsNotSetUpEncodedTag];
 
 
@@ -48,6 +240,7 @@ export interface AlertSettingsEncoded {
   printFailed: boolean;
   printerProblem: boolean;
   printerLost: boolean;
+  upkeepDue: boolean;
   filamentShort?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
@@ -1422,38 +1615,6 @@ export interface NozzleRetiredEncoded {
   key: string;
 }
 
-export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
-
-
-export const _BedNotFoundEncodedTag = {
-  BedNotFound: 'BedNotFound',
-} as const;
-
-export interface BedNotFoundEncoded {
-  _tag: _BedNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
-
-
-export const _NozzleNotFoundEncodedTag = {
-  NozzleNotFound: 'NozzleNotFound',
-} as const;
-
-export interface NozzleNotFoundEncoded {
-  _tag: _NozzleNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
 export type FittedNozzleEncodedPosition = typeof FittedNozzleEncodedPosition[keyof typeof FittedNozzleEncodedPosition];
 
 
@@ -1861,6 +2022,99 @@ export interface YearReportEncoded {
      * @maximum 9007199254740991
      */
   profitYen: number;
+}
+
+export interface RunTotalsEncoded {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runs: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  completed: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  failed: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  cancelled: number;
+  successRatePercent: number | null;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  minutes: number;
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runsWithoutMinutes: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runsWithoutGrams: number;
+}
+
+/**
+ * Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose.
+ */
+export type ApartTotalsEncodedKind = typeof ApartTotalsEncodedKind[keyof typeof ApartTotalsEncodedKind];
+
+
+export const ApartTotalsEncodedKind = {
+  review: 'review',
+  test: 'test',
+  personal: 'personal',
+  gift: 'gift',
+} as const;
+
+export interface ApartTotalsEncoded {
+  /** Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose. */
+  kind: ApartTotalsEncodedKind;
+  totals: RunTotalsEncoded;
+}
+
+export interface MonthTotalsEncoded {
+  /** A month in Japan, such as 2026-11. */
+  month: string;
+  totals: RunTotalsEncoded;
+}
+
+export interface DesignTotalsEncoded {
+  designSlug: string | null;
+  totals: RunTotalsEncoded;
+}
+
+export interface FilamentGramsEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runs: number;
+}
+
+export interface PrintStatisticsEncoded {
+  stock: RunTotalsEncoded;
+  /** Every other recorded print, kept apart and never mixed into stock. Only kinds that have a print are listed. */
+  apart: ApartTotalsEncoded[];
+  months: MonthTotalsEncoded[];
+  designs: DesignTotalsEncoded[];
+  filaments: FilamentGramsEncoded[];
 }
 
 export interface OwnPrintsEncoded {
@@ -3176,7 +3430,7 @@ export type PrintJobEditEncodedStockItem = {
 };
 
 /**
- * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added.
+ * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added. ItemsMoved: items of a product made from several plates moved between runs of its set, because the complete sets changed.
  */
 export type PrintJobEditEncodedNoticesItem = {
   _tag: 'SpoolFloored';
@@ -3206,6 +3460,13 @@ export type PrintJobEditEncodedNoticesItem = {
   _tag: 'QueueUnchanged';
 } | {
   _tag: 'ItemsUnknown';
+} | {
+  _tag: 'ItemsMoved';
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSkus: string[];
 };
 
 export interface PrintJobEditEncoded {
@@ -3702,6 +3963,121 @@ export interface SpoolPurchaseChangedEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
   current: SpoolPurchaseChangedEncodedCurrent;
+}
+
+export interface ReorderSettingsEncoded {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays: number;
+  /**
+     * Filaments the owner stopped watching. They stay off the forecast until switched back.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  unwatched: string[];
+}
+
+export type ReorderForecastEncodedUnwatchedItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+};
+
+/**
+ * outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate.
+ */
+export type ReorderRowEncodedState = typeof ReorderRowEncodedState[keyof typeof ReorderRowEncodedState];
+
+
+export const ReorderRowEncodedState = {
+  outSoon: 'outSoon',
+  low: 'low',
+  ok: 'ok',
+  noForecast: 'noForecast',
+} as const;
+
+export interface ReorderRowEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * Remaining grams of every spool of the filament that is not empty, sealed spools included.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  stockGrams: number;
+  gramsPerDay: number | null;
+  daysLeft: number | null;
+  reorderBy: string | null;
+  /**
+     * What the queued runs need of this filament, from the plates' estimates.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueNeedGrams: number;
+  /**
+     * How much of the queue's need the stock does not cover.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueShortGrams: number;
+  /** outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate. */
+  state: ReorderRowEncodedState;
+}
+
+export interface ReorderForecastEncoded {
+  settings: ReorderSettingsEncoded;
+  /** The watched filaments that have stock and some use or queue need, most urgent first. */
+  rows: ReorderRowEncoded[];
+  unwatched: ReorderForecastEncodedUnwatchedItem[];
+}
+
+export interface FilamentColourNameEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /** The plain colour word of the filament's colour, such as light grey, with flecks added for a flecked filament. */
+  name: string;
+}
+
+export interface SlotColourNameEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** Names the colour the printer reports for a slot with no chosen spool: like and the name of the owner's nearest filament when one is near enough, otherwise about and a plain colour word. */
+  name: string;
+}
+
+export interface ColourNamesEncoded {
+  /** One entry for each filament that has a colour. The names are worked out when asked and stored nowhere. */
+  filaments: FilamentColourNameEncoded[];
+  slots: SlotColourNameEncoded[];
 }
 
 export type SpoolEncodedStatus = typeof SpoolEncodedStatus[keyof typeof SpoolEncodedStatus];
@@ -5158,6 +5534,8 @@ export type SpoolsListSpoolsParams = {
    * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
    */
   filamentKey?: string;
+  /** Words to find, such as white or elegoo petg. A spool matches when every word is in its filament name, key, brand, material, colour word, shop, notes or the name of its slot, such as slot 2. Case, full-width letters and hiragana against katakana make no difference. Words past the tenth are ignored. */
+  search?: string;
 };
 
 export type SpoolsListSpoolsStatus = typeof SpoolsListSpoolsStatus[keyof typeof SpoolsListSpoolsStatus];
@@ -5316,6 +5694,33 @@ export type SpoolsCorrectSpoolPurchase200Effect = {
 export type SpoolsCorrectSpoolPurchase200 = {
   spool: SpoolEncoded;
   effect: SpoolsCorrectSpoolPurchase200Effect;
+};
+
+export type SpoolsUpdateReorderSettingsBody = {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays?: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays?: number;
+  /**
+     * Filaments to leave off the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  stopWatching?: string[];
+  /**
+     * Filaments to put back on the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  startWatching?: string[];
 };
 
 /**
@@ -6419,6 +6824,11 @@ export type ReportsGetOwnPrintsParams = {
   year?: string;
 };
 
+export type ReportsGetPrintStatisticsParams = {
+  /** @pattern ^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?$ */
+  year?: string;
+};
+
 export type ReportsGetYearReportParams = {
   format?: ReportsGetYearReportFormat;
 };
@@ -6936,6 +7346,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printFailed?: boolean;
   printerProblem?: boolean;
   printerLost?: boolean;
+  upkeepDue?: boolean;
   filamentShort?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
@@ -6952,6 +7363,52 @@ export type AlertsRegisterAlertPhoneBody = {
   endpoint: string;
   keys: AlertsRegisterAlertPhoneBodyKeys;
   label: string;
+};
+
+/**
+ * What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted.
+ */
+export type UpkeepCreateUpkeepTaskBodyOwnerKind = typeof UpkeepCreateUpkeepTaskBodyOwnerKind[keyof typeof UpkeepCreateUpkeepTaskBodyOwnerKind];
+
+
+export const UpkeepCreateUpkeepTaskBodyOwnerKind = {
+  printer: 'printer',
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export type UpkeepCreateUpkeepTaskBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  note?: string | null;
+  /** What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted. */
+  ownerKind: UpkeepCreateUpkeepTaskBodyOwnerKind;
+  nozzleKey?: string | null;
+  bedKey?: string | null;
+  intervalHours?: number | null;
+  intervalSource?: string | null;
+};
+
+export type UpkeepCreateUpkeepTask201 = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+};
+
+export type UpkeepMarkUpkeepDoneBody = {
+  comment?: string | null;
+};
+
+export type UpkeepSetPrinterBaselineBody = {
+  /**
+     * Whole hours the printer ran before spooled counted. It is added to the printer's total.
+     * @minimum 0
+     * @maximum 1000000
+     */
+  hours: number;
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -8329,6 +8786,105 @@ export const spoolsCorrectSpoolPurchase = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(spoolsCorrectSpoolPurchaseBody)
+  }
+);}
+
+
+
+export type spoolsGetColourNamesResponse200 = {
+  data: ColourNamesEncoded
+  status: 200
+}
+
+export type spoolsGetColourNamesResponseSuccess = (spoolsGetColourNamesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetColourNamesResponse = (spoolsGetColourNamesResponseSuccess)
+
+export const getSpoolsGetColourNamesUrl = () => {
+
+
+
+
+  return `/api/colour-names`
+}
+
+export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetColourNamesResponse> => {
+
+  return apiFetch<spoolsGetColourNamesResponse>(getSpoolsGetColourNamesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsGetReorderForecastResponse200 = {
+  data: ReorderForecastEncoded
+  status: 200
+}
+
+export type spoolsGetReorderForecastResponseSuccess = (spoolsGetReorderForecastResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetReorderForecastResponse = (spoolsGetReorderForecastResponseSuccess)
+
+export const getSpoolsGetReorderForecastUrl = () => {
+
+
+
+
+  return `/api/reorder`
+}
+
+export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetReorderForecastResponse> => {
+
+  return apiFetch<spoolsGetReorderForecastResponse>(getSpoolsGetReorderForecastUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsUpdateReorderSettingsResponse200 = {
+  data: ReorderSettingsEncoded
+  status: 200
+}
+
+export type spoolsUpdateReorderSettingsResponseSuccess = (spoolsUpdateReorderSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsUpdateReorderSettingsResponse = (spoolsUpdateReorderSettingsResponseSuccess)
+
+export const getSpoolsUpdateReorderSettingsUrl = () => {
+
+
+
+
+  return `/api/reorder/settings`
+}
+
+export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBody: SpoolsUpdateReorderSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsUpdateReorderSettingsResponse> => {
+
+  return apiFetch<spoolsUpdateReorderSettingsResponse>(getSpoolsUpdateReorderSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsUpdateReorderSettingsBody)
   }
 );}
 
@@ -10313,6 +10869,46 @@ export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, op
 
 
 
+export type reportsGetPrintStatisticsResponse200 = {
+  data: PrintStatisticsEncoded
+  status: 200
+}
+
+export type reportsGetPrintStatisticsResponseSuccess = (reportsGetPrintStatisticsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reportsGetPrintStatisticsResponse = (reportsGetPrintStatisticsResponseSuccess)
+
+export const getReportsGetPrintStatisticsUrl = (params?: ReportsGetPrintStatisticsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/print-statistics?${stringifiedParams}` : `/api/reports/print-statistics`
+}
+
+export const reportsGetPrintStatistics = async (params?: ReportsGetPrintStatisticsParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetPrintStatisticsResponse> => {
+
+  return apiFetch<reportsGetPrintStatisticsResponse>(getReportsGetPrintStatisticsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export type reportsGetYearReportResponse200ApplicationJson = {
   data: YearReportEncoded
   status: 200
@@ -11494,5 +12090,237 @@ export const alertsSendTestAlert = async (id: string, options?: Parameters<typeo
     method: 'POST'
 
 
+  }
+);}
+
+
+
+export type upkeepGetUpkeepResponse200 = {
+  data: UpkeepOverviewEncoded
+  status: 200
+}
+
+export type upkeepGetUpkeepResponseSuccess = (upkeepGetUpkeepResponse200) & {
+  headers: Headers;
+};
+;
+
+export type upkeepGetUpkeepResponse = (upkeepGetUpkeepResponseSuccess)
+
+export const getUpkeepGetUpkeepUrl = () => {
+
+
+
+
+  return `/api/upkeep`
+}
+
+export const upkeepGetUpkeep = async ( options?: Parameters<typeof apiFetch>[1]): Promise<upkeepGetUpkeepResponse> => {
+
+  return apiFetch<upkeepGetUpkeepResponse>(getUpkeepGetUpkeepUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type upkeepCreateUpkeepTaskResponse201 = {
+  data: UpkeepCreateUpkeepTask201
+  status: 201
+}
+
+export type upkeepCreateUpkeepTaskResponse404 = {
+  data: NozzleNotFoundEncoded | BedNotFoundEncoded
+  status: 404
+}
+
+export type upkeepCreateUpkeepTaskResponse422 = {
+  data: UpkeepOwnerMissingEncoded | UpkeepIntervalNeedsSourceEncoded
+  status: 422
+}
+
+export type upkeepCreateUpkeepTaskResponseSuccess = (upkeepCreateUpkeepTaskResponse201) & {
+  headers: Headers;
+};
+export type upkeepCreateUpkeepTaskResponseError = (upkeepCreateUpkeepTaskResponse404 | upkeepCreateUpkeepTaskResponse422) & {
+  headers: Headers;
+};
+
+export type upkeepCreateUpkeepTaskResponse = (upkeepCreateUpkeepTaskResponseSuccess | upkeepCreateUpkeepTaskResponseError)
+
+export const getUpkeepCreateUpkeepTaskUrl = () => {
+
+
+
+
+  return `/api/upkeep/tasks`
+}
+
+export const upkeepCreateUpkeepTask = async (upkeepCreateUpkeepTaskBody: UpkeepCreateUpkeepTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepCreateUpkeepTaskResponse> => {
+
+  return apiFetch<upkeepCreateUpkeepTaskResponse>(getUpkeepCreateUpkeepTaskUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepCreateUpkeepTaskBody)
+  }
+);}
+
+
+
+export type upkeepDeleteUpkeepTaskResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepDeleteUpkeepTaskResponse404 = {
+  data: UpkeepTaskNotFoundEncoded
+  status: 404
+}
+
+export type upkeepDeleteUpkeepTaskResponseSuccess = (upkeepDeleteUpkeepTaskResponse204) & {
+  headers: Headers;
+};
+export type upkeepDeleteUpkeepTaskResponseError = (upkeepDeleteUpkeepTaskResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepDeleteUpkeepTaskResponse = (upkeepDeleteUpkeepTaskResponseSuccess | upkeepDeleteUpkeepTaskResponseError)
+
+export const getUpkeepDeleteUpkeepTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/tasks/${id}`
+}
+
+export const upkeepDeleteUpkeepTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepTaskResponse> => {
+
+  return apiFetch<upkeepDeleteUpkeepTaskResponse>(getUpkeepDeleteUpkeepTaskUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type upkeepMarkUpkeepDoneResponse200 = {
+  data: UpkeepLogEntryEncoded
+  status: 200
+}
+
+export type upkeepMarkUpkeepDoneResponse404 = {
+  data: UpkeepTaskNotFoundEncoded
+  status: 404
+}
+
+export type upkeepMarkUpkeepDoneResponseSuccess = (upkeepMarkUpkeepDoneResponse200) & {
+  headers: Headers;
+};
+export type upkeepMarkUpkeepDoneResponseError = (upkeepMarkUpkeepDoneResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepMarkUpkeepDoneResponse = (upkeepMarkUpkeepDoneResponseSuccess | upkeepMarkUpkeepDoneResponseError)
+
+export const getUpkeepMarkUpkeepDoneUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/tasks/${id}/done`
+}
+
+export const upkeepMarkUpkeepDone = async (id: string,
+    upkeepMarkUpkeepDoneBody: UpkeepMarkUpkeepDoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepMarkUpkeepDoneResponse> => {
+
+  return apiFetch<upkeepMarkUpkeepDoneResponse>(getUpkeepMarkUpkeepDoneUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepMarkUpkeepDoneBody)
+  }
+);}
+
+
+
+export type upkeepDeleteUpkeepLogEntryResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepDeleteUpkeepLogEntryResponse404 = {
+  data: UpkeepLogEntryNotFoundEncoded
+  status: 404
+}
+
+export type upkeepDeleteUpkeepLogEntryResponseSuccess = (upkeepDeleteUpkeepLogEntryResponse204) & {
+  headers: Headers;
+};
+export type upkeepDeleteUpkeepLogEntryResponseError = (upkeepDeleteUpkeepLogEntryResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepDeleteUpkeepLogEntryResponse = (upkeepDeleteUpkeepLogEntryResponseSuccess | upkeepDeleteUpkeepLogEntryResponseError)
+
+export const getUpkeepDeleteUpkeepLogEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/log/${id}`
+}
+
+export const upkeepDeleteUpkeepLogEntry = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepLogEntryResponse> => {
+
+  return apiFetch<upkeepDeleteUpkeepLogEntryResponse>(getUpkeepDeleteUpkeepLogEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type upkeepSetPrinterBaselineResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepSetPrinterBaselineResponseSuccess = (upkeepSetPrinterBaselineResponse204) & {
+  headers: Headers;
+};
+;
+
+export type upkeepSetPrinterBaselineResponse = (upkeepSetPrinterBaselineResponseSuccess)
+
+export const getUpkeepSetPrinterBaselineUrl = () => {
+
+
+
+
+  return `/api/upkeep/printer-baseline`
+}
+
+export const upkeepSetPrinterBaseline = async (upkeepSetPrinterBaselineBody: UpkeepSetPrinterBaselineBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepSetPrinterBaselineResponse> => {
+
+  return apiFetch<upkeepSetPrinterBaselineResponse>(getUpkeepSetPrinterBaselineUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepSetPrinterBaselineBody)
   }
 );}

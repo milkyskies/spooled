@@ -1,7 +1,7 @@
 import { Plus, X } from "lucide-react"
 import { useId, useRef } from "react"
 import type { EditNames } from "@/features/prints/edit-wording"
-import { type SpoolDraft, spoolUses } from "@/features/prints/print-draft"
+import { type SpoolDraft, spoolUses, totalGrams } from "@/features/prints/print-draft"
 import { moveText, spoolMoves } from "@/features/prints/spool-effect"
 import { spoolChoiceText } from "@/features/prints/spool-names"
 import { Button } from "@/features/shared/ui/button"
@@ -9,6 +9,7 @@ import { Checkbox } from "@/features/shared/ui/checkbox"
 import { FieldError } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-select"
+import { formatGrams } from "@/lib/format"
 import type { PrintJob } from "@/models/print-job"
 import type { PrinterSlot } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
@@ -140,6 +141,12 @@ export function SpoolRows(props: SpoolRowsProps) {
 					/>
 				))}
 			</ul>
+			{spoolUses(rows).length > 1 && (
+				<p className="text-sm text-muted-foreground">
+					Together {formatGrams(totalGrams(rows))}
+					{props.seen.grams !== undefined && `, was ${formatGrams(props.seen.grams)}`}.
+				</p>
+			)}
 			<Button variant="outline" className="w-fit" onClick={add}>
 				<Plus aria-hidden />
 				Add a spool

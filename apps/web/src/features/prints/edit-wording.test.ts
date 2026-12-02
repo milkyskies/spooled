@@ -86,6 +86,9 @@ describe("the history", () => {
 		expect(noticeText({ _tag: "ItemsUnknown" }, names)).toBe(
 			"No finished items are known, so nothing was added to stock.",
 		)
+		expect(noticeText({ _tag: "ItemsMoved", productSkus: ["HOOK-1"] }, names)).toBe(
+			"Finished sets changed, so the items of Wall hook moved between runs of the set.",
+		)
 	})
 })
 
