@@ -22,6 +22,7 @@ import { CreateWorkshopItemInput } from "../../application/use-case/create-works
 import { DeleteCompetitorSnapshotInput } from "../../application/use-case/delete-competitor-snapshot"
 import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
 import { GetPrintStatisticsInput } from "../../application/use-case/get-print-statistics"
+import { GetPrinterHistoryInput } from "../../application/use-case/get-printer-history"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListAgentWritesInput } from "../../application/use-case/list-agent-writes"
@@ -170,6 +171,7 @@ import { PrintQuestionAnswered } from "../../domain/models/print-question-answer
 import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
 import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
 import { PrintStatistics } from "../../domain/models/print-statistics"
+import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCostBreakdown } from "../../domain/models/product-cost"
@@ -1154,6 +1156,10 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.get("getPrinterStatus", "/printer/status", {
 		success: LivePrinterStatus,
+	}),
+	HttpApiEndpoint.get("getPrinterHistory", "/printer/history", {
+		query: GetPrinterHistoryInput,
+		success: PrinterHistory,
 	}),
 )
 

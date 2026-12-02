@@ -6,7 +6,7 @@ Bambuddy offers this through a third-party app named Notify!, reached over the i
 
 A web app cannot start a Live Activity. As far as I know the feature belongs to native iPhone apps, and Apple has no web version of it. That is not checked against Apple's current rules. spooled today is a web app with no native part and no way to message the phone at all.
 
-**Status.** proposed, not built, and the proposal is not to build it yet · **Owns.** the decision about a lock screen countdown · **Needs.** [phone alerts](phone-alerts.md), an iPhone, and either a native app or a third-party service · **Size.** large
+**Status.** the closest web version is built (task 3, refs #45). A live card is not built · **Owns.** the decision about a lock screen countdown · **Needs.** [phone alerts](phone-alerts.md), an iPhone, and either a native app or a third-party service · **Size.** large
 
 ## Decision
 
@@ -17,6 +17,12 @@ Proposal: do not build a live lock screen card. Give the owner the same facts in
 3. The alert when the print finishes comes as already specified in [phone alerts](phone-alerts.md).
 
 Reason: a countdown card needs either a native iPhone app, which is a separate project with its own build and store rules, or a third-party service that receives the print's name, progress and end time every minute. For one owner with one printer and one phone, a start alert with the end time and a finish alert cover most of the use. The owner can overrule this. The rest of this file says what the feature would need if they do.
+
+## As built
+
+An installed web app on Android cannot draw a live card or tick a clock. The server sends a web push once a minute and only when the text changed. The service worker shows it as a silent notification with the tag `print-countdown`, `renotify: false` and `requireInteraction: true`, so each push replaces the last. It reads "Hook coupons · 62%" over "40 min left · done at 16:40", Japan time, and "· paused" while paused. After 3 minutes without a report it says so. At the end of the print the worker shows one notification, because browsers demand one for each push, and closes every notification with the tag. The setting `printCountdown` is off by default, and quiet hours do not apply to it. Between two pushes the minutes do not tick.
+
+Not checked on a real phone: whether Chrome keeps the notification on the lock screen, and push delivery with real VAPID keys.
 
 ## Behaviour if built
 
@@ -59,7 +65,7 @@ Each update tells the third-party service the plate's name, progress and end tim
 
 - **A native iPhone app.** The only way to get a Live Activity without a middleman. It means building, signing and updating an app for one user.
 - **Bambu's own app.** Whether Bambu's app can show a lock screen card for our X2D, and whether that needs Bambu's cloud, is not checked.
-- **A repeating notification.** An alert that replaces itself each minute is possible on some phones, and a notification that updates every minute is noise. Not recommended.
+- **A repeating notification.** Built as the closest web version: silent, replacing itself, off by default.
 - **A countdown inside the installed web app only.** Needs the app open. The owner can already have it, and it adds nothing the progress screen lacks.
 
 ## Consequences

@@ -7,3 +7,5 @@
 `x2d-fitted.json` holds the `device.nozzle` and `device.plate` sections of the same report. The source replaces both serials with the text `**REDACTED**`, and this copy leaves them empty. A real serial never goes in here.
 
 `slice_info.config` is not a captured file. It follows the writer in [BambuStudio's `bbs_3mf.cpp`](https://github.com/bambulab/BambuStudio/blob/23a33758933e712c6041e1f8f135f7d6b50004aa/src/libslic3r/Format/bbs_3mf.cpp#L9116), with invented values.
+
+`x2d-printing.json` and `x2d-finished.json` are two reports from our own X2D (firmware 01.03.00.00) in the anchor print of 2026-12-02: one at 26 percent and the last one before the end. Each is cut down to the fields the listener reads for the live details, with the print ids replaced by an invented number. The serial, access code, address and account ids are not in them, and none ever goes in here.
