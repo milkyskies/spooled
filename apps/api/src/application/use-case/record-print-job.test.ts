@@ -29,6 +29,7 @@ import { type NewStockMovement, StockRepository } from "../../domain/repositorie
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
+import { NoPlateVersionsLive } from "./in-memory-plate-versions"
 import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
 
 const sealedId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
@@ -72,7 +73,6 @@ const plate = (suffix: string, name: string, quantity: number) =>
 		outputs: [{ productId: clip.id, productSku: clip.sku, quantity, way: 1 }],
 		filaments: [],
 		slice: Option.none(),
-		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),
 		createdAt: new Date(0),
@@ -167,6 +167,7 @@ const makeTestLive = (
 			findBySku: () => Effect.succeedSome(clip),
 			insert: unused,
 		}),
+		NoPlateVersionsLive,
 		Layer.succeed(PlateRepository, {
 			findAll: ({ name }) =>
 				Effect.sync(() =>

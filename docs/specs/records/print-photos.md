@@ -6,7 +6,7 @@ With this feature, the owner takes a photo on the phone and attaches it to a rec
 
 spooled has pictures for designs and for listings, and both are uploaded from the phone and shrunk in the browser first. A recorded print has no photo today. On our X2D the camera port refuses connections until LAN live view is on, so the printer cannot supply the photo yet.
 
-**Status.** proposed, nothing built · **Owns.** which photos belong to a print and how they are stored · **Needs.** nothing · **Size.** small
+**Status.** proposed and built as written, the owner has not approved it and has not tried it on the phone · **Owns.** which photos belong to a print and how they are stored · **Needs.** nothing · **Size.** small
 
 ## Decision
 

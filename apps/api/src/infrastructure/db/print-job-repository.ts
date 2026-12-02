@@ -42,6 +42,8 @@ import {
 	filamentTable,
 	nozzleTable,
 	plateOutputTable,
+	plateSlicedFileTable,
+	plateTable,
 	printJobFilamentTable,
 	printJobOutputTable,
 	printJobSpoolChargeTable,
@@ -276,6 +278,27 @@ export const PrintJobRepositoryLive = Layer.effect(
 				Effect.map((found) => Option.fromNullishOr(found[0])),
 			)
 
+		// A print is linked to the latest slice its plate had been given when the print started.
+		const linkSlicedFile = (job: NewPrintJob) =>
+			Option.match(Option.all({ plate: job.plate, designId: job.designId }), {
+				onNone: () => Effect.void,
+				onSome: ({ plate, designId }) =>
+					db
+						.update(printJobTable)
+						.set({
+							slicedFileId: sql`(
+								select ${plateSlicedFileTable.slicedFileId}
+								from ${plateSlicedFileTable}
+								inner join ${plateTable} on ${plateTable.id} = ${plateSlicedFileTable.plateId}
+								where ${plateTable.designId} = ${designId} and ${plateTable.name} = ${plate}
+									and ${plateSlicedFileTable.storedAt} <= ${job.startedAt}
+								order by ${plateSlicedFileTable.storedAt} desc
+								limit 1
+							)`,
+						})
+						.where(eq(printJobTable.id, job.id)),
+			})
+
 		const insert = (
 			job: NewPrintJob,
 			filaments: ReadonlyArray<ChargedPrintJobFilament>,
@@ -309,6 +332,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 					yield* insertFilaments(job.id, filaments)
 					yield* insertCharges(job.id, filaments)
 					yield* insertOutputs(job.id, outputs)
+					yield* linkSlicedFile(job)
 
 					return true
 				}),

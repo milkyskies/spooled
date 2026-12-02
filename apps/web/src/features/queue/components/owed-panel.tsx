@@ -6,6 +6,7 @@ import { formatDay } from "@/lib/format"
 import { getOwedPrintsQueryOptions } from "@/services/api/queue/get-owed-prints-query-options"
 import { usePlanQueue } from "@/services/api/queue/use-plan-queue"
 import {
+	cancelledRunNote,
 	countByPlate,
 	owedHeadline,
 	plateCountText,
@@ -21,7 +22,7 @@ export function OwedPanel() {
 	const nextDue = owed.runs.find((run) => run.dueOn !== undefined)?.dueOn
 
 	return (
-		<Panel title="Owed" aside={owedHeadline(owed.runs)}>
+		<Panel title="Owed" aside={owedHeadline(owed.runs, owed.unplanned)}>
 			{counts.length > 0 && (
 				<ul className="flex flex-col divide-y text-sm">
 					{counts.map((count) => (
@@ -37,6 +38,7 @@ export function OwedPanel() {
 					The first order is due {formatDay(nextDue)}.
 				</p>
 			)}
+			{counts.length > 0 && <p className="text-sm text-muted-foreground">{cancelledRunNote}</p>}
 			{owed.unplanned.length > 0 && (
 				<p className="text-sm wrap-anywhere">
 					No plate makes{" "}

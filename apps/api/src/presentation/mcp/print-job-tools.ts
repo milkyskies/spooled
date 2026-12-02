@@ -2,6 +2,7 @@ import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { GetPrintJobInput, getPrintJob } from "../../application/use-case/get-print-job"
 import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
+import { ListPrintPhotosInput, listPrintPhotos } from "../../application/use-case/list-print-photos"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import {
 	AssistantUpdatePrintJobInput,
@@ -26,8 +27,10 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { PrintPhotoRepository } from "../../domain/repositories/print-photo-repository"
 import type { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -70,6 +73,14 @@ const GetPrintJobTool = Tool.make("GetPrintJob", {
 	failure: PrintJobNotFound,
 }).annotate(Tool.Readonly, true)
 
+const CountPrintPhotosTool = Tool.make("CountPrintPhotos", {
+	description:
+		"Read how many photos the owner has attached to one recorded print, found by its id from ListPrintJobs. Only the count is available: the photos themselves are added and viewed by the owner in the app, and an assistant cannot add or see them.",
+	parameters: ListPrintPhotosInput,
+	success: Schema.Struct({ count: Schema.Int }),
+	failure: PrintJobNotFound,
+}).annotate(Tool.Readonly, true)
+
 const UpdatePrintJobTool = Tool.make("UpdatePrintJob", {
 	description:
 		"Change why one recorded print job was printed, its notes, why it failed, or the nozzles and the build plate that were on the printer when it started, found by its id from ListPrintJobs. Pass seenUpdatedAt as the updatedAt you last read for that job: when the job changed since, nothing is saved and you read it again. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. That is refused when the items have already been sold or taken out. Grams, spools, times and the result cannot be changed here: the owner corrects those in the app. Sending what a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item. Returns the job with the edit that was recorded, or a null edit when nothing differed.",
@@ -92,6 +103,7 @@ export const PrintJobsToolkit = Toolkit.make(
 	RecordPrintJobTool,
 	ListPrintJobsTool,
 	GetPrintJobTool,
+	CountPrintPhotosTool,
 	UpdatePrintJobTool,
 )
 
@@ -100,6 +112,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 		const services = yield* Effect.context<
 			| PrintJobRepository
 			| PrintJobEditRepository
+			| PrintPhotoRepository
 			| PrintQuestionRepository
 			| SpoolChargeRepository
 			| DesignRepository
@@ -108,6 +121,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| SettingRepository
 			| StockRepository
 			| PlateRepository
+			| PlateVersionRepository
 			| QueueRepository
 			| OrderRepository
 			| NozzleRepository
@@ -130,6 +144,12 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 				),
 			GetPrintJob: (input) =>
 				getPrintJob(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			CountPrintPhotos: (input) =>
+				listPrintPhotos(input).pipe(
+					Effect.map((photos) => ({ count: photos.length })),
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

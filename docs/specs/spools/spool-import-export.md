@@ -8,7 +8,7 @@ spooled today records a spool one purchase at a time, on the phone or through an
 
 For this owner, the value is uneven. Export is useful for the books, for a spreadsheet, and as a plain copy of what the shelf holds. Import saves work only when many spools arrive at once, which an assistant can already do by recording each purchase. Import is the weaker half, and the proposal below builds it second.
 
-**Status.** proposed, nothing built · **Owns.** the spool file format, the import preview and what import may change · **Needs.** nothing · **Size.** medium
+**Status.** built · **Owns.** the spool file format, the import preview and what import may change · **Needs.** nothing · **Size.** medium
 
 ## Decision
 
@@ -70,6 +70,15 @@ Proposal: build export first. Build import only if the owner has a batch to brin
 - The owner can total spool purchases outside spooled.
 - An imported spool changes the cash total and the year report, so a wrong file makes wrong books. The preview and the one-step write limit the risk.
 - The file format must be kept stable once someone depends on it.
+
+## As built
+
+- Export and import are both built, on the shelf page under Spool file. The format is in `docs/data-model.md`, spool.
+- The preview and the confirmation are two calls. Confirming reads the file again, so a spool recorded after the preview is skipped.
+- Import only adds. A row with the id of a spool that exists is skipped, and the preview says when the grams in the file differ from the spool. That settles "import never changes grams silently" by changing nothing.
+- A row without an id that repeats an existing purchase is warned and stays ready. The owner ticks it to skip. Two identical rows in one file are not flagged, because two rolls of one order look the same.
+- A file of semicolons or tabs is read. The browser decodes UTF-8 and falls back to Shift-JIS.
+- Not checked on the owner's spreadsheet: which encoding it saves.
 
 ## Not in this feature
 

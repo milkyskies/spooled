@@ -1,5 +1,6 @@
 import { Link } from "@tanstack/react-router"
-import { CircleHelp } from "lucide-react"
+import { Camera, CircleHelp } from "lucide-react"
+import { photoCountText } from "@/features/prints/print-photo-wording"
 import type { PrintsSearch } from "@/features/prints/prints-search"
 import { outcomeLabels, printGramsText, printMinutesText } from "@/features/shared/print-wording"
 import { japanClock } from "@/lib/format"
@@ -9,6 +10,7 @@ import type { PrintJob } from "@/models/print-job"
 interface PrintRowProps {
 	job: PrintJob
 	search: PrintsSearch
+	photos: number
 }
 
 export function PrintRow(props: PrintRowProps) {
@@ -36,6 +38,13 @@ export function PrintRow(props: PrintRowProps) {
 						{outcomeLabels[job.outcome]}
 						{job.needsDetails && (
 							<CircleHelp aria-label="Needs details" className="size-4 shrink-0 text-foreground" />
+						)}
+						{props.photos > 0 && (
+							<span className="flex items-center gap-1 text-muted-foreground">
+								<Camera aria-hidden className="size-4 shrink-0" />
+								<span className="sr-only">{photoCountText(props.photos)}</span>
+								<span aria-hidden>{props.photos}</span>
+							</span>
 						)}
 					</span>
 				</span>

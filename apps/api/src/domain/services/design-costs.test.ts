@@ -42,7 +42,6 @@ const body = new PlateRecord({
 	outputs: [{ productId: hotel.id, productSku: hotel.sku, quantity: 2, way: 1 }],
 	filaments: [{ filamentKey: marble, grams: PositiveGrams.make(100), temperatures: Option.none() }],
 	slice: Option.none(),
-	outputsChangedAt: Option.none(),
 	nozzleDiameterMm: Option.none(),
 	bedType: Option.none(),
 	createdAt: new Date(0),

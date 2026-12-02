@@ -65,7 +65,6 @@ const plate = ({
 		})),
 		filaments,
 		slice: Option.none(),
-		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),
 		createdAt: new Date(0),
