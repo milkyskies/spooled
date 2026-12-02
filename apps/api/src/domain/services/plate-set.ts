@@ -38,6 +38,10 @@ export const setStartedAt = (set: ReadonlyArray<PlateRecord>): Date =>
 const completeRuns = (set: ReadonlyArray<PlateRecord>, runs: PlateRuns): number =>
 	set.length === 0 ? 0 : Math.min(...set.map((plate) => runs.get(plate.id) ?? 0))
 
+// True while some plate of the set has printed more often than the least printed one, so the set holds a part that waits for the rest.
+export const hasUnfinishedSet = (set: ReadonlyArray<PlateRecord>, runs: PlateRuns): boolean =>
+	set.some((plate) => (runs.get(plate.id) ?? 0) > completeRuns(set, runs))
+
 type SetCount = {
 	readonly plateId: PlateId
 	readonly set: ReadonlyArray<PlateRecord>

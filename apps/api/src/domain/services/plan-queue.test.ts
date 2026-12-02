@@ -159,6 +159,46 @@ describe("planQueue", () => {
 		expect(namesOf(plan.runs)).toStrictEqual(["lid"])
 	})
 
+	it("finishes a way with an unfinished set, not one that only ran in the past", () => {
+		const a1 = plate("d1", "a1", 1, 1)
+		const b1 = plate("d2", "b1", 1, 1)
+		const c2 = plate("d3", "c2", 1, 2)
+		const d2 = plate("d4", "d2", 1, 2)
+		const plan = planQueue(
+			books({
+				target: 1,
+				plates: [a1, b1, c2, d2],
+				runs: [
+					[a1, 1],
+					[b1, 1],
+					[c2, 1],
+				],
+			}),
+		)
+
+		expect(namesOf(plan.runs)).toStrictEqual(["d2"])
+	})
+
+	it("counts a run queued for an order toward that order, whichever way it is on", () => {
+		const a1 = plate("d1", "a1", 1, 1)
+		const b1 = plate("d2", "b1", 1, 1)
+		const c2 = plate("d3", "c2", 1, 2)
+		const order = paidOrder("f1", "2026-12-10")
+		const queued = entry({ plate: c2, orderId: Option.some(order.id) }, 1)
+		const plan = planQueue(
+			books({
+				target: 0,
+				stock: -1,
+				plates: [a1, b1, c2],
+				runs: [[a1, 1]],
+				entries: [queued],
+				orders: [order],
+			}),
+		)
+
+		expect(plan.runs).toStrictEqual([])
+	})
+
 	it("keeps to the way that already has a run queued, and never mixes the ways in one plan", () => {
 		const single = plate("d1", "single")
 		const bigPlate = plate("d2", "big", 4, 2)

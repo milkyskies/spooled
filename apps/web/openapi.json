@@ -9791,6 +9791,12 @@
 							}
 						]
 					},
+					"faults": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PrinterFaultEncoded"
+						}
+					},
 					"queueEntryId": {
 						"anyOf": [
 							{
@@ -9814,7 +9820,35 @@
 					"totalLayers",
 					"startedAt",
 					"updatedAt",
+					"faults",
 					"queueEntryId"
+				],
+				"additionalProperties": false
+			},
+			"PrinterFaultEncoded": {
+				"type": "object",
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"code": {
+						"type": "string"
+					},
+					"text": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"key",
+					"code",
+					"text"
 				],
 				"additionalProperties": false
 			},

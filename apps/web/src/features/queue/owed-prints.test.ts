@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest"
 import type { OwedRun } from "@/models/owed-prints"
 import {
+	cancelledRunNote,
 	countByPlate,
 	owedHeadline,
 	plateCountText,
@@ -30,9 +31,19 @@ describe("owed prints", () => {
 		)
 	})
 
+	test("never says nothing is owed while a product has no plate", () => {
+		expect(owedHeadline([], [{ productSku: "HOTEL", short: 2 }])).toBe("Nothing to queue")
+	})
+
+	test("tells the owner a cancelled run is offered again", () => {
+		expect(cancelledRunNote).toBe(
+			"A run you cancelled is offered again while its order still needs the item. To stop it, cancel or ship the order, or lower the stock target.",
+		)
+	})
+
 	test("words the headline, the question and the answer", () => {
-		expect(owedHeadline([])).toBe("Nothing is owed")
-		expect(owedHeadline([run("a")])).toBe("1 run owed")
+		expect(owedHeadline([], [])).toBe("Nothing is owed")
+		expect(owedHeadline([run("a")], [])).toBe("1 run owed")
 		expect(queueQuestion([run("a"), run("b")])).toBe("Queue 2 runs?")
 		expect(queuedText(0)).toBe("Nothing was added, the queue already covers it.")
 		expect(queuedText(3)).toBe("3 runs added.")

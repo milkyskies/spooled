@@ -90,9 +90,17 @@ const summary = (alerts: ReadonlyArray<AlertMessage>): AlertMessage => {
 export const alertMessage = (subject: AlertSubject): AlertMessage =>
 	AlertSubject.match(subject, {
 		PrintEnded: printEnded,
-		PrinterProblem: ({ plate, code }) => ({
+		PrinterProblem: ({ plate, code, text }) => ({
 			title: "Printer stopped on a problem",
-			body: Arr.getSomes([plate, Option.some(`printer code ${printerCode(code)}`)]).join(" · "),
+			body: Arr.getSomes([
+				plate,
+				Option.some(
+					Option.match(text, {
+						onNone: () => `printer code ${printerCode(code)}`,
+						onSome: (sentence) => `${sentence} (${printerCode(code)})`,
+					}),
+				),
+			]).join(" · "),
 			path: "/",
 		}),
 		PrinterLost: ({ plate }) => ({

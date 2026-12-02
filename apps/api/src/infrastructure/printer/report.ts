@@ -11,6 +11,7 @@ const Message = Schema.fromJsonString(
 const Numeric = Schema.Union([Schema.Finite, Schema.FiniteFromString])
 const Whole = Schema.Union([Schema.Int, Schema.FiniteFromString.check(Schema.isInt())])
 const Id = Schema.Union([Schema.String, Schema.Finite])
+const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
 
 // A field of an unexpected type is left out, so it cannot hide the state change sent beside it.
@@ -40,6 +41,7 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Whole, print.total_layer_num, (totalLayers) => ({ totalLayers })),
 	...read(Numeric, print.print_error, (printError) => ({ printError })),
 	...read(Numeric, print.fail_reason, (failReason) => ({ failReason })),
+	...read(HmsList, print.hms, (hms) => ({ hms })),
 	// Seconds since 1970, and zero when the printer has no start time.
 	...read(Numeric, print.gcode_start_time, (seconds) =>
 		seconds > 0 ? { startTime: new Date(seconds * 1000) } : {},

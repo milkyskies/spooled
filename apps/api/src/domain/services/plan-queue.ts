@@ -6,7 +6,7 @@ import type { Product, ProductId } from "../models/product"
 import type { QueueEntryRecord } from "../models/queue-entry"
 import type { ProductStock } from "../models/stock"
 import type { Sku } from "../models/values"
-import { itemsWaiting, type PlateRuns, plateSet, waysOf } from "./plate-set"
+import { hasUnfinishedSet, itemsWaiting, type PlateRuns, plateSet, waysOf } from "./plate-set"
 import { byDueDate } from "./queue-order"
 import { shipByOf } from "./ship-by"
 
@@ -76,20 +76,48 @@ const owedOrders = (
 
 type WayOf = (productId: ProductId) => number | undefined
 
-// A product with alternative plates is planned from one way at a time. A way that already has parts printed or queued is finished first, so a run is never wasted. Otherwise the lowest way wins, which is the one the owner listed first.
+// A product with alternative plates is planned from one way at a time. A way with an unfinished set, or with a run queued, is finished first, so a run is never wasted. A way that only ran in the past is not under way. Otherwise the lowest way wins, which is the one the owner listed first.
 const chooseWay = (books: PlanningBooks, productId: ProductId): number | undefined => {
 	const ways = waysOf(books.plates, productId)
 	const runs = books.runs.get(productId) ?? new Map<PlateId, number>()
-	const underway = (way: number) =>
-		plateSet(books.plates, productId, way).some(
-			(plate) =>
-				(runs.get(plate.id) ?? 0) > 0 ||
+	const underway = (way: number) => {
+		const set = plateSet(books.plates, productId, way)
+
+		return (
+			hasUnfinishedSet(set, runs) ||
+			set.some((plate) =>
 				books.entries.some(
 					(entry) => entry.purpose === "stock" && Option.contains(entry.plateId, plate.id),
 				),
+			)
 		)
+	}
 
 	return ways.find(underway) ?? ways[0]
+}
+
+// Items that runs queued for an order will make in a way other than the chosen one. They are the order's own, so they cover it and the planner adds nothing more for them.
+const suppliedElsewhere = (books: PlanningBooks, wayOf: WayOf) => {
+	const total = new Map<ProductId, number>()
+	const byOrder = new Map<OrderId, Map<ProductId, number>>()
+
+	for (const entry of books.entries) {
+		if (entry.purpose !== "stock" || Option.isNone(entry.orderId)) continue
+
+		const queuedPlate = books.plates.find((plate) => Option.contains(entry.plateId, plate.id))
+
+		for (const output of queuedPlate?.outputs ?? []) {
+			if (output.way === wayOf(output.productId)) continue
+
+			const forOrder = byOrder.get(entry.orderId.value) ?? new Map<ProductId, number>()
+
+			forOrder.set(output.productId, (forOrder.get(output.productId) ?? 0) + output.quantity)
+			byOrder.set(entry.orderId.value, forOrder)
+			total.set(output.productId, (total.get(output.productId) ?? 0) + output.quantity)
+		}
+	}
+
+	return { total, byOrder }
 }
 
 // How many new runs of one plate cover every product it makes in the chosen way, and which orders they are for.
@@ -169,16 +197,26 @@ export const planQueue = (books: PlanningBooks): QueuePlan => {
 			return [product.id, Math.max(0, target - stockOf(product.id))]
 		}),
 	)
-	const short = (id: ProductId) => shortages.get(id) ?? 0
-	const owed = owedOrders(books.orders, stockOf)
-	const dueDates = new Map(books.orders.map((order) => [order.id, shipByOf(order)]))
-	const dueOf = (run: PlannedRun) =>
-		Option.flatMap(run.orderId, (id) => dueDates.get(id) ?? Option.none())
-
 	const chosen = new Map(
 		books.products.map((product) => [product.id, chooseWay(books, product.id)]),
 	)
 	const wayOf: WayOf = (productId) => chosen.get(productId)
+	const elsewhere = suppliedElsewhere(books, wayOf)
+	const short = (id: ProductId) =>
+		Math.max(0, (shortages.get(id) ?? 0) - (elsewhere.total.get(id) ?? 0))
+	const owed = owedOrders(books.orders, stockOf).map((order) => ({
+		orderId: order.orderId,
+		items: new Map(
+			[...order.items].map(([productId, units]) => [
+				productId,
+				Math.max(0, units - (elsewhere.byOrder.get(order.orderId)?.get(productId) ?? 0)),
+			]),
+		),
+	}))
+	const dueDates = new Map(books.orders.map((order) => [order.id, shipByOf(order)]))
+	const dueOf = (run: PlannedRun) =>
+		Option.flatMap(run.orderId, (id) => dueDates.get(id) ?? Option.none())
+
 	const runs = books.plates
 		.flatMap((plate) => planPlate(plate, wayOf, books, short, owed))
 		.toSorted(

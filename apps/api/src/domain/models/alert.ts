@@ -35,7 +35,12 @@ export const AlertSubject = Schema.TaggedUnion({
 		),
 	},
 	// The code is the printer's own number for the error.
-	PrinterProblem: { plate, code: Schema.Int },
+	PrinterProblem: {
+		plate,
+		code: Schema.Int,
+		// Bambu's sentence for the code, when the table had one as the alert was written.
+		text: Schema.OptionFromOptionalNullOr(Schema.String),
+	},
 	PrinterLost: { plate },
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
