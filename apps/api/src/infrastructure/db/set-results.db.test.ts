@@ -35,7 +35,7 @@ type Plate = "body" | "lid"
 // One step of a chain. A run is recorded in the order the steps stand, and a result is changed on a run named by its position among the runs (1 is the first run recorded).
 type Step =
 	| { readonly run: Plate; readonly outcome: Outcome; readonly purpose?: "stock" | "test" }
-	| { readonly set: number; readonly outcome: Outcome }
+	| { readonly set: number; readonly outcome?: Outcome; readonly purpose?: "stock" | "test" }
 	| { readonly sell: number }
 
 // What must hold after a step: the items in stock, and the items each run holds, by position. A run left out holds none. `refused` means the step is refused, and nothing changed.
@@ -284,7 +284,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 								const result = yield* correct({
 									id,
 									seenUpdatedAt: seen.updatedAt.toISOString(),
-									outcome: step.outcome,
+									...(step.outcome === undefined ? {} : { outcome: step.outcome }),
+									...(step.purpose === undefined ? {} : { purpose: step.purpose }),
 								}).pipe(Effect.result)
 
 								if (expected.refused === undefined) {
