@@ -4,6 +4,8 @@ import { AlertRepository } from "../../domain/repositories/alert-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { AlertChannel } from "../../domain/services/alert-channel"
 import { alertKeys } from "../../domain/services/alert-keys"
+import { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
+import { printErrorKey } from "../../domain/services/printer-faults"
 import { ProblemReading } from "../../domain/services/printer-problem"
 import { raiseAlert } from "./raise-alert"
 
@@ -20,11 +22,13 @@ const noteReading = (reading: ProblemReading) =>
 			Effect.gen(function* () {
 				const alerts = yield* AlertRepository
 				const transactor = yield* Transactor
+				const texts = yield* PrinterErrorTexts
 				const key = alertKeys.problem(code)
+				const text = stopped ? yield* texts.find(printErrorKey(code)) : Option.none()
 				const announce = raiseAlert({
 					event: "printerProblem",
 					key,
-					subject: AlertSubject.cases.PrinterProblem.make({ plate, code }),
+					subject: AlertSubject.cases.PrinterProblem.make({ plate, code, text }),
 				})
 
 				yield* transactor.run(

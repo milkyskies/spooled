@@ -183,6 +183,12 @@ export type LivePrinterStatusSlotLinesItem = {
   reason: string;
 };
 
+export interface PrinterFaultEncoded {
+  key: string;
+  code: string;
+  text: string | null;
+}
+
 export interface LivePrinterStatus {
   connected: boolean;
   state: LivePrinterStatusState;
@@ -193,6 +199,7 @@ export interface LivePrinterStatus {
   totalLayers: number | null;
   startedAt: string | null;
   updatedAt: string | null;
+  faults: PrinterFaultEncoded[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
   slotLines: LivePrinterStatusSlotLinesItem[];
