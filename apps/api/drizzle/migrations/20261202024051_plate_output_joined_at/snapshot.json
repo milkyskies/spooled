@@ -1,11 +1,17 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "65dd5d3b-62b9-4487-b22d-632e5788a14f",
+  "id": "552565c6-8d9a-4220-936d-02f395fec0da",
   "prevIds": [
-    "16304378-e6c6-4f7c-bb69-ba2c0e62256b"
+    "fbd3ac64-9afd-4cd9-a146-5fa62836342f"
   ],
   "ddl": [
+    {
+      "isRlsEnabled": false,
+      "name": "agent_write",
+      "entityType": "tables",
+      "schema": "public"
+    },
     {
       "isRlsEnabled": false,
       "name": "alert_phone",
@@ -27,6 +33,12 @@
     {
       "isRlsEnabled": false,
       "name": "bed",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "competitor_snapshot",
       "entityType": "tables",
       "schema": "public"
     },
@@ -305,6 +317,110 @@
       "name": "workshop_item",
       "entityType": "tables",
       "schema": "public"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "actor",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tool",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_ref",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
     },
     {
       "type": "uuid",
@@ -734,6 +850,162 @@
       "entityType": "columns",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "listing_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "shop_name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "url",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "price_yen",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "name": "image_urls",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "taken_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "saved_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "type": "uuid",
@@ -6082,6 +6354,69 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "actor",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_write_actor_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "subject_kind",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "subject_ref",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_write_subject_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "key",
           "isExpression": false,
           "asc": true,
@@ -6161,6 +6496,34 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "alert"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "listing_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "taken_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "competitor_snapshot_listing_id_taken_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "nameExplicit": true,
@@ -6388,6 +6751,23 @@
       "entityType": "fks",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "listing_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "listing",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "competitor_snapshot_listing_id_listing_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "nameExplicit": false,
@@ -7591,6 +7971,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "agent_write_pkey",
+      "schema": "public",
+      "table": "agent_write",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "alert_phone_pkey",
       "schema": "public",
       "table": "alert_phone",
@@ -7624,6 +8014,16 @@
       "name": "bed_pkey",
       "schema": "public",
       "table": "bed",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "competitor_snapshot_pkey",
+      "schema": "public",
+      "table": "competitor_snapshot",
       "entityType": "pks"
     },
     {
@@ -8196,6 +8596,20 @@
       "entityType": "uniques"
     },
     {
+      "value": "(\"subject_kind\" is null) = (\"subject_ref\" is null)",
+      "name": "agent_write_subject_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "value": "\"subject_kind\" in ('design', 'product', 'listing', 'order', 'spool', 'plate', 'printJob', 'task', 'filament', 'workshopItem', 'expense')",
+      "name": "agent_write_subject_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
       "value": "\"state\" in ('Waiting', 'Held', 'Sending', 'Sent', 'Summarised', 'NotSent')",
       "name": "alert_state_check",
       "entityType": "checks",
@@ -8208,6 +8622,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "value": "\"price_yen\" >= 0",
+      "name": "competitor_snapshot_price_yen_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "value": "\"content_type\" in ('image/jpeg', 'image/png', 'image/webp')",
