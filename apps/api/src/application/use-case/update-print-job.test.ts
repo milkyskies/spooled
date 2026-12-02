@@ -18,13 +18,11 @@ import type { SpoolCharge } from "../../domain/models/spool-charge"
 import { ProductStock, StockMovement, StockMovementId } from "../../domain/models/stock"
 import {
 	BedKey,
-	CalendarDate,
 	FilamentKey,
 	Grams,
 	NozzleKey,
 	PositiveGrams,
 	Sku,
-	Slug,
 	Yen,
 } from "../../domain/models/values"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -39,6 +37,7 @@ import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { adjustSpool } from "./adjust-spool"
+import { examplePlate, examplePrintJob, exampleSpool } from "./example-records"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import {
 	AssistantUpdatePrintJobInput,
@@ -74,50 +73,22 @@ const used = (spoolId: SpoolId, grams: number) => ({
 })
 
 const spool = (id: SpoolId, remainingGrams: number, status: SpoolStatus = "open") =>
-	new Spool({
+	exampleSpool({
 		id,
 		filamentId: FilamentId.make(uuid(51)),
-		shop: "Amazon",
-		purchasedOn: CalendarDate.make("2026-11-20"),
 		priceYen: Yen.make(2000),
-		netGrams: PositiveGrams.make(1000),
 		remainingGrams: Grams.make(remainingGrams),
 		status,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 	})
 
 const printed = (fields: Partial<PrintJobRecord> = {}) =>
-	new PrintJobRecord({
+	examplePrintJob({
 		id: jobId,
 		startedAt: new Date("2026-12-01T10:00:00Z"),
 		finishedAt: Option.some(new Date("2026-12-01T12:00:00Z")),
 		minutes: Option.some(120),
-		plate: Option.none(),
-		designId: Option.none(),
-		designSlug: Option.none(),
-		outcome: "success",
-		purpose: "stock",
-		failureReason: Option.none(),
-		notes: Option.none(),
-		source: "manual",
-		printerJobId: Option.none(),
-		needsReview: false,
-		reviewNote: Option.none(),
-		gramsEstimate: Option.none(),
-		plateId: Option.none(),
 		filaments: [used(whiteId, 38)],
 		outputs: [clip(4), hook(1)],
-		plateOutputs: [],
-		leftNozzleId: Option.none(),
-		rightNozzleId: Option.none(),
-		bedId: Option.none(),
-		leftNozzleKey: Option.none(),
-		rightNozzleKey: Option.none(),
-		bedKey: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 		...fields,
 	})
 
@@ -151,21 +122,7 @@ const direct = nozzle(901, "direct-04", { fits: "left" })
 const bowden = nozzle(902, "bowden-06", { diameterMm: 0.6, fits: "right" })
 const textured = bed(903, "textured")
 
-const clipPlate = new PlateRecord({
-	id: plateId,
-	designId,
-	designSlug: Slug.make("clips"),
-	name: "clips",
-	minutes: Option.none(),
-	notes: Option.none(),
-	nozzleDiameterMm: Option.none(),
-	bedType: Option.none(),
-	slice: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
-	outputs: [{ ...clip(4), way: 1 }],
-	filaments: [],
-})
+const clipPlate = examplePlate({ id: plateId, designId, outputs: [{ ...clip(4), way: 1 }] })
 
 const recordedAt = new Date("2026-12-01T12:00:00Z")
 const before = new Date("2026-12-01T09:00:00Z")
@@ -891,7 +848,7 @@ describe("correcting the result", () => {
 })
 
 const platePart = (suffix: number, name: string) =>
-	new PlateRecord({
+	examplePlate({
 		...clipPlate,
 		id: PlateId.make(uuid(suffix)),
 		name,
