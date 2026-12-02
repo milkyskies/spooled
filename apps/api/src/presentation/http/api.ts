@@ -3,6 +3,7 @@ import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/ht
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
+import { ConfirmSpoolImportInput } from "../../application/use-case/confirm-spool-import"
 import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
 import { CreateBedInput } from "../../application/use-case/create-bed"
 import { CreateDesignInput } from "../../application/use-case/create-design"
@@ -31,6 +32,7 @@ import { ListTasksInput } from "../../application/use-case/list-tasks"
 import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop-items"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
+import { PreviewSpoolImportInput } from "../../application/use-case/preview-spool-import"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
 import { RecordFilamentTestInput } from "../../application/use-case/record-filament-test"
 import { RecordOrderInput } from "../../application/use-case/record-order"
@@ -147,6 +149,11 @@ import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
+import {
+	SpoolFileInvalid,
+	SpoolImportPreview,
+	SpoolImportResult,
+} from "../../domain/models/spool-file"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
@@ -372,6 +379,19 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 		payload: RecordSpoolPurchaseInput,
 		success: Spool.pipe(HttpApiSchema.status(201)),
 		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("exportSpools", "/spools/export", {
+		success: Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/csv; charset=utf-8" })),
+	}),
+	HttpApiEndpoint.post("previewSpoolImport", "/spools/import/preview", {
+		payload: PreviewSpoolImportInput,
+		success: SpoolImportPreview,
+		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
+	}),
+	HttpApiEndpoint.post("confirmSpoolImport", "/spools/import", {
+		payload: ConfirmSpoolImportInput,
+		success: SpoolImportResult,
+		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
 	}),
 	HttpApiEndpoint.patch("adjustSpool", "/spools/:id", {
 		params: { id: SpoolId },

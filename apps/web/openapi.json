@@ -2589,6 +2589,142 @@
 				}
 			}
 		},
+		"/api/spools/export": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.exportSpools",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"text/csv; charset=utf-8": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/spools/import/preview": {
+			"post": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.previewSpoolImport",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "SpoolImportPreview",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolImportPreviewEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "SpoolFileInvalid",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolFileInvalidEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"csv": {
+										"type": "string",
+										"description": "The text of the file, read as UTF-8, with the header on the first line."
+									}
+								},
+								"required": [
+									"csv"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools/import": {
+			"post": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.confirmSpoolImport",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "SpoolImportResult",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolImportResultEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "SpoolFileInvalid",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolFileInvalidEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"csv": {
+										"type": "string",
+										"description": "The same text that was previewed. It is read again, so rows recorded meanwhile are skipped."
+									},
+									"skipLines": {
+										"type": "array",
+										"items": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"description": "Lines of the file that the owner chose not to add, such as a possible duplicate."
+									}
+								},
+								"required": [
+									"csv",
+									"skipLines"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/spools/{id}": {
 			"patch": {
 				"tags": [
@@ -16435,6 +16571,122 @@
 					"notes",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"SpoolFileInvalidEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SpoolFileInvalid"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportResultEncoded": {
+				"type": "object",
+				"properties": {
+					"added": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"added"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportPreviewEncoded": {
+				"type": "object",
+				"properties": {
+					"rows": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SpoolImportRowEncoded"
+						}
+					},
+					"unknownColumns": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Columns of the file that import does not use. They are ignored."
+					}
+				},
+				"required": [
+					"rows",
+					"unknownColumns"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportRowEncoded": {
+				"type": "object",
+				"properties": {
+					"line": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The line of the file, counting the header as line 1."
+					},
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"ready",
+							"skipped",
+							"error"
+						]
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"possibleDuplicate": {
+						"type": "boolean",
+						"description": "True when a row without an id repeats the filament, shop, date and price of a spool that exists. The owner may skip it."
+					},
+					"filamentKey": {
+						"type": "string"
+					},
+					"shop": {
+						"type": "string"
+					},
+					"purchasedOn": {
+						"type": "string"
+					},
+					"priceYen": {
+						"type": "string"
+					},
+					"netGrams": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"line",
+					"outcome",
+					"reason",
+					"possibleDuplicate",
+					"filamentKey",
+					"shop",
+					"purchasedOn",
+					"priceYen",
+					"netGrams"
 				],
 				"additionalProperties": false
 			},

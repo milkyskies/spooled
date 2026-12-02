@@ -3257,6 +3257,59 @@ export interface SpoolEncoded {
   updatedAt: string;
 }
 
+export type _SpoolFileInvalidEncodedTag = typeof _SpoolFileInvalidEncodedTag[keyof typeof _SpoolFileInvalidEncodedTag];
+
+
+export const _SpoolFileInvalidEncodedTag = {
+  SpoolFileInvalid: 'SpoolFileInvalid',
+} as const;
+
+export interface SpoolFileInvalidEncoded {
+  _tag: _SpoolFileInvalidEncodedTag;
+  reason: string;
+}
+
+export interface SpoolImportResultEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  added: number;
+}
+
+export type SpoolImportRowEncodedOutcome = typeof SpoolImportRowEncodedOutcome[keyof typeof SpoolImportRowEncodedOutcome];
+
+
+export const SpoolImportRowEncodedOutcome = {
+  ready: 'ready',
+  skipped: 'skipped',
+  error: 'error',
+} as const;
+
+export interface SpoolImportRowEncoded {
+  /**
+     * The line of the file, counting the header as line 1.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  line: number;
+  outcome: SpoolImportRowEncodedOutcome;
+  reason: string | null;
+  /** True when a row without an id repeats the filament, shop, date and price of a spool that exists. The owner may skip it. */
+  possibleDuplicate: boolean;
+  filamentKey: string;
+  shop: string;
+  purchasedOn: string;
+  priceYen: string;
+  netGrams: string;
+}
+
+export interface SpoolImportPreviewEncoded {
+  rows: SpoolImportRowEncoded[];
+  /** Columns of the file that import does not use. They are ignored. */
+  unknownColumns: string[];
+}
+
 export type ListedSpoolStatus = typeof ListedSpoolStatus[keyof typeof ListedSpoolStatus];
 
 
@@ -4710,6 +4763,22 @@ export type SpoolsRecordSpoolPurchaseBody = {
      */
   netGrams: number;
   notes?: string | null;
+};
+
+export type SpoolsPreviewSpoolImportBody = {
+  /** The text of the file, read as UTF-8, with the header on the first line. */
+  csv: string;
+};
+
+export type SpoolsConfirmSpoolImportBody = {
+  /** The same text that was previewed. It is read again, so rows recorded meanwhile are skipped. */
+  csv: string;
+  /**
+     * Lines of the file that the owner chose not to add, such as a possible duplicate.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  skipLines: number[];
 };
 
 export type SpoolsAdjustSpoolBodyStatus = typeof SpoolsAdjustSpoolBodyStatus[keyof typeof SpoolsAdjustSpoolBodyStatus];
@@ -7529,6 +7598,119 @@ export const spoolsRecordSpoolPurchase = async (spoolsRecordSpoolPurchaseBody: S
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(spoolsRecordSpoolPurchaseBody)
+  }
+);}
+
+
+
+export type spoolsExportSpoolsResponse200 = {
+  data: string
+  status: 200
+}
+
+export type spoolsExportSpoolsResponseSuccess = (spoolsExportSpoolsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsExportSpoolsResponse = (spoolsExportSpoolsResponseSuccess)
+
+export const getSpoolsExportSpoolsUrl = () => {
+
+
+
+
+  return `/api/spools/export`
+}
+
+export const spoolsExportSpools = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsExportSpoolsResponse> => {
+
+  return apiFetch<spoolsExportSpoolsResponse>(getSpoolsExportSpoolsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsPreviewSpoolImportResponse200 = {
+  data: SpoolImportPreviewEncoded
+  status: 200
+}
+
+export type spoolsPreviewSpoolImportResponse400 = {
+  data: SpoolFileInvalidEncoded
+  status: 400
+}
+
+export type spoolsPreviewSpoolImportResponseSuccess = (spoolsPreviewSpoolImportResponse200) & {
+  headers: Headers;
+};
+export type spoolsPreviewSpoolImportResponseError = (spoolsPreviewSpoolImportResponse400) & {
+  headers: Headers;
+};
+
+export type spoolsPreviewSpoolImportResponse = (spoolsPreviewSpoolImportResponseSuccess | spoolsPreviewSpoolImportResponseError)
+
+export const getSpoolsPreviewSpoolImportUrl = () => {
+
+
+
+
+  return `/api/spools/import/preview`
+}
+
+export const spoolsPreviewSpoolImport = async (spoolsPreviewSpoolImportBody: SpoolsPreviewSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsPreviewSpoolImportResponse> => {
+
+  return apiFetch<spoolsPreviewSpoolImportResponse>(getSpoolsPreviewSpoolImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsPreviewSpoolImportBody)
+  }
+);}
+
+
+
+export type spoolsConfirmSpoolImportResponse200 = {
+  data: SpoolImportResultEncoded
+  status: 200
+}
+
+export type spoolsConfirmSpoolImportResponse400 = {
+  data: SpoolFileInvalidEncoded
+  status: 400
+}
+
+export type spoolsConfirmSpoolImportResponseSuccess = (spoolsConfirmSpoolImportResponse200) & {
+  headers: Headers;
+};
+export type spoolsConfirmSpoolImportResponseError = (spoolsConfirmSpoolImportResponse400) & {
+  headers: Headers;
+};
+
+export type spoolsConfirmSpoolImportResponse = (spoolsConfirmSpoolImportResponseSuccess | spoolsConfirmSpoolImportResponseError)
+
+export const getSpoolsConfirmSpoolImportUrl = () => {
+
+
+
+
+  return `/api/spools/import`
+}
+
+export const spoolsConfirmSpoolImport = async (spoolsConfirmSpoolImportBody: SpoolsConfirmSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsConfirmSpoolImportResponse> => {
+
+  return apiFetch<spoolsConfirmSpoolImportResponse>(getSpoolsConfirmSpoolImportUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsConfirmSpoolImportBody)
   }
 );}
 
