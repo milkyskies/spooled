@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option } from "effect"
-import { bambuErrorTexts, parseTexts, textsUrl } from "./error-texts"
+import { Duration, Effect, Fiber, Option } from "effect"
+import { TestClock } from "effect/testing"
+import { bambuErrorTexts, modelCodeOf, parseTexts, textsUrl } from "./error-texts"
 
 const body = JSON.stringify({
 	result: 0,
@@ -66,6 +67,74 @@ describe("bambuErrorTexts", () => {
 			const texts = yield* bambuErrorTexts({ url: "x", download: () => Effect.fail("offline") })
 
 			expect(yield* texts.find("05008099")).toEqual(Option.none())
+		}),
+	)
+})
+
+describe("modelCodeOf", () => {
+	it("keeps three characters of the serial and never more", () => {
+		expect(modelCodeOf("03W00X123456789")).toEqual(Option.some("03W"))
+		expect(textsUrl(modelCodeOf("03W00X123456789"))).not.toContain("123456789")
+		expect(modelCodeOf("  ")).toEqual(Option.none())
+	})
+})
+
+describe("bambuErrorTexts without waiting", () => {
+	it.effect("shows the code alone when Bambu is slow, and peek never waits", () =>
+		Effect.gen(function* () {
+			const texts = yield* bambuErrorTexts({
+				url: "x",
+				download: () => Effect.never,
+				waitFor: Duration.seconds(1),
+			})
+
+			expect(yield* texts.peek("05008099")).toEqual(Option.none())
+
+			const asked = yield* Effect.forkChild(texts.find("05008099"))
+
+			yield* TestClock.adjust("1 second")
+
+			expect(yield* Fiber.join(asked)).toEqual(Option.none())
+		}),
+	)
+
+	it.effect("downloads once for many callers at the same time", () =>
+		Effect.gen(function* () {
+			let downloads = 0
+			const texts = yield* bambuErrorTexts({
+				url: "x",
+				download: () =>
+					Effect.sync(() => {
+						downloads += 1
+
+						return body
+					}),
+			})
+
+			yield* Effect.all([texts.find("05008099"), texts.find("05008099"), texts.peek("05008099")], {
+				concurrency: "unbounded",
+			})
+
+			expect(downloads).toBe(1)
+		}),
+	)
+
+	it.effect("does not try again for every report after a failure", () =>
+		Effect.gen(function* () {
+			let downloads = 0
+			const texts = yield* bambuErrorTexts({
+				url: "x",
+				download: () =>
+					Effect.sync(() => {
+						downloads += 1
+					}).pipe(Effect.andThen(Effect.fail("offline"))),
+			})
+
+			yield* texts.find("05008099")
+			yield* texts.find("05008099")
+			yield* texts.find("05008099")
+
+			expect(downloads).toBe(1)
 		}),
 	)
 })

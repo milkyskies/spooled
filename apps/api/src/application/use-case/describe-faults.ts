@@ -7,6 +7,6 @@ export const describeFaults = (faults: ReadonlyArray<PrinterFault>) =>
 		const texts = yield* PrinterErrorTexts
 
 		return yield* Effect.forEach(faults, (fault) =>
-			texts.find(fault.key).pipe(Effect.map((text) => withText(fault, text))),
+			texts.peek(fault.key).pipe(Effect.map((text) => withText(fault, text))),
 		)
 	})
