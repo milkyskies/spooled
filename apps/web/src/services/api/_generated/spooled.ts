@@ -94,6 +94,12 @@ export const LivePrinterStatusState = {
   failed: 'failed',
 } as const;
 
+export interface PrinterFaultEncoded {
+  key: string;
+  code: string;
+  text: string | null;
+}
+
 export interface LivePrinterStatus {
   connected: boolean;
   state: LivePrinterStatusState;
@@ -104,6 +110,7 @@ export interface LivePrinterStatus {
   totalLayers: number | null;
   startedAt: string | null;
   updatedAt: string | null;
+  faults: PrinterFaultEncoded[];
   queueEntryId: string | null;
 }
 

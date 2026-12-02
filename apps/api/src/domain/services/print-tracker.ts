@@ -3,12 +3,14 @@ import type { FinishedPrint } from "../models/finished-print"
 import { HeldValue } from "../models/held-value"
 import { distrusted, type PlateAtStart } from "../models/plate-at-start"
 import { PrinterJobId } from "../models/print-job"
+import type { SeenFault } from "../models/printer-fault"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
 import { RunStart } from "../models/run-start"
 import type { RunRecord, ShownIds } from "../models/running-print"
 import { Name } from "../models/values"
 import { ownValue, provisional, shownOwnValue, takeIn, valueIn } from "./held-value"
 import { printedPlateName } from "./printed-plate-name"
+import { faultsOf } from "./printer-faults"
 import {
 	interrupted,
 	Judgement,
@@ -75,6 +77,10 @@ type Run = {
 	readonly firstLayerAnnounced: boolean
 	readonly plate: Option.Option<PlateAtStart>
 	readonly continuity: RunContinuity
+	// Faults the printer already listed when the run appeared, which are older than the print and are not its reason.
+	readonly olderFaults: ReadonlySet<string>
+	// The faults listed during the run, oldest first. Kept in memory only, so a restart forgets them.
+	readonly faults: ReadonlyArray<SeenFault>
 }
 
 export type PrintTracker = {
@@ -135,6 +141,16 @@ const isSameJob = (run: Run, status: PrinterStatus, unseen: boolean) => {
 }
 
 // The status is the message just received, and latest is every field received so far including it.
+// A fault stays in the list once it has been listed, because the printer drops it when it is resolved or when the print ends.
+const faultsDuring = (run: Run, latest: PrinterStatus): ReadonlyArray<SeenFault> => {
+	const known = new Set(run.faults.map(({ key }) => key))
+	const fresh = faultsOf(latest)
+		.filter(({ key }) => !run.olderFaults.has(key) && !known.has(key))
+		.map(({ key, code }) => ({ key, code }))
+
+	return [...run.faults, ...fresh]
+}
+
 const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run => {
 	// A cancel can reset the percentage to zero as the print ends, so a zero then is ignored.
 	const isFinalProgress = phaseOf(latest.gcodeState) === "ended" && (status.progress ?? 0) > 0
@@ -176,6 +192,7 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 
 	return rename({
 		...run,
+		faults: faultsDuring(run, latest),
 		taskId: takeId(run.taskId, "taskId"),
 		jobId: takeId(run.jobId, "jobId"),
 		subtaskId: takeId(run.subtaskId, "subtaskId"),
@@ -327,6 +344,8 @@ const runOf = (record: RunRecord): Run => ({
 		plateProvable: record.plateProvable,
 		endHeard: false,
 	}),
+	olderFaults: new Set(),
+	faults: [],
 })
 
 export const resumedTracker = (record: RunRecord): PrintTracker => ({
@@ -364,6 +383,7 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 			),
 		},
 		plate: provenPlate(run),
+		faults: Option.some(run.faults),
 	}
 
 	return PrintChange.Finished({ run: record, print })
@@ -452,6 +472,8 @@ const appearingRun = (
 		firstLayerAnnounced: false,
 		plate: Option.none(),
 		continuity: RunContinuity.Unbroken(),
+		olderFaults: new Set(faultsOf(latest).map(({ key }) => key)),
+		faults: [],
 	}
 }
 
@@ -578,7 +600,8 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 
 // The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
 const reconnect = (tracker: PrintTracker): Step => {
-	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, ...latest } = tracker.latest
+	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, hms, ...latest } =
+		tracker.latest
 	const run = Option.map(tracker.run, (current) => ({
 		...current,
 		continuity: interrupted(current.continuity),

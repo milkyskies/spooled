@@ -4,8 +4,10 @@ import type { PrintSetup } from "../../domain/models/print-setup"
 import type { RunRecord } from "../../domain/models/running-print"
 import type { SlotLoad } from "../../domain/models/slot-load"
 import { attributePrint } from "../../domain/services/attribute-print"
+import { failureReasonOf } from "../../domain/services/failure-reason"
 import { startedAtOf } from "../../domain/services/print-tracker"
 import { printedPlateName } from "../../domain/services/printed-plate-name"
+import { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterFiles } from "../../domain/services/printer-files"
 import type { ReportedPrint } from "./record-print-job"
 
@@ -14,15 +16,19 @@ const minutesBetween = (from: Date, to: Date) =>
 
 const printerReport = {
 	designSlug: Option.none(),
-	failureReason: Option.none(),
 	notes: Option.none(),
 	source: Option.some("printer" as const),
 	outputs: Option.none(),
 }
 
 // The job of a finished print before any filament is charged to it.
-const withoutGrams = (print: FinishedPrint, setup: PrintSetup) => ({
+const withoutGrams = (
+	print: FinishedPrint,
+	setup: PrintSetup,
+	failureReason: Option.Option<string>,
+) => ({
 	...printerReport,
+	failureReason,
 	startedAt: print.startedAt,
 	finishedAt: print.finishedAt,
 	minutes: print.startKnown
@@ -43,10 +49,15 @@ export const reportOfFinishedPrint = (
 ) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
+		const texts = yield* PrinterErrorTexts
 		const sliced = yield* files.slicedFilaments(print.file).pipe(Effect.result)
 		const attribution = attributePrint(print, sliced, slots)
+		const faults = yield* Effect.forEach(
+			Option.getOrElse(print.faults, () => []),
+			(fault) => texts.find(fault.key).pipe(Effect.map((text) => ({ code: fault.code, text }))),
+		)
 		const report: ReportedPrint = {
-			...withoutGrams(print, setup),
+			...withoutGrams(print, setup, failureReasonOf(print.outcome, faults)),
 			needsReview: Option.some(attribution.needsReview),
 			reviewNote: attribution.reviewNote,
 			gramsEstimate: attribution.gramsEstimate,
@@ -68,7 +79,14 @@ export const reportOfUnsettledPrint = (
 	setup: PrintSetup,
 	reason: string,
 ): ReportedPrint => ({
-	...withoutGrams(print, setup),
+	...withoutGrams(
+		print,
+		setup,
+		failureReasonOf(
+			print.outcome,
+			Option.getOrElse(print.faults, () => []).map(({ code }) => ({ code, text: Option.none() })),
+		),
+	),
 	...unchargedForReview(
 		`spooled could not settle this print, so no grams were recorded. The last attempt failed with: ${reason}`,
 	),
@@ -77,6 +95,7 @@ export const reportOfUnsettledPrint = (
 // A job cannot be stored without a result, so an end nobody saw is stored as failed and flagged.
 export const reportOfUnseenEnd = (run: RunRecord, setup: PrintSetup): ReportedPrint => ({
 	...printerReport,
+	failureReason: Option.none(),
 	...unchargedForReview(
 		"spooled did not see this print end. The printer went idle or showed another print. It is stored as failed, with no minutes, no grams and its queue entry unchanged.",
 	),
