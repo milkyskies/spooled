@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { FilamentChecks } from "@/features/shelf/components/filament-checks"
 import { Shelf } from "@/features/shelf/components/shelf"
+import { SpoolFilePanel } from "@/features/shelf/components/spool-file-panel"
 
 export const Route = createFileRoute("/_layout/shelf")({
 	component: ShelfPage,
@@ -15,6 +16,9 @@ function ShelfPage() {
 			</PanelBoundary>
 			<PanelBoundary>
 				<FilamentChecks />
+			</PanelBoundary>
+			<PanelBoundary>
+				<SpoolFilePanel />
 			</PanelBoundary>
 		</div>
 	)
