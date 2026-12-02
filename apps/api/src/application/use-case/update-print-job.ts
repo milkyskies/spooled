@@ -74,8 +74,8 @@ const CorrectedUsage = Schema.Struct({
 	}),
 })
 
-// What an assistant may change. Grams, spools, times and the result are left to the owner.
-export const AssistantPrintJobChanges = Schema.Struct({
+// The same fields serve the owner's app and the assistants' tool.
+export const UpdatePrintJobChanges = Schema.Struct({
 	// The updatedAt of the print as the caller read it. A print that changed since is left alone.
 	seenUpdatedAt: Moment,
 	purpose: Schema.optionalKey(PrintPurpose),
@@ -118,15 +118,6 @@ export const AssistantPrintJobChanges = Schema.Struct({
 			}),
 		),
 	),
-})
-
-export const AssistantUpdatePrintJobInput = Schema.Struct({
-	id: PrintJobId,
-	...AssistantPrintJobChanges.fields,
-})
-
-export const UpdatePrintJobChanges = Schema.Struct({
-	...AssistantPrintJobChanges.fields,
 	outcome: Schema.optionalKey(PrintOutcome),
 	startedAt: Schema.optionalKey(Moment),
 	finishedAt: Schema.optionalKey(Schema.OptionFromNullOr(Moment)),
