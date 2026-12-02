@@ -75,7 +75,8 @@ const plan = (input: CorrectSpoolPurchaseInput, spool: Spool) =>
 			return yield* new SpoolPurchaseChanged({ id: spool.id, current: before })
 		}
 
-		if (after.netGrams < spool.remainingGrams) {
+		// A weighed spool can read above its net grams, so only a change to the net grams is checked against them.
+		if (after.netGrams !== before.netGrams && after.netGrams < spool.remainingGrams) {
 			return yield* new NetGramsBelowRemaining({
 				netGrams: after.netGrams,
 				remainingGrams: spool.remainingGrams,

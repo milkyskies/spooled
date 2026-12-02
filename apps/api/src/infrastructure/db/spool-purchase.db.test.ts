@@ -1,5 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Option, Result } from "effect"
+import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
 import {
 	CorrectSpoolPurchaseInput,
 	correctSpoolPurchase,
@@ -22,6 +23,7 @@ const addDesign = decoded(CreateDesignInput, createDesign)
 const addFilament = decoded(CreateFilamentInput, createFilament)
 const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
+const adjust = decoded(AdjustSpoolInput, adjustSpool)
 const correct = decoded(CorrectSpoolPurchaseInput, correctSpoolPurchase)
 const preview = decoded(CorrectSpoolPurchaseInput, previewSpoolPurchase)
 
@@ -144,6 +146,18 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					expect(refused).toMatchObject({
 						failure: { _tag: "NetGramsBelowRemaining", netGrams: 500, remainingGrams: 900 },
 					})
+				}),
+			)
+
+			it.effect("saves a price alone on a spool weighed above its net grams", () =>
+				Effect.gen(function* () {
+					const { spool } = yield* spoolWithPrint
+
+					yield* adjust({ id: spool.id, remainingGrams: 1012 })
+
+					const result = yield* correct({ id: spool.id, replaces: bought, priceYen: 2980 })
+
+					expect(result.spool).toMatchObject({ priceYen: 2980, remainingGrams: 1012 })
 				}),
 			)
 
