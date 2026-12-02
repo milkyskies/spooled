@@ -14,6 +14,12 @@ const status = (state: PrinterState, connected = true) =>
 		startedAt: undefined,
 		updatedAt: undefined,
 		faults: [],
+		stage: undefined,
+		nozzle: undefined,
+		bed: undefined,
+		chamber: undefined,
+		doorOpen: undefined,
+		fans: [],
 		queueEntryId: undefined,
 		slotLines: [],
 	})

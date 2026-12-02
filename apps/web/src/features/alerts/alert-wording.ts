@@ -7,6 +7,7 @@ export const alertEvents = [
 	"printerLost",
 	"upkeepDue",
 	"filamentShort",
+	"printCountdown",
 ] as const satisfies ReadonlyArray<AlertEvent>
 
 export const eventLabels: Record<AlertEvent, string> = {
@@ -16,6 +17,8 @@ export const eventLabels: Record<AlertEvent, string> = {
 	printerLost: "The printer was lost during a print, after 5 minutes",
 	upkeepDue: "Upkeep is due, from print hours",
 	filamentShort: "A print starts on a spool that holds less than the plate needs",
+	printCountdown:
+		"A print runs: keep the time left on the lock screen, changed every minute and without a sound",
 }
 
 // True for a status the owner has to notice in the list.
