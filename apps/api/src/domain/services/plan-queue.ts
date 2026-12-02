@@ -6,7 +6,14 @@ import type { Product, ProductId } from "../models/product"
 import type { QueueEntryRecord } from "../models/queue-entry"
 import type { ProductStock } from "../models/stock"
 import type { Sku } from "../models/values"
-import { hasUnfinishedSet, itemsWaiting, type PlateRuns, plateSet, waysOf } from "./plate-set"
+import {
+	hasUnfinishedSet,
+	itemsWaiting,
+	type PlateRuns,
+	partsWaiting,
+	plateSet,
+	waysOf,
+} from "./plate-set"
 import { byDueDate } from "./queue-order"
 import { shipByOf } from "./ship-by"
 
@@ -132,13 +139,17 @@ const suppliedElsewhere = (books: PlanningBooks, wayOf: WayOf): Supplied => {
 
 		for (const { productId, way, quantity } of sets.values()) {
 			const set = plateSet(books.plates, productId, way)
-			const rounds = Math.max(...set.map((plate) => counts.get(plate.id) ?? 0))
+			const runs = books.runs.get(productId) ?? new Map<PlateId, number>()
+			// A part that already printed has left the queue, but it still belongs to the started set.
+			const partsOf = (plate: PlateRecord) =>
+				(counts.get(plate.id) ?? 0) + partsWaiting(plate.id, set, runs)
+			const rounds = Math.max(...set.map(partsOf))
 
 			forOrder.set(productId, (forOrder.get(productId) ?? 0) + rounds * quantity)
 			total.set(productId, (total.get(productId) ?? 0) + rounds * quantity)
 
 			for (const plate of set) {
-				const lacking = rounds - (counts.get(plate.id) ?? 0)
+				const lacking = rounds - partsOf(plate)
 
 				missing.set(plate.id, Math.max(missing.get(plate.id) ?? 0, lacking))
 			}

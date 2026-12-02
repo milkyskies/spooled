@@ -248,6 +248,90 @@ describe("planQueue", () => {
 			expect(namesOf(plan.runs)).toStrictEqual(["d2"])
 		})
 
+		it("counts a part of the set that already printed with the plates still queued", () => {
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -1,
+					plates: [a1, b1, c2, d2],
+					runs: [
+						[a1, 1],
+						[c2, 1],
+					],
+					entries: forOrder(order, [d2]),
+					orders: [order],
+				}),
+			)
+
+			expect(plan.runs).toStrictEqual([])
+		})
+
+		it("covers an order of two with two whole sets queued", () => {
+			const twoItems = paidOrder("f1", "2026-12-10", 2)
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -2,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(twoItems, [c2, d2, c2, d2]),
+					orders: [twoItems],
+				}),
+			)
+
+			expect(plan.runs).toStrictEqual([])
+		})
+
+		it("plans nothing when stock already covers the order, whatever is queued for it", () => {
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: 0,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(order, [c2, d2]),
+					orders: [order],
+				}),
+			)
+
+			expect(plan.runs).toStrictEqual([])
+		})
+
+		it("treats a queued plate of a one-plate way as a whole set", () => {
+			const e2 = plate("d5", "e2", 1, 2)
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -1,
+					plates: [a1, b1, e2],
+					runs: [[a1, 1]],
+					entries: forOrder(order, [e2]),
+					orders: [order],
+				}),
+			)
+
+			expect(plan.runs).toStrictEqual([])
+		})
+
+		it("still plans only the other plate when a queued plate failed and waits again", () => {
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -1,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(order, [c2]),
+					orders: [order],
+				}),
+			)
+
+			expect(namesOf(plan.runs)).toStrictEqual(["d2"])
+		})
+
 		it("adds nothing once the whole set is queued for the order", () => {
 			const order = paidOrder("f1", "2026-12-10")
 			const plan = planQueue(

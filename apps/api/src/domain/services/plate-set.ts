@@ -56,9 +56,16 @@ export const itemsFinishedByRun = ({ plateId, set, quantity, runs }: SetCount): 
 	return (completeRuns(set, after) - completeRuns(set, runs)) * quantity
 }
 
+// Parts of this plate already printed that wait for the rest of the set.
+export const partsWaiting = (
+	plateId: PlateId,
+	set: ReadonlyArray<PlateRecord>,
+	runs: PlateRuns,
+): number => (runs.get(plateId) ?? 0) - completeRuns(set, runs)
+
 // Items whose part from this plate is already printed and waits for the rest of the set.
 export const itemsWaiting = ({ plateId, set, quantity, runs }: SetCount): number =>
-	((runs.get(plateId) ?? 0) - completeRuns(set, runs)) * quantity
+	partsWaiting(plateId, set, runs) * quantity
 
 // One recorded print of a plate in a set, as far as the count of the set can tell.
 export type SetRun = {
