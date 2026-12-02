@@ -8,7 +8,7 @@ const origin = "https://spooled.example"
 type Listener = (event: object) => void
 
 // Runs the worker against a stand-in for the browser's worker scope.
-const startWorker = (pages: ReadonlyArray<object> = []) => {
+const startWorker = (pages: ReadonlyArray<object> = [], shown: ReadonlyArray<object> = []) => {
 	const listeners = new Map<string, Listener>()
 	const scope = {
 		location: { origin },
@@ -19,7 +19,10 @@ const startWorker = (pages: ReadonlyArray<object> = []) => {
 			matchAll: vi.fn(async () => pages),
 			openWindow: vi.fn(async () => undefined),
 		},
-		registration: { showNotification: vi.fn(async () => undefined) },
+		registration: {
+			showNotification: vi.fn(async (_title: string, _options: object) => undefined),
+			getNotifications: vi.fn(async () => shown),
+		},
 	}
 
 	new Function("self", source)(scope)
@@ -65,6 +68,59 @@ describe("the service worker", () => {
 			"Hook finished",
 			expect.objectContaining({ body: "2 h 14 min", tag: "end:1", data: { path: "/prints/a" } }),
 		)
+	})
+
+	it("shows a countdown without a sound, to stay until the next one replaces it", async () => {
+		const message = {
+			title: "Hook · 62%",
+			body: "48 min left",
+			path: "/",
+			tag: "print-countdown",
+			kind: "countdown",
+		}
+
+		await worker.dispatch("push", { data: { json: () => message } })
+
+		expect(worker.scope.registration.showNotification).toHaveBeenCalledWith(
+			"Hook · 62%",
+			expect.objectContaining({
+				tag: "print-countdown",
+				silent: true,
+				renotify: false,
+				requireInteraction: true,
+			}),
+		)
+	})
+
+	it("does not make a sound or stay for an ordinary alert", async () => {
+		await worker.dispatch("push", {
+			data: { json: () => ({ title: "Done", body: "", path: "/", tag: "a" }) },
+		})
+
+		const [, options] = worker.scope.registration.showNotification.mock.calls[0] ?? []
+
+		expect(options).not.toHaveProperty("silent")
+		expect(options).not.toHaveProperty("requireInteraction")
+	})
+
+	it("takes the countdown away at the end of the print, after showing a notification as the browser requires", async () => {
+		const countdown = { close: vi.fn() }
+		const ending = startWorker([], [countdown])
+		const message = {
+			title: "Print over",
+			body: "",
+			path: "/",
+			tag: "print-countdown",
+			kind: "countdownEnded",
+		}
+
+		await ending.dispatch("push", { data: { json: () => message } })
+
+		expect(ending.scope.registration.showNotification).toHaveBeenCalled()
+		expect(ending.scope.registration.getNotifications).toHaveBeenCalledWith({
+			tag: "print-countdown",
+		})
+		expect(countdown.close).toHaveBeenCalled()
 	})
 
 	it("still shows a notification for a message it cannot read", async () => {

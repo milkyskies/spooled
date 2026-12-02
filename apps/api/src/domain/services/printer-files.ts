@@ -12,11 +12,15 @@ export class SliceUnavailable extends Data.TaggedError("SliceUnavailable")<{
 export class PrinterFiles extends Context.Service<
 	PrinterFiles,
 	{
-		// The filaments of the plate that was printed, read from the sliced file on the printer.
+		// The filaments of the plate that was printed, read from the sliced file on the printer. The start of the print picks the copy kept for the plate when the printer's cannot be read.
 		readonly slicedFilaments: (
 			file: PrintFile,
+			startedAt: Date,
 		) => Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
 		// The filament each layer of the printed plate pushes, read from the G-code in the same file. It is large, so only a print that stopped asks for it.
-		readonly slicedLayers: (file: PrintFile) => Effect.Effect<LayerFeed, SliceUnavailable>
+		readonly slicedLayers: (
+			file: PrintFile,
+			startedAt: Date,
+		) => Effect.Effect<LayerFeed, SliceUnavailable>
 	}
 >()("PrinterFiles") {}

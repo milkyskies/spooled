@@ -12,9 +12,10 @@ import { readPrintedPlate } from "./slice-info"
 
 const unread = (reason: string) => new SliceUnavailable({ kind: "unread", reason })
 
-// The copy kept for the plate that was printed, when the plate is known by its name alone.
+// The copy the printed plate had when the print started, so that a re-slice uploaded during or after the print changes nothing. The plate is known by its name alone.
 const keptArchive = (
 	file: PrintFile,
+	startedAt: Date,
 ): Effect.Effect<Option.Option<SlicedFile>, DbError, PlateRepository | SlicedFileRepository> =>
 	Effect.gen(function* () {
 		const plates = yield* PlateRepository
@@ -30,10 +31,10 @@ const keptArchive = (
 
 		if (match._tag !== "Matched") return Option.none()
 
-		return yield* kept.findLatestForPlate(match.plate.id)
+		return yield* kept.findForPlateAt(match.plate.id, startedAt)
 	})
 
-// Reads sliced files from the printer first. When the printer's copy cannot be read, which is usual because Studio sends to the printer's own memory, the copy kept for the plate stands in.
+// Reads sliced files from the printer first. When the printer's copy cannot be read, which is usual because Studio sends to the printer's own memory, the copy the plate had when the print started stands in.
 export const withKeptFiles = Layer.effect(
 	PrinterFiles,
 	Effect.gen(function* () {
@@ -42,10 +43,11 @@ export const withKeptFiles = Layer.effect(
 
 		const fromKept = <A>(
 			file: PrintFile,
+			startedAt: Date,
 			original: SliceUnavailable,
 			read: (archive: Uint8Array) => Result.Result<A, SliceUnavailable>,
 		) =>
-			keptArchive(file).pipe(
+			keptArchive(file, startedAt).pipe(
 				Effect.provideContext(services),
 				Effect.catch(() => Effect.succeed(Option.none<SlicedFile>())),
 				Effect.flatMap(
@@ -68,22 +70,22 @@ export const withKeptFiles = Layer.effect(
 			)
 
 		return PrinterFiles.of({
-			slicedFilaments: (file) =>
+			slicedFilaments: (file, startedAt) =>
 				printer
-					.slicedFilaments(file)
+					.slicedFilaments(file, startedAt)
 					.pipe(
 						Effect.catch((original) =>
-							fromKept(file, original, (bytes) =>
+							fromKept(file, startedAt, original, (bytes) =>
 								readPrintedPlate("the kept file", bytes, file.plateIndex).pipe(
 									Result.map(({ filaments }) => filaments),
 								),
 							),
 						),
 					),
-			slicedLayers: (file) =>
-				printer.slicedLayers(file).pipe(
+			slicedLayers: (file, startedAt) =>
+				printer.slicedLayers(file, startedAt).pipe(
 					Effect.catch((original) =>
-						fromKept(file, original, (bytes) =>
+						fromKept(file, startedAt, original, (bytes) =>
 							readPrintedPlate("the kept file", bytes, file.plateIndex).pipe(
 								Result.flatMap(({ filaments }) =>
 									readLayerFeed(

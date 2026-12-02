@@ -69,7 +69,7 @@ const keptRepository = (file: Option.Option<SlicedFile>) =>
 	Layer.succeed(SlicedFileRepository, {
 		store: unused,
 		findForPlate: unused,
-		findLatestForPlate: () => Effect.succeed(file),
+		findForPlateAt: () => Effect.succeed(file),
 		find: unused,
 		findForJob: unused,
 	})
@@ -139,9 +139,11 @@ const slots = [
 const attributed = (finished: FinishedPrint, file: Option.Option<SlicedFile>) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
-		const sliced = yield* files.slicedFilaments(finished.file).pipe(Effect.result)
+		const sliced = yield* files
+			.slicedFilaments(finished.file, finished.startedAt)
+			.pipe(Effect.result)
 		const layers = yield* files
-			.slicedLayers(finished.file)
+			.slicedLayers(finished.file, finished.startedAt)
 			.pipe(Effect.result, Effect.map(Result.mapError(({ reason }) => reason)))
 
 		return attributePrint(finished, sliced, slots, layers)
@@ -202,7 +204,7 @@ describe("a print whose file the printer cannot give", () => {
 	it.effect("keeps today's behaviour when no file is kept", () =>
 		Effect.gen(function* () {
 			const files = yield* PrinterFiles
-			const failure = yield* files.slicedFilaments(print().file).pipe(Effect.flip)
+			const failure = yield* files.slicedFilaments(print().file, new Date(0)).pipe(Effect.flip)
 
 			expect(failure).toBe(printerCannotRead)
 		}).pipe(Effect.provide(filesWith(Option.none()))),

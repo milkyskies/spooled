@@ -348,6 +348,7 @@ export interface AlertSettingsEncoded {
   printFailed: boolean;
   printerProblem: boolean;
   printerLost: boolean;
+  printCountdown?: boolean;
   upkeepDue: boolean;
   filamentShort?: boolean;
   slotMismatch?: boolean;
@@ -385,6 +386,29 @@ export interface AlertOverviewEncoded {
   alerts: AlertEntryEncoded[];
 }
 
+export interface PrinterSampleEncoded {
+  at: string;
+  nozzle: number | null;
+  nozzleTarget: number | null;
+  bed: number | null;
+  bedTarget: number | null;
+  chamber: number | null;
+}
+
+export interface PrinterHistoryEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  hours: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  bucketMinutes: number;
+  points: PrinterSampleEncoded[];
+}
+
 export type LivePrinterStatusState = typeof LivePrinterStatusState[keyof typeof LivePrinterStatusState];
 
 
@@ -396,6 +420,30 @@ export const LivePrinterStatusState = {
   finished: 'finished',
   failed: 'failed',
 } as const;
+
+export type LivePrinterStatusNozzle = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusBed = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusChamber = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusFansItem = {
+  name: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  percent: number;
+};
 
 /**
  * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
@@ -502,6 +550,12 @@ export interface LivePrinterStatus {
   startedAt: string | null;
   updatedAt: string | null;
   faults: PrinterFaultEncoded[];
+  stage: string | null;
+  nozzle: LivePrinterStatusNozzle;
+  bed: LivePrinterStatusBed;
+  chamber: LivePrinterStatusChamber;
+  doorOpen: boolean | null;
+  fans: LivePrinterStatusFansItem[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
   slotLines: LivePrinterStatusSlotLinesItem[];
@@ -7941,6 +7995,10 @@ export type QueueUpdateQueueEntryBody = {
   firstLayerWatched?: boolean;
 };
 
+export type PrinterGetPrinterHistoryParams = {
+  hours?: string;
+};
+
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -7953,6 +8011,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printFailed?: boolean;
   printerProblem?: boolean;
   printerLost?: boolean;
+  printCountdown?: boolean;
   upkeepDue?: boolean;
   filamentShort?: boolean;
   slotMismatch?: boolean;
@@ -13300,6 +13359,46 @@ export const getPrinterGetPrinterStatusUrl = () => {
 export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterStatusResponse> => {
 
   return apiFetch<printerGetPrinterStatusResponse>(getPrinterGetPrinterStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerGetPrinterHistoryResponse200 = {
+  data: PrinterHistoryEncoded
+  status: 200
+}
+
+export type printerGetPrinterHistoryResponseSuccess = (printerGetPrinterHistoryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrinterHistoryResponse = (printerGetPrinterHistoryResponseSuccess)
+
+export const getPrinterGetPrinterHistoryUrl = (params?: PrinterGetPrinterHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/printer/history?${stringifiedParams}` : `/api/printer/history`
+}
+
+export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterHistoryResponse> => {
+
+  return apiFetch<printerGetPrinterHistoryResponse>(getPrinterGetPrinterHistoryUrl(params),
   {
     ...options,
     method: 'GET'

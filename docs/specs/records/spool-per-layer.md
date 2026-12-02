@@ -11,7 +11,7 @@ Today spooled reads the slot-to-spool choice when the print ends and charges eve
 ## As built
 
 - Each filament of a plate is charged to its own start slot's spool, from the grams the sliced file lists for it, and a stopped print is charged the feed of each filament up to the layer it reached ([grams by layer](grams-by-layer.md)).
-- When the printer's copy of the file cannot be read, which is usual because Studio sends to the printer's own memory, the copy [kept for the plate](stored-sliced-file.md) is read instead, in the same way. The latest copy the plate has is used, and a stopped print uses it only when its layer count equals the printer's. With no kept copy, the plate's grams as they were when the print started are split by hand as before.
+- When the printer's copy of the file cannot be read, which is usual because Studio sends to the printer's own memory, the copy [kept for the plate](stored-sliced-file.md) is read instead, in the same way. The copy used is the newest one the plate had when the print started, the same copy the print is linked to, so a re-slice uploaded during or after the print changes nothing. A stopped print a stopped print uses it only when its layer count equals the printer's. With no kept copy, the plate's grams as they were when the print started are split by hand as before.
 - The charges of one print never add up to more than the file's grams.
 - Not built: the log of slot and spool changes within a print, and the split of one filament between two spools. Both need the printer's report of the slot feeding each nozzle, which nobody has seen on our X2D.
 - Tested on a hand-written G-code in Bambu's comment format, because no sliced multi-filament file was available. Not tried on a real kept file.

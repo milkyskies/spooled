@@ -51,7 +51,7 @@ const readLayers = (print: FinishedPrint) =>
 		}
 
 		return yield* files
-			.slicedLayers(print.file)
+			.slicedLayers(print.file, print.startedAt)
 			.pipe(Effect.result, Effect.map(Result.mapError(({ reason }) => reason)))
 	})
 
@@ -64,7 +64,7 @@ export const reportOfFinishedPrint = (
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
 		const texts = yield* PrinterErrorTexts
-		const sliced = yield* files.slicedFilaments(print.file).pipe(Effect.result)
+		const sliced = yield* files.slicedFilaments(print.file, print.startedAt).pipe(Effect.result)
 		const attribution = attributePrint(print, sliced, slots, yield* readLayers(print))
 		const faults = yield* Effect.forEach(
 			Option.getOrElse(print.faults, () => []),

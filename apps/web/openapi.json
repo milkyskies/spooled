@@ -10939,6 +10939,37 @@
 				}
 			}
 		},
+		"/api/printer/history": {
+			"get": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.getPrinterHistory",
+				"parameters": [
+					{
+						"name": "hours",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterHistory",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterHistoryEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/alerts": {
 			"get": {
 				"tags": [
@@ -10997,6 +11028,9 @@
 										"type": "boolean"
 									},
 									"printerLost": {
+										"type": "boolean"
+									},
+									"printCountdown": {
 										"type": "boolean"
 									},
 									"upkeepDue": {
@@ -12508,6 +12542,9 @@
 					"printerLost": {
 						"type": "boolean"
 					},
+					"printCountdown": {
+						"type": "boolean"
+					},
 					"upkeepDue": {
 						"type": "boolean"
 					},
@@ -12637,6 +12674,100 @@
 				],
 				"additionalProperties": false
 			},
+			"PrinterHistoryEncoded": {
+				"type": "object",
+				"properties": {
+					"hours": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"bucketMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"points": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PrinterSampleEncoded"
+						}
+					}
+				},
+				"required": [
+					"hours",
+					"bucketMinutes",
+					"points"
+				],
+				"additionalProperties": false
+			},
+			"PrinterSampleEncoded": {
+				"type": "object",
+				"properties": {
+					"at": {
+						"type": "string"
+					},
+					"nozzle": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleTarget": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bed": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bedTarget": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"chamber": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"at",
+					"nozzle",
+					"nozzleTarget",
+					"bed",
+					"bedTarget",
+					"chamber"
+				],
+				"additionalProperties": false
+			},
 			"LivePrinterStatus": {
 				"type": "object",
 				"properties": {
@@ -12736,6 +12867,137 @@
 						"type": "array",
 						"items": {
 							"$ref": "#/components/schemas/PrinterFaultEncoded"
+						}
+					},
+					"stage": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzle": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "number"
+									},
+									"target": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"current",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"bed": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "number"
+									},
+									"target": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"current",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"chamber": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "number"
+									},
+									"target": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"current",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"doorOpen": {
+						"anyOf": [
+							{
+								"type": "boolean"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"fans": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string"
+								},
+								"percent": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991
+								}
+							},
+							"required": [
+								"name",
+								"percent"
+							],
+							"additionalProperties": false
 						}
 					},
 					"queueEntryId": {
@@ -12945,6 +13207,12 @@
 					"startedAt",
 					"updatedAt",
 					"faults",
+					"stage",
+					"nozzle",
+					"bed",
+					"chamber",
+					"doorOpen",
+					"fans",
 					"queueEntryId",
 					"slotLines"
 				],
