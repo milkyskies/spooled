@@ -42,7 +42,6 @@ const plate = (suffix: string, name: string, quantity?: number) =>
 				: [{ productId: hotel.id, productSku: hotel.sku, quantity, way: 1 }],
 		filaments: [],
 		slice: Option.none(),
-		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),
 		createdAt: new Date(0),

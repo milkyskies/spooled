@@ -8,6 +8,8 @@ import { getPrintJob } from "../../application/use-case/get-print-job"
 import { listOwedPrints } from "../../application/use-case/list-owed-prints"
 import { planQueue } from "../../application/use-case/plan-queue"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
+import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
+import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
@@ -15,6 +17,7 @@ const addDesign = decoded(CreateDesignInput, createDesign)
 const addFilament = decoded(CreateFilamentInput, createFilament)
 const addProduct = decoded(CreateProductInput, createProduct)
 const addPlate = decoded(CreatePlateInput, createPlate)
+const changePlate = decoded(UpdatePlateInput, updatePlate)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
 
 const inStock = Effect.gen(function* () {
@@ -79,6 +82,42 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("alternative plates, against Pos
 				expect(yield* inStock).toBe(5)
 				expect(quantityOf(yield* getPrintJob({ id: lid.id }))).toBe(1)
 			}),
+		)
+
+		it.effect(
+			"keeps the start of a set the plate stays in when it moves another product between ways",
+			() =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* addProduct({ designSlug: "hooks", sku: "CAP", name: "Cap" })
+
+					const plates = yield* PlateRepository
+					const [pair] = yield* plates.findAll({ name: "lid" })
+
+					if (pair === undefined) return yield* Effect.die("the lid plate is missing")
+
+					yield* changePlate({
+						id: pair.id,
+						outputs: [
+							{ productSku: "CAP", quantity: 1 },
+							{ productSku: "HOOK", quantity: 1, way: 2 },
+						],
+					})
+					yield* changePlate({
+						id: pair.id,
+						outputs: [
+							{ productSku: "CAP", quantity: 1, way: 2 },
+							{ productSku: "HOOK", quantity: 1, way: 2 },
+						],
+					})
+
+					const [after] = yield* plates.findAll({ name: "lid" })
+					const joined = (sku: string) =>
+						after?.outputs.find((output) => output.productSku === sku)?.joinedAt
+
+					expect(joined("HOOK")).toBeUndefined()
+					expect(joined("CAP")).toBeInstanceOf(Date)
+				}),
 		)
 
 		it.effect("plans the first way when none is under way", () =>

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { AmsStrip } from "./ams-strip"
+import { PrinterDetails } from "./printer-details"
 import { PrinterFaults } from "./printer-faults"
 import { PrintingWarning } from "./printing-warning"
 
@@ -102,6 +103,7 @@ export function PrinterCard() {
 		>
 			<div className="flex flex-col gap-4 tile p-4">
 				<PrinterBody status={status} />
+				<PrinterDetails status={status} />
 				<SlotWarning lines={status.slotLines} />
 				<PrinterFaults status={status} />
 				<PrintingWarning />

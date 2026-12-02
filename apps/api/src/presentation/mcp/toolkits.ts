@@ -28,7 +28,7 @@ import { TasksToolHandlersLive, TasksToolkit } from "./task-tools"
 import { UpkeepToolHandlersLive, UpkeepToolkit } from "./upkeep-tools"
 import { WorkshopItemsToolHandlersLive, WorkshopItemsToolkit } from "./workshop-item-tools"
 
-const toolkits = [
+export const toolkits = [
 	DesignsToolkit,
 	TasksToolkit,
 	CatalogueToolkit,
@@ -53,9 +53,11 @@ const toolkits = [
 	QueueToolkit,
 	PrinterToolkit,
 	ActionsToolkit,
+	UpkeepToolkit,
+	PlateVersionsToolkit,
 ]
 
-const readOnlyTools: ReadonlySet<string> = new Set(
+export const readOnlyTools: ReadonlySet<string> = new Set(
 	toolkits.flatMap((toolkit) =>
 		Object.values(toolkit.tools)
 			.filter((tool) => Context.get(tool.annotations, Tool.Readonly))

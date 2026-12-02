@@ -17,7 +17,7 @@ export const readPlateRuns = (
 
 		return yield* printJobs.countPlateRuns({
 			plateIds: set.map((plate) => plate.id),
-			recordedFrom: setStartedAt(set),
+			recordedFrom: setStartedAt(set, productId),
 			forStock,
 		})
 	})
