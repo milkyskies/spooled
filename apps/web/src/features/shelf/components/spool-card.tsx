@@ -5,6 +5,7 @@ import { Button } from "@/features/shared/ui/button"
 import { CorrectPurchaseForm } from "@/features/shelf/components/correct-purchase-form"
 import { bedSettingText, nozzleSettingText } from "@/features/shelf/filament-settings"
 import type { ShelfSpool } from "@/features/shelf/shelf-groups"
+import { formatDate } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
 import type { Filament } from "@/models/filament"
@@ -112,6 +113,9 @@ export function SpoolCard(props: SpoolCardProps) {
 					className="relative flex min-w-0 flex-col gap-2 self-start rounded-b-sm bg-card px-3 pb-3 peer-hover:bg-muted"
 				>
 					<p className="text-xs text-muted-foreground">of {spool.netGrams} g</p>
+					{spool.lastDriedOn && (
+						<p className="text-xs text-muted-foreground">Dried {formatDate(spool.lastDriedOn)}</p>
+					)}
 					<Link
 						to="/spools/$id"
 						params={{ id: spool.id }}

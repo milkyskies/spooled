@@ -31,6 +31,7 @@ export type SpoolPatch = {
 	readonly remainingGrams?: Grams
 	readonly status?: SpoolStatus
 	readonly notes?: Option.Option<string>
+	readonly lastDriedOn?: Option.Option<Spool["purchasedOn"]>
 }
 
 export class SpoolRepository extends Context.Service<

@@ -18,6 +18,7 @@ export type AlertEvent =
 	| "filamentShort"
 	| "printCountdown"
 	| "slotMismatch"
+	| "amsHumidity"
 
 // Both times are HH:mm in Japan time.
 export interface QuietHours {
@@ -50,7 +51,11 @@ export class AlertPhone extends Data.Class<{
 }
 
 export class AlertSettings extends Data.Class<
-	Record<AlertEvent, boolean> & { readonly quietHours: QuietHours | undefined }
+	Record<AlertEvent, boolean> & {
+		readonly quietHours: QuietHours | undefined
+		// Undefined means no limit, so the humidity alert never fires.
+		readonly humidityLimitPercent: number | undefined
+	}
 > {
 	static fromApi(dto: AlertSettingsEncoded): AlertSettings {
 		return new AlertSettings({
@@ -59,6 +64,8 @@ export class AlertSettings extends Data.Class<
 			filamentShort: dto.filamentShort ?? false,
 			printCountdown: dto.printCountdown ?? false,
 			slotMismatch: dto.slotMismatch ?? false,
+			amsHumidity: dto.amsHumidity ?? false,
+			humidityLimitPercent: dto.humidityLimitPercent ?? undefined,
 			quietHours: dto.quietHours ?? undefined,
 		})
 	}

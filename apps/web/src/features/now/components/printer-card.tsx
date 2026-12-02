@@ -5,6 +5,7 @@ import { formatAge, formatClock, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
+import { AmsHumidity } from "./ams-humidity"
 import { AmsStrip } from "./ams-strip"
 import { PrinterDetails } from "./printer-details"
 import { PrinterFaults } from "./printer-faults"
@@ -107,6 +108,7 @@ export function PrinterCard() {
 				<SlotWarning lines={status.slotLines} />
 				<PrinterFaults status={status} />
 				<PrintingWarning />
+				<AmsHumidity status={status} />
 				<AmsStrip />
 			</div>
 		</Panel>

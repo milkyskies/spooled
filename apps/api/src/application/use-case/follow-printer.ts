@@ -9,7 +9,7 @@ import {
 	Schema,
 	Stream,
 } from "effect"
-import { blankReading } from "../../domain/models/live-printer-status"
+import { blankReading, PrinterReading } from "../../domain/models/live-printer-status"
 import { distrusted } from "../../domain/models/plate-at-start"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
@@ -38,6 +38,7 @@ import { alertPrintEnd } from "./alert-print-end"
 import { alertSlotMismatch } from "./alert-slot-mismatch"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { type FollowedUnits, followUnits, noUnits } from "./follow-ams-units"
 import { linkPrintedCodes } from "./link-printed-codes"
 import { notePrinterProblem } from "./note-printer-problem"
 import { readFitted } from "./read-fitted"
@@ -74,6 +75,7 @@ type Followed = {
 	readonly heardAt: Option.Option<Date>
 	// The printer's error as it was last noted.
 	readonly problem: ProblemReading
+	readonly units: FollowedUnits
 }
 
 const readSlots = Effect.gen(function* () {
@@ -283,7 +285,9 @@ const track = (followed: Followed, event: PrinterEvent) =>
 			? yield* linkCodes(runToStore(tracker), startSetup)
 			: startSetup
 
-		yield* monitor.publish(readingOf(tracker))
+		const units = yield* followUnits(followed.units, event, now)
+
+		yield* monitor.publish(new PrinterReading({ ...readingOf(tracker), amsUnits: units.readings }))
 
 		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed))]
 		const unstored = yield* storeEnds(endings)
@@ -293,7 +297,10 @@ const track = (followed: Followed, event: PrinterEvent) =>
 		const reportsRun = !tracker.unseen && Option.isSome(runToStore(tracker))
 		const heardAt = reportsRun ? Option.some(now) : followed.heardAt
 
-		return [{ tracker, setup, saved, unstored, heardAt, problem }, hasWork ? [now] : []] as const
+		return [
+			{ tracker, setup, saved, unstored, heardAt, problem, units },
+			hasWork ? [now] : [],
+		] as const
 	})
 
 const abandon = (print: RunningPrint) =>
@@ -321,6 +328,7 @@ const restore = Effect.gen(function* () {
 			unstored: [],
 			heardAt: Option.none(),
 			problem: ProblemReading.Unknown(),
+			units: noUnits,
 		}),
 		onSome: ({ run, setup, updatedAt }): Followed => ({
 			tracker: resumedTracker(run),
@@ -329,6 +337,7 @@ const restore = Effect.gen(function* () {
 			unstored: [],
 			heardAt: Option.some(updatedAt),
 			problem: ProblemReading.Unknown(),
+			units: noUnits,
 		}),
 	})
 }).pipe(

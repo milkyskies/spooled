@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import { FilamentId } from "./filament"
 import { CalendarDate, FilamentKey, Grams, Name, PositiveGrams, Yen } from "./values"
 
@@ -18,6 +18,10 @@ export class Spool extends Schema.Class<Spool>("Spool")({
 	remainingGrams: Grams,
 	status: SpoolStatus,
 	notes: Schema.OptionFromNullOr(Schema.String),
+	// The Japan date of the last drying cycle seen with this spool in the AMS. None when none was seen.
+	lastDriedOn: Schema.OptionFromNullOr(CalendarDate).pipe(
+		Schema.withConstructorDefault(Effect.succeed(Option.none())),
+	),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {

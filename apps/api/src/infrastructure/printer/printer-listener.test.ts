@@ -512,6 +512,7 @@ const makeTestLive = (
 					const updated = new Spool({
 						...current,
 						remainingGrams: patch.remainingGrams ?? current.remainingGrams,
+						lastDriedOn: patch.lastDriedOn ?? current.lastDriedOn,
 					})
 					store.spools.set(id, updated)
 
@@ -2103,6 +2104,97 @@ describe("printer listener, a spool that does not match its slot", () => {
 			)
 
 			expect(alertSubjects(store)).toMatchObject([{ _tag: "SlotMismatch" }])
+		}),
+	)
+})
+
+// The unit of the white spool, with the humidity percentage and the drying fields the X2D sends.
+const unitOne = (unit: Record<string, unknown>) => delta({ ams: { ams: [{ id: "0", ...unit }] } })
+
+// The drying phase is bits 4 to 7 of info.
+const resting = (humidity: number) =>
+	unitOne({ humidity_raw: String(humidity), info: "11001E03", dry_time: 0 })
+const drying = (minutesLeft: number) =>
+	unitOne({ humidity_raw: "30", info: "11001E23", dry_time: minutesLeft })
+const cooling = unitOne({ humidity_raw: "30", info: "11001E33", dry_time: 0 })
+
+describe("printer listener, drying an AMS", () => {
+	it.effect("dates the spools of the unit when a cycle runs to its end", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, resting(30)),
+				later("1 minute", drying(480)),
+				later("479 minutes", drying(1)),
+				later("1 minute", cooling),
+				later("30 minutes", resting(18)),
+			])
+
+			expect(store.spools.get(whiteId)?.lastDriedOn).toEqual(Option.some("1970-01-01"))
+			expect(store.spools.get(supportId)?.lastDriedOn).toEqual(Option.none())
+		}),
+	)
+
+	it.effect("dates nothing when the connection drops through the end of the cycle", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, resting(30)),
+				later("1 minute", drying(480)),
+				later("479 minutes", drying(1)),
+				later("1 minute", PrinterEvent.Connected()),
+				later("30 minutes", resting(18)),
+			])
+
+			expect(store.spools.get(whiteId)?.lastDriedOn).toEqual(Option.none())
+		}),
+	)
+})
+
+describe("printer listener, a damp AMS", () => {
+	const storeWith = (amsHumidity: boolean, limit: number) => {
+		const store = makeStore()
+
+		store.alerts.settings = new AlertSettings({
+			...defaultAlertSettings,
+			amsHumidity,
+			humidityLimitPercent: Option.some(limit),
+		})
+
+		return store
+	}
+
+	it.effect("alerts once when the unit stays above the limit for fifteen minutes", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					later(0, resting(41)),
+					later("10 minutes", resting(41)),
+					later("5 minutes", resting(41)),
+					later("5 minutes", resting(41)),
+				],
+				storeWith(true, 20),
+			)
+
+			expect(alertSubjects(store)).toMatchObject([
+				{ _tag: "AmsHumidityHigh", unit: "ams1", percent: 41, limit: 20 },
+			])
+		}),
+	)
+
+	it.effect("stays quiet below the limit or while the alert is off", () =>
+		Effect.gen(function* () {
+			const events = [
+				later(0, PrinterEvent.Connected()),
+				later(0, resting(41)),
+				later("20 minutes", resting(41)),
+			]
+			const below = yield* follow(events, storeWith(true, 60))
+			const off = yield* follow(events, storeWith(false, 20))
+
+			expect(alertSubjects(below)).toEqual([])
+			expect(alertSubjects(off)).toEqual([])
 		}),
 	)
 })

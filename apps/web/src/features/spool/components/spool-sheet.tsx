@@ -5,7 +5,7 @@ import { useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
 import { needsAsking, type SlotChoice, slotChoice } from "@/features/spool/slot-choice"
-import { formatYen } from "@/lib/format"
+import { formatDate, formatYen } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { Filament } from "@/models/filament"
 import type { PrinterSlot } from "@/models/printer-slot"
@@ -135,6 +135,9 @@ export function SpoolSheet(props: SpoolSheetProps) {
 					{formatYen(spool.priceYen)}, {spool.shop}, {spool.purchasedOn}
 				</p>
 				<p className="text-sm">{holding ? `In ${holding.slot}.` : "Not in a slot."}</p>
+				<p className="text-sm text-muted-foreground">
+					{spool.lastDriedOn ? `Dried ${formatDate(spool.lastDriedOn)}.` : "No drying seen."}
+				</p>
 				<Link
 					to="/spools/$id/label"
 					params={{ id: spool.id }}

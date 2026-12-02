@@ -20,6 +20,10 @@ const duration = (minutes: number) => {
 	return `${hours} h ${minutes % 60} min`
 }
 
+// Slots call the units ams1 and amsht1, and the owner calls them AMS 1 and AMS HT 1.
+export const unitWords = (unit: string) =>
+	unit.startsWith("amsht") ? `AMS HT ${unit.slice(5)}` : `AMS ${unit.slice(3)}`
+
 const ended: Record<PrintOutcome, string> = {
 	success: "finished",
 	failed: "failed",
@@ -121,6 +125,11 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 		SlotMismatch: ({ lines }) => ({
 			title: "A spool does not match its slot",
 			body: lines.join("\n"),
+			path: "/",
+		}),
+		AmsHumidityHigh: ({ unit, percent, limit, minutes }) => ({
+			title: `${unitWords(unit)} is damp`,
+			body: `${percent}% humidity for ${duration(minutes)}, above the limit of ${limit}%`,
 			path: "/",
 		}),
 		Summary: ({ alerts }) => summary(alerts),

@@ -1,5 +1,5 @@
 import { Effect, Schema } from "effect"
-import { AlertSettings, QuietHours } from "../../domain/models/alert-settings"
+import { AlertSettings, HumidityLimit, QuietHours } from "../../domain/models/alert-settings"
 import { AlertSettingsRepository } from "../../domain/repositories/alert-settings-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 
@@ -12,6 +12,8 @@ export const UpdateAlertSettingsChanges = Schema.Struct({
 	upkeepDue: Schema.optionalKey(Schema.Boolean),
 	filamentShort: Schema.optionalKey(Schema.Boolean),
 	slotMismatch: Schema.optionalKey(Schema.Boolean),
+	amsHumidity: Schema.optionalKey(Schema.Boolean),
+	humidityLimitPercent: Schema.optionalKey(Schema.OptionFromNullOr(HumidityLimit)),
 	quietHours: Schema.optionalKey(Schema.OptionFromNullOr(QuietHours)),
 })
 export type UpdateAlertSettingsChanges = typeof UpdateAlertSettingsChanges.Type

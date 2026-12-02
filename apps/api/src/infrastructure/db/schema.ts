@@ -318,6 +318,7 @@ export const spoolTable = pgTable(
 		remainingGrams: grams("remaining_grams").notNull(),
 		status: text("status").notNull(),
 		notes: text("notes"),
+		lastDriedOn: date("last_dried_on", { mode: "string" }),
 		...timestamps(),
 	},
 	(table) => [check("spool_status_check", isOneOf(table.status, SpoolStatus.literals))],

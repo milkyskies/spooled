@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { AlertId } from "./alert-id"
 import { AlertPhoneId } from "./alert-phone"
+import { AmsUnitName } from "./ams-unit"
 import { PrintOutcome } from "./print-job"
 import { PrintJobId } from "./print-job-id"
 
@@ -47,6 +48,13 @@ export const AlertSubject = Schema.TaggedUnion({
 	FilamentShort: { plate, lines: Schema.Array(Schema.String) },
 	// The lines name the slots whose spool is not what the printer reports for them, in words.
 	SlotMismatch: { lines: Schema.Array(Schema.String) },
+	// The unit's humidity in percent, the limit it stayed above, and for how many minutes.
+	AmsHumidityHigh: {
+		unit: AmsUnitName,
+		percent: Schema.Int,
+		limit: Schema.Int,
+		minutes: Schema.Int,
+	},
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
 	Test: { phoneId: AlertPhoneId },

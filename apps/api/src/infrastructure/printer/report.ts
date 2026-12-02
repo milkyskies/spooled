@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
+import { decodeAmsUnits } from "./ams-unit-report"
 import { decodeFitted } from "./fitted-report"
 import { decodeTrays } from "./tray-report"
 
@@ -112,12 +113,14 @@ const toEvent = (print: Readonly<Record<string, unknown>>): Option.Option<Printe
 	if (print.command === "push_status") {
 		const ams = decodeTrays(print)
 		const fitted = decodeFitted(print)
+		const units = decodeAmsUnits(print)
 
 		return Option.some(
 			PrinterEvent.Reported({
 				status: toStatus(print),
 				...(Option.isSome(ams) ? { ams: ams.value } : {}),
 				...(Option.isSome(fitted) ? { fitted: fitted.value } : {}),
+				...(Option.isSome(units) ? { units: units.value } : {}),
 			}),
 		)
 	}

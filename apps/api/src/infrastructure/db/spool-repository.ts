@@ -71,6 +71,7 @@ export const SpoolRepositoryLive = Layer.effect(
 						remainingGrams: patch.remainingGrams,
 						status: patch.status,
 						notes: patch.notes && Option.getOrNull(patch.notes),
+						lastDriedOn: patch.lastDriedOn && Option.getOrNull(patch.lastDriedOn),
 						updatedAt: sql`now()`,
 					})
 					.where(eq(spoolTable.id, id))

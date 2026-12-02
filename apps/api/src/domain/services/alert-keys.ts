@@ -10,6 +10,7 @@ export const alertKeys = {
 	short: (printerJobId: PrinterJobId) => `short:${printerJobId}`,
 	mismatch: (slot: string, spoolId: string, reported: string) =>
 		`mismatch:${slot}:${spoolId}:${reported}`,
+	humidity: (unit: string, since: Date) => `humidity:${unit}:${since.toISOString()}`,
 	lost: (firstSeenAt: Date) => `lost:${firstSeenAt.toISOString()}`,
 	upkeep: (taskId: UpkeepTaskId, since: Date) => `upkeep:${taskId}:${since.toISOString()}`,
 	summary: (id: AlertId) => `summary:${id}`,
