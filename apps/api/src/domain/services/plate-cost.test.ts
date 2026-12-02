@@ -59,6 +59,7 @@ const plate = ({
 			productId,
 			productSku: Sku.make("SKU"),
 			quantity,
+			way: 1,
 		})),
 		filaments,
 		slice: Option.none(),
