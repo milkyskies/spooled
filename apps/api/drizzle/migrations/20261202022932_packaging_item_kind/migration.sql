@@ -1,0 +1,2 @@
+ALTER TABLE "packaging_item" ADD COLUMN "kind" text DEFAULT 'packaging' NOT NULL;--> statement-breakpoint
+ALTER TABLE "packaging_item" ADD CONSTRAINT "packaging_item_kind_check" CHECK ("kind" in ('packaging', 'part'));

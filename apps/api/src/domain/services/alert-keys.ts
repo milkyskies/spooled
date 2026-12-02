@@ -8,6 +8,8 @@ export const alertKeys = {
 	problems: "problem:",
 	problem: (code: number) => `problem:${code}`,
 	short: (printerJobId: PrinterJobId) => `short:${printerJobId}`,
+	mismatch: (slot: string, spoolId: string, reported: string) =>
+		`mismatch:${slot}:${spoolId}:${reported}`,
 	lost: (firstSeenAt: Date) => `lost:${firstSeenAt.toISOString()}`,
 	upkeep: (taskId: UpkeepTaskId, since: Date) => `upkeep:${taskId}:${since.toISOString()}`,
 	summary: (id: AlertId) => `summary:${id}`,

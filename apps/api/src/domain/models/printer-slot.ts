@@ -29,6 +29,8 @@ export class PrinterSlot extends Schema.Class<PrinterSlot>("PrinterSlot")({
 	reportedPresetId: Schema.OptionFromNullOr(Schema.String),
 	// None until the printer has reported the tray.
 	reportedAt: Schema.OptionFromNullOr(Schema.Date),
+	// None until the printer says the tray is empty while a spool is recorded in it. The slot keeps the spool for a while after that, because a message that says empty is not always true.
+	emptySince: Schema.OptionFromNullOr(Schema.Date),
 	assignment: SlotAssignment,
 	candidateSpoolIds: Schema.Array(SpoolId),
 	createdAt: Schema.Date,

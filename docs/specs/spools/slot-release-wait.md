@@ -6,7 +6,7 @@ With this feature, spooled holds an empty slot's spool for a short time before l
 
 Today spooled releases the spool on the first message that says the slot is empty, even when the owner chose it by hand.
 
-**Status.** proposed, not built · **Owns.** when a slot lets go of its spool · **Needs.** the printer connection · **Size.** small
+**Status.** built · **Owns.** when a slot lets go of its spool · **Needs.** the printer connection · **Size.** small
 
 ## Decision
 
@@ -56,6 +56,14 @@ The owner can release the spool at once by emptying the slot in spooled.
 - A false message no longer costs the owner's choices.
 - An emptied slot shows its old spool for up to two minutes.
 - Checks that look at slots must treat a held spool as present.
+
+## As built
+
+- The wait is 2 minutes of reports. A silence of more than 30 s restarts it, which covers a dropped connection and a restart. This is stricter than the table above, where a restart starts the wait again at the next report: a restart now does the same.
+- The slot stores `emptySince`. It keeps the last reported values, so the same filament coming back is not a change.
+- It applies to automatic as well as manual spools.
+- The strip shows "Checking" while a slot waits.
+- Tests prove that a gap before a print, a gap during one, a restart in a gap, a swap, and a spool taken out for good all charge the right spool once.
 
 ## Not in this feature
 

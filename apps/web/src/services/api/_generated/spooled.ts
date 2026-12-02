@@ -242,6 +242,7 @@ export interface AlertSettingsEncoded {
   printerLost: boolean;
   upkeepDue: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -1832,11 +1833,42 @@ export interface PrinterSlotEncoded {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: PrinterSlotEncodedAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart.
+ */
+export type SlotMismatchEncodedReason = typeof SlotMismatchEncodedReason[keyof typeof SlotMismatchEncodedReason];
+
+
+export const SlotMismatchEncodedReason = {
+  material: 'material',
+  colour: 'colour',
+} as const;
+
+export interface SlotMismatchEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  filamentName: string;
+  /** material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart. */
+  reason: SlotMismatchEncodedReason;
+  /** What the printer reports for the slot: the material as it reported it, or the colour as #rrggbb. */
+  reported: string;
+  /** What the spool's filament is recorded as: its material, or its colour as #rrggbb. */
+  recorded: string;
 }
 
 export type ListedPrinterSlotAssignment = typeof ListedPrinterSlotAssignment[keyof typeof ListedPrinterSlotAssignment];
@@ -1856,6 +1888,7 @@ export interface ListedPrinterSlot {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: ListedPrinterSlotAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
@@ -2187,6 +2220,14 @@ export interface PackagingItemNotFoundEncoded {
   name: string;
 }
 
+export type ProductPackagingEncodedItemsItemKind = typeof ProductPackagingEncodedItemsItemKind[keyof typeof ProductPackagingEncodedItemsItemKind];
+
+
+export const ProductPackagingEncodedItemsItemKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type ProductPackagingEncodedItemsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   productId: string;
@@ -2198,6 +2239,7 @@ export type ProductPackagingEncodedItemsItem = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name: string;
+  kind: ProductPackagingEncodedItemsItemKind;
   /**
      * @minimum 1
      * @maximum 2147483647
@@ -2243,6 +2285,14 @@ export interface DuplicatePackagingItemNameEncoded {
   name: string;
 }
 
+export type PackagingItemEncodedKind = typeof PackagingItemEncodedKind[keyof typeof PackagingItemEncodedKind];
+
+
+export const PackagingItemEncodedKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export interface PackagingItemEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2258,6 +2308,7 @@ export interface PackagingItemEncoded {
      */
   unitCostYen: number;
   notes: string | null;
+  kind: PackagingItemEncodedKind;
   createdAt: string;
   updatedAt: string;
 }
@@ -4443,7 +4494,53 @@ export interface ProductEncoded {
   updatedAt: string;
 }
 
-export interface ProductCostEncoded {
+export type ProductCostBreakdownMadeOfItemKind = typeof ProductCostBreakdownMadeOfItemKind[keyof typeof ProductCostBreakdownMadeOfItemKind];
+
+
+export const ProductCostBreakdownMadeOfItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownMadeOfItem = {
+  kind: ProductCostBreakdownMadeOfItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export type ProductCostBreakdownBoughtWithItemKind = typeof ProductCostBreakdownBoughtWithItemKind[keyof typeof ProductCostBreakdownBoughtWithItemKind];
+
+
+export const ProductCostBreakdownBoughtWithItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownBoughtWithItem = {
+  kind: ProductCostBreakdownBoughtWithItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export interface ProductCostBreakdown {
   /**
      * @minimum 0
      * @maximum 9007199254740991
@@ -4460,6 +4557,9 @@ export interface ProductCostEncoded {
      */
   failureShareYen: number;
   unitCostYen: number | null;
+  madeOf: ProductCostBreakdownMadeOfItem[];
+  boughtWith: ProductCostBreakdownBoughtWithItem[];
+  totalYen: number | null;
 }
 
 export type _DuplicateProductSkuEncodedTag = typeof _DuplicateProductSkuEncodedTag[keyof typeof _DuplicateProductSkuEncodedTag];
@@ -6498,6 +6598,17 @@ export type StockRecordStockMovementBody = {
   notes?: string | null;
 };
 
+/**
+ * packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet.
+ */
+export type PackagingCreatePackagingItemBodyKind = typeof PackagingCreatePackagingItemBodyKind[keyof typeof PackagingCreatePackagingItemBodyKind];
+
+
+export const PackagingCreatePackagingItemBodyKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type PackagingCreatePackagingItemBody = {
   /**
      * A unique name, such as A5 padded envelope.
@@ -6513,6 +6624,8 @@ export type PackagingCreatePackagingItemBody = {
      */
   unitCostYen: number;
   notes?: string | null;
+  /** packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet. */
+  kind?: PackagingCreatePackagingItemBodyKind;
 };
 
 export type PackagingSetProductPackagingBodyItemsItem = {
@@ -7318,6 +7431,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printerLost?: boolean;
   upkeepDue?: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 
@@ -8191,7 +8305,7 @@ export const productsCreateProduct = async (productsCreateProductBody: ProductsC
 
 
 export type productsGetProductCostResponse200 = {
-  data: ProductCostEncoded
+  data: ProductCostBreakdown
   status: 200
 }
 
@@ -10949,6 +11063,39 @@ export const getPrinterSlotsListSlotsUrl = () => {
 export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsListSlotsResponse> => {
 
   return apiFetch<printerSlotsListSlotsResponse>(getPrinterSlotsListSlotsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerSlotsGetSlotMismatchesResponse200 = {
+  data: SlotMismatchEncoded[]
+  status: 200
+}
+
+export type printerSlotsGetSlotMismatchesResponseSuccess = (printerSlotsGetSlotMismatchesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerSlotsGetSlotMismatchesResponse = (printerSlotsGetSlotMismatchesResponseSuccess)
+
+export const getPrinterSlotsGetSlotMismatchesUrl = () => {
+
+
+
+
+  return `/api/slot-mismatches`
+}
+
+export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsGetSlotMismatchesResponse> => {
+
+  return apiFetch<printerSlotsGetSlotMismatchesResponse>(getPrinterSlotsGetSlotMismatchesUrl(),
   {
     ...options,
     method: 'GET'

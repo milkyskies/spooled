@@ -155,13 +155,14 @@ import { PrintQuestionRefused } from "../../domain/models/print-question-refused
 import { PrintStatistics } from "../../domain/models/print-statistics"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
-import { ProductCost } from "../../domain/models/product-cost"
+import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
+import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
@@ -356,7 +357,7 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
 		params: { sku: Sku },
 		query: ProductCostRange,
-		success: ProductCost,
+		success: ProductCostBreakdown,
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {
@@ -831,6 +832,9 @@ const ReportsGroup = HttpApiGroup.make("reports").add(
 const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	HttpApiEndpoint.get("listSlots", "/printer-slots", {
 		success: Schema.Array(ListedPrinterSlot),
+	}),
+	HttpApiEndpoint.get("getSlotMismatches", "/slot-mismatches", {
+		success: Schema.Array(SlotMismatch),
 	}),
 	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
 		params: { slot: SlotName },
