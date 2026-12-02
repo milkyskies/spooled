@@ -48,6 +48,7 @@ const makeTestLive = (status: OrderStatus) => {
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(ProductRepository, {
 			setStockTarget: unused,
+			update: unused,
 			findAll: () => Effect.succeed([]),
 			findBySku: unused,
 			insert: unused,

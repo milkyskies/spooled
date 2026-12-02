@@ -5,6 +5,7 @@ import { WrittenBy } from "@/features/assistants/components/written-by"
 import { DesignCostsSection } from "@/features/designs/components/design-costs-section"
 import { DesignTasks } from "@/features/designs/components/design-tasks"
 import { PictureEditor } from "@/features/designs/components/picture-editor"
+import { RenameDesign } from "@/features/designs/components/rename-design"
 import { StatusPicker } from "@/features/designs/components/status-picker"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
@@ -44,6 +45,7 @@ export function DesignSheet(props: DesignSheetProps) {
 			<div className="grid items-start gap-8 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
 				<article className="flex min-w-0 flex-col tile">
 					<h1 className="px-3 pt-3 pb-2 type-sheet wrap-anywhere">{design.name}</h1>
+					<RenameDesign key={design.slug} design={design} />
 					<PictureEditor key={design.slug} design={design} />
 					<div className="flex flex-col gap-4 border-t p-3">
 						<WrittenBy kind="design" reference={design.slug} />

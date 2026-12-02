@@ -72,6 +72,7 @@ import { UpdateNozzleChanges } from "../../application/use-case/update-nozzle"
 import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
+import { UpdateProductChanges } from "../../application/use-case/update-product"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateReorderSettingsChanges } from "../../application/use-case/update-reorder-settings"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
@@ -247,7 +248,10 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 		params: { slug: Slug },
 		payload: UpdateDesignChanges,
 		success: Design,
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
+		error: [
+			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateDesignSlug.pipe(HttpApiSchema.status(409)),
+		],
 	}),
 	HttpApiEndpoint.get("getDesignPicture", "/designs/:slug/picture", {
 		params: { slug: Slug },
@@ -385,6 +389,15 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 		success: Product.pipe(HttpApiSchema.status(201)),
 		error: [
 			DesignNotFound.pipe(HttpApiSchema.status(404)),
+			DuplicateProductSku.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.patch("updateProduct", "/products/:sku", {
+		params: { sku: Sku },
+		payload: UpdateProductChanges,
+		success: Product,
+		error: [
+			ProductNotFound.pipe(HttpApiSchema.status(404)),
 			DuplicateProductSku.pipe(HttpApiSchema.status(409)),
 		],
 	}),

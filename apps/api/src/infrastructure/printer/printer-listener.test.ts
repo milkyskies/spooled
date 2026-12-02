@@ -498,6 +498,7 @@ const makeTestLive = (
 			findBySku: unused,
 			insert: unused,
 			setStockTarget: unused,
+			update: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
 			findById: () => Effect.die("not used"),

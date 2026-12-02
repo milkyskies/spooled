@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect"
+import { Effect, Schema, Struct } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
 import { type Task, TaskWho } from "../../domain/models/task"
 import { Slug } from "../../domain/models/values"
@@ -35,7 +35,12 @@ export const listTasks = (
 	Effect.gen(function* () {
 		const tasks = yield* TaskRepository
 
-		if (input.designSlug) yield* getDesignBySlug({ slug: input.designSlug })
+		const design = input.designSlug ? yield* getDesignBySlug({ slug: input.designSlug }) : undefined
 
-		return yield* tasks.findAll({ ...input, state: input.state ?? "open" })
+		// The repository filters on the design's current slug, which an old slug in the input is not.
+		return yield* tasks.findAll({
+			...Struct.omit(input, ["designSlug"]),
+			...(design && { designSlug: design.slug }),
+			state: input.state ?? "open",
+		})
 	}).pipe(Effect.withSpan("listTasks"))

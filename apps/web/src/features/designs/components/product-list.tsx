@@ -1,4 +1,5 @@
 import { ListingSlip } from "@/features/designs/components/listing-slip"
+import { RenameProduct } from "@/features/designs/components/rename-product"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
 import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
@@ -41,6 +42,7 @@ function ProductSheet(props: ProductSheetProps) {
 					{product.sku}
 					{!product.active && ", retired"}
 				</p>
+				<RenameProduct key={product.sku} product={product} />
 				<dl>
 					<CostLine label="Stock" value={product.stock.toString()} />
 					<CostLine label="Estimated each" value={estimate.value} note={estimate.note} />

@@ -16,6 +16,8 @@ const namedFields: ReadonlyArray<readonly [field: string, kind: AgentWriteSubjec
 	["taskId", "task"],
 	["workshopItemId", "workshopItem"],
 	["expenseId", "expense"],
+	["newSku", "product"],
+	["newSlug", "design"],
 	["productSku", "product"],
 	["designSlug", "design"],
 	["filamentKey", "filament"],
