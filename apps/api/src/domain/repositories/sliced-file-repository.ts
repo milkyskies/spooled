@@ -24,6 +24,10 @@ export class SlicedFileRepository extends Context.Service<
 		readonly findForPlate: (
 			plateId: PlateId,
 		) => Effect.Effect<ReadonlyArray<SlicedFileInfo>, DbError>
+		// The copy a plate was given last, with its bytes.
+		readonly findLatestForPlate: (
+			plateId: PlateId,
+		) => Effect.Effect<Option.Option<SlicedFile>, DbError>
 		readonly find: (id: SlicedFileId) => Effect.Effect<Option.Option<SlicedFile>, DbError>
 		readonly findForJob: (
 			jobId: PrintJobId,

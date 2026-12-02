@@ -4,6 +4,7 @@ import { followPrinter } from "../../application/use-case/follow-printer"
 import { PrinterConfig, type PrinterConnection } from "../../infrastructure/config"
 import { bambuFeedLive } from "../../infrastructure/printer/bambu-feed"
 import { bambuFilesLive } from "../../infrastructure/printer/bambu-files"
+import { withKeptFiles } from "../../infrastructure/printer/kept-files"
 
 const silenceCheckInterval = "30 seconds"
 
@@ -27,7 +28,12 @@ const listen = followPrinter.pipe(
 const listenerFor = (connection: PrinterConnection) =>
 	Layer.effectDiscard(
 		Effect.forkScoped(listen).pipe(Effect.andThen(Effect.forkScoped(watchSilence))),
-	).pipe(Layer.provide([bambuFeedLive(connection), bambuFilesLive(connection)]))
+	).pipe(
+		Layer.provide([
+			bambuFeedLive(connection),
+			withKeptFiles.pipe(Layer.provide(bambuFilesLive(connection))),
+		]),
+	)
 
 export const PrinterListenerLive = Layer.unwrap(
 	Effect.gen(function* () {

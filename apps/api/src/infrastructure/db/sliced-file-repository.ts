@@ -69,6 +69,17 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.orderBy(desc(max(plateSlicedFileTable.storedAt))),
 			)
 
+		const findLatestForPlate = (plateId: PlateId) =>
+			files.first(
+				db
+					.select({ ...infoColumns, bytes: slicedFileTable.bytes })
+					.from(plateSlicedFileTable)
+					.innerJoin(slicedFileTable, eq(plateSlicedFileTable.slicedFileId, slicedFileTable.id))
+					.where(eq(plateSlicedFileTable.plateId, plateId))
+					.orderBy(desc(plateSlicedFileTable.storedAt))
+					.limit(1),
+			)
+
 		const find = (id: SlicedFileId) =>
 			files.first(
 				db
@@ -86,6 +97,6 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.where(eq(printJobTable.id, jobId)),
 			)
 
-		return SlicedFileRepository.of({ store, findForPlate, find, findForJob })
+		return SlicedFileRepository.of({ store, findForPlate, findLatestForPlate, find, findForJob })
 	}),
 )
