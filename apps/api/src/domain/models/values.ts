@@ -24,6 +24,14 @@ export const FilamentKey = Schema.String.check(kebabCase, Schema.isMaxLength(100
 )
 export type FilamentKey = typeof FilamentKey.Type
 
+export const ProductLine = Schema.String.check(kebabCase, Schema.isMaxLength(100))
+	.pipe(Schema.brand("ProductLine"))
+	.annotate({
+		description:
+			"The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic.",
+	})
+export type ProductLine = typeof ProductLine.Type
+
 export const NozzleKey = Schema.String.check(kebabCase, Schema.isMaxLength(100)).pipe(
 	Schema.brand("NozzleKey"),
 )

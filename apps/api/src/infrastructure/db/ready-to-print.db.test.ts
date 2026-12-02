@@ -71,6 +71,7 @@ const readyWorkshop = Effect.gen(function* () {
 	yield* addDesign({ slug: "shrimp-hotel", name: "Shrimp hotel" })
 	yield* addFilament({
 		key: "petg-white",
+		productLine: "petg-white",
 		name: "PETG white",
 		brand: "ELEGOO",
 		material: "PETG",

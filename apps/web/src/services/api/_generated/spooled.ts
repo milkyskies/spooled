@@ -4982,6 +4982,12 @@ export interface FilamentEncoded {
      */
   key: string;
   /**
+     * The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  productLine: string;
+  /**
      * The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.
      * @pattern ^P[0-9a-f]{7}$
      */
@@ -6015,6 +6021,12 @@ export type FilamentsCreateFilamentBody = {
      */
   key: string;
   /**
+     * The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  productLine: string;
+  /**
      * @minLength 1
      * @maxLength 200
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
@@ -6147,6 +6159,12 @@ export type FilamentsUpdateFilamentBodyLimits = {
 } | null;
 
 export type FilamentsUpdateFilamentBody = {
+  /**
+     * The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  productLine?: string;
   /**
      * @minLength 1
      * @maxLength 200

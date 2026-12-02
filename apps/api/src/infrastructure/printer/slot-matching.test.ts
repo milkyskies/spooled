@@ -8,7 +8,14 @@ import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/m
 import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ListedSpool, Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
 import { TrayProfile } from "../../domain/models/tray-profile"
-import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../../domain/models/values"
+import {
+	CalendarDate,
+	FilamentKey,
+	Grams,
+	PositiveGrams,
+	ProductLine,
+	Yen,
+} from "../../domain/models/values"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -30,6 +37,7 @@ const filament = (n: number, material: string, colourHex: string) =>
 		id: FilamentId.make(uuid(n)),
 		studioId: StudioFilamentId.make("P0000000"),
 		key: FilamentKey.make(`filament-${n}`),
+		productLine: ProductLine.make(`filament-${n}`),
 		name: `Filament ${n}`,
 		brand: "Elegoo",
 		material: Material.make(material),

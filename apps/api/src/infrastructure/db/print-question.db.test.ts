@@ -51,7 +51,13 @@ const correct = decoded(UpdatePrintJobInput, updatePrintJob)
 const askedPrint = Effect.gen(function* () {
 	yield* emptyDatabase
 	yield* addDesign({ slug: "hooks", name: "Hooks" })
-	yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+	yield* addFilament({
+		key: "petg-white",
+		productLine: "petg-white",
+		name: "PETG white",
+		brand: "ELEGOO",
+		material: "PETG",
+	})
 
 	const spool = yield* buySpool({
 		filamentKey: "petg-white",

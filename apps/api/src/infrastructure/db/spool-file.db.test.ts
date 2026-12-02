@@ -31,7 +31,13 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 			it.effect("exports, then imports into an empty shelf with the same ids and grams", () =>
 				Effect.gen(function* () {
 					yield* emptyDatabase
-					yield* addFilament({ key: "jade", name: "翡翠 PLA", brand: "ELEGOO", material: "PLA" })
+					yield* addFilament({
+						key: "jade",
+						productLine: "jade",
+						name: "翡翠 PLA",
+						brand: "ELEGOO",
+						material: "PLA",
+					})
 					const bought = yield* buySpool({
 						filamentKey: "jade",
 						shop: "Amazon",
@@ -43,7 +49,13 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					const csv = yield* exportSpools
 
 					yield* emptyDatabase
-					yield* addFilament({ key: "jade", name: "翡翠 PLA", brand: "ELEGOO", material: "PLA" })
+					yield* addFilament({
+						key: "jade",
+						productLine: "jade",
+						name: "翡翠 PLA",
+						brand: "ELEGOO",
+						material: "PLA",
+					})
 
 					const result = yield* confirm({ csv, skipLines: [] })
 					const spools = yield* listSpools({})
@@ -60,7 +72,13 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				() =>
 					Effect.gen(function* () {
 						yield* emptyDatabase
-						yield* addFilament({ key: "jade", name: "Jade", brand: "ELEGOO", material: "PLA" })
+						yield* addFilament({
+							key: "jade",
+							productLine: "jade",
+							name: "Jade",
+							brand: "ELEGOO",
+							material: "PLA",
+						})
 						const id = "01902d4e-7a1c-7c3f-bf2a-000000000001"
 						const csv = [
 							`id,${header}`,

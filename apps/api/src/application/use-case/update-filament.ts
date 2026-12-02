@@ -10,7 +10,7 @@ import {
 import { FilamentLimits } from "../../domain/models/filament-limits"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import type { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
-import { FilamentKey, Name } from "../../domain/models/values"
+import { FilamentKey, Name, ProductLine } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -18,6 +18,7 @@ import { temperatureOutsideLimits } from "../../domain/services/filament-limits"
 import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
 export const UpdateFilamentChanges = Schema.Struct({
+	productLine: Schema.optionalKey(ProductLine),
 	name: Schema.optionalKey(Name),
 	brand: Schema.optionalKey(Name),
 	material: Schema.optionalKey(MaterialInput),

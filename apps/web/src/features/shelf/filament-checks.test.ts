@@ -56,6 +56,7 @@ const test = (fields: Partial<FilamentTest>): FilamentTest => ({
 const filamentWith = (tests: ReadonlyArray<FilamentTest>, diameterMm = 0.4) =>
 	new Filament({
 		key: "petg",
+		productLine: "petg",
 		studioId: "P0000000",
 		name: "PETG",
 		brand: "ELEGOO",

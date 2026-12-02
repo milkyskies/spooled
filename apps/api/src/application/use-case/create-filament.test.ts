@@ -63,6 +63,7 @@ const bedSetting = (fields: Record<string, unknown>) => ({
 const decode = (fields: Record<string, unknown>) =>
 	Schema.decodeUnknownEffect(CreateFilamentInput)({
 		key: "polymaker-asa-white",
+		productLine: "polymaker-polylite-asa",
 		name: "PolyLite ASA White",
 		brand: "Polymaker",
 		material: "ASA",
@@ -70,6 +71,18 @@ const decode = (fields: Record<string, unknown>) =>
 	})
 
 describe("createFilament", () => {
+	it.effect("keeps the product line and refuses a filament without one", () =>
+		Effect.gen(function* () {
+			const filament = yield* createFilament(yield* decode({}))
+			const missing = yield* Effect.result(decode({ productLine: undefined }))
+			const notKebab = yield* Effect.result(decode({ productLine: "Polymaker ASA" }))
+
+			expect(filament.productLine).toBe("polymaker-polylite-asa")
+			expect(Result.isFailure(missing)).toBe(true)
+			expect(Result.isFailure(notKebab)).toBe(true)
+		}).pipe(Effect.provide(TestLive)),
+	)
+
 	it.effect("gives the filament a Studio identifier made from its id", () =>
 		Effect.gen(function* () {
 			const filament = yield* createFilament(yield* decode({}))
@@ -204,6 +217,7 @@ describe("createFilament", () => {
 		Effect.gen(function* () {
 			const input = yield* Schema.decodeUnknownEffect(CreateFilamentInput)({
 				key: "elegoo-rapid-petg-white",
+				productLine: "elegoo-rapid-petg",
 				name: "Rapid PETG White",
 				brand: "ELEGOO",
 				material: "PETG",

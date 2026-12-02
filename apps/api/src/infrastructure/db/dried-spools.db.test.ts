@@ -33,6 +33,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					yield* emptyDatabase
 					yield* addFilament({
 						key: "nylon-black",
+						productLine: "nylon-black",
 						name: "Nylon black",
 						brand: "ELEGOO",
 						material: "PA",

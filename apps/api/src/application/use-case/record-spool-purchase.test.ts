@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/models/filament"
 import { Spool } from "../../domain/models/spool"
-import { FilamentKey } from "../../domain/models/values"
+import { FilamentKey, ProductLine } from "../../domain/models/values"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { type NewSpool, SpoolRepository } from "../../domain/repositories/spool-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
@@ -12,6 +12,7 @@ const white = new Filament({
 	id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"),
 	studioId: StudioFilamentId.make("P0000000"),
 	key: FilamentKey.make("elegoo-rapid-petg-white"),
+	productLine: ProductLine.make("elegoo-rapid-petg-white"),
 	name: "Rapid PETG White",
 	brand: "ELEGOO",
 	material: Material.make("PETG"),

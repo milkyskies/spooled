@@ -32,6 +32,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("spool upkeep, against Postgres"
 				yield* emptyDatabase
 				yield* addFilament({
 					key: "petg-white",
+					productLine: "petg-white",
 					name: "PETG white",
 					brand: "ELEGOO",
 					material: "PETG",
@@ -39,6 +40,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("spool upkeep, against Postgres"
 				})
 				yield* addFilament({
 					key: "pla-jade",
+					productLine: "pla-jade",
 					name: "PLA jade",
 					brand: "Bambu",
 					material: "PLA",
@@ -64,12 +66,19 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("spool upkeep, against Postgres"
 				yield* emptyDatabase
 				yield* addFilament({
 					key: "pla-grey",
+					productLine: "pla-grey",
 					name: "Marble",
 					brand: "Bambu",
 					material: "PLA",
 					colourHex: "#c8c8c8",
 				})
-				yield* addFilament({ key: "pla-plain", name: "Plain", brand: "Bambu", material: "PLA" })
+				yield* addFilament({
+					key: "pla-plain",
+					productLine: "pla-plain",
+					name: "Plain",
+					brand: "Bambu",
+					material: "PLA",
+				})
 
 				const names = yield* getColourNames
 
@@ -84,6 +93,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("spool upkeep, against Postgres"
 				yield* changeReorder({ deliveryDays: 5, marginDays: 14, startWatching: ["petg-white"] })
 				yield* addFilament({
 					key: "petg-white",
+					productLine: "petg-white",
 					name: "PETG white",
 					brand: "ELEGOO",
 					material: "PETG",

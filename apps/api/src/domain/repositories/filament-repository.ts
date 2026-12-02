@@ -7,6 +7,7 @@ export type NewFilament = Pick<
 	Filament,
 	| "id"
 	| "key"
+	| "productLine"
 	| "studioId"
 	| "name"
 	| "brand"

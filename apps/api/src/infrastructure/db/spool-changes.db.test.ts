@@ -67,6 +67,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						yield* emptyDatabase
 						yield* addFilament({
 							key: "petg-white",
+							productLine: "petg-white",
 							name: "PETG white",
 							brand: "ELEGOO",
 							material: "PETG",
@@ -163,7 +164,13 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 			it.effect("starts an imported spool with one row of the grams the file gives", () =>
 				Effect.gen(function* () {
 					yield* emptyDatabase
-					yield* addFilament({ key: "jade", name: "Jade", brand: "ELEGOO", material: "PLA" })
+					yield* addFilament({
+						key: "jade",
+						productLine: "jade",
+						name: "Jade",
+						brand: "ELEGOO",
+						material: "PLA",
+					})
 
 					const csv = [
 						"filamentKey,shop,purchasedOn,priceYen,netGrams,remainingGrams",
@@ -187,6 +194,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					yield* emptyDatabase
 					yield* addFilament({
 						key: "petg-white",
+						productLine: "petg-white",
 						name: "PETG white",
 						brand: "ELEGOO",
 						material: "PETG",

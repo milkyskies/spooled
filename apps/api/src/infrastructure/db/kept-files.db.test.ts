@@ -51,6 +51,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("kept sliced files, against Post
 				yield* addDesign({ slug: "hooks", name: "Hooks" })
 				yield* addFilament({
 					key: "petg-white",
+					productLine: "petg-white",
 					name: "PETG white",
 					brand: "ELEGOO",
 					material: "PETG",

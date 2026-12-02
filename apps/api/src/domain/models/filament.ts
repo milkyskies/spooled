@@ -2,7 +2,7 @@ import { Schema, SchemaTransformation } from "effect"
 import { FilamentLimits } from "./filament-limits"
 import { FilamentBedSetting, FilamentNozzleSetting } from "./filament-settings"
 import { FilamentTest } from "./filament-test"
-import { FilamentKey, Name, NonBlankText } from "./values"
+import { FilamentKey, Name, NonBlankText, ProductLine } from "./values"
 
 export const FilamentId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("FilamentId"))
 export type FilamentId = typeof FilamentId.Type
@@ -69,6 +69,7 @@ export const DiameterMm = Schema.Finite.check(Schema.isGreaterThan(0))
 export class Filament extends Schema.Class<Filament>("Filament")({
 	id: FilamentId,
 	key: FilamentKey,
+	productLine: ProductLine,
 	studioId: StudioFilamentId,
 	name: Name,
 	brand: Name,

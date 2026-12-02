@@ -41,7 +41,13 @@ const setUp = Effect.gen(function* () {
 
 	yield* db.execute(sql`truncate packaging_item cascade`)
 	yield* addDesign({ slug: "hooks", name: "Hooks" })
-	yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+	yield* addFilament({
+		key: "petg-white",
+		productLine: "petg-white",
+		name: "PETG white",
+		brand: "ELEGOO",
+		material: "PETG",
+	})
 
 	const spool = yield* buySpool({
 		filamentKey: "petg-white",
