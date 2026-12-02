@@ -146,7 +146,7 @@ import { PrintQuestionNotFound } from "../../domain/models/print-question-not-fo
 import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
-import { ProductCost } from "../../domain/models/product-cost"
+import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
@@ -298,7 +298,7 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
 		params: { sku: Sku },
 		query: ProductCostRange,
-		success: ProductCost,
+		success: ProductCostBreakdown,
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {

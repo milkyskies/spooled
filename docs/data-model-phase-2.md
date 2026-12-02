@@ -32,7 +32,7 @@ Rules:
   - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
   - Failed and cancelled jobs add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
   - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
-- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
+- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`. It also returns the parts of the cost: `madeOf` (one line for each filament with its grams in one item, then electricity and failures, whose yen add up to `unitCostYen`; the rounded yen are shared by largest remainder so the lines add up exactly), `boughtWith` (parts, then packaging, each as quantity × price now) and `totalYen` (`unitCostYen` plus every bought line, null while no item was produced). The lines come from the same computation as the unit cost, so a corrected spool price, a set or alternative plates change them together.
 
 ## C. Platforms, listings, orders, shipping
 
@@ -82,10 +82,10 @@ Built after C is merged.
 - `returned` movements negate the order's `sold` movements, once per order. Setting the order back to `paid` keeps them.
 - `RecordStockMovement` takes `defect` or `adjust` only. A `defect` quantity is negative.
 - Print jobs and orders recorded before this table existed have no movements.
-- `SetProductPackaging` replaces the whole packaging list of a product.
+- `SetProductPackaging` replaces the whole list of a product, parts and packaging together. Order margins and listing costs subtract the whole list, so a part lowers the profit like packaging does. Selling a product does not take its parts out of any stock.
 
 ### packaging_item
-- `id`, `name` (unique), `unitCostYen`, `notes`.
+- `id`, `name` (unique), `unitCostYen`, `notes`, `kind`: `packaging | part` (default `packaging`). A packaging item ships with a product. A part is bought and goes into it, such as an ESP32 or a magnet. Both kinds are listed for a product with `SetProductPackaging` and are priced at what the item costs now.
 
 ### product_packaging
 - `productId`, `packagingItemId`, `quantity`. Primary key `(productId, packagingItemId)`.
