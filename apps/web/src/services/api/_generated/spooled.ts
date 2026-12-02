@@ -197,6 +197,114 @@ export interface UpkeepOverviewEncoded {
   log: UpkeepLogEntryEncoded[];
 }
 
+export type AgentWriteEncodedSubjectKind = typeof AgentWriteEncodedSubjectKind[keyof typeof AgentWriteEncodedSubjectKind] | null;
+
+
+export const AgentWriteEncodedSubjectKind = {
+  design: 'design',
+  product: 'product',
+  listing: 'listing',
+  order: 'order',
+  spool: 'spool',
+  plate: 'plate',
+  printJob: 'printJob',
+  task: 'task',
+  filament: 'filament',
+  workshopItem: 'workshopItem',
+  expense: 'expense',
+} as const;
+
+export interface AgentWriteEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** The name of the API key that made the call. */
+  actor: string;
+  tool: string;
+  subjectKind: AgentWriteEncodedSubjectKind;
+  subjectRef: string | null;
+  at: string;
+}
+
+export interface AssistantEncoded {
+  /** The name of an API key. */
+  name: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  writeCount: number;
+  lastWriteAt: string;
+}
+
+export type _CompetitorSnapshotNotFoundEncodedTag = typeof _CompetitorSnapshotNotFoundEncodedTag[keyof typeof _CompetitorSnapshotNotFoundEncodedTag];
+
+
+export const _CompetitorSnapshotNotFoundEncodedTag = {
+  CompetitorSnapshotNotFound: 'CompetitorSnapshotNotFound',
+} as const;
+
+export interface CompetitorSnapshotNotFoundEncoded {
+  _tag: _CompetitorSnapshotNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export interface CompetitorSnapshotEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  listingId: string;
+  /**
+     * The competitor's shop name on the marketplace.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shopName: string;
+  /**
+     * The web address of the competitor's listing. It ties snapshots into one history.
+     * @maxLength 2000
+     * @pattern ^https?:\/\/\S+$
+     */
+  url: string;
+  /**
+     * @minLength 1
+     * @maxLength 500
+     */
+  title: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  /**
+     * Web addresses of the images the competitor's page showed.
+     * @maxItems 20
+     * @items.maxLength 2000
+     * @items.pattern ^https?:\/\/\S+$
+     */
+  imageUrls: string[];
+  takenAt: string;
+  note: string | null;
+  /** The name of the API key that saved it. */
+  savedBy: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type _ListingNotFoundEncodedTag = typeof _ListingNotFoundEncodedTag[keyof typeof _ListingNotFoundEncodedTag];
+
+
+export const _ListingNotFoundEncodedTag = {
+  ListingNotFound: 'ListingNotFound',
+} as const;
+
+export interface ListingNotFoundEncoded {
+  _tag: _ListingNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
 export type _AlertsNotSetUpEncodedTag = typeof _AlertsNotSetUpEncodedTag[keyof typeof _AlertsNotSetUpEncodedTag];
 
 
@@ -2573,19 +2681,6 @@ export interface ListingMismatchEncoded {
      */
   sku: string;
   platform: ListingMismatchEncodedPlatform;
-}
-
-export type _ListingNotFoundEncodedTag = typeof _ListingNotFoundEncodedTag[keyof typeof _ListingNotFoundEncodedTag];
-
-
-export const _ListingNotFoundEncodedTag = {
-  ListingNotFound: 'ListingNotFound',
-} as const;
-
-export interface ListingNotFoundEncoded {
-  _tag: _ListingNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
@@ -7518,6 +7613,63 @@ export type AlertsRegisterAlertPhoneBody = {
   label: string;
 };
 
+export type CompetitorsSaveCompetitorSnapshotBody = {
+  /**
+     * The competitor's shop name on the marketplace.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shopName: string;
+  /**
+     * The web address of the competitor's listing. Snapshots with the same address make one history.
+     * @maxLength 2000
+     * @pattern ^https?:\/\/\S+$
+     */
+  url: string;
+  /**
+     * The title as the page showed it.
+     * @minLength 1
+     * @maxLength 500
+     */
+  title: string;
+  /**
+     * The price the page showed, in yen, without shipping.
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  imageUrls?: string[] | null;
+  takenAt?: string | null;
+  note?: string | null;
+};
+
+export type AssistantsListAgentWritesParams = {
+  /** Only the writes of the API key with this name. */
+  actor?: string;
+  /** The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind. */
+  subjectKind?: AssistantsListAgentWritesSubjectKind;
+  /** The identifier of the record, such as a design's slug. Sent with subjectKind. */
+  subjectRef?: string;
+};
+
+export type AssistantsListAgentWritesSubjectKind = typeof AssistantsListAgentWritesSubjectKind[keyof typeof AssistantsListAgentWritesSubjectKind];
+
+
+export const AssistantsListAgentWritesSubjectKind = {
+  design: 'design',
+  product: 'product',
+  listing: 'listing',
+  order: 'order',
+  spool: 'spool',
+  plate: 'plate',
+  printJob: 'printJob',
+  task: 'task',
+  filament: 'filament',
+  workshopItem: 'workshopItem',
+  expense: 'expense',
+} as const;
+
 /**
  * What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted.
  */
@@ -12249,6 +12401,200 @@ export const alertsSendTestAlert = async (id: string, options?: Parameters<typeo
   {
     ...options,
     method: 'POST'
+
+
+  }
+);}
+
+
+
+export type competitorsListCompetitorSnapshotsResponse200 = {
+  data: CompetitorSnapshotEncoded[]
+  status: 200
+}
+
+export type competitorsListCompetitorSnapshotsResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type competitorsListCompetitorSnapshotsResponseSuccess = (competitorsListCompetitorSnapshotsResponse200) & {
+  headers: Headers;
+};
+export type competitorsListCompetitorSnapshotsResponseError = (competitorsListCompetitorSnapshotsResponse404) & {
+  headers: Headers;
+};
+
+export type competitorsListCompetitorSnapshotsResponse = (competitorsListCompetitorSnapshotsResponseSuccess | competitorsListCompetitorSnapshotsResponseError)
+
+export const getCompetitorsListCompetitorSnapshotsUrl = (listingId: string,) => {
+
+
+
+
+  return `/api/listings/${listingId}/competitors`
+}
+
+export const competitorsListCompetitorSnapshots = async (listingId: string, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsListCompetitorSnapshotsResponse> => {
+
+  return apiFetch<competitorsListCompetitorSnapshotsResponse>(getCompetitorsListCompetitorSnapshotsUrl(listingId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type competitorsSaveCompetitorSnapshotResponse200 = {
+  data: CompetitorSnapshotEncoded
+  status: 200
+}
+
+export type competitorsSaveCompetitorSnapshotResponse404 = {
+  data: ListingNotFoundEncoded
+  status: 404
+}
+
+export type competitorsSaveCompetitorSnapshotResponseSuccess = (competitorsSaveCompetitorSnapshotResponse200) & {
+  headers: Headers;
+};
+export type competitorsSaveCompetitorSnapshotResponseError = (competitorsSaveCompetitorSnapshotResponse404) & {
+  headers: Headers;
+};
+
+export type competitorsSaveCompetitorSnapshotResponse = (competitorsSaveCompetitorSnapshotResponseSuccess | competitorsSaveCompetitorSnapshotResponseError)
+
+export const getCompetitorsSaveCompetitorSnapshotUrl = (listingId: string,) => {
+
+
+
+
+  return `/api/listings/${listingId}/competitors`
+}
+
+export const competitorsSaveCompetitorSnapshot = async (listingId: string,
+    competitorsSaveCompetitorSnapshotBody: CompetitorsSaveCompetitorSnapshotBody, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsSaveCompetitorSnapshotResponse> => {
+
+  return apiFetch<competitorsSaveCompetitorSnapshotResponse>(getCompetitorsSaveCompetitorSnapshotUrl(listingId),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(competitorsSaveCompetitorSnapshotBody)
+  }
+);}
+
+
+
+export type competitorsDeleteCompetitorSnapshotResponse200 = {
+  data: CompetitorSnapshotEncoded
+  status: 200
+}
+
+export type competitorsDeleteCompetitorSnapshotResponse404 = {
+  data: CompetitorSnapshotNotFoundEncoded
+  status: 404
+}
+
+export type competitorsDeleteCompetitorSnapshotResponseSuccess = (competitorsDeleteCompetitorSnapshotResponse200) & {
+  headers: Headers;
+};
+export type competitorsDeleteCompetitorSnapshotResponseError = (competitorsDeleteCompetitorSnapshotResponse404) & {
+  headers: Headers;
+};
+
+export type competitorsDeleteCompetitorSnapshotResponse = (competitorsDeleteCompetitorSnapshotResponseSuccess | competitorsDeleteCompetitorSnapshotResponseError)
+
+export const getCompetitorsDeleteCompetitorSnapshotUrl = (id: string,) => {
+
+
+
+
+  return `/api/competitors/${id}`
+}
+
+export const competitorsDeleteCompetitorSnapshot = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsDeleteCompetitorSnapshotResponse> => {
+
+  return apiFetch<competitorsDeleteCompetitorSnapshotResponse>(getCompetitorsDeleteCompetitorSnapshotUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type assistantsListAssistantsResponse200 = {
+  data: AssistantEncoded[]
+  status: 200
+}
+
+export type assistantsListAssistantsResponseSuccess = (assistantsListAssistantsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type assistantsListAssistantsResponse = (assistantsListAssistantsResponseSuccess)
+
+export const getAssistantsListAssistantsUrl = () => {
+
+
+
+
+  return `/api/assistants`
+}
+
+export const assistantsListAssistants = async ( options?: Parameters<typeof apiFetch>[1]): Promise<assistantsListAssistantsResponse> => {
+
+  return apiFetch<assistantsListAssistantsResponse>(getAssistantsListAssistantsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type assistantsListAgentWritesResponse200 = {
+  data: AgentWriteEncoded[]
+  status: 200
+}
+
+export type assistantsListAgentWritesResponseSuccess = (assistantsListAgentWritesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type assistantsListAgentWritesResponse = (assistantsListAgentWritesResponseSuccess)
+
+export const getAssistantsListAgentWritesUrl = (params?: AssistantsListAgentWritesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/agent-writes?${stringifiedParams}` : `/api/agent-writes`
+}
+
+export const assistantsListAgentWrites = async (params?: AssistantsListAgentWritesParams, options?: Parameters<typeof apiFetch>[1]): Promise<assistantsListAgentWritesResponse> => {
+
+  return apiFetch<assistantsListAgentWritesResponse>(getAssistantsListAgentWritesUrl(params),
+  {
+    ...options,
+    method: 'GET'
 
 
   }

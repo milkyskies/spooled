@@ -1,12 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft, ExternalLink } from "lucide-react"
+import { WrittenBy } from "@/features/assistants/components/written-by"
+import { Competitors } from "@/features/listings/components/competitors"
 import { ListingFields } from "@/features/listings/components/listing-fields"
 import { ListingImages } from "@/features/listings/components/listing-images"
 import { ListingStatusPicker } from "@/features/listings/components/listing-status-picker"
 import { OlderText } from "@/features/listings/components/older-text"
 import { ShopSwitcher } from "@/features/listings/components/shop-switcher"
 import { StartFromShop } from "@/features/listings/components/start-from-shop"
+import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { getListingsQueryOptions } from "@/services/api/listing/get-listings-query-options"
 
 interface ListingSheetProps {
@@ -48,6 +51,7 @@ export function ListingSheet(props: ListingSheetProps) {
 				<h1 className="type-large">{listing.productName}</h1>
 				{listing.productVariant && <p className="text-sm">{listing.productVariant}</p>}
 			</div>
+			<WrittenBy kind="listing" reference={listing.id} />
 			<ShopSwitcher listings={shops} />
 			{/* The key drops a text being edited when another shop is chosen, so it cannot be saved to the wrong one. */}
 			<div
@@ -83,7 +87,12 @@ export function ListingSheet(props: ListingSheetProps) {
 					{listing.isEmpty && <StartFromShop listing={listing} others={others} />}
 					<ListingFields listing={listing} />
 				</article>
-				<ListingImages listing={listing} others={others} />
+				<div className="flex min-w-0 flex-col gap-6">
+					<ListingImages listing={listing} others={others} />
+					<PanelBoundary>
+						<Competitors listing={listing} />
+					</PanelBoundary>
+				</div>
 			</div>
 		</div>
 	)

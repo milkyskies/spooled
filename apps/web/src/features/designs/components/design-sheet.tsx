@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
+import { WrittenBy } from "@/features/assistants/components/written-by"
 import { DesignCostsSection } from "@/features/designs/components/design-costs-section"
 import { DesignTasks } from "@/features/designs/components/design-tasks"
 import { PictureEditor } from "@/features/designs/components/picture-editor"
@@ -45,6 +46,7 @@ export function DesignSheet(props: DesignSheetProps) {
 					<h1 className="px-3 pt-3 pb-2 type-sheet wrap-anywhere">{design.name}</h1>
 					<PictureEditor key={design.slug} design={design} />
 					<div className="flex flex-col gap-4 border-t p-3">
+						<WrittenBy kind="design" reference={design.slug} />
 						<StatusPicker design={design} />
 						<PanelBoundary>
 							<DesignTasks key={design.slug} design={design} />
