@@ -159,6 +159,3 @@ export const priceWording = (products: ReadonlyArray<ProductCosts>) => {
 
 export const listingGapWording = (listing: ListingCost) =>
 	sentence(listing.gaps.map((gap) => listingGapReasons[gap]).join("; "))
-
-export const yenOrUnknown = (amount: number | undefined) =>
-	amount === undefined ? unknown : formatYen(amount)

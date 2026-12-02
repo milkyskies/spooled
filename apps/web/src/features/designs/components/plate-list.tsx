@@ -1,6 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { CostLine } from "@/features/designs/components/cost-line"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
+import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
 import { ReadinessMark } from "@/features/shared/components/readiness-mark"
 import { slicedForText } from "@/features/shared/printer-setup"

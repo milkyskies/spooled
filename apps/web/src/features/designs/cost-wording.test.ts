@@ -5,7 +5,6 @@ import {
 	listingGapWording,
 	priceWording,
 	spentWording,
-	yenOrUnknown,
 } from "@/features/designs/cost-wording"
 import {
 	CostEstimate,
@@ -91,7 +90,6 @@ describe("estimateWording", () => {
 
 	it("shows a real zero as zero", () => {
 		expect(estimateWording(known(0), filamentName).value).toBe("￥0")
-		expect(yenOrUnknown(undefined)).toBe("Unknown")
 	})
 })
 

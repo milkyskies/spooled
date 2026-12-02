@@ -1,6 +1,7 @@
-import { CostLine } from "@/features/designs/components/cost-line"
-import { purposeLabels, spentWording, yenOrUnknown } from "@/features/designs/cost-wording"
+import { purposeLabels, spentWording } from "@/features/designs/cost-wording"
+import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
+import { yenOrUnknown } from "@/lib/format"
 import type { DesignCosts } from "@/models/design-costs"
 
 interface PrintSpendProps {
