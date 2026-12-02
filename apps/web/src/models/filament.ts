@@ -3,10 +3,32 @@ import type { BedType } from "@/models/bed"
 import type { NozzlePosition } from "@/models/fitted"
 import type { FilamentEncoded } from "@/services/api/_generated/spooled"
 
+// The values that differ from the slicer preset. An undefined value keeps the preset's.
+export interface Recipe {
+	readonly flowRatio: number | undefined
+	readonly fanMinSpeedPercent: number | undefined
+	readonly fanMaxSpeedPercent: number | undefined
+	readonly overhangFanSpeedPercent: number | undefined
+	readonly noFanFirstLayers: number | undefined
+	readonly retractionLengthMm: number | undefined
+	readonly retractionSpeedMmPerS: number | undefined
+}
+
+export const noRecipe: Recipe = {
+	flowRatio: undefined,
+	fanMinSpeedPercent: undefined,
+	fanMaxSpeedPercent: undefined,
+	overhangFanSpeedPercent: undefined,
+	noFanFirstLayers: undefined,
+	retractionLengthMm: undefined,
+	retractionSpeedMmPerS: undefined,
+}
+
 export interface NozzleSetting {
 	readonly diameterMm: number
 	readonly slicerPreset: string
 	readonly nozzleTemperatureC: number | undefined
+	readonly recipe: Recipe
 }
 
 export interface BedSetting {
@@ -39,6 +61,8 @@ export interface FilamentTest {
 
 export class Filament extends Data.Class<{
 	readonly key: string
+	// The filament's identifier in Bambu Studio and on the AMS slot.
+	readonly studioId: string
 	readonly name: string
 	readonly brand: string
 	readonly material: string
@@ -54,6 +78,7 @@ export class Filament extends Data.Class<{
 	static fromApi(dto: FilamentEncoded): Filament {
 		return new Filament({
 			key: dto.key,
+			studioId: dto.studioId,
 			name: dto.name,
 			brand: dto.brand,
 			material: dto.material,
@@ -64,6 +89,15 @@ export class Filament extends Data.Class<{
 				diameterMm: setting.diameterMm,
 				slicerPreset: setting.slicerPreset,
 				nozzleTemperatureC: setting.nozzleTemperatureC ?? undefined,
+				recipe: {
+					flowRatio: setting.recipe?.flowRatio ?? undefined,
+					fanMinSpeedPercent: setting.recipe?.fanMinSpeedPercent ?? undefined,
+					fanMaxSpeedPercent: setting.recipe?.fanMaxSpeedPercent ?? undefined,
+					overhangFanSpeedPercent: setting.recipe?.overhangFanSpeedPercent ?? undefined,
+					noFanFirstLayers: setting.recipe?.noFanFirstLayers ?? undefined,
+					retractionLengthMm: setting.recipe?.retractionLengthMm ?? undefined,
+					retractionSpeedMmPerS: setting.recipe?.retractionSpeedMmPerS ?? undefined,
+				},
 			})),
 			bedSettings: dto.bedSettings.map((setting) => ({
 				bedType: setting.bedType,

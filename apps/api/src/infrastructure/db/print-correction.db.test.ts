@@ -18,6 +18,7 @@ import {
 } from "../../application/use-case/record-spool-purchase"
 import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
 import type { CorrectedPrintJob } from "../../domain/models/print-job-edit"
+import type { SpoolId } from "../../domain/models/spool"
 import { Grams } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
@@ -109,6 +110,21 @@ const noticesOf = (job: CorrectedPrintJob) =>
 	Option.match(job.edit, { onNone: () => [], onSome: (edit) => edit.notices })
 
 const noWeights: ReadonlyArray<number | undefined> = []
+
+// Sets a spool's grams without settling its prints, as a print recorded on a short spool leaves it.
+const setGrams = (id: SpoolId, grams: number) =>
+	Effect.gen(function* () {
+		const spools = yield* SpoolRepository
+
+		yield* spools.changeGrams(id, {
+			kind: "adjusted",
+			toGrams: Grams.make(grams),
+			at: new Date("2026-12-01T12:30:00Z"),
+			actor: "test",
+			reason: Option.none(),
+			printJobId: Option.none(),
+		})
+	})
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
@@ -236,9 +252,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Pos
 		it.effect("remembers that a recording found less on the spool than the print used", () =>
 			Effect.gen(function* () {
 				const { first } = yield* recordedPrint
-				const spools = yield* SpoolRepository
 
-				yield* spools.update(first.id, { remainingGrams: Grams.make(5) })
+				yield* setGrams(first.id, 5)
 
 				const short = yield* recordJob({
 					startedAt: "2026-12-01T13:00:00Z",
@@ -265,9 +280,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Pos
 		it.effect("remembers what a spool really got back after it left the print", () =>
 			Effect.gen(function* () {
 				const { job, first, second } = yield* recordedPrint
-				const spools = yield* SpoolRepository
 
-				yield* spools.update(first.id, { remainingGrams: Grams.make(990) })
+				yield* setGrams(first.id, 990)
 
 				const moved = yield* correct({
 					...seen(job),

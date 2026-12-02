@@ -26,8 +26,9 @@ import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
 import { ExpenseCategory } from "../../domain/models/expense"
-import { materialPattern } from "../../domain/models/filament"
+import { materialPattern, studioIdPattern } from "../../domain/models/filament"
 import { FilamentLimitsBasis, maxFlowLimitMm3PerS } from "../../domain/models/filament-limits"
+import { recipeRanges } from "../../domain/models/filament-recipe"
 import {
 	bedTemperatureRangeC,
 	nozzleTemperatureRangeC,
@@ -62,6 +63,7 @@ import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
+import { SpoolChangeKind } from "../../domain/models/spool-change"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
 import { UpkeepOwnerKind } from "../../domain/models/upkeep"
@@ -216,6 +218,7 @@ export const filamentTable = pgTable(
 	{
 		id: uuid("id").primaryKey(),
 		key: text("key").notNull().unique(),
+		studioId: text("studio_id").unique(),
 		name: text("name").notNull(),
 		brand: text("brand").notNull(),
 		material: text("material").notNull(),
@@ -225,7 +228,10 @@ export const filamentTable = pgTable(
 		notes: text("notes"),
 		...timestamps(),
 	},
-	(table) => [check("filament_material_check", matches(table.material, materialPattern))],
+	(table) => [
+		check("filament_material_check", matches(table.material, materialPattern)),
+		check("filament_studio_id_check", matches(table.studioId, studioIdPattern)),
+	],
 )
 
 export const filamentNozzleSettingTable = pgTable(
@@ -237,10 +243,45 @@ export const filamentNozzleSettingTable = pgTable(
 		diameterMm: nozzleDiameter("diameter_mm").notNull(),
 		slicerPreset: text("slicer_preset").notNull(),
 		nozzleTemperatureC: integer("nozzle_temperature_c"),
+		flowRatio: numeric("flow_ratio", { mode: "number" }),
+		fanMinSpeedPercent: integer("fan_min_speed_percent"),
+		fanMaxSpeedPercent: integer("fan_max_speed_percent"),
+		overhangFanSpeedPercent: integer("overhang_fan_speed_percent"),
+		noFanFirstLayers: integer("no_fan_first_layers"),
+		retractionLengthMm: numeric("retraction_length_mm", { mode: "number" }),
+		retractionSpeedMmPerS: numeric("retraction_speed_mm_per_s", { mode: "number" }),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.filamentId, table.diameterMm] }),
+		check(
+			"filament_nozzle_setting_flow_ratio_check",
+			isWithin(table.flowRatio, recipeRanges.flowRatio),
+		),
+		check(
+			"filament_nozzle_setting_fan_min_check",
+			isWithin(table.fanMinSpeedPercent, recipeRanges.fanSpeedPercent),
+		),
+		check(
+			"filament_nozzle_setting_fan_max_check",
+			isWithin(table.fanMaxSpeedPercent, recipeRanges.fanSpeedPercent),
+		),
+		check(
+			"filament_nozzle_setting_overhang_fan_check",
+			isWithin(table.overhangFanSpeedPercent, recipeRanges.fanSpeedPercent),
+		),
+		check(
+			"filament_nozzle_setting_no_fan_layers_check",
+			isWithin(table.noFanFirstLayers, recipeRanges.noFanFirstLayers),
+		),
+		check(
+			"filament_nozzle_setting_retraction_length_check",
+			isWithin(table.retractionLengthMm, recipeRanges.retractionLengthMm),
+		),
+		check(
+			"filament_nozzle_setting_retraction_speed_check",
+			isWithin(table.retractionSpeedMmPerS, recipeRanges.retractionSpeedMmPerS),
+		),
 		check(
 			"filament_nozzle_setting_diameter_check",
 			isOneNumberOf(table.diameterMm, NozzleDiameterMm.literals),
@@ -568,6 +609,30 @@ export const printJobSpoolChargeTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
+// Rows are only added. The spool's remaining grams are the sum of its rows, and the print reference survives the print's deletion as null.
+export const spoolChangeTable = pgTable(
+	"spool_change",
+	{
+		id: uuid("id").primaryKey(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		kind: text("kind").notNull(),
+		grams: grams("grams").notNull(),
+		leftGrams: grams("left_grams").notNull(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		actor: text("actor").notNull(),
+		reason: text("reason"),
+		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
+		...timestamps(),
+	},
+	(table) => [
+		index("spool_change_spool_id_created_at_idx").on(table.spoolId, table.createdAt),
+		check("spool_change_kind_check", isOneOf(table.kind, SpoolChangeKind.literals)),
+		check("spool_change_left_grams_check", sql`${table.leftGrams} >= 0`),
+	],
 )
 
 export const printJobOutputTable = pgTable(

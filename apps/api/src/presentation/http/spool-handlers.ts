@@ -9,6 +9,7 @@ import {
 import { exportSpools } from "../../application/use-case/export-spools"
 import { getColourNames } from "../../application/use-case/get-colour-names"
 import { getReorderForecast } from "../../application/use-case/get-reorder-forecast"
+import { listSpoolChanges } from "../../application/use-case/list-spool-changes"
 import { listSpools } from "../../application/use-case/list-spools"
 import { previewSpoolImport } from "../../application/use-case/preview-spool-import"
 import { recordSpoolPurchase } from "../../application/use-case/record-spool-purchase"
@@ -43,6 +44,9 @@ export const SpoolsHandlersLive = HttpApiBuilder.group(Api, "spools", (handlers)
 			adjustSpool({ ...payload, ...params }).pipe(
 				Effect.catchTag("DbError", (error) => Effect.die(error)),
 			),
+		)
+		.handle("listSpoolChanges", ({ params }) =>
+			listSpoolChanges(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
 		)
 		.handle("correctSpoolPurchase", ({ params, payload }) =>
 			correctSpoolPurchase({ ...payload, ...params }).pipe(

@@ -53,11 +53,23 @@ export const FilamentNotes = NonBlankText.annotate({
 	description: "Free text about the filament.",
 })
 
+// The shape Bambu Studio gives its own user filaments, a P and seven hexadecimal digits. The database check on the column is built from this pattern.
+export const studioIdPattern = /^P[0-9a-f]{7}$/u
+
+export const StudioFilamentId = Schema.String.annotate({
+	description:
+		"The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.",
+})
+	.check(Schema.isPattern(studioIdPattern, { expected: "a P and seven hexadecimal digits" }))
+	.pipe(Schema.brand("StudioFilamentId"))
+export type StudioFilamentId = typeof StudioFilamentId.Type
+
 export const DiameterMm = Schema.Finite.check(Schema.isGreaterThan(0))
 
 export class Filament extends Schema.Class<Filament>("Filament")({
 	id: FilamentId,
 	key: FilamentKey,
+	studioId: StudioFilamentId,
 	name: Name,
 	brand: Name,
 	material: Material,

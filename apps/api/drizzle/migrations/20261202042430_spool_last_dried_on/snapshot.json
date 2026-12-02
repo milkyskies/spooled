@@ -1,10 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "68e45c7e-2d03-4dac-99d3-93a3fde0b3ca",
+  "id": "0a060d3a-146c-4106-b0f6-c98d00e29161",
   "prevIds": [
-    "99949af5-4609-4f8e-ba83-a2722e985530",
-    "c0e99355-d1ce-4399-9aa5-97cc9669060a"
+    "adced557-7bbe-4f70-8537-79a553a406ca"
   ],
   "ddl": [
     {
@@ -322,6 +321,12 @@
     {
       "isRlsEnabled": false,
       "name": "sliced_file",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "spool_change",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1843,6 +1848,97 @@
       "table": "filament_nozzle_setting"
     },
     {
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "flow_ratio",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "fan_min_speed_percent",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "fan_max_speed_percent",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "overhang_fan_speed_percent",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "no_fan_first_layers",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "retraction_length_mm",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "retraction_speed_mm_per_s",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1890,6 +1986,19 @@
       "generated": null,
       "identity": null,
       "name": "key",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "studio_id",
       "entityType": "columns",
       "schema": "public",
       "table": "filament"
@@ -6364,6 +6473,149 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "spool_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "left_grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "actor",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "spool"
     },
     {
@@ -7698,6 +7950,34 @@
       "table": "print_question"
     },
     {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "spool_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "spool_change_spool_id_created_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
       "nameExplicit": false,
       "columns": [
         {
@@ -8828,6 +9108,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "spool_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "spool",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "spool_change_spool_id_spool_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "spool_change_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "filament_id"
       ],
       "schemaTo": "public",
@@ -9577,6 +9891,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "spool_change_pkey",
+      "schema": "public",
+      "table": "spool_change",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "spool_pkey",
       "schema": "public",
       "table": "spool",
@@ -9812,6 +10136,17 @@
       ],
       "nullsNotDistinct": false,
       "name": "filament_key_key",
+      "schema": "public",
+      "table": "filament",
+      "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "studio_id"
+      ],
+      "nullsNotDistinct": false,
+      "name": "filament_studio_id_key",
       "schema": "public",
       "table": "filament",
       "entityType": "uniques"
@@ -10070,6 +10405,55 @@
       "table": "filament_limits"
     },
     {
+      "value": "\"flow_ratio\" between 0.5 and 1.5",
+      "name": "filament_nozzle_setting_flow_ratio_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"fan_min_speed_percent\" between 0 and 100",
+      "name": "filament_nozzle_setting_fan_min_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"fan_max_speed_percent\" between 0 and 100",
+      "name": "filament_nozzle_setting_fan_max_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"overhang_fan_speed_percent\" between 0 and 100",
+      "name": "filament_nozzle_setting_overhang_fan_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"no_fan_first_layers\" between 0 and 20",
+      "name": "filament_nozzle_setting_no_fan_layers_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"retraction_length_mm\" between 0 and 10",
+      "name": "filament_nozzle_setting_retraction_length_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
+      "value": "\"retraction_speed_mm_per_s\" between 1 and 200",
+      "name": "filament_nozzle_setting_retraction_speed_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament_nozzle_setting"
+    },
+    {
       "value": "\"diameter_mm\" in (0.2, 0.4, 0.6, 0.8)",
       "name": "filament_nozzle_setting_diameter_check",
       "entityType": "checks",
@@ -10086,6 +10470,13 @@
     {
       "value": "\"material\" ~ '^[A-Z][A-Z0-9+-]*(_SUPPORT)?$'",
       "name": "filament_material_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "filament"
+    },
+    {
+      "value": "\"studio_id\" ~ '^P[0-9a-f]{7}$'",
+      "name": "filament_studio_id_check",
       "entityType": "checks",
       "schema": "public",
       "table": "filament"
@@ -10432,6 +10823,20 @@
       "entityType": "checks",
       "schema": "public",
       "table": "shipment"
+    },
+    {
+      "value": "\"kind\" in ('opening', 'bought', 'imported', 'printed', 'printCorrected', 'weighed', 'adjusted')",
+      "name": "spool_change_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "value": "\"left_grams\" >= 0",
+      "name": "spool_change_left_grams_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spool_change"
     },
     {
       "value": "\"status\" in ('sealed', 'open', 'empty')",

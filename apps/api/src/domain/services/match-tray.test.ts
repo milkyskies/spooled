@@ -1,13 +1,15 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { Filament, FilamentId, Material } from "../models/filament"
-import { FilamentKey } from "../models/values"
+import { Filament, FilamentId, Material, StudioFilamentId } from "../models/filament"
+import { Spool, SpoolId } from "../models/spool"
+import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../models/values"
 import { deltaE76 } from "./colour-distance"
-import { filamentsOfTray, materialOfTray, nearestFilament } from "./match-tray"
+import { filamentsOfTray, matchSpool, materialOfTray, nearestFilament } from "./match-tray"
 
 const filament = (n: number, colourHex: string | null, material = "PETG") =>
 	new Filament({
 		id: FilamentId.make(`01902d4e-7a1c-7c3f-bf2a-00000000000${n}`),
+		studioId: StudioFilamentId.make(`P000000${n}`),
 		key: FilamentKey.make(`filament-${n}`),
 		name: `Filament ${n}`,
 		brand: "Elegoo",
@@ -101,5 +103,63 @@ describe("filaments of a tray", () => {
 	it("offers the filaments recorded as OTHER only when none has the tray's material", () => {
 		expect(ofTray("PETG-CF", petg, unnamed)).toEqual([unnamed])
 		expect(ofTray("PETG", petg, unnamed)).toEqual([petg])
+	})
+})
+
+describe("spool of a tray", () => {
+	const black = filament(1, "#101010")
+	const white = filament(2, "#f0f0f0")
+
+	const spoolOf = (n: number, of: Filament) =>
+		new Spool({
+			id: SpoolId.make(`01902d4e-7a1c-7c3f-bf2a-00000000010${n}`),
+			filamentId: of.id,
+			shop: "Amazon",
+			purchasedOn: CalendarDate.make("2026-11-01"),
+			priceYen: Yen.make(2000),
+			netGrams: PositiveGrams.make(1000),
+			remainingGrams: Grams.make(1000),
+			status: "sealed",
+			notes: Option.none(),
+			createdAt: new Date(0),
+			updatedAt: new Date(0),
+		})
+
+	const whiteSpool = spoolOf(1, white)
+	const blackSpool = spoolOf(2, black)
+
+	const whiteTray = (presetId: string) => ({
+		material: Option.some("PETG"),
+		colourHex: Option.some("#f0f0f0"),
+		presetId: Option.some(presetId),
+	})
+
+	it("takes the filament whose Studio identifier the tray reports, before an earlier pick and the colour", () => {
+		const choice = matchSpool(
+			whiteTray(black.studioId),
+			Option.some(white.id),
+			[black, white],
+			[whiteSpool, blackSpool],
+		)
+
+		expect(choice.spoolId).toEqual(Option.some(blackSpool.id))
+	})
+
+	it("matches a tray whose identifier names no filament by the earlier pick, then the colour", () => {
+		const picked = matchSpool(
+			whiteTray("GFG99"),
+			Option.some(black.id),
+			[black, white],
+			[whiteSpool, blackSpool],
+		)
+		const byColour = matchSpool(
+			whiteTray("GFG99"),
+			Option.none(),
+			[black, white],
+			[whiteSpool, blackSpool],
+		)
+
+		expect(picked.spoolId).toEqual(Option.some(blackSpool.id))
+		expect(byColour.spoolId).toEqual(Option.some(whiteSpool.id))
 	})
 })

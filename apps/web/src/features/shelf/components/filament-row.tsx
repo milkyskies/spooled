@@ -2,6 +2,7 @@ import { useState } from "react"
 import { Button } from "@/features/shared/ui/button"
 import { RecordTestForm } from "@/features/shelf/components/record-test-form"
 import { basisText, type SetupCheck, setupChecks } from "@/features/shelf/filament-checks"
+import { nozzleSettingText } from "@/features/shelf/filament-settings"
 import { formatDateOf } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
@@ -122,7 +123,14 @@ export function FilamentRow(props: FilamentRowProps) {
 					/>
 					<div className="min-w-0 wrap-anywhere">
 						<h3 className="type-heading">{filament.name}</h3>
-						<p className="text-sm text-muted-foreground">{filament.brand}</p>
+						<p className="text-sm text-muted-foreground">
+							{filament.brand}, Studio {filament.studioId}
+						</p>
+						<ul className="mt-1 text-xs leading-snug text-muted-foreground">
+							{filament.nozzleSettings.map((setting) => (
+								<li key={setting.diameterMm}>{nozzleSettingText(setting)}</li>
+							))}
+						</ul>
 					</div>
 				</div>
 				<Limits limits={filament.limits} />

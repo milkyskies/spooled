@@ -3,15 +3,18 @@ import { Tool, Toolkit } from "effect/ai"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
 import { Catalogue, listCatalogue } from "../../application/use-case/list-catalogue"
+import { listStudioFilaments } from "../../application/use-case/list-studio-filaments"
 import { SetStockTargetInput, setStockTarget } from "../../application/use-case/set-stock-target"
 import { UpdateFilamentInput, updateFilament } from "../../application/use-case/update-filament"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
+import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
 import { Filament } from "../../domain/models/filament"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { Product } from "../../domain/models/product"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { StudioFilament } from "../../domain/models/studio-filament"
 import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -29,15 +32,15 @@ const CreateProductTool = Tool.make("CreateProduct", {
 
 const CreateFilamentTool = Tool.make("CreateFilament", {
 	description:
-		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. nozzleSettings holds one Bambu Studio preset per nozzle diameter, and bedSettings one entry per build plate type, where usable false means the filament must not print on it. A null temperature prints with the slicer preset's own. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
+		"Record a new kind of filament. Takes key, name, brand and material, and optionally colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. nozzleSettings holds one Bambu Studio preset per nozzle diameter, and bedSettings one entry per build plate type, where usable false means the filament must not print on it. A null temperature prints with the slicer preset's own. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused. Each nozzleSettings entry can carry recipe, the values that differ from its preset: flowRatio, fanMinSpeedPercent, fanMaxSpeedPercent, overhangFanSpeedPercent, noFanFirstLayers, retractionLengthMm and retractionSpeedMmPerS, each refused outside its range. spooled gives the filament its Bambu Studio identifier, studioId, which never changes. This is the type of plastic, not a physical roll. Use RecordSpoolPurchase when a roll is bought.",
 	parameters: CreateFilamentInput,
 	success: Filament,
-	failure: Schema.Union([DuplicateFilamentKey, TemperatureOutsideLimits]),
+	failure: Schema.Union([DuplicateFilamentKey, DuplicateStudioId, TemperatureOutsideLimits]),
 })
 
 const UpdateFilamentTool = Tool.make("UpdateFilament", {
 	description:
-		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. Only the fields you pass change, and null clears colourHex, speckleColourHex, notes or limits. A list you pass replaces the whole stored list, so read the filament first and send back the entries to keep. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused, whichever of the two changes. Every roll of the filament shows the new values.",
+		"Record a correction to one kind of filament, found by its key. Takes key, and any of name, brand, material, colourHex, diameterMm, speckleColourHex, notes, nozzleSettings, bedSettings and limits. Only the fields you pass change, and null clears colourHex, speckleColourHex, notes or limits. A list you pass replaces the whole stored list, so read the filament first and send back the entries to keep. limits says what is safe for it, as one whole object: nozzleMinC, nozzleMaxC, bedMinC, bedMaxC, maxFlowMm3PerS (null when no source gives one), basis (maker, other or owner) and source, where each number comes from. Never guess a limit. A set temperature outside the limits is refused, whichever of the two changes. Each nozzleSettings entry can carry recipe, the values that differ from its preset: flowRatio, fanMinSpeedPercent, fanMaxSpeedPercent, overhangFanSpeedPercent, noFanFirstLayers, retractionLengthMm and retractionSpeedMmPerS, each refused outside its range. A rename keeps the studioId. Every roll of the filament shows the new values.",
 	parameters: UpdateFilamentInput,
 	success: Filament,
 	failure: Schema.Union([FilamentNotFound, TemperatureOutsideLimits]),
@@ -51,6 +54,12 @@ const SetStockTargetTool = Tool.make("SetStockTarget", {
 	failure: ProductNotFound,
 })
 
+const ListStudioFilamentsTool = Tool.make("ListStudioFilaments", {
+	description:
+		"Read the Bambu Studio filaments spooled defines, one per filament and nozzle size with a preset: the Studio name, the studioId, the base preset, and every value spooled sets under Studio's own setting names. fab's script writes the Studio import file from this list.",
+	success: Schema.Array(StudioFilament),
+}).annotate(Tool.Readonly, true)
+
 const ListCatalogueTool = Tool.make("ListCatalogue", {
 	description:
 		"Read the whole catalogue the business has recorded: every design with its products, its number of open tasks and its first open task (the next step), and every kind of filament with its key, settings, limits and test prints. Use it to find slugs, SKUs and filament keys. Use ListSpools for the physical rolls.",
@@ -63,6 +72,7 @@ export const CatalogueToolkit = Toolkit.make(
 	UpdateFilamentTool,
 	SetStockTargetTool,
 	ListCatalogueTool,
+	ListStudioFilamentsTool,
 )
 
 export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
@@ -93,6 +103,8 @@ export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
 					Effect.provide(services),
 				),
 			ListCatalogue: () => listCatalogue({}).pipe(Effect.provide(services), Effect.orDie),
+			ListStudioFilaments: () =>
+				listStudioFilaments({}).pipe(Effect.provide(services), Effect.orDie),
 		}
 	}),
 )

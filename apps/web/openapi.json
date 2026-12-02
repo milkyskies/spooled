@@ -1499,11 +1499,18 @@
 						}
 					},
 					"409": {
-						"description": "DuplicateFilamentKey",
+						"description": "DuplicateFilamentKey | DuplicateStudioId",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/DuplicateFilamentKeyEncoded"
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/DuplicateFilamentKeyEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/DuplicateStudioIdEncoded"
+										}
+									]
 								}
 							}
 						}
@@ -1650,6 +1657,124 @@
 															"type": "null"
 														}
 													]
+												},
+												"recipe": {
+													"type": "object",
+													"properties": {
+														"flowRatio": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 0.5,
+																	"maximum": 1.5,
+																	"description": "Bambu Studio's flow ratio, from 0.5 to 1.5."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"fanMinSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The lowest part cooling fan speed in percent, a whole number from 0 to 100."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"fanMaxSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The highest part cooling fan speed in percent, a whole number from 0 to 100 and at least fanMinSpeedPercent."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"overhangFanSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The fan speed for overhangs in percent, a whole number from 0 to 100."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"noFanFirstLayers": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 20,
+																	"description": "How many layers at the start print without the fan, a whole number from 0 to 20."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"retractionLengthMm": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 0,
+																	"maximum": 10,
+																	"description": "The retraction length in mm, from 0 to 10."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"retractionSpeedMmPerS": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 1,
+																	"maximum": 200,
+																	"description": "The retraction speed in mm per second, from 1 to 200."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"additionalProperties": false
 												}
 											},
 											"required": [
@@ -1792,6 +1917,31 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/filaments/studio": {
+			"get": {
+				"tags": [
+					"filaments"
+				],
+				"operationId": "filaments.listStudioFilaments",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/StudioFilamentEncoded"
+									}
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -1952,6 +2102,124 @@
 															"type": "null"
 														}
 													]
+												},
+												"recipe": {
+													"type": "object",
+													"properties": {
+														"flowRatio": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 0.5,
+																	"maximum": 1.5,
+																	"description": "Bambu Studio's flow ratio, from 0.5 to 1.5."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"fanMinSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The lowest part cooling fan speed in percent, a whole number from 0 to 100."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"fanMaxSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The highest part cooling fan speed in percent, a whole number from 0 to 100 and at least fanMinSpeedPercent."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"overhangFanSpeedPercent": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 100,
+																	"description": "The fan speed for overhangs in percent, a whole number from 0 to 100."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"noFanFirstLayers": {
+															"anyOf": [
+																{
+																	"type": "integer",
+																	"minimum": 0,
+																	"maximum": 20,
+																	"description": "How many layers at the start print without the fan, a whole number from 0 to 20."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"retractionLengthMm": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 0,
+																	"maximum": 10,
+																	"description": "The retraction length in mm, from 0 to 10."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														},
+														"retractionSpeedMmPerS": {
+															"anyOf": [
+																{
+																	"type": "number",
+																	"minimum": 1,
+																	"maximum": 200,
+																	"description": "The retraction speed in mm per second, from 1 to 200."
+																},
+																{
+																	"type": "null"
+																},
+																{
+																	"type": "null"
+																}
+															]
+														}
+													},
+													"additionalProperties": false
 												}
 											},
 											"required": [
@@ -2787,6 +3055,15 @@
 										"maximum": 99999999.99,
 										"description": "Filament left on the spool in grams, without the weight of the empty reel."
 									},
+									"weighed": {
+										"type": "boolean",
+										"description": "True when remainingGrams was read from a scale, so the spool's list shows a weighing. Omit or false for a number set without a scale."
+									},
+									"reason": {
+										"type": "string",
+										"pattern": "\\S",
+										"description": "Why the grams changed, shown in the spool's list."
+									},
 									"status": {
 										"type": "string",
 										"enum": [
@@ -2812,6 +3089,52 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/spools/{id}/changes": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.listSpoolChanges",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/SpoolChangeEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -21969,6 +22292,85 @@
 				],
 				"additionalProperties": false
 			},
+			"SpoolChangeEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"spoolId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"opening",
+							"bought",
+							"imported",
+							"printed",
+							"printCorrected",
+							"weighed",
+							"adjusted"
+						],
+						"description": "What changed the spool: opening (the grams it had when the list began), bought, imported (from a spool file), printed, printCorrected (a print's grams were changed), weighed (set from a scale) or adjusted (set without a scale)."
+					},
+					"grams": {
+						"type": "number",
+						"description": "What the spool gained, negative for what it lost. A print that takes more than is left takes only what was left."
+					},
+					"leftGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "The grams left on the spool after this change."
+					},
+					"at": {
+						"type": "string"
+					},
+					"actor": {
+						"type": "string",
+						"description": "The name of the API key that saved the change."
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"spoolId",
+					"kind",
+					"grams",
+					"leftGrams",
+					"at",
+					"actor",
+					"reason",
+					"printJobId"
+				],
+				"additionalProperties": false
+			},
 			"SpoolFileInvalidEncoded": {
 				"type": "object",
 				"properties": {
@@ -22460,6 +22862,11 @@
 						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
 						"maxLength": 100
 					},
+					"studioId": {
+						"type": "string",
+						"description": "The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.",
+						"pattern": "^P[0-9a-f]{7}$"
+					},
 					"name": {
 						"type": "string",
 						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -22560,6 +22967,124 @@
 											"type": "null"
 										}
 									]
+								},
+								"recipe": {
+									"type": "object",
+									"properties": {
+										"flowRatio": {
+											"anyOf": [
+												{
+													"type": "number",
+													"minimum": 0.5,
+													"maximum": 1.5,
+													"description": "Bambu Studio's flow ratio, from 0.5 to 1.5."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"fanMinSpeedPercent": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"description": "The lowest part cooling fan speed in percent, a whole number from 0 to 100."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"fanMaxSpeedPercent": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"description": "The highest part cooling fan speed in percent, a whole number from 0 to 100 and at least fanMinSpeedPercent."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"overhangFanSpeedPercent": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 100,
+													"description": "The fan speed for overhangs in percent, a whole number from 0 to 100."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"noFanFirstLayers": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": 0,
+													"maximum": 20,
+													"description": "How many layers at the start print without the fan, a whole number from 0 to 20."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"retractionLengthMm": {
+											"anyOf": [
+												{
+													"type": "number",
+													"minimum": 0,
+													"maximum": 10,
+													"description": "The retraction length in mm, from 0 to 10."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										},
+										"retractionSpeedMmPerS": {
+											"anyOf": [
+												{
+													"type": "number",
+													"minimum": 1,
+													"maximum": 200,
+													"description": "The retraction speed in mm per second, from 1 to 200."
+												},
+												{
+													"type": "null"
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"additionalProperties": false
 								}
 							},
 							"required": [
@@ -22702,6 +23227,7 @@
 				"required": [
 					"id",
 					"key",
+					"studioId",
 					"name",
 					"brand",
 					"material",
@@ -22715,6 +23241,39 @@
 					"tests",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"DuplicateStudioIdEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"DuplicateStudioId"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"studioId": {
+						"type": "string",
+						"description": "The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.",
+						"pattern": "^P[0-9a-f]{7}$"
+					},
+					"takenBy": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key",
+					"studioId",
+					"takenBy"
 				],
 				"additionalProperties": false
 			},
@@ -22736,6 +23295,61 @@
 				"required": [
 					"_tag",
 					"key"
+				],
+				"additionalProperties": false
+			},
+			"StudioFilamentEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"studioId": {
+						"type": "string",
+						"description": "The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.",
+						"pattern": "^P[0-9a-f]{7}$"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200,
+						"description": "The name Bambu Studio shows: the filament's name and the printer part of the base preset, such as PETG black @BBL X2D 0.4 nozzle."
+					},
+					"basePreset": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200,
+						"description": "The Bambu Studio preset that every setting not listed comes from."
+					},
+					"diameterMm": {
+						"type": "number",
+						"enum": [
+							0.2,
+							0.4,
+							0.6,
+							0.8
+						],
+						"description": "The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8."
+					},
+					"settings": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "number"
+						},
+						"description": "Every value spooled sets, under Bambu Studio's own setting names, such as nozzle_temperature, hot_plate_temp or filament_flow_ratio. A setting that is not listed keeps the base preset's value."
+					}
+				},
+				"required": [
+					"filamentKey",
+					"studioId",
+					"name",
+					"basePreset",
+					"diameterMm",
+					"settings"
 				],
 				"additionalProperties": false
 			},

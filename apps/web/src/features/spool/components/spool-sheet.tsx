@@ -4,6 +4,7 @@ import { ChevronLeft } from "lucide-react"
 import { useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
+import { SpoolChanges } from "@/features/spool/components/spool-changes"
 import { needsAsking, type SlotChoice, slotChoice } from "@/features/spool/slot-choice"
 import { formatDate, formatYen } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
@@ -146,6 +147,7 @@ export function SpoolSheet(props: SpoolSheetProps) {
 					Label
 				</Link>
 			</div>
+			<SpoolChanges spool={spool} />
 			<Panel title="Put in a slot">
 				{slots.data.length === 0 ? (
 					<p className="text-sm text-muted-foreground">No slots reported yet.</p>

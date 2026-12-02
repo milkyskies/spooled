@@ -70,6 +70,15 @@ export const nearestFilament = (
 	return Option.some(nearest.id)
 }
 
+// A tray set to a filament that spooled made for Bambu Studio reports that filament's identifier.
+export const filamentOfStudioId = (
+	presetId: Option.Option<string>,
+	filaments: ReadonlyArray<Filament>,
+): Option.Option<FilamentId> =>
+	Option.flatMap(presetId, (id) =>
+		Option.fromNullishOr(filaments.find((filament) => filament.studioId === id)),
+	).pipe(Option.map((filament) => filament.id))
+
 export type SpoolChoice = {
 	readonly spoolId: Option.Option<SpoolId>
 	readonly assignment: Exclude<SlotAssignment, "manual">
@@ -95,7 +104,7 @@ const useFirst = Order.combineAll<Spool>([
 	Order.mapInput(Order.String, (spool) => spool.id),
 ])
 
-// Picks the spool for a tray that reports new values. The free spools are the ones no other slot holds, and a profile names the filament someone gave these values before.
+// Picks the spool for a tray that reports new values. The free spools are the ones no other slot holds. A reported Studio identifier names the filament first, then a profile, the filament someone gave these values before, then the colour.
 export const matchSpool = (
 	values: TrayValues,
 	profileFilamentId: Option.Option<FilamentId>,
@@ -103,8 +112,9 @@ export const matchSpool = (
 	freeSpools: ReadonlyArray<Spool>,
 ): SpoolChoice => {
 	const ofMaterial = filamentsOfTray(values, filaments)
-	const filamentId = Option.orElse(profileFilamentId, () =>
-		nearestFilament(values.colourHex, ofMaterial),
+	const filamentId = filamentOfStudioId(values.presetId, filaments).pipe(
+		Option.orElse(() => profileFilamentId),
+		Option.orElse(() => nearestFilament(values.colourHex, ofMaterial)),
 	)
 	const usable = Arr.sort(
 		freeSpools.filter((spool) => spool.status !== "empty"),

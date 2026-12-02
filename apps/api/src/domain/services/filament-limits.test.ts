@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option, Schema } from "effect"
 import { FilamentLimits } from "../models/filament-limits"
+import { noRecipe } from "../models/filament-recipe"
 import type { FilamentBedSetting } from "../models/filament-settings"
 import { exampleFilament } from "./example-filament"
 import { temperatureOutsideLimits } from "./filament-limits"
@@ -23,6 +24,7 @@ const nozzleAt = (temperatureC: number | null) => ({
 			diameterMm: 0.4 as const,
 			slicerPreset: "Generic PETG",
 			nozzleTemperatureC: Option.fromNullOr(temperatureC),
+			recipe: noRecipe,
 		},
 	],
 })

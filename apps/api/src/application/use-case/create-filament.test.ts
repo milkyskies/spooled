@@ -1,10 +1,13 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Result, Schema } from "effect"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
+import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
 import { Filament } from "../../domain/models/filament"
+import { FilamentKey } from "../../domain/models/values"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { studioIdOf } from "../../domain/services/studio-filament"
 import { CreateFilamentInput, createFilament } from "./create-filament"
 
 const StubIdGenerator = Layer.succeed(IdGenerator, {
@@ -17,6 +20,12 @@ const InMemoryFilamentRepository = Layer.sync(FilamentRepository, () => {
 	return {
 		findAll: () => Effect.sync(() => [...stored.values()]),
 		findByKey: (key) => Effect.sync(() => Option.fromNullishOr(stored.get(key))),
+		findByStudioId: (studioId) =>
+			Effect.sync(() =>
+				Option.fromNullishOr(
+					[...stored.values()].find((filament) => filament.studioId === studioId),
+				),
+			),
 		insert: (filament) =>
 			Effect.sync(() => {
 				if (stored.has(filament.key)) return Option.none()
@@ -61,6 +70,33 @@ const decode = (fields: Record<string, unknown>) =>
 	})
 
 describe("createFilament", () => {
+	it.effect("gives the filament a Studio identifier made from its id", () =>
+		Effect.gen(function* () {
+			const filament = yield* createFilament(yield* decode({}))
+
+			expect(filament.studioId).toBe(studioIdOf(filament.id))
+		}).pipe(Effect.provide(TestLive)),
+	)
+
+	it.effect("saves nothing when another filament already has the identifier", () =>
+		Effect.gen(function* () {
+			const first = yield* createFilament(yield* decode({}))
+			const result = yield* Effect.result(
+				createFilament(yield* decode({ key: "polymaker-asa-black" })),
+			)
+
+			expect(result).toEqual(
+				Result.fail(
+					new DuplicateStudioId({
+						key: FilamentKey.make("polymaker-asa-black"),
+						studioId: first.studioId,
+						takenBy: first.key,
+					}),
+				),
+			)
+		}).pipe(Effect.provide(TestLive)),
+	)
+
 	it.effect("stores a material trimmed and in capitals", () =>
 		Effect.gen(function* () {
 			const filament = yield* createFilament(yield* decode({ material: " pa-cf " }))
