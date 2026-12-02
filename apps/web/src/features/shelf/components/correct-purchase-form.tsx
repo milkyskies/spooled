@@ -2,7 +2,14 @@ import { useId, useState } from "react"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldError, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
-import { answerProblem, effectLines } from "@/features/shelf/spool-purchase-wording"
+import {
+	changesOf,
+	draftOf,
+	isValid,
+	type PurchaseDraft,
+	rebase,
+} from "@/features/shelf/purchase-draft"
+import { answerProblem, effectLines, factsText } from "@/features/shelf/spool-purchase-wording"
 import type { Spool } from "@/models/spool"
 import type { PurchaseAnswer, PurchaseFacts } from "@/models/spool-purchase"
 import { useCorrectSpoolPurchase } from "@/services/api/spool/use-correct-spool-purchase"
@@ -20,79 +27,72 @@ const factsOf = (spool: Spool): PurchaseFacts => ({
 	netGrams: spool.netGrams,
 })
 
+const sameFacts = (one: PurchaseFacts, other: PurchaseFacts) =>
+	one.shop === other.shop &&
+	one.purchasedOn === other.purchasedOn &&
+	one.priceYen === other.priceYen &&
+	one.netGrams === other.netGrams
+
 export function CorrectPurchaseForm(props: CorrectPurchaseFormProps) {
 	const id = useId()
-	const spool = props.spool
-	const [shop, setShop] = useState(spool.shop)
-	const [purchasedOn, setPurchasedOn] = useState(spool.purchasedOn)
-	const [price, setPrice] = useState(String(spool.priceYen))
-	const [netGrams, setNetGrams] = useState(String(spool.netGrams))
+	// The version the form starts from, which a save names as the one it replaces. A refetch must not move it, because the owner would overwrite values they never saw.
+	const [seen, setSeen] = useState(() => factsOf(props.spool))
+	const [draft, setDraft] = useState(() => draftOf(seen))
 	const [answer, setAnswer] = useState<PurchaseAnswer | undefined>()
 	const preview = usePreviewSpoolPurchase()
 	const correct = useCorrectSpoolPurchase()
 
-	const priceYen = Number(price)
-	const net = Number(netGrams)
-	const valid =
-		shop.trim() !== "" &&
-		/^\d{4}-\d{2}-\d{2}$/.test(purchasedOn) &&
-		price.trim() !== "" &&
-		Number.isInteger(priceYen) &&
-		priceYen >= 0 &&
-		netGrams.trim() !== "" &&
-		net > 0
+	const latest = answer?.kind === "changed" ? answer.current : factsOf(props.spool)
+	const stale = !sameFacts(latest, seen)
+	const changes = changesOf(seen, draft)
 	const pending = preview.isPending || correct.isPending
 
-	const variables = {
-		id: spool.id,
-		replaces: factsOf(spool),
-		shop: shop.trim(),
-		purchasedOn,
-		priceYen,
-		netGrams: net,
-	}
-
-	const edit = (set: (value: string) => void) => (value: string) => {
-		set(value)
+	const edit = (field: keyof PurchaseDraft) => (value: string) => {
+		setDraft((typed) => ({ ...typed, [field]: value }))
 		setAnswer(undefined)
 	}
 
+	const reload = () => {
+		setDraft((typed) => rebase(typed, seen, latest))
+		setSeen(latest)
+		setAnswer(undefined)
+	}
+
+	const variables = { id: props.spool.id, replaces: seen, ...changes }
 	const problem = answer && answerProblem(answer)
 
 	return (
 		<div className="flex flex-col gap-3 border-t pt-3">
-			<div className="flex flex-col gap-3">
-				<Field>
-					<FieldLabel htmlFor={`${id}-price`}>Price (yen)</FieldLabel>
-					<Input
-						id={`${id}-price`}
-						inputMode="numeric"
-						autoComplete="off"
-						value={price}
-						readOnly={pending}
-						onChange={(event) => edit(setPrice)(event.target.value)}
-					/>
-				</Field>
-				<Field>
-					<FieldLabel htmlFor={`${id}-net`}>Net grams</FieldLabel>
-					<Input
-						id={`${id}-net`}
-						inputMode="decimal"
-						autoComplete="off"
-						value={netGrams}
-						readOnly={pending}
-						onChange={(event) => edit(setNetGrams)(event.target.value)}
-					/>
-				</Field>
-			</div>
+			<Field>
+				<FieldLabel htmlFor={`${id}-price`}>Price (yen)</FieldLabel>
+				<Input
+					id={`${id}-price`}
+					inputMode="numeric"
+					autoComplete="off"
+					value={draft.priceYen}
+					readOnly={pending}
+					onChange={(event) => edit("priceYen")(event.target.value)}
+				/>
+			</Field>
+			<Field>
+				<FieldLabel htmlFor={`${id}-net`}>Net grams</FieldLabel>
+				<Input
+					id={`${id}-net`}
+					inputMode="decimal"
+					autoComplete="off"
+					value={draft.netGrams}
+					readOnly={pending}
+					onChange={(event) => edit("netGrams")(event.target.value)}
+				/>
+			</Field>
 			<Field>
 				<FieldLabel htmlFor={`${id}-shop`}>Shop</FieldLabel>
 				<Input
 					id={`${id}-shop`}
 					autoComplete="off"
-					value={shop}
+					value={draft.shop}
 					readOnly={pending}
-					onChange={(event) => edit(setShop)(event.target.value)}
+					onChange={(event) => edit("shop")(event.target.value)}
 				/>
 			</Field>
 			<Field>
@@ -100,23 +100,34 @@ export function CorrectPurchaseForm(props: CorrectPurchaseFormProps) {
 				<Input
 					id={`${id}-date`}
 					type="date"
-					value={purchasedOn}
+					value={draft.purchasedOn}
 					readOnly={pending}
-					onChange={(event) => edit(setPurchasedOn)(event.target.value)}
+					onChange={(event) => edit("purchasedOn")(event.target.value)}
 				/>
 			</Field>
-			{answer?.kind === "effect" && (
+			{stale && (
+				<div role="alert" className="flex flex-col items-start gap-2 tile p-3 text-sm">
+					<p className="font-medium text-late">This spool changed since you opened it.</p>
+					<p>
+						It now reads {factsText(latest)}. Reload to take the newer values. What you typed stays.
+					</p>
+					<Button variant="outline" disabled={pending} onClick={reload}>
+						Reload
+					</Button>
+				</div>
+			)}
+			{!stale && answer?.kind === "effect" && (
 				<ul className="flex flex-col gap-1 text-sm">
 					{effectLines(answer.effect).map((line) => (
 						<li key={line}>{line}</li>
 					))}
 				</ul>
 			)}
-			{problem && <p className="text-sm font-medium text-late">{problem}</p>}
+			{!stale && problem && <p className="text-sm font-medium text-late">{problem}</p>}
 			{(preview.isError || correct.isError) && (
 				<FieldError>The correction was not saved. Try again.</FieldError>
 			)}
-			{answer?.kind === "effect" ? (
+			{!stale && answer?.kind === "effect" ? (
 				<Button
 					disabled={pending}
 					onClick={() =>
@@ -132,7 +143,7 @@ export function CorrectPurchaseForm(props: CorrectPurchaseFormProps) {
 				</Button>
 			) : (
 				<Button
-					disabled={!valid || pending}
+					disabled={!isValid(draft) || changes === undefined || stale || pending}
 					onClick={() => preview.mutate(variables, { onSuccess: setAnswer })}
 				>
 					Show what changes

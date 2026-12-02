@@ -6,7 +6,7 @@ spooled never had that problem for recorded prints. A job's filament cost is wor
 
 The gap was on the other side: a price could not be corrected. A typed price of 2,980 yen instead of 1,980 stayed wrong for good. A purchase can now be corrected.
 
-**Status.** built: costs follow the spool as they always did, and correcting a price is built, on the Shelf and through the MCP tools `CorrectSpoolPurchase` and `PreviewSpoolPurchase` · **Owns.** how a spool's purchase facts are corrected and what that changes · **Needs.** nothing · **Size.** small
+**Status.** built: costs follow the spool as they always did, and correcting a price is built, on the Shelf, and assistants can preview it through the MCP tool `PreviewSpoolPurchase` but not save it · **Owns.** how a spool's purchase facts are corrected and what that changes · **Needs.** nothing · **Size.** small
 
 ## Decision
 
@@ -91,7 +91,9 @@ A change of purchase date can move a spool into another year of the year report.
 - Costs are computed on every read, not stored. There is no cost to reprice and no Recalculate.
 - The effect is the sum over the spool's recorded prints of the new filament cost minus the old, each print rounded to whole yen as shown. The preview and the saved correction compute it the same way. A correction that changes nothing writes nothing.
 - The confirmation names each year report that changes. A year before the current Japan year is marked closed, because it may already have been reported.
-- A stale save answers 409 with the current figures unless the stored facts already equal the requested ones, which is what makes a repeated tap harmless. Net grams below the remaining grams answer 422 with both numbers.
+- A stale save answers 409 with the current figures unless the stored facts already equal the requested ones, which is what makes a repeated tap harmless. A change of net grams to below the remaining grams answers 422 with both numbers. A price alone is saved even when the spool was weighed above its net grams.
+- A save sends only the fields the owner changed, and names the four facts it saw as the ones it replaces. A spool that changed meanwhile shows the newer figures with Reload, which keeps what was typed.
+- The owner saves in the app. The assistants' tool only previews, as grams and spools of a print stay out of the assistants' hands.
 - Zero is accepted as a price.
 
 ## Open
