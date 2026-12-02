@@ -7500,6 +7500,31 @@
 				}
 			}
 		},
+		"/api/slot-mismatches": {
+			"get": {
+				"tags": [
+					"printerSlots"
+				],
+				"operationId": "printerSlots.getSlotMismatches",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/SlotMismatchEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/printer-slots/{slot}": {
 			"put": {
 				"tags": [
@@ -9502,6 +9527,9 @@
 									"filamentShort": {
 										"type": "boolean"
 									},
+									"slotMismatch": {
+										"type": "boolean"
+									},
 									"quietHours": {
 										"anyOf": [
 											{
@@ -9760,6 +9788,9 @@
 						"type": "boolean"
 					},
 					"filamentShort": {
+						"type": "boolean"
+					},
+					"slotMismatch": {
 						"type": "boolean"
 					},
 					"quietHours": {
@@ -13070,6 +13101,16 @@
 							}
 						]
 					},
+					"emptySince": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"assignment": {
 						"type": "string",
 						"enum": [
@@ -13100,10 +13141,59 @@
 					"reportedColourHex",
 					"reportedPresetId",
 					"reportedAt",
+					"emptySince",
 					"assignment",
 					"candidateSpoolIds",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"SlotMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"spoolId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"filamentName": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string",
+						"enum": [
+							"material",
+							"colour"
+						],
+						"description": "material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart."
+					},
+					"reported": {
+						"type": "string",
+						"description": "What the printer reports for the slot: the material as it reported it, or the colour as #rrggbb."
+					},
+					"recorded": {
+						"type": "string",
+						"description": "What the spool's filament is recorded as: its material, or its colour as #rrggbb."
+					}
+				},
+				"required": [
+					"slot",
+					"spoolId",
+					"filamentKey",
+					"filamentName",
+					"reason",
+					"reported",
+					"recorded"
 				],
 				"additionalProperties": false
 			},
@@ -13167,6 +13257,16 @@
 							}
 						]
 					},
+					"emptySince": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"assignment": {
 						"type": "string",
 						"enum": [
@@ -13209,6 +13309,7 @@
 					"reportedColourHex",
 					"reportedPresetId",
 					"reportedAt",
+					"emptySince",
 					"assignment",
 					"candidateSpoolIds",
 					"createdAt",

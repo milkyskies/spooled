@@ -29,6 +29,7 @@ const slot = (
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
+		emptySince: Option.none(),
 		assignment,
 		candidateSpoolIds: [],
 		createdAt: new Date(0),

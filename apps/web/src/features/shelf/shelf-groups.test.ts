@@ -43,6 +43,7 @@ const slot = (name: string, spoolId: string | undefined) =>
 		filamentKey: undefined,
 		reportedMaterial: undefined,
 		reportedColourHex: undefined,
+		checking: false,
 		assignment: "manual",
 		candidateSpoolIds: [],
 	})

@@ -6,7 +6,7 @@ With this feature, spooled compares the spool's material with the slot's reporte
 
 Today spooled saves any choice without comparing. The automatic match from the printer's report cannot disagree, because it picks spools of the reported material. Only a manual choice, from the phone or from an assistant, can.
 
-**Status.** proposed, not built · **Owns.** the comparison of a spool with a slot and the question that follows · **Needs.** nothing, and it is better with the printer connection · **Size.** small
+**Status.** built differently: a standing warning, not a question on loading · **Owns.** the comparison of a spool with a slot and the question that follows · **Needs.** nothing, and it is better with the printer connection · **Size.** small
 
 ## Decision
 
@@ -63,6 +63,16 @@ Colour and preset are not compared. Bambuddy stopped asking about a preset diffe
 - A wrong choice costs one tap now, not a wrongly charged print later.
 - An override leaves a visible note, so a later wrong charge can be traced.
 - The question needs the slot's last report to be kept with its time, which spooled already stores.
+
+## As built
+
+The owner chose a continuous warning over the question on loading.
+
+- A slot whose spool does not match what the printer reports shows the difference on the Now strip, and clears when the two agree.
+- Material is compared, then colour (CIELAB ΔE76 of 40 or more). A filament recorded as `OTHER` stands in for any material.
+- A slot that waits after looking empty is not compared.
+- An alert, off by default, announces each mismatch once after a tray report that changed a slot.
+- The question on loading, the refusal for assistants and the override note are not built.
 
 ## Not in this feature
 

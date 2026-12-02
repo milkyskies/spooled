@@ -101,6 +101,11 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 			body: lines.join("\n"),
 			path: "/",
 		}),
+		SlotMismatch: ({ lines }) => ({
+			title: "A spool does not match its slot",
+			body: lines.join("\n"),
+			path: "/",
+		}),
 		Summary: ({ alerts }) => summary(alerts),
 		Test: () => ({
 			title: "spooled test alert",

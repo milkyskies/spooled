@@ -20,6 +20,8 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	printerLost: Schema.Boolean,
 	// Alerts stored before this one existed hold no value, and read as off.
 	filamentShort: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+	// Alerts stored before this one existed hold no value, and read as off.
+	slotMismatch: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 	// Null when quiet hours are off.
 	quietHours: Schema.OptionFromNullOr(QuietHours),
 }) {}
@@ -30,6 +32,7 @@ export const AlertEvent = Schema.Literals([
 	"printerProblem",
 	"printerLost",
 	"filamentShort",
+	"slotMismatch",
 ])
 export type AlertEvent = typeof AlertEvent.Type
 
@@ -39,5 +42,6 @@ export const defaultAlertSettings = new AlertSettings({
 	printerProblem: true,
 	printerLost: true,
 	filamentShort: false,
+	slotMismatch: false,
 	quietHours: Option.none(),
 })
