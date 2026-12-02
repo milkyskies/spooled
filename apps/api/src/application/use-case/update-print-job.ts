@@ -332,11 +332,13 @@ const movedOutputs = (
 // Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A print that was never successful takes what its plate lists. The items of a product made from several plates are the exception: they follow the sets that are complete, wherever they sit.
 const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 	Effect.gen(function* () {
+		const noNotices: ReadonlyArray<PrintJobNotice> = []
+		const noOthers: ReadonlyArray<SettledRun> = []
 		const unchanged = {
 			outputs: job.outputs,
 			plateId: job.plateId,
-			notices: [] as ReadonlyArray<PrintJobNotice>,
-			others: [] as ReadonlyArray<SettledRun>,
+			notices: noNotices,
+			others: noOthers,
 		}
 		const wasSuccess = job.outcome === "success"
 
