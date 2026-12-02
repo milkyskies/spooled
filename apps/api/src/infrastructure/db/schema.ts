@@ -111,6 +111,15 @@ export const designTable = pgTable(
 	(table) => [check("design_status_check", isOneOf(table.status, DesignStatus.literals))],
 )
 
+// An old slug keeps finding its design, because the fab repository and the assistants still send it after a rename. A slug that a design holds now never stands here.
+export const designSlugAliasTable = pgTable("design_slug_alias", {
+	slug: text("slug").primaryKey(),
+	designId: uuid("design_id")
+		.notNull()
+		.references(() => designTable.id, { onDelete: "cascade" }),
+	...timestamps(),
+})
+
 // A table of its own keeps the bytes out of every read of the designs.
 export const designPictureTable = pgTable(
 	"design_picture",
@@ -210,6 +219,15 @@ export const productTable = pgTable(
 		check("product_stock_target_check", sql`${table.stockTarget} >= 0`),
 	],
 )
+
+// An old SKU keeps finding its product, because a marketplace order or an assistant may still send it after a rename. A SKU that a product holds now never stands here.
+export const productSkuAliasTable = pgTable("product_sku_alias", {
+	sku: text("sku").primaryKey(),
+	productId: uuid("product_id")
+		.notNull()
+		.references(() => productTable.id, { onDelete: "cascade" }),
+	...timestamps(),
+})
 
 export const filamentTable = pgTable(
 	"filament",

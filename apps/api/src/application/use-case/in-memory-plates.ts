@@ -39,6 +39,7 @@ export const makePlates = ({ plates, products = [], printed = [], queued = [] }:
 				Effect.succeed(Option.fromUndefinedOr(products.find((product) => product.sku === sku))),
 			insert: unused,
 			setStockTarget: unused,
+			update: unused,
 		}),
 		Layer.succeed(FilamentRepository, {
 			findAll: unused,

@@ -5,6 +5,7 @@ import { CreateProductInput, createProduct } from "../../application/use-case/cr
 import { Catalogue, listCatalogue } from "../../application/use-case/list-catalogue"
 import { SetStockTargetInput, setStockTarget } from "../../application/use-case/set-stock-target"
 import { UpdateFilamentInput, updateFilament } from "../../application/use-case/update-filament"
+import { UpdateProductInput, updateProduct } from "../../application/use-case/update-product"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
@@ -43,6 +44,14 @@ const UpdateFilamentTool = Tool.make("UpdateFilament", {
 	failure: Schema.Union([FilamentNotFound, TemperatureOutsideLimits]),
 })
 
+const UpdateProductTool = Tool.make("UpdateProduct", {
+	description:
+		"Record a change to an existing product, found by its SKU: its name, and a new SKU with newSku. Only the fields you pass change. Orders, listings, stock and prints stay attached, and the old SKU keeps finding the product. A listing on a shop keeps the old SKU until somebody changes it there.",
+	parameters: UpdateProductInput,
+	success: Product,
+	failure: Schema.Union([ProductNotFound, DuplicateProductSku]),
+})
+
 const SetStockTargetTool = Tool.make("SetStockTarget", {
 	description:
 		"Record how many finished items of one product, found by its SKU, to keep in stock. PlanQueue queues prints until stock reaches it. Pass null to keep none.",
@@ -59,6 +68,7 @@ const ListCatalogueTool = Tool.make("ListCatalogue", {
 
 export const CatalogueToolkit = Toolkit.make(
 	CreateProductTool,
+	UpdateProductTool,
 	CreateFilamentTool,
 	UpdateFilamentTool,
 	SetStockTargetTool,
@@ -74,6 +84,11 @@ export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
 		return {
 			CreateProduct: (input) =>
 				createProduct(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			UpdateProduct: (input) =>
+				updateProduct(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

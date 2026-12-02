@@ -105,6 +105,7 @@ const makeTestLive = (
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(ProductRepository, {
 			setStockTarget: unused,
+			update: unused,
 			findAll: () => Effect.succeed([clip]),
 			findBySku: () => Effect.succeedSome(clip),
 			insert: unused,

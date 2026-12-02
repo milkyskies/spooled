@@ -18,6 +18,15 @@ describe("subjectOfCall", () => {
 		)
 	})
 
+	it("names a renamed design and product by the slug and SKU they got", () => {
+		expect(
+			subjectOfCall("UpdateDesign", { slug: "shrimp-hotel", newSlug: "shrimp-stones" }),
+		).toEqual(Option.some({ kind: "design", ref: "shrimp-stones" }))
+		expect(
+			subjectOfCall("UpdateProduct", { sku: "SHRIMP-HOTEL", newSku: "SHRIMP-STONES" }),
+		).toEqual(Option.some({ kind: "product", ref: "SHRIMP-STONES" }))
+	})
+
 	it("takes the kind of a bare id from the tool name", () => {
 		expect(subjectOfCall("UpdateListing", { id: "l-1", priceYen: 900 })).toEqual(
 			Option.some({ kind: "listing", ref: "l-1" }),

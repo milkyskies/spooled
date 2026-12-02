@@ -1,7 +1,8 @@
-import { asc, eq, getColumns, isNull, sql } from "drizzle-orm"
+import { and, asc, eq, getColumns, inArray, isNull, ne, or, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { Design } from "../../domain/models/design"
+import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
 import type { Slug } from "../../domain/models/values"
 import {
 	type DesignPatch,
@@ -9,7 +10,13 @@ import {
 	type NewDesign,
 } from "../../domain/repositories/design-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { designPictureTable, designTable, taskTable } from "./schema"
+import {
+	agentWriteTable,
+	designPictureTable,
+	designSlugAliasTable,
+	designTable,
+	taskTable,
+} from "./schema"
 
 const designs = rowReaders(Design)
 
@@ -49,7 +56,20 @@ export const DesignRepositoryLive = Layer.effect(
 		const findAll = () => designs.many(selectDesigns().orderBy(asc(designTable.slug)))
 
 		const findBySlug = (slug: Slug) =>
-			designs.first(selectDesigns().where(eq(designTable.slug, slug)))
+			designs.first(
+				selectDesigns().where(
+					or(
+						eq(designTable.slug, slug),
+						inArray(
+							designTable.id,
+							db
+								.select({ id: designSlugAliasTable.designId })
+								.from(designSlugAliasTable)
+								.where(eq(designSlugAliasTable.slug, slug)),
+						),
+					),
+				),
+			)
 
 		const insert = (design: NewDesign) =>
 			Effect.gen(function* () {
@@ -64,12 +84,69 @@ export const DesignRepositoryLive = Layer.effect(
 						.returning({ id: designTable.id }),
 				)
 
-				return inserted.length === 0 ? Option.none() : yield* findBySlug(design.slug)
+				if (inserted.length === 0) return Option.none()
+
+				yield* wrapDbError(
+					db.delete(designSlugAliasTable).where(eq(designSlugAliasTable.slug, design.slug)),
+				)
+
+				return yield* findBySlug(design.slug)
+			})
+
+		// A design that takes a slug ends the alias of that slug, so a slug never means two designs.
+		const moveSlug = (design: Design, slug: Slug) =>
+			Effect.gen(function* () {
+				const taken = yield* wrapDbError(
+					db
+						.select({ id: designTable.id })
+						.from(designTable)
+						.where(and(eq(designTable.slug, slug), ne(designTable.id, design.id))),
+				)
+
+				if (taken.length > 0) return yield* new DuplicateDesignSlug({ slug })
+
+				yield* wrapDbError(
+					db.update(designTable).set({ slug }).where(eq(designTable.id, design.id)),
+				)
+				yield* wrapDbError(
+					db.delete(designSlugAliasTable).where(eq(designSlugAliasTable.slug, slug)),
+				)
+				yield* wrapDbError(
+					db
+						.insert(designSlugAliasTable)
+						.values({ slug: design.slug, designId: design.id })
+						.onConflictDoUpdate({
+							target: designSlugAliasTable.slug,
+							set: { designId: design.id, updatedAt: sql`now()` },
+						}),
+				)
+				// The log names a design by its slug, so the writes to the design stay under it.
+				yield* wrapDbError(
+					db
+						.update(agentWriteTable)
+						.set({ subjectRef: slug })
+						.where(
+							and(
+								eq(agentWriteTable.subjectKind, "design"),
+								eq(agentWriteTable.subjectRef, design.slug),
+							),
+						),
+				)
 			})
 
 		// Drizzle leaves a column untouched when its value is undefined.
 		const update = (slug: Slug, patch: DesignPatch) =>
 			Effect.gen(function* () {
+				const found = yield* findBySlug(slug)
+
+				if (Option.isNone(found)) return Option.none()
+
+				const design = found.value
+
+				if (patch.slug !== undefined && patch.slug !== design.slug) {
+					yield* moveSlug(design, patch.slug)
+				}
+
 				yield* wrapDbError(
 					db
 						.update(designTable)
@@ -79,10 +156,10 @@ export const DesignRepositoryLive = Layer.effect(
 							notes: patch.notes && Option.getOrNull(patch.notes),
 							updatedAt: sql`now()`,
 						})
-						.where(eq(designTable.slug, slug)),
+						.where(eq(designTable.id, design.id)),
 				)
 
-				return yield* findBySlug(slug)
+				return yield* findBySlug(patch.slug ?? design.slug)
 			})
 
 		return DesignRepository.of({ findAll, findBySlug, insert, update })

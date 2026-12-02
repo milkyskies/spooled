@@ -90,6 +90,7 @@ const movementsAfter = (initial: OrderStatus, statuses: ReadonlyArray<OrderStatu
 		}),
 		Layer.succeed(ProductRepository, {
 			setStockTarget: unused,
+			update: unused,
 			findAll: () => Effect.succeed([]),
 			findBySku: unused,
 			insert: unused,
