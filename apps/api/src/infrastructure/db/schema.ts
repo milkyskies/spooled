@@ -999,6 +999,7 @@ export const printerSlotTable = pgTable(
 		reportedColourHex: text("reported_colour_hex"),
 		reportedPresetId: text("reported_preset_id"),
 		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		emptySince: timestamp("empty_since", { withTimezone: true, mode: "date" }),
 		assignment: text("assignment").notNull().default("manual"),
 		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
 		...timestamps(),

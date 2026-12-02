@@ -256,7 +256,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The printer still reports, per tray, the material, colour and filament preset the user picked when loading it. spooled uses those to put the right spool in the slot without `LoadSpool`, and asks when it cannot tell.
 
 ### printer_slot change
-- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`).
+- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`), `emptySince` (nullable, when the slot first looked empty while it still holds a spool).
 - Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots. AMS HT unit 128 is `amsht1-1`, up to `amsht8-1`. Holder 255 is `external`, and the second holder 254 on a two-nozzle printer is `external2`.
 - `reportedMaterial` is empty text for a tray that holds a spool nobody has named on the printer, and null for an empty tray.
 - `reportedColourHex` is null when `tray_color` has an alpha of zero.
@@ -266,7 +266,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A profile records that a reported tray means that filament. `LoadSpool` on a slot whose tray has been reported saves or updates the profile for that tray's values, so the user answers once per filament.
 
 ### Behaviour
-- The listener compares each tray in a report with the stored slot. A tray that reports empty clears the slot's spool. A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
+- The listener compares each tray in a report with the stored slot. A tray that reports empty starts a wait, and the slot releases its spool only after the wait (see below). A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
 - The first report of a slot that already holds a spool records the values and keeps the spool, unless the tray is empty.
 - A clear presence bit (`tray_exist_bits`) makes an AMS tray empty. A partial report changes only the fields it carries. An AMS section whose presence bits are all clear while `power_on_flag` is false is ignored, because a printer shutting down can send it.
 - Match:
@@ -274,7 +274,9 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
   2. Otherwise, filaments of the reported material are candidates. The presets `GFS00`, `GFS02` and `GFS05` map to `PLA_SUPPORT`, `TPU-AMS` to `TPU`, and a type ending in `-S` to `<type>_SUPPORT`, such as `PLA-S` to `PLA_SUPPORT`. Every other type is the material itself, trimmed and capitalised, such as `PETG-CF`. A type that does not fit the material pattern maps to `OTHER`. With no filament of that material, the filaments recorded as `OTHER` are the candidates. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
   3. Spools of that filament that are not in another slot, `open` before `sealed`: one open spool is chosen; with no open spool, the oldest sealed one by `purchasedOn` is chosen. Choosing a spool never changes its status; recording a job opens it as before.
 - A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user. With more than one open spool the candidates are those spools. With no filament they are the free spools of the reported material. A filament with no free spool leaves the list empty.
+- Wait before a release: a slot that holds a spool and reports empty keeps the spool and stores `emptySince`. The wait is 2 minutes of reports. A silence of more than 30 s (a lost connection, a restart) starts the wait again, because no report is not proof that a slot is empty, and `updatedAt` is touched at most every 5 s to record when the slot was last heard from. The slot keeps the last reported values, so the same filament coming back ends the wait and changes nothing. A different filament matches at once, as before. `LoadSpool` and unloading clear `emptySince`. A print is charged to the spool the slot held when the print started, so a gap does not move a charge.
 - A job that prints from a slot with `assignment: asked` is recorded with `needsReview`, as part E does for an empty slot.
+- Mismatch: a slot that holds a spool, has a report and is not waiting is compared with the spool's filament. The materials are compared first, where a filament recorded as `OTHER` stands in for any material, then the colours, which differ when CIELAB ΔE76 is 40 or more. `GET /api/slot-mismatches` lists the slots that differ, each with the reason (`material` or `colour`), what the printer reports and what the spool is recorded as. Nothing is saved, and nothing is sent to the printer.
 - `ListSlots` returns the reported values, the assignment and the candidates. `LoadSpool` sets `assignment: manual`.
 
 ## H. Live printer status and serving the frontend
@@ -539,7 +541,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -548,6 +550,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
 | Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
+| Spool does not match its slot | After a tray report that changed a slot, when a mismatch (see [G](#g-slots-from-the-ams-report)) has no alert yet. Off by default | `mismatch:`, the slot, the spool's id and what the printer reported |
 | Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#s-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |

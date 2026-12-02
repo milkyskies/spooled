@@ -161,6 +161,7 @@ import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
+import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
@@ -830,6 +831,9 @@ const ReportsGroup = HttpApiGroup.make("reports").add(
 const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	HttpApiEndpoint.get("listSlots", "/printer-slots", {
 		success: Schema.Array(ListedPrinterSlot),
+	}),
+	HttpApiEndpoint.get("getSlotMismatches", "/slot-mismatches", {
+		success: Schema.Array(SlotMismatch),
 	}),
 	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
 		params: { slot: SlotName },

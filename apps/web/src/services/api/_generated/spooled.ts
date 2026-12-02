@@ -242,6 +242,7 @@ export interface AlertSettingsEncoded {
   printerLost: boolean;
   upkeepDue: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -1820,11 +1821,42 @@ export interface PrinterSlotEncoded {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: PrinterSlotEncodedAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart.
+ */
+export type SlotMismatchEncodedReason = typeof SlotMismatchEncodedReason[keyof typeof SlotMismatchEncodedReason];
+
+
+export const SlotMismatchEncodedReason = {
+  material: 'material',
+  colour: 'colour',
+} as const;
+
+export interface SlotMismatchEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  filamentName: string;
+  /** material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart. */
+  reason: SlotMismatchEncodedReason;
+  /** What the printer reports for the slot: the material as it reported it, or the colour as #rrggbb. */
+  reported: string;
+  /** What the spool's filament is recorded as: its material, or its colour as #rrggbb. */
+  recorded: string;
 }
 
 export type ListedPrinterSlotAssignment = typeof ListedPrinterSlotAssignment[keyof typeof ListedPrinterSlotAssignment];
@@ -1844,6 +1876,7 @@ export interface ListedPrinterSlot {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: ListedPrinterSlotAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
@@ -7256,6 +7289,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printerLost?: boolean;
   upkeepDue?: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 
@@ -10887,6 +10921,39 @@ export const getPrinterSlotsListSlotsUrl = () => {
 export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsListSlotsResponse> => {
 
   return apiFetch<printerSlotsListSlotsResponse>(getPrinterSlotsListSlotsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerSlotsGetSlotMismatchesResponse200 = {
+  data: SlotMismatchEncoded[]
+  status: 200
+}
+
+export type printerSlotsGetSlotMismatchesResponseSuccess = (printerSlotsGetSlotMismatchesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerSlotsGetSlotMismatchesResponse = (printerSlotsGetSlotMismatchesResponseSuccess)
+
+export const getPrinterSlotsGetSlotMismatchesUrl = () => {
+
+
+
+
+  return `/api/slot-mismatches`
+}
+
+export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsGetSlotMismatchesResponse> => {
+
+  return apiFetch<printerSlotsGetSlotMismatchesResponse>(getPrinterSlotsGetSlotMismatchesUrl(),
   {
     ...options,
     method: 'GET'
