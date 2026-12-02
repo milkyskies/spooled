@@ -18,6 +18,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { AgentWriteSubjectKind } from "../../domain/models/agent-write"
 import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
@@ -528,6 +529,48 @@ export const printJobEditTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [index("print_job_edit_print_job_id_at_idx").on(table.printJobId, table.at)],
+)
+
+export const agentWriteTable = pgTable(
+	"agent_write",
+	{
+		id: uuid("id").primaryKey(),
+		actor: text("actor").notNull(),
+		tool: text("tool").notNull(),
+		subjectKind: text("subject_kind"),
+		subjectRef: text("subject_ref"),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("agent_write_actor_at_idx").on(table.actor, table.at),
+		index("agent_write_subject_idx").on(table.subjectKind, table.subjectRef, table.at),
+		check("agent_write_subject_check", sql`(${table.subjectKind} is null) = (${table.subjectRef} is null)`),
+		check("agent_write_subject_kind_check", isOneOf(table.subjectKind, AgentWriteSubjectKind.literals)),
+	],
+)
+
+export const competitorSnapshotTable = pgTable(
+	"competitor_snapshot",
+	{
+		id: uuid("id").primaryKey(),
+		listingId: uuid("listing_id")
+			.notNull()
+			.references(() => listingTable.id),
+		shopName: text("shop_name").notNull(),
+		url: text("url").notNull(),
+		title: text("title").notNull(),
+		priceYen: integer("price_yen").notNull(),
+		imageUrls: text("image_urls").array().notNull().default(sql`'{}'`),
+		takenAt: timestamp("taken_at", { withTimezone: true, mode: "date" }).notNull(),
+		note: text("note"),
+		savedBy: text("saved_by").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("competitor_snapshot_listing_id_taken_at_idx").on(table.listingId, table.takenAt),
+		check("competitor_snapshot_price_yen_check", sql`${table.priceYen} >= 0`),
+	],
 )
 
 export const settingTable = pgTable("setting", {

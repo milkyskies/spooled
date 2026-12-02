@@ -1,9 +1,11 @@
 import { Layer } from "effect"
+import { AgentWriteRepositoryLive } from "./agent-write-repository"
 import { AlertPhoneRepositoryLive } from "./alert-phone-repository"
 import { AlertRepositoryLive } from "./alert-repository"
 import { AlertSettingsRepositoryLive } from "./alert-settings-repository"
 import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { BedRepositoryLive } from "./bed-repository"
+import { CompetitorSnapshotRepositoryLive } from "./competitor-snapshot-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { DesignSizeRepositoryLive } from "./design-size-repository"
@@ -35,6 +37,7 @@ import { TrayProfileRepositoryLive } from "./tray-profile-repository"
 import { WorkshopItemRepositoryLive } from "./workshop-item-repository"
 
 export const RepositoriesLive = Layer.mergeAll(
+	AgentWriteRepositoryLive,
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
@@ -50,6 +53,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	PlatformRepositoryLive,
 	PlatformRuleRepositoryLive,
 	ListingRepositoryLive,
+	CompetitorSnapshotRepositoryLive,
 	ListingImageRepositoryLive,
 	OrderRepositoryLive,
 	StockRepositoryLive,

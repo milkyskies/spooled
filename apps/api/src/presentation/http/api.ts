@@ -1,6 +1,10 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
+import { ListAgentWritesInput } from "../../application/use-case/list-agent-writes"
+import { ListCompetitorSnapshotsInput } from "../../application/use-case/list-competitor-snapshots"
+import { DeleteCompetitorSnapshotInput } from "../../application/use-case/delete-competitor-snapshot"
+import { SaveCompetitorSnapshotDetails } from "../../application/use-case/save-competitor-snapshot"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
@@ -62,6 +66,9 @@ import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
+import { AgentWrite, Assistant } from "../../domain/models/agent-write"
+import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
+import { CompetitorSnapshotNotFound } from "../../domain/models/competitor-snapshot-not-found"
 import { AlertOverview } from "../../domain/models/alert-entry"
 import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
 import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
@@ -886,6 +893,35 @@ const AlertsGroup = HttpApiGroup.make("alerts").add(
 	}),
 )
 
+const CompetitorsGroup = HttpApiGroup.make("competitors").add(
+	HttpApiEndpoint.get("listCompetitorSnapshots", "/listings/:listingId/competitors", {
+		params: ListCompetitorSnapshotsInput,
+		success: Schema.Array(CompetitorSnapshot),
+		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("saveCompetitorSnapshot", "/listings/:listingId/competitors", {
+		params: ListCompetitorSnapshotsInput,
+		payload: SaveCompetitorSnapshotDetails,
+		success: CompetitorSnapshot,
+		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.delete("deleteCompetitorSnapshot", "/competitors/:id", {
+		params: DeleteCompetitorSnapshotInput,
+		success: CompetitorSnapshot,
+		error: CompetitorSnapshotNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
+const AssistantsGroup = HttpApiGroup.make("assistants").add(
+	HttpApiEndpoint.get("listAssistants", "/assistants", {
+		success: Schema.Array(Assistant),
+	}),
+	HttpApiEndpoint.get("listAgentWrites", "/agent-writes", {
+		query: ListAgentWritesInput,
+		success: Schema.Array(AgentWrite),
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -912,5 +948,7 @@ export class Api extends HttpApi.make("api")
 		QueueGroup,
 		PrinterGroup,
 		AlertsGroup,
+		CompetitorsGroup,
+		AssistantsGroup,
 	)
 	.prefix("/api") {}
