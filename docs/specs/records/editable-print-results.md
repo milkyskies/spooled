@@ -9,7 +9,7 @@ Today the server accepts every correction below and keeps a history of each one.
 ## As built
 
 - A print on two spools is split by the owner in the app: the owner adds a spool and types the grams of each, and the page shows the total beside the grams the print had. Every spool is charged once, through the same correction that changes one spool, so a split, a move back, a changed amount, a removed spool and a weighing in between never charge a gram twice. An assistant cannot split, as before.
-- The items of a product made from several plates move once, on the run that completed the set, by the rules of the stock correction. The order is the order the runs were recorded.
+- The items of a product made from several plates move once, on the run that completed the set, by the rules of the stock correction. The order is the order the runs were recorded. A change of purpose counts the sets again too.
 
 **Status.** built · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
 
@@ -67,7 +67,7 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | A print becomes successful and names no plate that spooled knows | The result changes, stock does not, and the owner is told that no finished items are known |
 | The result changes from success to failed | The stock movement of that print is reversed with a correction movement. Spools and cost are not changed |
 | The result changes between success and not success on a run of a product made from several plates | The items of the product follow the complete sets over all its runs, counted in the order the runs were recorded. The run that completes a set holds the item, so the items can move to or from another run, and that run gets its own history row and the notice `ItemsMoved`. The change is refused when an item is already sold, or when the run was recorded before the product had all its plates (the products are named) |
-| The purpose changes on a run of a product made from several plates | The items sit on the run that completed the set, so the owner changes every run of that item. A purpose change alone never moves items between runs |
+| The purpose changes on a run of a product made from several plates | The run counts in or out of the stock count of its set, so the items are counted again over the runs for stock, as for a result change. A part moved to a test takes the item away, and moving it back brings it back |
 | The purpose or the result changes after sales used the stock | The change is refused when it would take stock below zero. The owner is told how many are missing |
 | A print is still running | Only notes can be edited. The record is not finished yet ([save a print when it starts](save-print-at-start.md)) |
 | The printer repeats its end report after an edit | The edit stays. A repeated report never overwrites a field the owner changed |
