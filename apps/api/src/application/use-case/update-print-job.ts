@@ -268,7 +268,7 @@ const setMoves = (
 
 			const set = plateSet(plates, product.productId, way.value)
 			const plateIds = set.map((member) => member.id)
-			const recordedFrom = setStartedAt(set)
+			const recordedFrom = setStartedAt(set, product.productId)
 			const quantity =
 				set[0]?.outputs.find((output) => output.productId === product.productId)?.quantity ?? 1
 
@@ -300,7 +300,7 @@ const setMoves = (
 				Option.toArray(Option.map(other.plateId, (plateId) => runOf(other, plateId, other))),
 			)
 			const was = Option.toArray(Option.map(job.plateId, (plateId) => runOf(job, plateId, job)))
-			const moved = itemsMoved(set, quantity, {
+			const moved = itemsMoved(set, product.productId, quantity, {
 				before: [...recorded, ...was],
 				after: [...recorded, runOf(job, plate.value.id, after)],
 			})

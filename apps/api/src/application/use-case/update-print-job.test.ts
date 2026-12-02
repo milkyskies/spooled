@@ -162,7 +162,6 @@ const clipPlate = new PlateRecord({
 	nozzleDiameterMm: Option.none(),
 	bedType: Option.none(),
 	slice: Option.none(),
-	outputsChangedAt: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
 	outputs: [{ ...clip(4), way: 1 }],

@@ -624,6 +624,7 @@ export type PlateRecordOutputsItem = {
      * @exclusiveMinimum 0
      */
   way: number;
+  joinedAt?: string;
 };
 
 export type PlateRecordFilamentsItemTemperatures = {
@@ -672,7 +673,6 @@ export interface PlateRecord {
   nozzleDiameterMm: PlateRecordNozzleDiameterMm;
   bedType: PlateRecordBedType;
   slice: PlateRecordSlice;
-  outputsChangedAt: string | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -857,6 +857,7 @@ export type ListedPlateOutputsItem = {
      * @exclusiveMinimum 0
      */
   way: number;
+  joinedAt?: string;
 };
 
 export type ListedPlateFilamentsItemTemperatures = {
@@ -949,7 +950,6 @@ export interface ListedPlate {
   nozzleDiameterMm: ListedPlateNozzleDiameterMm;
   bedType: ListedPlateBedType;
   slice: ListedPlateSlice;
-  outputsChangedAt: string | null;
   createdAt: string;
   updatedAt: string;
   /**

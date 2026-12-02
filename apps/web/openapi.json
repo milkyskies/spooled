@@ -10936,16 +10936,6 @@
 							}
 						]
 					},
-					"outputsChangedAt": {
-						"anyOf": [
-							{
-								"type": "string"
-							},
-							{
-								"type": "null"
-							}
-						]
-					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -10982,6 +10972,9 @@
 									"maximum": 9007199254740991,
 									"exclusiveMinimum": 0,
 									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
+								},
+								"joinedAt": {
+									"type": "string"
 								}
 							},
 							"required": [
@@ -11069,7 +11062,6 @@
 					"nozzleDiameterMm",
 					"bedType",
 					"slice",
-					"outputsChangedAt",
 					"createdAt",
 					"updatedAt",
 					"designSlug",
@@ -11347,16 +11339,6 @@
 							}
 						]
 					},
-					"outputsChangedAt": {
-						"anyOf": [
-							{
-								"type": "string"
-							},
-							{
-								"type": "null"
-							}
-						]
-					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -11393,6 +11375,9 @@
 									"maximum": 9007199254740991,
 									"exclusiveMinimum": 0,
 									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
+								},
+								"joinedAt": {
+									"type": "string"
 								}
 							},
 							"required": [
@@ -11540,7 +11525,6 @@
 					"nozzleDiameterMm",
 					"bedType",
 					"slice",
-					"outputsChangedAt",
 					"createdAt",
 					"updatedAt",
 					"designSlug",
