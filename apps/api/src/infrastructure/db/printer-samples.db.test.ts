@@ -97,7 +97,15 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("printer samples in the database
 				const settings = yield* (yield* AlertSettingsRepository).find()
 
 				expect(settings).toMatchObject({ printFinished: false, printCountdown: false })
-			}),
+			}).pipe(
+				// The settings row is shared, so the tests that run after this one must not find it.
+				Effect.ensuring(
+					makeWithDefaults().pipe(
+						Effect.flatMap((db) => db.execute(sql`delete from setting where key = 'alerts'`)),
+						Effect.orDie,
+					),
+				),
+			),
 		)
 	})
 })
