@@ -2466,6 +2466,15 @@
 							"maxLength": 100
 						},
 						"required": false
+					},
+					{
+						"name": "search",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "Words to find, such as white or elegoo petg. A spool matches when every word is in its filament name, key, brand, material, colour word, shop, notes or the name of its slot, such as slot 2. Case, full-width letters and hiragana against katakana make no difference. Words past the tenth are ignored."
+						},
+						"required": false
 					}
 				],
 				"security": [],
@@ -2869,6 +2878,115 @@
 								"required": [
 									"replaces"
 								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/colour-names": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.getColourNames",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ColourNames",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ColourNamesEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/reorder": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.getReorderForecast",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ReorderForecast",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReorderForecastEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/reorder/settings": {
+			"patch": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.updateReorderSettings",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ReorderSettings",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReorderSettingsEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"deliveryDays": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 365,
+										"description": "Days a spool takes to arrive after it is ordered."
+									},
+									"marginDays": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 365,
+										"description": "Days of use to keep on hand besides the delivery time."
+									},
+									"stopWatching": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"description": "Filaments to leave off the forecast."
+									},
+									"startWatching": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"description": "Filaments to put back on the forecast."
+									}
+								},
 								"additionalProperties": false
 							}
 						}
@@ -17397,6 +17515,231 @@
 					"_tag",
 					"id",
 					"current"
+				],
+				"additionalProperties": false
+			},
+			"ReorderSettingsEncoded": {
+				"type": "object",
+				"properties": {
+					"deliveryDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365,
+						"description": "Days a spool takes to arrive after it is ordered."
+					},
+					"marginDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365,
+						"description": "Days of use to keep on hand besides the delivery time."
+					},
+					"unwatched": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"description": "Filaments the owner stopped watching. They stay off the forecast until switched back."
+					}
+				},
+				"required": [
+					"deliveryDays",
+					"marginDays",
+					"unwatched"
+				],
+				"additionalProperties": false
+			},
+			"ReorderForecastEncoded": {
+				"type": "object",
+				"properties": {
+					"settings": {
+						"$ref": "#/components/schemas/ReorderSettingsEncoded"
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ReorderRowEncoded"
+						},
+						"description": "The watched filaments that have stock and some use or queue need, most urgent first."
+					},
+					"unwatched": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"filamentName": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								}
+							},
+							"required": [
+								"filamentKey",
+								"filamentName"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"settings",
+					"rows",
+					"unwatched"
+				],
+				"additionalProperties": false
+			},
+			"ReorderRowEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"filamentName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"stockGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "Remaining grams of every spool of the filament that is not empty, sealed spools included."
+					},
+					"gramsPerDay": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"daysLeft": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reorderBy": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"queueNeedGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "What the queued runs need of this filament, from the plates' estimates."
+					},
+					"queueShortGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "How much of the queue's need the stock does not cover."
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"outSoon",
+							"low",
+							"ok",
+							"noForecast"
+						],
+						"description": "outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate."
+					}
+				},
+				"required": [
+					"filamentKey",
+					"filamentName",
+					"stockGrams",
+					"gramsPerDay",
+					"daysLeft",
+					"reorderBy",
+					"queueNeedGrams",
+					"queueShortGrams",
+					"state"
+				],
+				"additionalProperties": false
+			},
+			"ColourNamesEncoded": {
+				"type": "object",
+				"properties": {
+					"filaments": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/FilamentColourNameEncoded"
+						},
+						"description": "One entry for each filament that has a colour. The names are worked out when asked and stored nowhere."
+					},
+					"slots": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SlotColourNameEncoded"
+						}
+					}
+				},
+				"required": [
+					"filaments",
+					"slots"
+				],
+				"additionalProperties": false
+			},
+			"SlotColourNameEncoded": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"name": {
+						"type": "string",
+						"description": "Names the colour the printer reports for a slot with no chosen spool: like and the name of the owner's nearest filament when one is near enough, otherwise about and a plain colour word."
+					}
+				},
+				"required": [
+					"slot",
+					"name"
+				],
+				"additionalProperties": false
+			},
+			"FilamentColourNameEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"description": "The plain colour word of the filament's colour, such as light grey, with flecks added for a flecked filament."
+					}
+				},
+				"required": [
+					"filamentKey",
+					"name"
 				],
 				"additionalProperties": false
 			},

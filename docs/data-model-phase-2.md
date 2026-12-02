@@ -551,3 +551,24 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
+
+## Q. Spool upkeep
+
+Colour names, spool search and the reorder forecast store nothing about spools. The only stored part is the reorder settings.
+
+### Colour names
+`GET /api/colour-names` answers one English name for each filament that has a colour, and one for each printer slot. The name of a filament is the nearest of 27 plain colour words by colour distance (`deltaE76`), with " with flecks" added when the filament has a speckle colour. A slot with a chosen spool has no name. A slot without one is named "like" and the name of the owner's nearest filament when one is near enough by the slot-matching threshold, otherwise "about" and a colour word. A slot that reports no colour has no name. Names are worked out when asked and stored nowhere.
+
+### Spool search
+`ListSpools` (`GET /api/spools?search=` and the MCP tool) takes `search`, words such as `elegoo petg` or `slot 2`. A spool matches when every word is found in its filament key, name, brand or material, its colour word, its shop, its notes or the name of the slot it sits in. Case, full-width letters and hiragana against katakana make no difference, and words past the tenth are ignored. The filters `status` and `filamentKey` still apply first, and empty spools are listed, because the shelf hides them in the browser.
+
+### Reorder forecast
+`GET /api/reorder` and the tool `GetReorderForecast` answer the settings, one row per watched filament that has stock and some use or queue need, most urgent first, and the filaments that are not watched. A row holds `stockGrams`, `gramsPerDay`, `daysLeft`, `reorderBy` (a Japan date), `queueNeedGrams`, `queueShortGrams` and a `state`.
+
+- **Window and rate.** The last 90 days of recorded prints of any outcome and purpose. The rate is the grams used over the days from the first day of use in the window to today. Fewer than two days with use gives no rate.
+- **Stock.** Remaining grams of every spool that is not empty.
+- **Reorder point.** Rate times `deliveryDays`, plus `marginDays` of use. `reorderBy` is the day the stock reaches it.
+- **State.** `outSoon` when the days left are no more than `deliveryDays`, `low` when the stock is at or below the reorder point or the queued runs need more than the stock, `noForecast` with no rate and no queue shortfall, otherwise `ok`.
+- **Queue need.** The grams the plates of `queued` entries need of the filament, from the plates' estimates.
+
+The settings are the `setting` row with the key `reorder`: `deliveryDays` (default 5), `marginDays` (default 14) and `unwatched`, the filament keys left off the forecast. `PATCH /api/reorder/settings` and the tool `UpdateReorderSettings` change the days, add keys with `stopWatching` and remove them with `startWatching`. A key in both lists is watched. Nothing orders filament.

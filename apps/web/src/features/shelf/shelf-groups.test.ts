@@ -113,3 +113,13 @@ describe("groupShelf", () => {
 		expect(group?.material).toBe("UNKNOWN")
 	})
 })
+
+describe("groupShelf with empty spools", () => {
+	it("leaves empty spools out unless asked", () => {
+		const filaments = [filament("pla-white", "White", "PLA")]
+		const spools = [spool("a", "pla-white", 0, "empty"), spool("b", "pla-white", 300)]
+
+		expect(groupShelf(spools, filaments, [])[0]?.spools).toHaveLength(1)
+		expect(groupShelf(spools, filaments, [], true)[0]?.spools).toHaveLength(2)
+	})
+})
