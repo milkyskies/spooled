@@ -11,6 +11,7 @@ export const UpdateAlertSettingsChanges = Schema.Struct({
 	printCountdown: Schema.optionalKey(Schema.Boolean),
 	upkeepDue: Schema.optionalKey(Schema.Boolean),
 	filamentShort: Schema.optionalKey(Schema.Boolean),
+	slotMismatch: Schema.optionalKey(Schema.Boolean),
 	quietHours: Schema.optionalKey(Schema.OptionFromNullOr(QuietHours)),
 })
 export type UpdateAlertSettingsChanges = typeof UpdateAlertSettingsChanges.Type

@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Schema, Struct } from "effect"
 import { Plate, PlateFilament, PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import type { SliceReport } from "../../domain/models/plate-slice"
-import { PrintJobOutput } from "../../domain/models/print-job"
+import { PlateOutput } from "../../domain/models/print-job"
 import { Slug } from "../../domain/models/values"
 import {
 	type NewPlate,
@@ -27,7 +27,7 @@ import {
 } from "./schema"
 
 const plates = rowReaders(Schema.Struct({ ...Plate.fields, designSlug: Slug }))
-const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PrintJobOutput.fields }))
+const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PlateOutput.fields }))
 const plateFilaments = rowReaders(Schema.Struct({ plateId: PlateId, ...PlateFilament.fields }))
 
 // The slice report and the temperatures are flat columns in the table and one value each in the domain.
@@ -99,6 +99,7 @@ export const PlateRepositoryLive = Layer.effect(
 							productId: plateOutputTable.productId,
 							productSku: productTable.sku,
 							quantity: plateOutputTable.quantity,
+							way: plateOutputTable.way,
 						})
 						.from(plateOutputTable)
 						.innerJoin(productTable, eq(plateOutputTable.productId, productTable.id))

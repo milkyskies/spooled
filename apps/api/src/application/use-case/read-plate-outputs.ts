@@ -9,13 +9,13 @@ export const readPlateOutputs = (plate: PlateRecord, runKind: { readonly forStoc
 	Effect.gen(function* () {
 		const repository = yield* PlateRepository
 		const plates = yield* repository.findAll({})
-		const finished = yield* Effect.forEach(plate.outputs, ({ productId, quantity }) =>
-			readPlateRuns(plates, productId, runKind).pipe(
+		const finished = yield* Effect.forEach(plate.outputs, ({ productId, quantity, way }) =>
+			readPlateRuns(plates, productId, way, runKind).pipe(
 				Effect.map((runs) => ({
 					productId,
 					quantity: itemsFinishedByRun({
 						plateId: plate.id,
-						set: plateSet(plates, productId),
+						set: plateSet(plates, productId, way),
 						quantity,
 						runs,
 					}),

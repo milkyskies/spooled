@@ -83,6 +83,16 @@ export const PrintJobOutput = Schema.Struct({
 })
 export type PrintJobOutput = typeof PrintJobOutput.Type
 
+// One product a plate prints. A way is one way of making the product: plates with the same way make it together, and a product with two ways can come from either.
+export const PlateOutput = Schema.Struct({
+	...PrintJobOutput.fields,
+	way: Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+		description:
+			"Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default.",
+	}),
+})
+export type PlateOutput = typeof PlateOutput.Type
+
 export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRecord")({
 	designSlug: Schema.OptionFromNullOr(Slug),
 	leftNozzleKey: Schema.OptionFromNullOr(NozzleKey),

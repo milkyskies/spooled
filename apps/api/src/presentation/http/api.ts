@@ -27,6 +27,7 @@ import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListFilamentTestsInput } from "../../application/use-case/list-filament-tests"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
+import { OwedPrints } from "../../application/use-case/list-owed-prints"
 import { ListPlatesInput } from "../../application/use-case/list-plates"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
@@ -156,13 +157,14 @@ import { PrintStatistics } from "../../domain/models/print-statistics"
 import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
-import { ProductCost } from "../../domain/models/product-cost"
+import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
+import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
@@ -357,7 +359,7 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
 		params: { sku: Sku },
 		query: ProductCostRange,
-		success: ProductCost,
+		success: ProductCostBreakdown,
 		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {
@@ -833,6 +835,9 @@ const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 	HttpApiEndpoint.get("listSlots", "/printer-slots", {
 		success: Schema.Array(ListedPrinterSlot),
 	}),
+	HttpApiEndpoint.get("getSlotMismatches", "/slot-mismatches", {
+		success: Schema.Array(SlotMismatch),
+	}),
 	HttpApiEndpoint.put("loadSpool", "/printer-slots/:slot", {
 		params: { slot: SlotName },
 		payload: LoadSpoolChanges,
@@ -950,6 +955,9 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
+	}),
+	HttpApiEndpoint.get("listOwedPrints", "/queue/owed", {
+		success: OwedPrints,
 	}),
 	HttpApiEndpoint.post("planQueue", "/queue/plan", {
 		success: PlanQueueResult,

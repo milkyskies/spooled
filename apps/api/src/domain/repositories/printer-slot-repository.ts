@@ -11,6 +11,7 @@ export type SlotState = Pick<
 	| "reportedColourHex"
 	| "reportedPresetId"
 	| "reportedAt"
+	| "emptySince"
 	| "assignment"
 	| "candidateSpoolIds"
 >

@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { listOwedPrints, OwedPrints } from "../../application/use-case/list-owed-prints"
 import { listQueue } from "../../application/use-case/list-queue"
 import { PlanQueueResult, planQueue } from "../../application/use-case/plan-queue"
 import {
@@ -28,6 +29,12 @@ import type { StockRepository } from "../../domain/repositories/stock-repository
 import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
+
+const ListOwedPrintsTool = Tool.make("ListOwedPrints", {
+	description:
+		"Read the print runs that PlanQueue would add now, without adding them: for each run the plate, and the paid order it is for with the day that order must ship. Runs for orders come first, the soonest due first. unplanned lists short products that no plate makes. Use it to tell the owner what is still owed, for instance after a failed print.",
+	success: OwedPrints,
+}).annotate(Tool.Readonly, true)
 
 const PlanQueueTool = Tool.make("PlanQueue", {
 	description:
@@ -58,6 +65,7 @@ const ListQueueTool = Tool.make("ListQueue", {
 }).annotate(Tool.Readonly, true)
 
 export const QueueToolkit = Toolkit.make(
+	ListOwedPrintsTool,
 	PlanQueueTool,
 	AddQueueEntryTool,
 	UpdateQueueEntryTool,
@@ -85,6 +93,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 		>()
 
 		return {
+			ListOwedPrints: () => listOwedPrints().pipe(Effect.provide(services), Effect.orDie),
 			PlanQueue: () => planQueue().pipe(Effect.provide(services), Effect.orDie),
 			AddQueueEntry: (input) =>
 				addQueueEntry(input).pipe(

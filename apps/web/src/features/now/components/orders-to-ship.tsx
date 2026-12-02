@@ -1,8 +1,10 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { countByPlate, plateCountText, runsForOrder } from "@/features/queue/owed-prints"
 import { Panel } from "@/features/shared/components/panel"
 import { formatDay, todayIso } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getOrdersToShipQueryOptions } from "@/services/api/order/get-orders-to-ship-query-options"
+import { getOwedPrintsQueryOptions } from "@/services/api/queue/get-owed-prints-query-options"
 
 const shipLabel = (shipBy: string | undefined, today: string) => {
 	if (!shipBy) return "no ship date"
@@ -14,7 +16,9 @@ const shipLabel = (shipBy: string | undefined, today: string) => {
 
 export function OrdersToShip() {
 	const { data: orders } = useSuspenseQuery(getOrdersToShipQueryOptions())
+	const { data: owed } = useSuspenseQuery(getOwedPrintsQueryOptions())
 	const today = todayIso()
+	const stillToPrint = (orderId: string) => countByPlate(runsForOrder(owed.runs, orderId))
 	const dueNow = orders.filter((order) => order.shipBy !== undefined && order.shipBy <= today)
 
 	return (
@@ -38,6 +42,11 @@ export function OrdersToShip() {
 									<p className="truncate text-xs text-muted-foreground">
 										{order.platformKey} {order.platformOrderId}
 									</p>
+									{stillToPrint(order.id).length > 0 && (
+										<p className="text-xs wrap-anywhere">
+											Still to print: {stillToPrint(order.id).map(plateCountText).join(", ")}
+										</p>
+									)}
 								</div>
 								<span className={cn("shrink-0", urgent && "font-medium text-late")}>
 									{shipLabel(order.shipBy, today)}
