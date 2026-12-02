@@ -14,6 +14,7 @@ export type AlertEvent =
 	| "printFailed"
 	| "printerProblem"
 	| "printerLost"
+	| "upkeepDue"
 	| "filamentShort"
 
 // Both times are HH:mm in Japan time.

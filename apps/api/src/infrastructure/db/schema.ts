@@ -58,6 +58,7 @@ import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
+import { UpkeepOwnerKind } from "../../domain/models/upkeep"
 import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
@@ -1064,3 +1065,43 @@ export const queueEntryTable = pgTable(
 		),
 	],
 )
+
+export const upkeepTaskTable = pgTable(
+	"upkeep_task",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		note: text("note"),
+		ownerKind: text("owner_kind").notNull(),
+		nozzleId: uuid("nozzle_id").references(() => nozzleTable.id),
+		bedId: uuid("bed_id").references(() => bedTable.id),
+		intervalHours: integer("interval_hours"),
+		intervalSource: text("interval_source"),
+		...timestamps(),
+	},
+	(table) => [
+		check("upkeep_task_owner_kind_check", isOneOf(table.ownerKind, UpkeepOwnerKind.literals)),
+		check(
+			"upkeep_task_owner_check",
+			sql`(${table.ownerKind} = 'printer' and ${table.nozzleId} is null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'nozzle' and ${table.nozzleId} is not null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'bed' and ${table.bedId} is not null and ${table.nozzleId} is null)`,
+		),
+		check(
+			"upkeep_task_interval_check",
+			sql`${table.intervalHours} is null or (${table.intervalHours} > 0 and ${table.intervalSource} is not null)`,
+		),
+	],
+)
+
+export const upkeepLogTable = pgTable("upkeep_log", {
+	id: uuid("id").primaryKey(),
+	taskId: uuid("task_id").references(() => upkeepTaskTable.id, { onDelete: "set null" }),
+	taskName: text("task_name").notNull(),
+	ownerName: text("owner_name").notNull(),
+	doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }).notNull(),
+	minutesAtDone: integer("minutes_at_done").notNull(),
+	comment: text("comment"),
+	doneBy: text("done_by").notNull(),
+	...timestamps(),
+})

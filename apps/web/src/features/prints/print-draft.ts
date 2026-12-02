@@ -80,6 +80,10 @@ export const spoolUses = (spools: ReadonlyArray<SpoolDraft>): ReadonlyArray<Spoo
 			grams: toHundredths(gramsIn(spool.grams)) / 100,
 		}))
 
+// The grams of all rows together, so a print on two spools shows what the split adds up to.
+export const totalGrams = (spools: ReadonlyArray<SpoolDraft>) =>
+	spoolUses(spools).reduce((sum, use) => sum + toHundredths(use.grams), 0) / 100
+
 const spoolProblem = (spool: SpoolDraft, spools: ReadonlyArray<SpoolDraft>) => {
 	if (spool.spoolId === "") return "Choose a spool."
 	if (spools.some((other) => other.row !== spool.row && other.spoolId === spool.spoolId)) {

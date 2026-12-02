@@ -20,6 +20,8 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	printerLost: Schema.Boolean,
 	// Keeps the time left of a running print in a quiet notification, which the server replaces every minute. Settings saved before it existed read as off.
 	printCountdown: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+	// Off until the owner has chosen the intervals worth being told about.
+	upkeepDue: Schema.Boolean,
 	// Alerts stored before this one existed hold no value, and read as off.
 	filamentShort: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 	// Null when quiet hours are off.
@@ -32,6 +34,7 @@ export const AlertEvent = Schema.Literals([
 	"printerProblem",
 	"printerLost",
 	"printCountdown",
+	"upkeepDue",
 	"filamentShort",
 ])
 export type AlertEvent = typeof AlertEvent.Type
@@ -42,6 +45,7 @@ export const defaultAlertSettings = new AlertSettings({
 	printerProblem: true,
 	printerLost: true,
 	printCountdown: false,
+	upkeepDue: false,
 	filamentShort: false,
 	quietHours: Option.none(),
 })
