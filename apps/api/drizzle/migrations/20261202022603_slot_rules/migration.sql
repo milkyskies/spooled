@@ -1,0 +1,1 @@
+ALTER TABLE "printer_slot" ADD COLUMN "empty_since" timestamp with time zone;

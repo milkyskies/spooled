@@ -256,7 +256,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The printer still reports, per tray, the material, colour and filament preset the user picked when loading it. spooled uses those to put the right spool in the slot without `LoadSpool`, and asks when it cannot tell.
 
 ### printer_slot change
-- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`).
+- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`), `emptySince` (nullable, when the slot first looked empty while it still holds a spool).
 - Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots. AMS HT unit 128 is `amsht1-1`, up to `amsht8-1`. Holder 255 is `external`, and the second holder 254 on a two-nozzle printer is `external2`.
 - `reportedMaterial` is empty text for a tray that holds a spool nobody has named on the printer, and null for an empty tray.
 - `reportedColourHex` is null when `tray_color` has an alpha of zero.
@@ -266,7 +266,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A profile records that a reported tray means that filament. `LoadSpool` on a slot whose tray has been reported saves or updates the profile for that tray's values, so the user answers once per filament.
 
 ### Behaviour
-- The listener compares each tray in a report with the stored slot. A tray that reports empty clears the slot's spool. A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
+- The listener compares each tray in a report with the stored slot. A tray that reports empty starts a wait, and the slot releases its spool only after the wait (see below). A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
 - The first report of a slot that already holds a spool records the values and keeps the spool, unless the tray is empty.
 - A clear presence bit (`tray_exist_bits`) makes an AMS tray empty. A partial report changes only the fields it carries. An AMS section whose presence bits are all clear while `power_on_flag` is false is ignored, because a printer shutting down can send it.
 - Match:
@@ -274,7 +274,9 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
   2. Otherwise, filaments of the reported material are candidates. The presets `GFS00`, `GFS02` and `GFS05` map to `PLA_SUPPORT`, `TPU-AMS` to `TPU`, and a type ending in `-S` to `<type>_SUPPORT`, such as `PLA-S` to `PLA_SUPPORT`. Every other type is the material itself, trimmed and capitalised, such as `PETG-CF`. A type that does not fit the material pattern maps to `OTHER`. With no filament of that material, the filaments recorded as `OTHER` are the candidates. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
   3. Spools of that filament that are not in another slot, `open` before `sealed`: one open spool is chosen; with no open spool, the oldest sealed one by `purchasedOn` is chosen. Choosing a spool never changes its status; recording a job opens it as before.
 - A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user. With more than one open spool the candidates are those spools. With no filament they are the free spools of the reported material. A filament with no free spool leaves the list empty.
+- Wait before a release: a slot that holds a spool and reports empty keeps the spool and stores `emptySince`. The wait is 2 minutes of reports. A silence of more than 30 s (a lost connection, a restart) starts the wait again, because no report is not proof that a slot is empty, and `updatedAt` is touched at most every 5 s to record when the slot was last heard from. The slot keeps the last reported values, so the same filament coming back ends the wait and changes nothing. A different filament matches at once, as before. `LoadSpool` and unloading clear `emptySince`. A print is charged to the spool the slot held when the print started, so a gap does not move a charge.
 - A job that prints from a slot with `assignment: asked` is recorded with `needsReview`, as part E does for an empty slot.
+- Mismatch: a slot that holds a spool, has a report and is not waiting is compared with the spool's filament. The materials are compared first, where a filament recorded as `OTHER` stands in for any material, then the colours, which differ when CIELAB ΔE76 is 40 or more. `GET /api/slot-mismatches` lists the slots that differ, each with the reason (`material` or `colour`), what the printer reports and what the spool is recorded as. Nothing is saved, and nothing is sent to the printer.
 - `ListSlots` returns the reported values, the assignment and the candidates. `LoadSpool` sets `assignment: manual`.
 
 ## H. Live printer status and serving the frontend
@@ -289,6 +291,13 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.
+- `slotLines` lists the [slot lines](#slot-lines) of the latest open running print, worked out from the slots as they are now, and is empty when nothing prints or the plate was not read.
+
+### Slot lines
+- A slot line compares the grams a filament of a plate needs with the grams recorded on the spool in a slot. It is derived on every read and stored nowhere. `_tag` is `Enough`, `Short`, `NoSpool`, `NoSlot` or `Unknown`. Only `Enough` is not a warning.
+- For a queued plate, the slot that stands for a filament is the one holding it with the most grams left. `NoSlot` means no slot holds it. For a running print with a trusted plate, the slots are the trays the printer reported as used, and a used slot with no spool is `NoSpool`. A plate that was not read, or a distrusted one, gives `Unknown`.
+- Grams under 0.1 are ignored, as when charging. An empty spool counts as 0 g. No margin is added to the plate's grams.
+- The lines only warn. They are on `ListQueue` and `GetPrinterStatus` as `slotLines`, and they never change `readiness` or `readyToStart`.
 
 ### Serving the frontend
 - In production the API serves `apps/web/dist` at `/` when the folder exists, with `index.html` for any path that is not `/api/*`, `/mcp` or a file. One origin, so no CORS.
@@ -532,7 +541,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, all on by default, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default).
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -540,6 +549,9 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 | Print finished, failed or cancelled | In the transaction that stores the [print's end](#running-prints) | `end:` and the `printerJobId` |
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
+| Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
+| Spool does not match its slot | After a tray report that changed a slot, when a mismatch (see [G](#g-slots-from-the-ams-report)) has no alert yet. Off by default | `mismatch:`, the slot, the spool's id and what the printer reported |
+| Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#s-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
@@ -556,3 +568,57 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
+
+## Q. Spool upkeep
+
+Colour names, spool search and the reorder forecast store nothing about spools. The only stored part is the reorder settings.
+
+### Colour names
+`GET /api/colour-names` answers one English name for each filament that has a colour, and one for each printer slot. The name of a filament is the nearest of 27 plain colour words by colour distance (`deltaE76`), with " with flecks" added when the filament has a speckle colour. A slot with a chosen spool has no name. A slot without one is named "like" and the name of the owner's nearest filament when one is near enough by the slot-matching threshold, otherwise "about" and a colour word. A slot that reports no colour has no name. Names are worked out when asked and stored nowhere.
+
+### Spool search
+`ListSpools` (`GET /api/spools?search=` and the MCP tool) takes `search`, words such as `elegoo petg` or `slot 2`. A spool matches when every word is found in its filament key, name, brand or material, its colour word, its shop, its notes or the name of the slot it sits in. Case, full-width letters and hiragana against katakana make no difference, and words past the tenth are ignored. The filters `status` and `filamentKey` still apply first, and empty spools are listed, because the shelf hides them in the browser.
+
+### Reorder forecast
+`GET /api/reorder` and the tool `GetReorderForecast` answer the settings, one row per watched filament that has stock and some use or queue need, most urgent first, and the filaments that are not watched. A row holds `stockGrams`, `gramsPerDay`, `daysLeft`, `reorderBy` (a Japan date), `queueNeedGrams`, `queueShortGrams` and a `state`.
+
+- **Window and rate.** The last 90 days of recorded prints of any outcome and purpose. The rate is the grams used over the days from the first day of use in the window to today. Fewer than two days with use gives no rate.
+- **Stock.** Remaining grams of every spool that is not empty.
+- **Reorder point.** Rate times `deliveryDays`, plus `marginDays` of use. `reorderBy` is the day the stock reaches it.
+- **State.** `outSoon` when the days left are no more than `deliveryDays`, `low` when the stock is at or below the reorder point or the queued runs need more than the stock, `noForecast` with no rate and no queue shortfall, otherwise `ok`.
+- **Queue need.** The grams the plates of `queued` entries need of the filament, from the plates' estimates.
+
+The settings are the `setting` row with the key `reorder`: `deliveryDays` (default 5), `marginDays` (default 14) and `unwatched`, the filament keys left off the forecast. `PATCH /api/reorder/settings` and the tool `UpdateReorderSettings` change the days, add keys with `stopWatching` and remove them with `startWatching`. A key in both lists is watched. Nothing orders filament.
+
+## R. Print statistics
+
+`GET /api/reports/print-statistics` and the tool `GetPrintStatistics` count the recorded prints, all time or for one `year`, the year of `startedAt` in Japan. Nothing is stored. Every figure is worked out from the recorded prints when asked.
+
+- A run counts as `stock` when its purpose is `stock` and it is not flagged for review. Every other run is listed apart, under `review` first (a run flagged for review, whatever its purpose), then `test`, `personal` or `gift`. Apart groups never add to the stock figures.
+- A group holds `runs`, `completed`, `failed`, `cancelled`, `minutes` and `grams`. Cancelled runs stay out of `successRatePercent`, which is completed divided by completed plus failed, rounded to one decimal. It is null when no run completed or failed.
+- `runsWithoutMinutes` and `runsWithoutGrams` count the runs that lack the figure, so a reader can tell that the minutes or grams are at least what is shown. Grams are summed exactly.
+- The report lists the stock figures by month (newest first), by design (most runs first, a run of no design under a null slug) and the grams per filament (most grams first). No money figure is part of it.
+
+## S. Upkeep
+
+Reminders from print hours. A reminder never acts on the printer.
+
+### upkeep_task
+`id`, `name`, `note`, `owner_kind` (`printer`, `nozzle` or `bed`), `nozzle_id` or `bed_id` (exactly the one the owner kind names), `interval_hours` and `interval_source`, and the timestamps. A task with an interval must have a source, and a task without one is only a reminder. spooled ships no task and no interval.
+
+### upkeep_log
+`id`, `task_id` (null once the task is deleted), `task_name` and `owner_name` as they were, `done_at`, `minutes_at_done`, `comment` and `done_by` (`owner` or an assistant's name). A log row is never changed. The owner may delete one.
+
+### Counting
+- Hours are the `minutes` of recorded runs. A failed or cancelled run counts, because the machine moved. A run with no minutes counts for nothing and is counted in `runsWithoutMinutes`.
+- The printer counts every run plus its baseline. The baseline is stored as `printerBaselineMinutes` in the `setting` table, set in whole hours by `PUT /api/upkeep/printer-baseline`.
+- A nozzle counts every run that had it fitted on either side, and a build plate every run that had it fitted. A run that did not record the item counts for the printer only. A swap splits the hours, because each item keeps the runs it was fitted for.
+- Marking a task done writes a log row holding the owner's minutes at that moment. The task's hours are the owner's minutes now minus the minutes of its newest log row, never below zero. Deleting that row returns the task to the row before.
+- A task is `due` when its hours reach `interval_hours` times 60 minutes, `ok` before, and `noInterval` without an interval. A task never turns due without an interval.
+- Nothing is kept in memory, so a restart changes no hours.
+
+### Alert
+A reported print that is stored brings its alert in the same transaction. A task alerts when the print took it from below its interval to at or above it. A task that was already due stays quiet, and a print on another nozzle or build plate does not count for a task of this one. Jobs entered by hand do not alert.
+
+### Routes
+`GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.

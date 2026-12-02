@@ -29,6 +29,7 @@ const slot = (
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
+		emptySince: Option.none(),
 		assignment,
 		candidateSpoolIds: [],
 		createdAt: new Date(0),
@@ -75,6 +76,7 @@ const finishedPrint = (changes: Partial<FinishedPrint> = {}): FinishedPrint => (
 		plateIndex: Option.none(),
 	},
 	plate: trusted([black, 40], [white, 10]),
+	faults: Option.none(),
 	...changes,
 })
 

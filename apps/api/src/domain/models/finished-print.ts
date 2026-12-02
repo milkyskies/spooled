@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { PlateAtStart } from "./plate-at-start"
 import { PrinterJobId, PrintOutcome } from "./print-job"
+import { SeenFault } from "./printer-fault"
 
 // Everything the printer said that helps find the sliced file of a print.
 export const PrintFile = Schema.Struct({
@@ -28,5 +29,7 @@ export const FinishedPrint = Schema.Struct({
 	file: PrintFile,
 	// None when spooled never saw this run printing under a plate name.
 	plate: Schema.OptionFromNullOr(PlateAtStart),
+	// The faults the printer listed during the run, oldest first. A print stored before this field existed has none.
+	faults: Schema.OptionFromOptionalNullOr(Schema.Array(SeenFault)),
 })
 export type FinishedPrint = typeof FinishedPrint.Type
