@@ -5,7 +5,7 @@ import { SpoolId } from "../models/spool"
 import { holdMs, holdStep, silenceMs, touchMs } from "./slot-hold"
 
 const start = new Date("2026-12-01T10:00:00Z")
-const after = (ms: number) => new Date(start.getTime() + ms)
+const at = (ms: number) => new Date(start.getTime() + ms)
 
 const slot = (emptySinceMs: number | undefined, updatedMs: number) =>
 	new PrinterSlot({
@@ -15,29 +15,29 @@ const slot = (emptySinceMs: number | undefined, updatedMs: number) =>
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.some(start),
-		emptySince: Option.fromUndefinedOr(emptySinceMs).pipe(Option.map(after)),
+		emptySince: Option.fromUndefinedOr(emptySinceMs).pipe(Option.map(at)),
 		assignment: "manual",
 		candidateSpoolIds: [],
 		createdAt: start,
-		updatedAt: after(updatedMs),
+		updatedAt: at(updatedMs),
 	})
 
 describe("holdStep", () => {
 	it("begins the wait at the first empty report", () => {
-		expect(holdStep(slot(undefined, 0), after(1000))._tag).toBe("Begin")
+		expect(holdStep(slot(undefined, 0), at(1000))._tag).toBe("Begin")
 	})
 
 	it("keeps the spool through the wait and writes the slot now and then", () => {
-		expect(holdStep(slot(0, 1000), after(2000))._tag).toBe("Keep")
-		expect(holdStep(slot(0, 1000), after(1000 + touchMs))._tag).toBe("Touch")
+		expect(holdStep(slot(0, 1000), at(2000))._tag).toBe("Keep")
+		expect(holdStep(slot(0, 1000), at(1000 + touchMs))._tag).toBe("Touch")
 	})
 
 	it("releases the spool once the wait is over and the printer kept reporting", () => {
-		expect(holdStep(slot(0, holdMs - 1000), after(holdMs))._tag).toBe("Release")
+		expect(holdStep(slot(0, holdMs - 1000), at(holdMs))._tag).toBe("Release")
 	})
 
-	it("starts the wait again after a silence, even when the wait would be over", () => {
-		expect(holdStep(slot(0, 1000), after(1000 + silenceMs + 1))._tag).toBe("Begin")
-		expect(holdStep(slot(0, 1000), after(holdMs + 5000))._tag).toBe("Begin")
+	it("starts the wait again at a silence, even when the wait would be over", () => {
+		expect(holdStep(slot(0, 1000), at(1000 + silenceMs + 1))._tag).toBe("Begin")
+		expect(holdStep(slot(0, 1000), at(holdMs + 5000))._tag).toBe("Begin")
 	})
 })

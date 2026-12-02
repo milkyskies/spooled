@@ -12,13 +12,13 @@ export const touchMs = 5 * 1000
 
 export type HoldStep = Data.TaggedEnum<{
 	// The wait starts, or starts again after a silence.
-	Begin: {}
+	Begin: Record<never, never>
 	// The wait goes on. The slot is written so that the next report can tell the printer is still heard.
-	Touch: {}
+	Touch: Record<never, never>
 	// The wait goes on, and nothing needs to be written.
-	Keep: {}
+	Keep: Record<never, never>
 	// The slot still looks empty after the wait, so the spool goes.
-	Release: {}
+	Release: Record<never, never>
 }>
 export const HoldStep = Data.taggedEnum<HoldStep>()
 
