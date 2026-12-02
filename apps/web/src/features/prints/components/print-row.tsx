@@ -1,8 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { CircleHelp } from "lucide-react"
-import { gramsText } from "@/features/prints/print-detail-wording"
 import type { PrintsSearch } from "@/features/prints/prints-search"
-import { outcomeLabels, printMinutesText } from "@/features/shared/print-wording"
+import { outcomeLabels, printGramsText, printMinutesText } from "@/features/shared/print-wording"
 import { japanClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrintJob } from "@/models/print-job"
@@ -43,7 +42,7 @@ export function PrintRow(props: PrintRowProps) {
 				<span className="text-right text-sm">
 					<span className="block">{printMinutesText(job.minutes)}</span>
 					<span className={cn("block", job.grams === undefined && "text-muted-foreground")}>
-						{gramsText(job.grams)}
+						{printGramsText(job)}
 					</span>
 				</span>
 			</Link>

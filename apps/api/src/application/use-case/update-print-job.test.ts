@@ -30,7 +30,7 @@ import {
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
-import { QueueRepository } from "../../domain/repositories/queue-repository"
+import { QueueRepository, type QueueRun } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -168,6 +168,18 @@ const clipPlate = new PlateRecord({
 	filaments: [],
 })
 
+const recordedAt = new Date("2026-12-01T12:00:00Z")
+const before = new Date("2026-12-01T09:00:00Z")
+const after = new Date("2026-12-01T15:00:00Z")
+
+// A run that nothing has finished.
+const waiting: QueueRun = { createdAt: before, finishedBy: Option.none() }
+
+const finishedBy = (id: PrintJobId, createdAt: Date): QueueRun => ({
+	createdAt: before,
+	finishedBy: Option.some({ id, createdAt }),
+})
+
 const nozzleKey = (id: NozzleId) => (id === direct.id ? direct.key : bowden.key)
 
 type Setup = {
@@ -176,6 +188,8 @@ type Setup = {
 	readonly movements?: ReadonlyArray<StockMovement>
 	readonly spools?: ReadonlyArray<Spool>
 	readonly plates?: ReadonlyArray<PlateRecord>
+	// The queue entries of the plate the job printed.
+	readonly runs?: ReadonlyArray<QueueRun>
 }
 
 const recordedMovements = (job: PrintJobRecord) =>
@@ -183,7 +197,7 @@ const recordedMovements = (job: PrintJobRecord) =>
 		? job.outputs.map((output, index) => movement(output.productId, output.quantity, index))
 		: []
 
-const makeStore = ({ job = printed(), movements, spools, plates = [] }: Setup = {}) => {
+const makeStore = ({ job = printed(), movements, spools, plates = [], runs = [] }: Setup = {}) => {
 	const edits: Array<PrintJobEdit> = []
 	const locks: Array<string> = []
 	const charges = new Map<SpoolId, SpoolCharge>()
@@ -196,6 +210,7 @@ const makeStore = ({ job = printed(), movements, spools, plates = [] }: Setup = 
 			(spools ?? [spool(whiteId, 500), spool(blackId, 200, "sealed")]).map((s) => [s.id, s]),
 		),
 		plates: stored,
+		runs,
 		edits,
 		charges,
 		writes: 0,
@@ -228,6 +243,14 @@ const makeTestLive = (store: Store) => {
 			lock: () => Effect.sync(() => void store.locks.push("queue")),
 			findActive: unused,
 			findById: unused,
+			findRuns: ({ printJobId, plateId: ofPlate }) =>
+				Effect.sync(() =>
+					store.runs.filter(
+						(run) =>
+							Option.isSome(ofPlate) ||
+							Option.exists(run.finishedBy, (finishing) => finishing.id === printJobId),
+					),
+				),
 			insert: unused,
 			update: unused,
 		}),
@@ -597,11 +620,85 @@ describe("correcting grams", () => {
 	})
 })
 
+describe("saying that the queue was left alone", () => {
+	const otherJobId = PrintJobId.make(uuid(2))
+	const failedRun = (fields: Partial<PrintJobRecord> = {}) =>
+		unsuccessful("failed", { plate: Option.some("clips"), createdAt: recordedAt, ...fields })
+	const successfulRun = printed({
+		plate: Option.some("clips"),
+		plateId: Option.some(plateId),
+		createdAt: recordedAt,
+	})
+
+	const queueNotices = (setup: Setup, outcome: PrintOutcome) => {
+		const store = makeStore({ plates: [clipPlate], ...setup })
+
+		return using(
+			store,
+			correct(store, { outcome }).pipe(
+				Effect.map((job) =>
+					Option.match(job.edit, { onNone: () => [], onSome: (edit) => edit.notices }),
+				),
+			),
+		)
+	}
+
+	it.effect("stays silent for a plate that was never queued", () =>
+		Effect.gen(function* () {
+			expect(yield* queueNotices({ job: failedRun() }, "success")).toStrictEqual([])
+			expect(yield* queueNotices({ job: successfulRun }, "failed")).toStrictEqual([])
+		}),
+	)
+
+	it.effect("stays silent for a failed print whose name no plate has", () =>
+		Effect.gen(function* () {
+			const job = failedRun({ plate: Option.some("from the printer") })
+
+			expect(yield* queueNotices({ job, runs: [waiting] }, "cancelled")).toStrictEqual([])
+		}),
+	)
+
+	it.effect("stays silent for a failed print when its plate was queued after it", () =>
+		Effect.gen(function* () {
+			const runs = [{ ...waiting, createdAt: after }]
+
+			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([])
+		}),
+	)
+
+	it.effect("stays silent for a failed print when an earlier print finished the entry", () =>
+		Effect.gen(function* () {
+			const runs = [finishedBy(otherJobId, before)]
+
+			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([])
+		}),
+	)
+
+	it.effect("speaks for a failed print when a later print finished the entry", () =>
+		Effect.gen(function* () {
+			const runs = [finishedBy(otherJobId, after)]
+
+			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([
+				{ _tag: "QueueUnchanged" },
+			])
+		}),
+	)
+
+	it.effect("stays silent for a successful print that finished no entry", () =>
+		Effect.gen(function* () {
+			const runs = [waiting, finishedBy(otherJobId, after)]
+
+			expect(yield* queueNotices({ job: successfulRun, runs }, "failed")).toStrictEqual([])
+		}),
+	)
+})
+
 describe("correcting the result", () => {
 	it.effect("adds the plate's items to stock when a failed print turns out fine", () => {
 		const store = makeStore({
-			job: unsuccessful("failed", { plate: Option.some("clips") }),
+			job: unsuccessful("failed", { plate: Option.some("clips"), createdAt: recordedAt }),
 			plates: [clipPlate],
+			runs: [waiting],
 		})
 
 		return using(
@@ -784,15 +881,16 @@ describe("correcting the result", () => {
 		)
 	})
 
-	it.effect("leaves the queue alone and says so for a print that names a plate", () => {
+	it.effect("leaves the queue alone and says so for a print that finished an entry", () => {
 		const store = makeStore({
 			job: printed({ plate: Option.some("clips"), plateId: Option.some(plateId) }),
+			runs: [finishedBy(jobId, recordedAt)],
 		})
 
 		return using(
 			store,
 			Effect.gen(function* () {
-				// The queue stub dies on every call but the lock, so reaching the end proves the queue was not written.
+				// The queue stub dies on every write, so reaching the end proves the queue was not written.
 				const job = yield* correct(store, { outcome: "failed" })
 
 				expect(job.plateId).toStrictEqual(Option.some(plateId))

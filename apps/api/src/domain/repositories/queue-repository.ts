@@ -1,4 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
+import type { PlateId } from "../models/plate-id"
+import type { PrintJobId } from "../models/print-job-id"
 import type { QueueEntry, QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import type { DbError } from "./db-error"
 
@@ -16,6 +18,11 @@ export type NewQueueEntry = Pick<
 	| "printAnyway"
 	| "notes"
 >
+
+// A queue entry of a plate, and the print job that finished it.
+export type QueueRun = Pick<QueueEntry, "createdAt"> & {
+	readonly finishedBy: Option.Option<{ readonly id: PrintJobId; readonly createdAt: Date }>
+}
 
 // An absent key keeps the stored value.
 export type QueueEntryPatch = Partial<
@@ -42,6 +49,11 @@ export class QueueRepository extends Context.Service<
 		// Queued and printing entries, in no particular order, each with the due date stored on it.
 		readonly findActive: () => Effect.Effect<ReadonlyArray<QueueEntryRecord>, DbError>
 		readonly findById: (id: QueueEntryId) => Effect.Effect<Option.Option<QueueEntryRecord>, DbError>
+		// The entries the job finished, and every entry of the plate, whatever its status.
+		readonly findRuns: (print: {
+			readonly printJobId: PrintJobId
+			readonly plateId: Option.Option<PlateId>
+		}) => Effect.Effect<ReadonlyArray<QueueRun>, DbError>
 		// A new entry starts with nothing ticked.
 		readonly insert: (entries: ReadonlyArray<NewQueueEntry>) => Effect.Effect<void, DbError>
 		readonly update: (id: QueueEntryId, patch: QueueEntryPatch) => Effect.Effect<void, DbError>

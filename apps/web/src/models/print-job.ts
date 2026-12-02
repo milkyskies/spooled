@@ -7,6 +7,9 @@ export type JobPurpose = PrintJobDetail["purpose"]
 
 export type PrintSource = PrintJobDetail["source"]
 
+// What the grams of a print were worked out from when nobody measured them.
+export type GramsEstimate = "plate" | "progress"
+
 export interface UsedSpool {
 	readonly spoolId: string
 	readonly filamentKey: string
@@ -20,6 +23,8 @@ export interface FinishedItem {
 
 export class PrintJob extends Data.Class<{
 	readonly id: string
+	// The API's own text, because a correction sends it back unchanged and a Date would round it.
+	readonly updatedAt: string
 	readonly startedAt: Date
 	readonly finishedAt: Date | undefined
 	readonly minutes: number | undefined
@@ -30,6 +35,7 @@ export class PrintJob extends Data.Class<{
 	readonly failureReason: string | undefined
 	readonly notes: string | undefined
 	readonly source: PrintSource
+	readonly gramsEstimate: GramsEstimate | undefined
 	readonly needsDetails: boolean
 	readonly reviewNote: string | undefined
 	readonly leftNozzleKey: string | undefined
@@ -47,6 +53,7 @@ export class PrintJob extends Data.Class<{
 
 		return new PrintJob({
 			id: dto.id,
+			updatedAt: dto.updatedAt,
 			startedAt: new Date(dto.startedAt),
 			finishedAt: dto.finishedAt === null ? undefined : new Date(dto.finishedAt),
 			minutes: dto.minutes ?? undefined,
@@ -57,6 +64,7 @@ export class PrintJob extends Data.Class<{
 			failureReason: dto.failureReason ?? undefined,
 			notes: dto.notes ?? undefined,
 			source: dto.source,
+			gramsEstimate: dto.gramsEstimate ?? undefined,
 			needsDetails: dto.needsReview,
 			reviewNote: dto.reviewNote ?? undefined,
 			leftNozzleKey: dto.leftNozzleKey ?? undefined,

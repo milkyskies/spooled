@@ -1,4 +1,4 @@
-import { formatDayOfYear, formatGrams, japanClock, japanDay, yenOrUnknown } from "@/lib/format"
+import { formatDayOfYear, japanClock, japanDay, yenOrUnknown } from "@/lib/format"
 import type { PrintJob, PrintSource } from "@/models/print-job"
 
 interface CostRow {
@@ -7,9 +7,6 @@ interface CostRow {
 	readonly note: string | undefined
 	readonly strong: boolean
 }
-
-export const gramsText = (grams: number | undefined) =>
-	grams === undefined ? "Not recorded" : formatGrams(grams)
 
 export const momentText = (moment: Date | undefined) =>
 	moment === undefined ? "Not known" : `${formatDayOfYear(japanDay(moment))}, ${japanClock(moment)}`

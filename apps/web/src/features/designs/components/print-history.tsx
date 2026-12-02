@@ -2,7 +2,12 @@ import { useSuspenseQueries } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
-import { printFacts, printMinutesText, printSetupText } from "@/features/shared/print-wording"
+import {
+	printFacts,
+	printGramsText,
+	printMinutesText,
+	printSetupText,
+} from "@/features/shared/print-wording"
 import { Button } from "@/features/shared/ui/button"
 import { formatDate, todayIso } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -53,7 +58,12 @@ export function PrintHistory(props: PrintHistoryProps) {
 									{printSetupText(job, nozzles.data, beds.data)}
 								</span>
 							</span>
-							<span className="text-right text-sm">{printMinutesText(job.minutes)}</span>
+							<span className="text-right text-sm">
+								<span className="block">{printMinutesText(job.minutes)}</span>
+								<span className={cn("block", job.grams === undefined && "text-muted-foreground")}>
+									{printGramsText(job)}
+								</span>
+							</span>
 						</Link>
 					</li>
 				))}

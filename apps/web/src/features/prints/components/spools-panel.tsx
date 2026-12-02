@@ -1,6 +1,5 @@
-import { gramsText } from "@/features/prints/print-detail-wording"
 import { Panel } from "@/features/shared/components/panel"
-import { formatGrams } from "@/lib/format"
+import { estimateReason, gramsText, printGramsText } from "@/features/shared/print-wording"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { Filament } from "@/models/filament"
 import type { PrintJob } from "@/models/print-job"
@@ -11,12 +10,13 @@ interface SpoolsPanelProps {
 }
 
 export function SpoolsPanel(props: SpoolsPanelProps) {
-	const { spools, grams } = props.job
+	const { job } = props
+	const { spools, gramsEstimate } = job
 
 	return (
-		<Panel title="Filament" aside={spools.length > 1 && `${gramsText(grams)} in all`}>
+		<Panel title="Filament" aside={spools.length > 1 && `${printGramsText(job)} in all`}>
 			{spools.length === 0 ? (
-				<p className="text-sm text-muted-foreground">{gramsText(grams)}</p>
+				<p className="text-sm text-muted-foreground">{gramsText(job.grams)}</p>
 			) : (
 				<ul className="divide-y tile px-3 py-1">
 					{spools.map((spool) => {
@@ -35,11 +35,14 @@ export function SpoolsPanel(props: SpoolsPanelProps) {
 									}}
 								/>
 								<span className="wrap-anywhere">{filament?.name ?? spool.filamentKey}</span>
-								<span className="font-medium">{formatGrams(spool.grams)}</span>
+								<span className="font-medium">{printGramsText(job, spool.grams)}</span>
 							</li>
 						)
 					})}
 				</ul>
+			)}
+			{spools.length > 0 && gramsEstimate !== undefined && (
+				<p className="text-sm text-muted-foreground">{estimateReason(gramsEstimate)}</p>
 			)}
 		</Panel>
 	)

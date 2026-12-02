@@ -50,6 +50,7 @@ export const makePlates = ({ plates, products = [], printed = [], queued = [] }:
 			lock: () => Effect.void,
 			findActive: unused,
 			findById: unused,
+			findRuns: unused,
 			insert: unused,
 			update: unused,
 		}),

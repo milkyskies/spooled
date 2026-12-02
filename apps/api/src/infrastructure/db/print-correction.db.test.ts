@@ -2,6 +2,7 @@ import { describe, expect, layer } from "@effect/vitest"
 import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Option, Result } from "effect"
+import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { adjustSpool } from "../../application/use-case/adjust-spool"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
@@ -9,12 +10,14 @@ import { CreatePlateInput, createPlate } from "../../application/use-case/create
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
 import { getPrintJob } from "../../application/use-case/get-print-job"
 import { listPrintJobEdits } from "../../application/use-case/list-print-job-edits"
+import { listPrintJobSpoolCharges } from "../../application/use-case/list-print-job-spool-charges"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
 import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import type { CorrectedPrintJob } from "../../domain/models/print-job-edit"
 import { Grams } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
@@ -29,6 +32,7 @@ const addFilament = decoded(CreateFilamentInput, createFilament)
 const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
 const addProduct = decoded(CreateProductInput, createProduct)
 const addPlate = decoded(CreatePlateInput, createPlate)
+const queueRun = decoded(AddQueueEntryInput, addQueueEntry)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
 const correct = decoded(UpdatePrintJobInput, updatePrintJob)
 
@@ -101,6 +105,9 @@ const everything = (id: Parameters<typeof getPrintJob>[0]["id"]) =>
 		history: listPrintJobEdits({ id }),
 	})
 
+const noticesOf = (job: CorrectedPrintJob) =>
+	Option.match(job.edit, { onNone: () => [], onSome: (edit) => edit.notices })
+
 const noWeights: ReadonlyArray<number | undefined> = []
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Postgres", () => {
@@ -166,6 +173,21 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Pos
 				expect(fine.outputs).toStrictEqual(job.outputs)
 				expect(yield* hooksInStock).toStrictEqual([2])
 				expect(yield* weights).toStrictEqual([980, 1000])
+			}),
+		)
+
+		it.effect("lists what the job took from each spool, also from one it no longer uses", () =>
+			Effect.gen(function* () {
+				const { job, first, second } = yield* recordedPrint
+
+				yield* correct({ ...seen(job), filaments: [{ spoolId: second.id, grams: 1200 }] })
+
+				const charges = yield* listPrintJobSpoolCharges({ id: job.id })
+
+				expect(charges.toSorted((a, b) => a.spoolId.localeCompare(b.spoolId))).toStrictEqual([
+					{ spoolId: first.id, takenGrams: 0, ceilingGrams: 1000 },
+					{ spoolId: second.id, takenGrams: 1000, ceilingGrams: 1000 },
+				])
 			}),
 		)
 
@@ -354,6 +376,40 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Pos
 				yield* correct({ ...seen(lowered), filaments: [{ spoolId: first.id, grams: 38 }] })
 
 				expect((yield* weights)[0]).toBe(890)
+			}),
+		)
+
+		it.effect("says the queue was left alone only for a print that moved it", () =>
+			Effect.gen(function* () {
+				const { job, report } = yield* recordedPrint
+				const unqueued = yield* correct({ ...seen(job), outcome: "failed" })
+
+				expect(noticesOf(unqueued)).toStrictEqual([])
+
+				yield* queueRun({
+					plateId: Option.getOrThrow(job.plateId),
+					purpose: "stock",
+					printAnyway: true,
+				})
+
+				const unmoved = yield* correct({ ...seen(unqueued), outcome: "cancelled" })
+
+				expect(noticesOf(unmoved)).toStrictEqual([])
+
+				const stopped = yield* recordJob({
+					...report,
+					printerJobId: "printer-2",
+					outcome: "failed",
+				})
+				const finished = yield* recordJob({ ...report, printerJobId: "printer-3" })
+				const notices = [{ _tag: "QueueUnchanged" }]
+
+				expect(noticesOf(yield* correct({ ...seen(stopped), outcome: "cancelled" }))).toStrictEqual(
+					notices,
+				)
+				expect(noticesOf(yield* correct({ ...seen(finished), outcome: "failed" }))).toStrictEqual(
+					notices,
+				)
 			}),
 		)
 

@@ -1,7 +1,7 @@
-import { formatMinutes } from "@/lib/format"
+import { formatGrams, formatMinutes } from "@/lib/format"
 import type { Bed } from "@/models/bed"
 import type { Nozzle } from "@/models/nozzle"
-import type { JobPurpose, PrintJob, PrintOutcome } from "@/models/print-job"
+import type { GramsEstimate, JobPurpose, PrintJob, PrintOutcome } from "@/models/print-job"
 
 export const outcomeLabels: Record<PrintOutcome, string> = {
 	success: "Finished",
@@ -9,7 +9,7 @@ export const outcomeLabels: Record<PrintOutcome, string> = {
 	cancelled: "Cancelled",
 }
 
-const jobPurposeLabels: Record<JobPurpose, string> = {
+export const jobPurposeLabels: Record<JobPurpose, string> = {
 	stock: "for stock",
 	personal: "for myself",
 	gift: "a gift",
@@ -23,6 +23,28 @@ export const printMinutesText = (minutes: number | undefined) => {
 	if (minutes === undefined) return "—"
 
 	return minutes === 0 ? "under 1 minute" : formatMinutes(minutes)
+}
+
+export const gramsText = (grams: number | undefined) =>
+	grams === undefined ? "Not recorded" : formatGrams(grams)
+
+export const printGramsText = (job: PrintJob, grams = job.grams) =>
+	job.gramsEstimate === undefined || grams === undefined
+		? gramsText(grams)
+		: `about ${formatGrams(grams)}`
+
+export const estimateReason = (estimate: GramsEstimate) => {
+	switch (estimate) {
+		case "plate":
+			return "An estimate. These are the grams of the plate, because the file of this print was not read."
+		case "progress":
+			return "An estimate. The print stopped, so these are the grams of the file scaled to how far the print got."
+		default: {
+			const exhaustive: never = estimate
+
+			return exhaustive
+		}
+	}
 }
 
 export const nameOfPart = (

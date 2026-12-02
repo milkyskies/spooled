@@ -55,4 +55,7 @@ export const japanDay = (moment: Date) => japanDayFormat.format(moment)
 
 export const japanClock = (moment: Date) => japanClockFormat.format(moment)
 
+// What a datetime-local input holds.
+export const japanInput = (moment: Date) => `${japanDay(moment)}T${japanClock(moment)}`
+
 export const formatDayOfYear = (isoDate: string) => format(parseISO(isoDate), "EEE d MMM yyyy")

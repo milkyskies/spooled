@@ -1,12 +1,19 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query"
 import { Option } from "effect"
+import { useState } from "react"
 import { BackToPrints } from "@/features/prints/components/back-to-prints"
+import { CorrectPrintForm } from "@/features/prints/components/correct-print"
 import { FinishedItemsPanel } from "@/features/prints/components/finished-items-panel"
 import { PrintHeading } from "@/features/prints/components/print-heading"
+import { PrintHistory } from "@/features/prints/components/print-history"
+import { PurposePicker } from "@/features/prints/components/purpose-picker"
+import { SavedNotices } from "@/features/prints/components/saved-notices"
 import { SpoolsPanel } from "@/features/prints/components/spools-panel"
 import { costRows, momentText, notesOf, sourceText } from "@/features/prints/print-detail-wording"
+import { namesFor } from "@/features/prints/spool-names"
 import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
+import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { nameOfPart, printMinutesText } from "@/features/shared/print-wording"
 import { positionLabels } from "@/features/shared/printer-setup"
 import type { PrintJob } from "@/models/print-job"
@@ -15,7 +22,9 @@ import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-
 import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
 import { getNozzlesQueryOptions } from "@/services/api/nozzle/get-nozzles-query-options"
 import { getPrintJobQueryOptions } from "@/services/api/print-job/get-print-job-query-options"
+import { useCorrectPrint } from "@/services/api/print-job/use-correct-print"
 import { getProductsQueryOptions } from "@/services/api/product/get-products-query-options"
+import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
 
 interface PrintSheetProps {
 	id: string
@@ -27,16 +36,33 @@ interface PrintDetailsProps {
 
 function PrintDetails(props: PrintDetailsProps) {
 	const job = props.job
-	const [designs, filaments, products, nozzles, beds] = useSuspenseQueries({
+	const correct = useCorrectPrint()
+	const [editing, setEditing] = useState(false)
+	const [designs, filaments, products, nozzles, beds, spools] = useSuspenseQueries({
 		queries: [
 			getDesignsQueryOptions(),
 			getFilamentsQueryOptions(),
 			getProductsQueryOptions(),
 			getNozzlesQueryOptions(),
 			getBedsQueryOptions(),
+			getSpoolsQueryOptions(),
 		],
 	})
 	const notes = notesOf(job)
+	const names = namesFor({
+		job,
+		spools: spools.data,
+		filaments: filaments.data,
+		products: products.data,
+		nozzles: nozzles.data,
+		beds: beds.data,
+	})
+
+	// The old answer must not show over the form or after it.
+	const edit = () => {
+		correct.reset()
+		setEditing(true)
+	}
 
 	const setup = [
 		{ label: positionLabels["left-nozzle"], name: nameOfPart(nozzles.data, job.leftNozzleKey) },
@@ -44,46 +70,78 @@ function PrintDetails(props: PrintDetailsProps) {
 		{ label: positionLabels.bed, name: nameOfPart(beds.data, job.bedKey) },
 	]
 
+	const cancel = () => {
+		correct.reset()
+		setEditing(false)
+	}
+
 	return (
 		<>
-			<PrintHeading job={job} designs={designs.data} />
-			<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 md:grid-cols-2">
-				<div className="flex min-w-0 flex-col gap-6">
-					<Panel title="Time">
-						<dl className="tile px-3 py-1">
-							<CostLine label="Start" value={momentText(job.startedAt)} />
-							<CostLine label="End" value={momentText(job.finishedAt)} />
-							<CostLine label="Took" value={printMinutesText(job.minutes)} />
-						</dl>
-					</Panel>
-					<SpoolsPanel job={job} filaments={filaments.data} />
-					<FinishedItemsPanel items={job.finishedItems} products={products.data} />
-				</div>
-				<div className="flex min-w-0 flex-col gap-6">
-					<Panel title="Cost">
-						<dl className="tile px-3 py-1">
-							{costRows(job).map((row) => (
-								<CostLine key={row.label} {...row} />
-							))}
-						</dl>
-					</Panel>
-					<Panel title="Printer setup">
-						<dl className="tile px-3 py-1">
-							{setup.map((part) => (
-								<CostLine key={part.label} label={part.label} value={part.name ?? "Not known"} />
-							))}
-						</dl>
-					</Panel>
-					<Panel title="Notes" aside={sourceText(job.source)}>
-						{notes.length === 0 && <p className="text-sm text-muted-foreground">None</p>}
-						{notes.map((note) => (
-							<p key={note} className="text-sm whitespace-pre-wrap wrap-anywhere">
-								{note}
-							</p>
-						))}
-					</Panel>
-				</div>
-			</div>
+			<PrintHeading job={job} designs={designs.data} editing={editing} onEdit={edit} />
+			{editing ? (
+				<PanelBoundary>
+					<CorrectPrintForm
+						job={job}
+						names={names}
+						nozzles={nozzles.data}
+						beds={beds.data}
+						correct={correct}
+						onSaved={() => setEditing(false)}
+						onCancel={cancel}
+					/>
+				</PanelBoundary>
+			) : (
+				<>
+					<PurposePicker job={job} names={names} correct={correct} />
+					<SavedNotices edit={correct.data?.edit} names={names} />
+					<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 md:grid-cols-2">
+						<div className="flex min-w-0 flex-col gap-6">
+							<Panel title="Time">
+								<dl className="tile px-3 py-1">
+									<CostLine label="Start" value={momentText(job.startedAt)} />
+									<CostLine label="End" value={momentText(job.finishedAt)} />
+									<CostLine label="Took" value={printMinutesText(job.minutes)} />
+								</dl>
+							</Panel>
+							<SpoolsPanel job={job} filaments={filaments.data} />
+							<FinishedItemsPanel items={job.finishedItems} products={products.data} />
+						</div>
+						<div className="flex min-w-0 flex-col gap-6">
+							<Panel title="Cost">
+								<dl className="tile px-3 py-1">
+									{costRows(job).map((row) => (
+										<CostLine key={row.label} {...row} />
+									))}
+								</dl>
+							</Panel>
+							<Panel title="Printer setup">
+								<dl className="tile px-3 py-1">
+									{setup.map((part) => (
+										<CostLine
+											key={part.label}
+											label={part.label}
+											value={part.name ?? "Not known"}
+										/>
+									))}
+								</dl>
+							</Panel>
+							<Panel title="Notes" aside={sourceText(job.source)}>
+								{notes.length === 0 && <p className="text-sm text-muted-foreground">None</p>}
+								{notes.map((note) => (
+									<p key={note} className="text-sm whitespace-pre-wrap wrap-anywhere">
+										{note}
+									</p>
+								))}
+							</Panel>
+						</div>
+					</div>
+				</>
+			)}
+			<Panel title="Changes" className="mt-2 max-w-5xl">
+				<PanelBoundary>
+					<PrintHistory id={job.id} names={names} />
+				</PanelBoundary>
+			</Panel>
 		</>
 	)
 }

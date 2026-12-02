@@ -1,17 +1,34 @@
 import { describe, expect, it } from "vitest"
 import { examplePrintJob } from "@/features/prints/example-print-job"
-import {
-	costRows,
-	gramsText,
-	missingText,
-	momentText,
-	notesOf,
-} from "@/features/prints/print-detail-wording"
+import { costRows, missingText, momentText, notesOf } from "@/features/prints/print-detail-wording"
+import { estimateReason, gramsText, printGramsText } from "@/features/shared/print-wording"
 
 const costsOf = (job: ReturnType<typeof examplePrintJob>) =>
 	costRows(job).map((row) => [row.label, row.value])
 
 const withoutGrams = { filaments: [], filamentCostYen: 0, totalCostYen: 4 }
+
+describe("grams that nobody measured", () => {
+	it("read about, for the print and for one spool", () => {
+		const plate = examplePrintJob({ gramsEstimate: "plate" })
+
+		expect(printGramsText(plate)).toBe("about 12.5 g")
+		expect(printGramsText(plate, 4)).toBe("about 4 g")
+		expect(printGramsText(examplePrintJob({ gramsEstimate: "progress" }))).toBe("about 12.5 g")
+	})
+
+	it("have no mark when they were entered, or when none are recorded", () => {
+		expect(printGramsText(examplePrintJob())).toBe("12.5 g")
+		expect(printGramsText(examplePrintJob({ ...withoutGrams, gramsEstimate: "plate" }))).toBe(
+			"Not recorded",
+		)
+	})
+
+	it("say what they were worked out from", () => {
+		expect(estimateReason("plate")).toContain("grams of the plate")
+		expect(estimateReason("progress")).toContain("print stopped")
+	})
+})
 
 describe("a print with no grams", () => {
 	const job = examplePrintJob(withoutGrams)
