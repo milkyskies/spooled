@@ -221,6 +221,7 @@ Seen on our X2D (firmware 01.03.00.00) in a capture of the anchor print on 2026-
 - **Progress.** `mc_percent` (17 to 100), `mc_remaining_time` in minutes, `layer_num` and `total_layer_num` are whole numbers. `percent` and `remain_time` repeat them.
 - **Faults.** The `hms` list was empty in all reports, and `print_error` and `fail_reason` were 0.
 - **The slot in use.** Tray 2 of AMS unit 0, which is `ams1-3`, as `mapping: [2]` and `ams.tray_now: "2"` say. `tray_now` is "255" for 9 reports. The tray reads `tray_type` PETG, `tray_color` BCBCBCFF, `tray_info_idx` P80e8cc0, `nozzle_temp_min` 240 and `max` 250, `tray_diameter` 1.75, `total_len` 330000, `state` 27 (11 for the 9 reports while nothing was selected). `remain` is -1, `tray_weight` is "0", and `tag_uid` and `tray_uuid` are all zeros, so no remaining amount arrives. An empty tray carries only `id` and `state` 10, and `tray_exist_bits` has the bit of the tray in use. The two external spool slots are in `vir_slot` with ids 254 and 255.
+- **Humidity and drying (from another X2D's capture, not ours).** Our capture carries no humidity or drying field. The names below come from the X2D capture in the ha-bambulab test suite and from Bambuddy's code, and nothing has read them off our printer yet. Each unit in `ams.ams[]` has `humidity_raw`, a string with the percentage (39 and 52 in the capture), and `humidity`, a string with the one-to-five index, where a high number means dry. The index is never converted. A unit with no `humidity_raw` has no humidity reading. `dry_time` is the minutes left, 0 while cooling and at rest. `dry_setting.dry_temperature` is the set temperature, -1 at rest. `info` is a hexadecimal number whose bits 4 to 7 are the drying phase: 0 off, 1 checking, 2 drying, 3 cooling, 4 stopping, 5 error, 6 heater out of control. Phase 7 is read as no phase. Unit id 0 to 3 are `ams1` to `ams4` and 128 to 135 are `amsht1` to `amsht8`. Nothing in the capture shows a unit mid-cycle, so the values of `dry_time` and `dry_setting` while drying are as Bambuddy reads them, not as seen.
 - **Still open.** The plate name while the printer prepares, the cancel codes, where the 3MF is kept and whether reading it needs Developer Mode, the fields of a clear, support or TPU spool, and the phone check. The capture holds none of them.
 
 ## F. Print queue
@@ -313,7 +314,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 
 ### Live status
 - The listener keeps the latest report in memory; nothing is stored.
-- `GET /api/printer/status` and the tool `GetPrinterStatus` return `connected` (boolean), `state`: `offline | idle | printing | paused | finished | failed`, `plate` (nullable), `progressPercent` (nullable int), `remainingMinutes` (nullable int, the report's `mc_remaining_time`), `layer` and `totalLayers` (nullable ints), `startedAt` (nullable), `updatedAt` (nullable, when the last report arrived), and `queueEntryId` (nullable, the printing queue entry whose plate matches).
+- `GET /api/printer/status` and the tool `GetPrinterStatus` return `connected` (boolean), `state`: `offline | idle | printing | paused | finished | failed`, `plate` (nullable), `progressPercent` (nullable int), `remainingMinutes` (nullable int, the report's `mc_remaining_time`), `layer` and `totalLayers` (nullable ints), `startedAt` (nullable), `updatedAt` (nullable, when the last report arrived), `queueEntryId` (nullable, the printing queue entry whose plate matches), and `amsUnits`, one entry per AMS unit the printer has reported on this connection: `unit` (`ams1` to `ams4`, `amsht1` to `amsht8`), `humidityPercent` (nullable int, the percentage only), `dryPhase` (nullable: `off`, `checking`, `drying`, `cooling`, `stopping`, `error`, `heaterOutOfControl`), `dryMinutesLeft` (nullable int) and `dryTemperature` (nullable, the set temperature). A report that leaves a field out keeps the unit's earlier value. `amsUnits` is empty while `offline`, and a new connection starts it empty.
 - With the printer variables unset, the state is `offline` and `connected` is false. The stdio MCP server runs no listener, so it always reads `offline`.
 - `PREPARE`, `SLICING` and `RUNNING` read `printing`, `PAUSE` reads `paused`, and a cancelled print reads `failed`. A new connection reads `offline` with `connected` true until its first state report, and so does a `gcode_state` with no match.
 - The print fields are null while `offline` or `idle`, and `finished` and `failed` keep them. `updatedAt` survives a lost connection.
@@ -322,6 +323,13 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.
 - `slotLines` lists the [slot lines](#slot-lines) of the latest open running print, worked out from the slots as they are now, and is empty when nothing prints or the plate was not read.
+
+### Drying and the last-dried date
+- The listener follows each unit's phase from the reports it receives. A cycle is stamped when the unit returns to `off` after a cycle that counted. A cycle counts when its countdown reached 5 minutes or less while drying, or when it was seen from the start (the unit was seen `off` before it began) and ran for at least half of the longest countdown seen. A cycle first seen under way counts only by the first reason, because its start is unknown. A cycle that ends in `error` or `heaterOutOfControl` does not count.
+- The stamp is the Japan date, written to `spool.lastDriedOn` of every spool that sits in a slot of that unit at the end of the cycle (`ams1-1` to `ams1-4` for `ams1`). A slot with no spool stamps nothing, and a spool moved during the cycle is stamped where it sits at the end.
+- A new connection forgets every cycle that was under way, so a cycle whose end the listener did not see is never stamped. A failed write is logged, and the cycle is not stamped again.
+- The humidity limit is read from the settings at most once a minute. No humidity history is stored.
+- Starting and stopping a drying cycle is not built, because it needs Developer Mode (see the spec).
 
 ### Slot lines
 - A slot line compares the grams a filament of a plate needs with the grams recorded on the spool in a slot. It is derived on every read and stored nowhere. `_tag` is `Enough`, `Short`, `NoSpool`, `NoSlot` or `Unknown`. Only `Enough` is not a warning.
@@ -570,7 +578,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch`, `amsHumidity` and `upkeepDue`, which are off. `humidityLimitPercent` (a whole number from 1 to 99, or null for no limit, which is the default) is the humidity above which an AMS counts as wet. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -580,6 +588,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
 | Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
 | Spool does not match its slot | After a tray report that changed a slot, when a mismatch (see [G](#g-slots-from-the-ams-report)) has no alert yet. Off by default | `mismatch:`, the slot, the spool's id and what the printer reported |
+| AMS stays damp | When a unit that is not heating has read above `humidityLimitPercent` for 15 minutes. A unit that is checking, drying, cooling or stopping starts no wait and forgets the one it had. Off by default, and with no limit it never fires | `humidity:`, the unit and the moment it first read above the limit |
 | Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#s-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |

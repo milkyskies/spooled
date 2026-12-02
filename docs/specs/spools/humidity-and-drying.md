@@ -6,7 +6,7 @@ With this feature, spooled does five things. It shows each AMS's humidity. It sh
 
 Today spooled reads none of this. The printer's reports carry the numbers, and spooled drops them. The shelf holds no drying or humidity fact for a spool or filament.
 
-**Status.** proposed, not built · **Owns.** humidity readings, drying status and control, the last-dried date, and the humidity limit and drying settings per filament · **Needs.** the printer connection to read, Developer Mode to start and stop · **Size.** large
+**Status.** Read and Remember are built in part: the printer card on the Now page shows each AMS's humidity and drying state with the time left, the spool carries the date it was last dried when a cycle is seen to end, and one humidity limit for all filaments drives an alert that is off by default. Not built: the limit per filament, the mark on a slot, the stamp's temperature and hours, stamping by hand, and all of Control. Control stays proposed because it needs Developer Mode. See [Drying and the last-dried date](../../data-model-phase-2.md#drying-and-the-last-dried-date) · **Owns.** humidity readings, drying status and control, the last-dried date, and the humidity limit and drying settings per filament · **Needs.** the printer connection to read, Developer Mode to start and stop · **Size.** large
 
 ## Decision
 
