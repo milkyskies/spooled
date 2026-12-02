@@ -581,7 +581,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
 
-## T. Events, actions and kept sliced files
+## W. Events, actions and kept sliced files
 
 ### sliced_file
 - `id`, `fingerprint` (unique), `filename` (the name of the first upload), `sizeBytes`, `bytes` (the file, kept in the row like a design picture) and `storedAt`.
