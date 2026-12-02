@@ -103,6 +103,63 @@ const chains: ReadonlyArray<Chain> = [
 		],
 	},
 	{
+		name: "a part moved to a test takes the item away, and a later failure changes nothing more",
+		steps: [
+			[ok("body"), { stock: 0, held: {} }],
+			[ok("lid"), { stock: 1, held: { 2: 1 } }],
+			[
+				{ set: 1, purpose: "test" },
+				{ stock: 0, held: {} },
+			],
+			[
+				{ set: 2, outcome: "failed" },
+				{ stock: 0, held: {} },
+			],
+		],
+	},
+	{
+		name: "the part that held the item moves to a test, then the other part fails",
+		steps: [
+			[ok("body"), { stock: 0, held: {} }],
+			[ok("lid"), { stock: 1, held: { 2: 1 } }],
+			[
+				{ set: 2, purpose: "test" },
+				{ stock: 0, held: {} },
+			],
+			[
+				{ set: 1, outcome: "failed" },
+				{ stock: 0, held: {} },
+			],
+		],
+	},
+	{
+		name: "a part moved to a test and back brings the item back",
+		steps: [
+			[ok("body"), { stock: 0, held: {} }],
+			[ok("lid"), { stock: 1, held: { 2: 1 } }],
+			[
+				{ set: 1, purpose: "test" },
+				{ stock: 0, held: {} },
+			],
+			[
+				{ set: 1, purpose: "stock" },
+				{ stock: 1, held: { 2: 1 } },
+			],
+		],
+	},
+	{
+		name: "a part moved to a test after the item was sold is refused",
+		steps: [
+			[ok("body"), { stock: 0, held: {} }],
+			[ok("lid"), { stock: 1, held: { 2: 1 } }],
+			[{ sell: 1 }, { stock: 0, held: { 2: 1 } }],
+			[
+				{ set: 1, purpose: "test" },
+				{ stock: 0, held: { 2: 1 }, refused: "StockAlreadyGone" },
+			],
+		],
+	},
+	{
 		name: "a newer run takes the part that another run lost",
 		steps: [
 			[ok("body"), { stock: 0, held: {} }],

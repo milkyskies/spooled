@@ -342,7 +342,13 @@ const movedOutputs = (
 		return settled
 	})
 
-// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A print that was never successful takes what its plate lists. The items of a product made from several plates are the exception: they follow the sets that are complete, wherever they sit.
+const sameItems = (left: PrintJobRecord["outputs"], right: PrintJobRecord["outputs"]) =>
+	left.length === right.length &&
+	left.every((item) =>
+		right.some((other) => other.productId === item.productId && other.quantity === item.quantity),
+	)
+
+// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A change of purpose moves a run in or out of the stock count, so it counts the sets again too. A print that was never successful takes what its plate lists. The items of a product made from several plates are the exception: they follow the sets that are complete, wherever they sit.
 const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 	Effect.gen(function* () {
 		const noNotices: ReadonlyArray<PrintJobNotice> = []
@@ -355,7 +361,11 @@ const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 		}
 		const wasSuccess = job.outcome === "success"
 
-		if (wasSuccess === (after.outcome === "success")) return unchanged
+		const sameResult = wasSuccess === (after.outcome === "success")
+		// A successful run that changes its purpose keeps its own items, but the sets it counts in are counted again.
+		const purposeMoved = wasSuccess && sameResult && job.purpose !== after.purpose
+
+		if (sameResult && !purposeMoved) return unchanged
 
 		const edits = yield* PrintJobEditRepository
 		const repository = yield* PlateRepository
@@ -396,6 +406,10 @@ const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 						},
 					]
 		const kept = { ...unchanged, others, notices: movedNotice }
+
+		if (purposeMoved) {
+			return { ...kept, outputs: [...job.outputs.filter((item) => !inSet(item)), ...setItems] }
+		}
 
 		if (wasSuccess) {
 			return { ...kept, outputs: setItems }
@@ -627,7 +641,9 @@ export const correctPrintJob = (input: UpdatePrintJobInput) =>
 		const spoolPlan = yield* planSpools(job, after, {
 			changeWeights: input.changeSpoolWeights ?? true,
 		})
-		const crossedSuccess = (job.outcome === "success") !== (after.outcome === "success")
+		const itemsChanged =
+			(job.outcome === "success") !== (after.outcome === "success") ||
+			!sameItems(job.outputs, items.outputs)
 		const queueLeftAlone = yield* queueNotices(job, after)
 		const at = DateTime.toDateUtc(yield* DateTime.now)
 
@@ -646,7 +662,7 @@ export const correctPrintJob = (input: UpdatePrintJobInput) =>
 			rightNozzleId: after.rightNozzleId,
 			bedId: after.bedId,
 			...(spoolPlan.moved.length === 0 ? {} : { filaments: after.filaments }),
-			...(crossedSuccess ? { outputs: items.outputs } : {}),
+			...(itemsChanged ? { outputs: items.outputs } : {}),
 		})
 
 		yield* Effect.forEach(
@@ -693,7 +709,7 @@ export const correctPrintJob = (input: UpdatePrintJobInput) =>
 			at,
 			changes: [
 				...changes,
-				...(crossedSuccess
+				...(itemsChanged
 					? [{ field: "items" as const, from: job.outputs, to: items.outputs }]
 					: []),
 			],
