@@ -212,7 +212,12 @@ const fromFile = Effect.succeed([{ id: 1, grams: 50, type: "PETG", colour: "#FFF
 
 type File = Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
 
-const printerFiles = (file: File) => Layer.succeed(PrinterFiles, { slicedFilaments: () => file })
+const printerFiles = (file: File) =>
+	Layer.succeed(PrinterFiles, {
+		slicedFilaments: () => file,
+		slicedLayers: () =>
+			Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
+	})
 
 // The database stamps each change of a plate, so a server's clock is set from the database's.
 const databaseNow = Effect.gen(function* () {

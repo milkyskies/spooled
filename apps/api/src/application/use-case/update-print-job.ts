@@ -392,7 +392,7 @@ const planSpools = (
 	})
 
 // Runs inside one transaction, so the print, the spool weights, the stock and the history change together or not at all. The queue lock keeps a run being recorded from counting plate runs while one changes, and the row lock keeps two corrections of one job apart.
-const correct = (input: UpdatePrintJobInput) =>
+export const correctPrintJob = (input: UpdatePrintJobInput) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
 		const queue = yield* QueueRepository
@@ -536,7 +536,7 @@ export const updatePrintJob = (
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
-		const { job, edit } = yield* transactor.run(correct(input))
+		const { job, edit } = yield* transactor.run(correctPrintJob(input))
 		const settings = yield* getSettings({})
 
 		return new CorrectedPrintJob({ ...withCosts(job, settings), edit })

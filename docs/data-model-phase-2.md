@@ -116,10 +116,10 @@ Built after C is merged.
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
 - When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the [run's ids](#running-prints) and its start second, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
-- A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
+- A failed or cancelled print records the grams of the layers it reached. The sliced file's feed up to the last layer, divided by the whole feed of each filament, gives the share, and `gramsEstimate` is `layers`. When the file cannot give a share, a print that reported its layer count is charged the plate's grams times the layers printed over all layers, with `gramsEstimate: layer-count` and `needsReview` (a file whose layer count differs from the printer's is the same case). A print that reported no layer falls back to the progress (`mc_percent`), with `gramsEstimate: progress`. A print that fails before the first layer stores no layer, so it takes the progress share too. The layer in progress counts in full, and the feed before layer 1 is part of the whole. The charge goes through the same code as any other charge.
 
 ### Running prints
-A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
+A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. The row also holds the highest layer the printer reported (`lastLayer`) and the layer count it reported (`layerCount`), both optional in the stored JSON. A layer counts only while the print runs, from 1 up to the count, with the progress between 0 and 100, so a stale layer at the start and a reset to 0 at the end are ignored. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
 - A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the [ids and start time](#ids-of-a-run), the `printerJobId`, the plate name, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
@@ -494,6 +494,19 @@ The charge of one job on one spool. Recording a job writes a row for each spool.
 - `takenGrams`, `ceilingGrams`.
 
 A job recorded before the table existed has no row. Its charge counts as its grams.
+
+### print_question
+The question asked after a finished print: how did it come out. One row for each print the printer reported. A print recorded by hand or before the table has none.
+
+- `printJobId` (primary key, FK print_job, cascade delete), `token` (text, unique, the proof in the alert link), `askedAt`.
+- `answer` (nullable: `good | failed`), `answeredAt` (nullable), `answeredBy` (nullable, the name of the API key).
+- Partial index on `askedAt` where `answeredAt` is null, for the open questions.
+
+The token is stored here only. No print job, tool or list returns it, so an assistant cannot answer. The alert's subject also carries it, in `recorded.answerToken`.
+
+An answer goes through the correction of a print, in one transaction with the row's lock: `good` sets the result to `success` and clears the failure reason, `failed` keeps a cancelled result and otherwise sets `failed`, with an optional failure reason. Stock and spool grams change only by the rules of that correction. A correction the rules refuse refuses the whole answer. The first answer stands: a token only ever gives the first answer, and a second answer without the replacement fails with the stored answer. A replacement carries no token and names the `answeredAt` the caller saw (`replaces`).
+
+Endpoints: `GET /api/print-questions` (open questions, oldest first), `GET /api/print-jobs/:id/question`, `POST /api/print-jobs/:id/question/answer` with `answer`, `failureReason`, `token` and `replaces`. Errors: 403 wrong token, 404 no question, 409 already answered (with the answer) or a refused correction, 422 the print would end before it starts.
 
 ### print_job_edit
 One saved correction. Rows are only added.

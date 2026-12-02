@@ -6,7 +6,18 @@ With this feature, spooled asks the owner after a print ends: good, partly good 
 
 Today spooled trusts the printer. A finished print is a success, a failed or cancelled one is not, and stock is added when it finishes. There is no way to say "four of five".
 
-**Status.** proposed, not built · **Owns.** the question, its answers and what an answer changes · **Needs.** the printer connection, [phone alerts](../eyes/phone-alerts.md) for the alert route · **Size.** medium
+**Status.** built in part (two answers), not tried on the real printer or phone · **Owns.** the question, its answers and what an answer changes · **Needs.** the printer connection, [phone alerts](../eyes/phone-alerts.md) for the alert route · **Size.** medium
+
+## As built
+
+- Two answers: good, or failed with an optional reason. Partly good is not built.
+- The question is asked when a finished print is recorded from the printer, in the same transaction. A print recorded before this had none, and a print recorded by hand has none.
+- The alert of a finished print links to `/prints/:id/answer?token=...`. The page records nothing until a tap. A failed print gets no link and is answered in the app, where the print's page shows the open question.
+- The answer goes through the correction of a print. `good` sets `success`, `failed` sets `failed` and keeps a cancelled result. Stock and spool grams move by the rules of that correction only. A correction the rules refuse (stock already sold, a result that is locked) refuses the whole answer, so the question stays open and the page says why. The held correction in the Errors table is not built.
+- The first answer stands. A token only gives the first answer. A replacement sends no token and names the answer it saw, and the API refuses it when the answer changed.
+- The token is in the `print_question` table and in the alert, and in no read model, so assistants cannot answer. No MCP tool reads open questions yet. The REST API lists them at `GET /api/print-questions`, and the app shows no badge or list of them yet.
+- A hand edit of the result does not close the question.
+- Not built: partly good, the queue going back to waiting, the "not checked" share, the alert for a stale question.
 
 ## Decision
 

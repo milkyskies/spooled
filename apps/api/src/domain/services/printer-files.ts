@@ -1,5 +1,6 @@
 import { Context, Data, type Effect } from "effect"
 import type { PrintFile } from "../models/finished-print"
+import type { LayerFeed } from "../models/layer-feed"
 import type { SlicedFilament } from "../models/sliced-filament"
 
 export class SliceUnavailable extends Data.TaggedError("SliceUnavailable")<{
@@ -15,5 +16,7 @@ export class PrinterFiles extends Context.Service<
 		readonly slicedFilaments: (
 			file: PrintFile,
 		) => Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
+		// The filament each layer of the printed plate pushes, read from the G-code in the same file. It is large, so only a print that stopped asks for it.
+		readonly slicedLayers: (file: PrintFile) => Effect.Effect<LayerFeed, SliceUnavailable>
 	}
 >()("PrinterFiles") {}

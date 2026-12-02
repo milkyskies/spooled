@@ -29,6 +29,8 @@ export const AlertSubject = Schema.TaggedUnion({
 				printJobId: PrintJobId,
 				grams: Schema.OptionFromNullOr(Schema.Finite),
 				gramsEstimated: Schema.Boolean,
+				// The token of the print's question, which the link of an alert for a finished print carries. An alert stored before the question existed has none.
+				answerToken: Schema.OptionFromOptionalKey(Schema.String),
 			}),
 		),
 	},

@@ -1,4 +1,4 @@
-import { Effect, Option } from "effect"
+import { Effect, Option, Result } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { RunRecord } from "../../domain/models/running-print"
@@ -35,6 +35,20 @@ const withoutGrams = (print: FinishedPrint, setup: PrintSetup) => ({
 	setup,
 })
 
+// Only a print that stopped partway needs the layers, and only one that reported a layer can be told apart by them.
+const readLayers = (print: FinishedPrint) =>
+	Effect.gen(function* () {
+		const files = yield* PrinterFiles
+
+		if (print.outcome === "success" || Option.isNone(print.lastLayer)) {
+			return Result.fail("the print reported no layer")
+		}
+
+		return yield* files
+			.slicedLayers(print.file)
+			.pipe(Effect.result, Effect.map(Result.mapError(({ reason }) => reason)))
+	})
+
 // Reads the print's sliced file, which can take a while, and works out what to charge to which spool.
 export const reportOfFinishedPrint = (
 	print: FinishedPrint,
@@ -44,7 +58,7 @@ export const reportOfFinishedPrint = (
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
 		const sliced = yield* files.slicedFilaments(print.file).pipe(Effect.result)
-		const attribution = attributePrint(print, sliced, slots)
+		const attribution = attributePrint(print, sliced, slots, yield* readLayers(print))
 		const report: ReportedPrint = {
 			...withoutGrams(print, setup),
 			needsReview: Option.some(attribution.needsReview),

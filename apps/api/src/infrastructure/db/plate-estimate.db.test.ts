@@ -136,7 +136,13 @@ const follow = ({
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
-					Layer.succeed(PrinterFiles, { slicedFilaments: () => file }),
+					Layer.succeed(PrinterFiles, {
+						slicedFilaments: () => file,
+						slicedLayers: () =>
+							Effect.fail(
+								new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" }),
+							),
+					}),
 					PrinterMonitorLive,
 					TestClock.layer(),
 				),

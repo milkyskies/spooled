@@ -34,6 +34,8 @@ const onThePrinter: RunningPrint = {
 		seenRunning: true,
 		pastFirstLayer: true,
 		progress: Option.some(40),
+		lastLayer: Option.none(),
+		layerCount: Option.none(),
 		trayMapping: Option.none(),
 		earlierFailReason: Option.none(),
 		cancelled: false,

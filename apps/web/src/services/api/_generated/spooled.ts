@@ -2737,8 +2737,8 @@ export type PrintJobEditEncodedChangesItem = {
   to: boolean;
 } | {
   field: 'gramsEstimate';
-  from: 'plate' | 'progress' | null;
-  to: 'plate' | 'progress' | null;
+  from: 'plate' | 'progress' | 'layers' | 'layer-count' | null;
+  to: 'plate' | 'progress' | 'layers' | 'layer-count' | null;
 } | {
   field: 'items';
   from: ({
@@ -2918,6 +2918,61 @@ export interface PrintJobChangedEncoded {
   id: string;
 }
 
+export type _PrintQuestionAnsweredEncodedTag = typeof _PrintQuestionAnsweredEncodedTag[keyof typeof _PrintQuestionAnsweredEncodedTag];
+
+
+export const _PrintQuestionAnsweredEncodedTag = {
+  PrintQuestionAnswered: 'PrintQuestionAnswered',
+} as const;
+
+export type PrintQuestionEncodedAnswer = typeof PrintQuestionEncodedAnswer[keyof typeof PrintQuestionEncodedAnswer] | null;
+
+
+export const PrintQuestionEncodedAnswer = {
+  good: 'good',
+  failed: 'failed',
+} as const;
+
+export interface PrintQuestionEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  askedAt: string;
+  answer: PrintQuestionEncodedAnswer;
+  answeredAt: string | null;
+  answeredBy: string | null;
+}
+
+export interface PrintQuestionAnsweredEncoded {
+  _tag: _PrintQuestionAnsweredEncodedTag;
+  question: PrintQuestionEncoded;
+}
+
+export type _PrintQuestionRefusedEncodedTag = typeof _PrintQuestionRefusedEncodedTag[keyof typeof _PrintQuestionRefusedEncodedTag];
+
+
+export const _PrintQuestionRefusedEncodedTag = {
+  PrintQuestionRefused: 'PrintQuestionRefused',
+} as const;
+
+export interface PrintQuestionRefusedEncoded {
+  _tag: _PrintQuestionRefusedEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+}
+
+export type _PrintQuestionNotFoundEncodedTag = typeof _PrintQuestionNotFoundEncodedTag[keyof typeof _PrintQuestionNotFoundEncodedTag];
+
+
+export const _PrintQuestionNotFoundEncodedTag = {
+  PrintQuestionNotFound: 'PrintQuestionNotFound',
+} as const;
+
+export interface PrintQuestionNotFoundEncoded {
+  _tag: _PrintQuestionNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+}
+
 export type CorrectedPrintJobOutcome = typeof CorrectedPrintJobOutcome[keyof typeof CorrectedPrintJobOutcome];
 
 
@@ -2954,6 +3009,8 @@ export type CorrectedPrintJobGramsEstimate = typeof CorrectedPrintJobGramsEstima
 export const CorrectedPrintJobGramsEstimate = {
   plate: 'plate',
   progress: 'progress',
+  layers: 'layers',
+  'layer-count': 'layer-count',
 } as const;
 
 export type CorrectedPrintJobFilamentsItem = {
@@ -3056,6 +3113,11 @@ export interface CorrectedPrintJob {
   edit: PrintJobEditEncoded | null;
 }
 
+export interface AnsweredPrintJobEncoded {
+  question: PrintQuestionEncoded;
+  print: CorrectedPrintJob;
+}
+
 export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
 
 
@@ -3113,6 +3175,8 @@ export type PrintJobDetailGramsEstimate = typeof PrintJobDetailGramsEstimate[key
 export const PrintJobDetailGramsEstimate = {
   plate: 'plate',
   progress: 'progress',
+  layers: 'layers',
+  'layer-count': 'layer-count',
 } as const;
 
 export type PrintJobDetailFilamentsItem = {
@@ -4929,6 +4993,31 @@ export type PrintJobsUpdatePrintJobBody = {
   /** Whether changed grams also move the spool weights. Defaults to true on every request. Send false when the spool was weighed after the print. */
   changeSpoolWeights?: boolean;
   needsReview?: false;
+};
+
+/**
+ * How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what.
+ */
+export type PrintJobsAnswerPrintQuestionBodyAnswer = typeof PrintJobsAnswerPrintQuestionBodyAnswer[keyof typeof PrintJobsAnswerPrintQuestionBodyAnswer];
+
+
+export const PrintJobsAnswerPrintQuestionBodyAnswer = {
+  good: 'good',
+  failed: 'failed',
+} as const;
+
+export type PrintJobsAnswerPrintQuestionBody = {
+  /** How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what. */
+  answer: PrintJobsAnswerPrintQuestionBodyAnswer;
+  /** What went wrong, in plain words. Only for a failed answer. */
+  failureReason?: string;
+  /** The token in the link of the print's alert. It proves the answer is for this print, and it only ever gives the first answer. Omit it in the app. */
+  token?: string;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  replaces?: string;
 };
 
 export type PrintJobsListPrintJobSpoolCharges200Item = {
@@ -7758,6 +7847,135 @@ export const printJobsUpdatePrintJob = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printJobsUpdatePrintJobBody)
+  }
+);}
+
+
+
+export type printJobsListOpenPrintQuestionsResponse200 = {
+  data: PrintQuestionEncoded[]
+  status: 200
+}
+
+export type printJobsListOpenPrintQuestionsResponseSuccess = (printJobsListOpenPrintQuestionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printJobsListOpenPrintQuestionsResponse = (printJobsListOpenPrintQuestionsResponseSuccess)
+
+export const getPrintJobsListOpenPrintQuestionsUrl = () => {
+
+
+
+
+  return `/api/print-questions`
+}
+
+export const printJobsListOpenPrintQuestions = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListOpenPrintQuestionsResponse> => {
+
+  return apiFetch<printJobsListOpenPrintQuestionsResponse>(getPrintJobsListOpenPrintQuestionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsGetPrintQuestionResponse200 = {
+  data: PrintQuestionEncoded
+  status: 200
+}
+
+export type printJobsGetPrintQuestionResponse404 = {
+  data: PrintQuestionNotFoundEncoded
+  status: 404
+}
+
+export type printJobsGetPrintQuestionResponseSuccess = (printJobsGetPrintQuestionResponse200) & {
+  headers: Headers;
+};
+export type printJobsGetPrintQuestionResponseError = (printJobsGetPrintQuestionResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsGetPrintQuestionResponse = (printJobsGetPrintQuestionResponseSuccess | printJobsGetPrintQuestionResponseError)
+
+export const getPrintJobsGetPrintQuestionUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/question`
+}
+
+export const printJobsGetPrintQuestion = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintQuestionResponse> => {
+
+  return apiFetch<printJobsGetPrintQuestionResponse>(getPrintJobsGetPrintQuestionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsAnswerPrintQuestionResponse200 = {
+  data: AnsweredPrintJobEncoded
+  status: 200
+}
+
+export type printJobsAnswerPrintQuestionResponse403 = {
+  data: PrintQuestionRefusedEncoded
+  status: 403
+}
+
+export type printJobsAnswerPrintQuestionResponse404 = {
+  data: PrintJobNotFoundEncoded | PrintQuestionNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
+  status: 404
+}
+
+export type printJobsAnswerPrintQuestionResponse409 = {
+  data: PrintQuestionAnsweredEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded | NozzleDoesNotFitEncoded
+  status: 409
+}
+
+export type printJobsAnswerPrintQuestionResponse422 = {
+  data: PrintEndsBeforeStartEncoded
+  status: 422
+}
+
+export type printJobsAnswerPrintQuestionResponseSuccess = (printJobsAnswerPrintQuestionResponse200) & {
+  headers: Headers;
+};
+export type printJobsAnswerPrintQuestionResponseError = (printJobsAnswerPrintQuestionResponse403 | printJobsAnswerPrintQuestionResponse404 | printJobsAnswerPrintQuestionResponse409 | printJobsAnswerPrintQuestionResponse422) & {
+  headers: Headers;
+};
+
+export type printJobsAnswerPrintQuestionResponse = (printJobsAnswerPrintQuestionResponseSuccess | printJobsAnswerPrintQuestionResponseError)
+
+export const getPrintJobsAnswerPrintQuestionUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/question/answer`
+}
+
+export const printJobsAnswerPrintQuestion = async (id: string,
+    printJobsAnswerPrintQuestionBody: PrintJobsAnswerPrintQuestionBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsAnswerPrintQuestionResponse> => {
+
+  return apiFetch<printJobsAnswerPrintQuestionResponse>(getPrintJobsAnswerPrintQuestionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printJobsAnswerPrintQuestionBody)
   }
 );}
 

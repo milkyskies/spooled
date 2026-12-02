@@ -65,6 +65,8 @@ type Run = {
 	// None until the run has been printing under a plate name.
 	readonly plateName: Option.Option<string>
 	readonly progress: Option.Option<number>
+	readonly lastLayer: Option.Option<number>
+	readonly layerCount: Option.Option<number>
 	readonly trayMapping: Option.Option<ReadonlyArray<number>>
 	readonly earlierFailReason: Option.Option<number>
 	readonly cancelled: boolean
@@ -158,6 +160,30 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 			before: Option.map(run.shownBefore, (shown) => shown[key]),
 			same: sameId,
 		})
+	const layerCount = Option.orElse(
+		Option.fromNullishOr(latest.totalLayers).pipe(Option.filter((count) => count > 0)),
+		() => run.layerCount,
+	)
+	// The layer shown before a print begins can be the one the print before ended on, so a layer counts only between 0 and 100 percent.
+	const reportedLayer = Option.fromNullishOr(status.layer).pipe(
+		Option.filter(
+			(layer) =>
+				isRunning &&
+				layer >= 1 &&
+				Option.exists(progress, (percent) => percent > 0 && percent < 100) &&
+				Option.match(layerCount, { onNone: () => true, onSome: (count) => layer <= count }),
+		),
+	)
+	const lastLayer = Option.match(reportedLayer, {
+		onNone: () => run.lastLayer,
+		onSome: (layer) =>
+			Option.some(
+				Math.max(
+					layer,
+					Option.getOrElse(run.lastLayer, () => 0),
+				),
+			),
+	})
 	// The mapping is kept from early in the print, because an AMS that switches to a backup spool rewrites it.
 	const trayMapping = Option.orElse(run.trayMapping, () =>
 		isRunning && Option.exists(progress, (percent) => percent >= 1)
@@ -189,6 +215,8 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 		pastFirstLayer: isPastFirstLayer,
 		plateName: Option.orElse(printedName, () => run.plateName),
 		progress,
+		lastLayer,
+		layerCount,
 		trayMapping,
 		cancelled,
 	})
@@ -288,6 +316,8 @@ const recordOf = (run: Run): RunRecord => {
 		seenRunning: run.seenRunning,
 		pastFirstLayer: run.pastFirstLayer,
 		progress: run.progress,
+		lastLayer: run.lastLayer,
+		layerCount: run.layerCount,
 		trayMapping: run.trayMapping,
 		earlierFailReason: run.earlierFailReason,
 		cancelled: run.cancelled,
@@ -316,6 +346,8 @@ const runOf = (record: RunRecord): Run => ({
 	pastFirstLayer: record.pastFirstLayer,
 	plateName: record.plateName,
 	progress: record.progress,
+	lastLayer: record.lastLayer,
+	layerCount: record.layerCount,
 	trayMapping: record.trayMapping,
 	earlierFailReason: record.earlierFailReason,
 	cancelled: record.cancelled,
@@ -354,6 +386,8 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 		startKnown: Option.isSome(knownStart(run)),
 		finishedAt: endedAt,
 		progress: run.progress,
+		lastLayer: run.lastLayer,
+		layerCount: run.layerCount,
 		trayMapping: Option.orElse(run.trayMapping, () => Option.fromNullishOr(latest.trayMapping)),
 		file: {
 			url: run.fileUrl,
@@ -444,6 +478,8 @@ const appearingRun = (
 		pastFirstLayer: false,
 		plateName: Option.none(),
 		progress: Option.none(),
+		lastLayer: Option.none(),
+		layerCount: Option.none(),
 		trayMapping: Option.none(),
 		earlierFailReason: Option.fromNullishOr(latest.failReason),
 		cancelled: false,
