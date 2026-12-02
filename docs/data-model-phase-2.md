@@ -208,6 +208,21 @@ Charging:
 
 Each part adds one migration with `pnpm --filter @spooled/api db:generate`. When `origin/main` gained a migration after you branched, merge main, delete your own migration folder, and generate it again, so the migration chain stays linear.
 
+### What the real X2D sends
+Seen on our X2D (firmware 01.03.00.00) in a capture of the anchor print on 2026-12-02, from layer 8 of 355 to the finish: 4,036 print reports. Not seen: the start of a print, a pause, a cancel, an open door, the time after `FINISH`, and a print on the left nozzle.
+
+- **Every report is full.** All 4,036 `push_status` reports carry `msg: 0` and every field, 9 KB each. No partial report arrived. They come about every 1.2 seconds (10th to 90th percentile 1.05 to 1.37 s, about 50 a minute). Printer commands answered on the same topic, and `security`, `info` and `system` messages come now and then.
+- **Print ids.** `task_id`, `job_id`, `subtask_id` and `project_id` are the same string for the whole print. `subtask_name` is the plate name, `gcode_file` is `/data/Metadata/plate_1.gcode` and `plate_idx` is 1. `gcode_start_time` is never sent, so `startedAt` stays null until the app sees a start itself.
+- **State at the end.** The state stays `RUNNING` at 100 percent. The nozzle target falls to 245 at 100 percent, then to 0 after 16 seconds, then `gcode_state` turns `FINISH` 8 seconds later with `stg_cur` -1, `state` 6 and `mc_stage` 1. Time left reaches 0 at 99 percent, a minute before the print ends. What follows `FINISH` (`IDLE`?) is not seen.
+- **Stage.** `stg_cur` is 0 for the whole printing part, which the table words "Printing", and -1 at the finish. `stg` is a list of the stages the print has passed, and is not the current one. The heating and levelling numbers are not seen.
+- **Temperatures.** `nozzle_temper` and `nozzle_target_temper` are floats and follow the active nozzle, which is extruder 1 in `device.extruder` (its `state` bits 4 to 7 name the active one). In that list a nozzle's `temp` packs the current value in the low 16 bits and the target in the high ones. `bed_temper` and `bed_target_temper` are floats. There is no `chamber_temper`: the chamber is `device.ctc.info.temp` (37 to 40 degrees, a plain number).
+- **Fans.** `cooling_fan_speed`, `big_fan1_speed` and `big_fan2_speed` are strings of coarse steps, and 8 stands for a part fan that the printer sets at 60 percent. The real percent is in `device.airduct.parts`: id 16 part cooling, 32 left auxiliary, 160 right auxiliary, 48 exhaust. All four exist on our X2D, so the exhaust fan is fitted. The exhaust fan ran at 80 percent.
+- **Door.** `home_flag` is a negative 32-bit number on the X2D, so bit 23 has to be read with a bit operation. It was 0 (closed) all through. An open door is not seen.
+- **Progress.** `mc_percent` (17 to 100), `mc_remaining_time` in minutes, `layer_num` and `total_layer_num` are whole numbers. `percent` and `remain_time` repeat them.
+- **Faults.** The `hms` list was empty in all reports, and `print_error` and `fail_reason` were 0.
+- **The slot in use.** Tray 2 of AMS unit 0, which is `ams1-3`, as `mapping: [2]` and `ams.tray_now: "2"` say. `tray_now` is "255" for 9 reports. The tray reads `tray_type` PETG, `tray_color` BCBCBCFF, `tray_info_idx` P80e8cc0, `nozzle_temp_min` 240 and `max` 250, `tray_diameter` 1.75, `total_len` 330000, `state` 27 (11 for the 9 reports while nothing was selected). `remain` is -1, `tray_weight` is "0", and `tag_uid` and `tray_uuid` are all zeros, so no remaining amount arrives. An empty tray carries only `id` and `state` 10, and `tray_exist_bits` has the bit of the tray in use. The two external spool slots are in `vir_slot` with ids 254 and 255.
+- **Still open.** The plate name while the printer prepares, the cancel codes, where the 3MF is kept and whether reading it needs Developer Mode, the fields of a clear, support or TPU spool, and the phone check. The capture holds none of them.
+
 ## F. Print queue
 
 Built after D and E are merged. Demand is counted in items; the queue is counted in plates, and each plate run becomes one print job.

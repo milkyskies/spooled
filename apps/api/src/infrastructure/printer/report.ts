@@ -14,11 +14,18 @@ const Id = Schema.Union([Schema.String, Schema.Finite])
 // A nozzle that reads outside these limits is a garbled report, not a temperature.
 const nozzleRange = { min: -50, max: 500 }
 
-// Fan speeds arrive in steps of 1 to 15, and as a number or as a string.
-const fanSteps = 15
+// The printer keeps the door in bit 23 of a signed 32-bit status number, which is negative on the X2D.
+const doorBit = 23
 
-// The printer keeps the door in one bit of a status number.
-const doorBit = 2 ** 23
+// The air duct lists each fan by a part id that is the fan number times 16. The coarse fan_speed steps of the report round a 60 percent fan to 53, so the duct's own percent is read instead.
+const fanParts = { part: 16, leftAux: 32, exhaust: 48, rightAux: 160 }
+
+const AirDuct = Schema.Struct({
+	parts: Schema.Array(Schema.Struct({ id: Numeric, state: Numeric })),
+})
+
+// A heater packs its current temperature in the low 16 bits and its target in the high ones.
+const lowSixteenBits = 0xffff
 
 const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
@@ -34,8 +41,37 @@ const read = <A>(
 		onSome: toStatus,
 	})
 
-const fanPercent = (steps: number) =>
-	Math.min(100, Math.max(0, Math.round((steps / fanSteps) * 100)))
+const optional = <K extends string>(key: K, value: number | undefined) =>
+	value === undefined ? {} : { [key]: value }
+
+const fanOf = (duct: typeof AirDuct.Type, id: number) =>
+	duct.parts.find((part) => part.id === id)?.state
+
+const device = (print: Readonly<Record<string, unknown>>) =>
+	Schema.decodeUnknownOption(
+		Schema.Struct({ device: Schema.Record(Schema.String, Schema.Unknown) }),
+	)(print)
+
+// The X2D sends no chamber_temper. Its chamber temperature controller carries the reading.
+const deviceStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => {
+	const found = device(print)
+
+	if (Option.isNone(found)) return {}
+
+	const { ctc, airduct } = found.value.device
+
+	return {
+		...read(Schema.Struct({ info: Schema.Struct({ temp: Numeric }) }), ctc, ({ info }) => ({
+			chamberTemp: info.temp & lowSixteenBits,
+		})),
+		...read(AirDuct, airduct, (duct) => ({
+			...optional("partFan", fanOf(duct, fanParts.part)),
+			...optional("leftAuxFan", fanOf(duct, fanParts.leftAux)),
+			...optional("rightAuxFan", fanOf(duct, fanParts.rightAux)),
+			...optional("exhaustFan", fanOf(duct, fanParts.exhaust)),
+		})),
+	}
+}
 
 const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	// The printer marks a full report with 0 and one that carries only changes with 1.
@@ -65,13 +101,10 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Numeric, print.nozzle_target_temper, (nozzleTarget) => ({ nozzleTarget })),
 	...read(Numeric, print.bed_temper, (bedTemp) => ({ bedTemp })),
 	...read(Numeric, print.bed_target_temper, (bedTarget) => ({ bedTarget })),
-	...read(Numeric, print.chamber_temper, (chamberTemp) => ({ chamberTemp })),
 	...read(Numeric, print.home_flag, (flags) => ({
-		doorOpen: Math.floor(flags / doorBit) % 2 === 1,
+		doorOpen: ((Math.trunc(flags) >> doorBit) & 1) === 1,
 	})),
-	...read(Numeric, print.cooling_fan_speed, (steps) => ({ partFan: fanPercent(steps) })),
-	...read(Numeric, print.big_fan1_speed, (steps) => ({ auxFan: fanPercent(steps) })),
-	...read(Numeric, print.big_fan2_speed, (steps) => ({ chamberFan: fanPercent(steps) })),
+	...deviceStatus(print),
 	...read(TrayMapping, print.mapping, (trayMapping) => ({ trayMapping })),
 })
 

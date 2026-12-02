@@ -14,7 +14,7 @@ Proposal, in the order of what helps most for the least work:
 
 1. **Stage name beside the progress.** Show the stage's words from the printer's report. This is the cheapest and answers the question "is it stuck?". A stage the table does not know shows "Working (stage 74)", not an invented word, and spooled logs the number so the table can grow. Bambuddy's table has gaps too, and it marks stage 74 as "seen on an H2D".
 2. **Temperatures now.** Left nozzle, right nozzle, bed and chamber, each with its target. Shown while a print runs or a heater is on.
-3. **Door and fans.** One line: door closed or open, part cooling fan, left and right auxiliary fans, exhaust fan, each in percent. Bambuddy's source says on the X2D auxiliary part 2 is the left fan, part 10 the right one and part 3 the exhaust fan, and that the exhaust fan is listed only when the exhaust kit is fitted. Whether ours has it is not seen.
+3. **Door and fans.** One line: door closed or open, part cooling fan, left and right auxiliary fans, exhaust fan, each in percent. Bambuddy's source says on the X2D auxiliary part 2 is the left fan, part 10 the right one and part 3 the exhaust fan, and that the exhaust fan is listed only when the exhaust kit is fitted. Seen on our X2D: the exhaust fan is listed and fitted.
 4. **Temperature history.** One sample per minute for each heater, with its target, while the printer is connected and something is heating or printing. Kept for 30 days, Bambuddy's period, as a number the owner can change. A chart for the print is on its page, and a chart for the last 24 hours is on the printer card.
 
 All four only read. Setting a temperature or a fan is in [speed, light, temperatures and fans](../control/speed-light-temperatures-fans.md), and it is a command that needs Developer Mode and a confirmation.
@@ -84,18 +84,17 @@ All four only read. Setting a temperature or a fan is in [speed, light, temperat
 
 ## As built
 
-- The reading of the printer carries the stage, nozzle, bed and chamber temperatures with their targets, the door and three fans (part cooling, auxiliary, chamber). The stage table has Bambu Studio's numbers 0 to 35. A number outside it reads "Working (stage n)", and 255 and -1 give no stage. The stage hides when the printer is idle or finished. A nozzle reading outside -50 to 500 is ignored. The door is bit 23 of `home_flag`, and each fan's 0 to 15 steps become percent.
+- The reading of the printer carries the stage, nozzle, bed and chamber temperatures with their targets, the door and four fans (part cooling, left and right auxiliary, exhaust). The stage table has Bambu Studio's numbers 0 to 35. A number outside it reads "Working (stage n)", and 255 and -1 give no stage. The stage hides when the printer is idle or finished. A nozzle reading outside -50 to 500 is ignored. The door is bit 23 of `home_flag`, read with a bit operation because the X2D sends it negative. The chamber is `device.ctc.info.temp`, and the four fans (part cooling, left and right auxiliary, exhaust) are the percent in `device.airduct.parts`. All of this is checked against a real X2D capture, see [what the real X2D sends](../../data-model-phase-2.md#what-the-real-x2d-sends).
 - After a connection loss the card keeps the last values greyed out and says "Not live. Last report at HH:mm".
 - `printer_sample` holds one row a minute while the printer is connected and printing, paused or has a heater target above 0. It is pruned hourly to 30 days. `GET /api/printer/history?hours=` (1 to 168, default 24) answers with at most 300 averaged points, and a gap stays a gap.
 - The card opens "Door, fans and temperature chart" with 1, 6, 24 and 168 hour buttons. The chart is hand-drawn SVG.
-- Not built: pause or error stages marked on the time axis, and the left and right auxiliary fans split apart.
+- Not built: pause or error stages marked on the time axis.
 
 ## Open
 
-- Which stages does our X2D send, and what are their numbers? Seen only by watching one.
-- Which field carries the right nozzle's temperature on our firmware, 01.03.00.00?
+- Which stages does our X2D send while it heats and levels, and what are their numbers? Seen so far: 0 while printing and -1 after the finish.
+- Does the top-level nozzle temperature follow the active nozzle when a print uses the other one? Seen only on extruder 1.
 - History is kept 30 days, fixed in code. The owner confirms or asks for a setting.
-- Does our X2D have the exhaust fan kit?
 
 ## Sources
 

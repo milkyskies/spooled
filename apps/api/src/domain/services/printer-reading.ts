@@ -52,8 +52,9 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 	doorOpen: Option.fromNullishOr(latest.doorOpen),
 	fans: [
 		...fanOf("Part cooling", latest.partFan),
-		...fanOf("Auxiliary", latest.auxFan),
-		...fanOf("Chamber", latest.chamberFan),
+		...fanOf("Left auxiliary", latest.leftAuxFan),
+		...fanOf("Right auxiliary", latest.rightAuxFan),
+		...fanOf("Exhaust", latest.exhaustFan),
 	],
 })
 

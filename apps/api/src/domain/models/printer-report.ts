@@ -32,8 +32,9 @@ export type PrinterStatus = {
 	readonly doorOpen?: boolean
 	// Fan speeds in percent.
 	readonly partFan?: number
-	readonly auxFan?: number
-	readonly chamberFan?: number
+	readonly leftAuxFan?: number
+	readonly rightAuxFan?: number
+	readonly exhaustFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
 }
