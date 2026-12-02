@@ -29,6 +29,15 @@ const attempt = (action: Action) =>
 		const repository = yield* ActionRepository
 		const now = yield* DateTime.nowAsDate
 
+		if (yield* repository.printIsOver(action.eventId)) {
+			return yield* repository.finish(action.id, {
+				state: "too_late",
+				nextAttemptAt: Option.none(),
+				lastError: Option.none(),
+				result: Option.some("the print was no longer on the printer"),
+			})
+		}
+
 		yield* perform(action).pipe(
 			Effect.flatMap((result) =>
 				repository.finish(action.id, {

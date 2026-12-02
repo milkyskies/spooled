@@ -404,6 +404,7 @@ const inMemoryActions = (waiting: Array<Action>) => {
 		findById: unused,
 		reopen: unused,
 		cancel: unused,
+		printIsOver: () => Effect.succeed(false),
 		findEvents: unused,
 	})
 }

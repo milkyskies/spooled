@@ -24,9 +24,7 @@ function ActionRow(props: ActionRowProps) {
 				<p className="font-medium">
 					{kindWording[action.kind]}: {action.subject}
 				</p>
-				<p className="text-sm text-late">
-					{action.state === "too_late" ? "It came too late." : "It failed every time."}
-				</p>
+				<p className="text-sm text-late">It failed every time.</p>
 				{action.lastError && <p className="text-sm">Last error: {action.lastError}</p>}
 				<p className="text-xs text-muted-foreground">
 					{action.attempts} {action.attempts === 1 ? "attempt" : "attempts"}, last at{" "}

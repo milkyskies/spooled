@@ -6,7 +6,7 @@ import type { DbError } from "../../domain/repositories/db-error"
 export const ListActionsInput = Schema.Struct({
 	states: Schema.optionalKey(Schema.Array(ActionState)).annotate({
 		description:
-			"Only actions in these states. Omit it for every action. gave_up and too_late are the ones that need the owner.",
+			"Only actions in these states. Omit it for every action. gave_up is the one that needs the owner. too_late means the print was no longer on the printer, so nothing is left to do.",
 	}),
 })
 export type ListActionsInput = typeof ListActionsInput.Type

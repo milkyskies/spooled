@@ -1,6 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
 import type { Action, ActionId, ActionState, NewAction } from "../models/action"
-import type { PrintEvent } from "../models/print-event"
+import type { PrintEvent, PrintEventId } from "../models/print-event"
 import type { PrinterJobId } from "../models/print-job"
 import type { PrintJobId } from "../models/print-job-id"
 import type { DbError } from "./db-error"
@@ -36,6 +36,8 @@ export class ActionRepository extends Context.Service<
 		readonly reopen: (id: ActionId) => Effect.Effect<Option.Option<Action>, DbError>
 		// Sets a waiting, trying again or running action to cancelled. None means it had already ended.
 		readonly cancel: (id: ActionId) => Effect.Effect<Option.Option<Action>, DbError>
+		// Whether the print the action's event is about is no longer on the printer: its end is saved, or no unended run is left for it.
+		readonly printIsOver: (eventId: PrintEventId) => Effect.Effect<boolean, DbError>
 		// The oldest first.
 		readonly findEvents: (filter: {
 			readonly printerJobId?: PrinterJobId

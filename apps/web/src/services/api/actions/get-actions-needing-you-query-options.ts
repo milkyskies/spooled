@@ -7,7 +7,7 @@ export const getActionsNeedingYouQueryOptions = () =>
 	queryOptions({
 		queryKey: actionKeys.needingYou(),
 		queryFn: async () => {
-			const response = await actionsListActions({ states: ["gave_up", "too_late"] })
+			const response = await actionsListActions({ states: ["gave_up"] })
 
 			return response.data.map(Action.fromApi)
 		},

@@ -591,6 +591,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 - The runner looks every 2 s, outside every transaction that records a print, and takes up to 10 actions that are due. The claim uses `FOR UPDATE SKIP LOCKED`, locks the action for 120 s and counts the attempt as it starts, so a server that stops mid-action leaves a lock that runs out and another attempt then takes it.
 - A failed attempt waits 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and then the action gives up. The waits are those of settling a print.
 - A cancelled action that still succeeds ends as done, because the work was done. One that fails stays cancelled.
+- Before an action runs, it ends as `too_late` when its print is no longer on the printer: the end event is saved, or no unended `running_print` is left for the print. The same check runs after Try again, so a late attempt never moves the queue entry of a later print. The Needs you panel lists `gave_up` only.
 - `move_queue_entry` is safe to repeat: an entry that is already printing for the plate is left as it is.
 
 ### Routes and tools

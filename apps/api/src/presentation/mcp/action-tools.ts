@@ -9,7 +9,7 @@ import type { PrintJobRepository } from "../../domain/repositories/print-job-rep
 
 const ListActionsTool = Tool.make("ListActions", {
 	description:
-		"Read the work the app does after a print starts or ends, the latest first: the kind, the state, how many attempts it took, why the last attempt failed and what it did. Filter by states. An action in gave_up or too_late needs the owner, who retries or skips it in the app. This tool only reads.",
+		"Read the work the app does after a print starts or ends, the latest first: the kind, the state, how many attempts it took, why the last attempt failed and what it did. Filter by states. An action in gave_up needs the owner, who retries or skips it in the app. An action in too_late ended because its print was no longer on the printer. This tool only reads.",
 	parameters: ListActionsInput,
 	success: Schema.Struct({ actions: Schema.Array(Action) }),
 }).annotate(Tool.Readonly, true)

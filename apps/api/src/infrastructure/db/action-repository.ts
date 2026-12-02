@@ -1,11 +1,11 @@
-import { and, asc, desc, eq, inArray, or, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, isNull, or, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { Action } from "../../domain/models/action"
 import { PrintEvent } from "../../domain/models/print-event"
 import { ActionRepository } from "../../domain/repositories/action-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { actionTable, printEventTable } from "./schema"
+import { actionTable, printEventTable, runningPrintTable } from "./schema"
 
 const actions = rowReaders(Action)
 const events = rowReaders(PrintEvent)
@@ -157,6 +157,35 @@ export const ActionRepositoryLive = Layer.effect(
 					.orderBy(asc(printEventTable.occurredAt), asc(printEventTable.id)),
 			)
 
+		const printIsOver: ActionRepository["Service"]["printIsOver"] = (eventId) =>
+			Effect.gen(function* () {
+				const started = yield* events.first(
+					db.select().from(printEventTable).where(eq(printEventTable.id, eventId)),
+				)
+
+				if (Option.isNone(started)) return true
+
+				const firstSeenAt = started.value.occurredAt
+				const ended = yield* wrapDbError(
+					db
+						.select({ id: printEventTable.id })
+						.from(printEventTable)
+						.where(eq(printEventTable.key, `print_ended:${firstSeenAt.toISOString()}`))
+						.limit(1),
+				)
+				const onPrinter = yield* wrapDbError(
+					db
+						.select({ firstSeenAt: runningPrintTable.firstSeenAt })
+						.from(runningPrintTable)
+						.where(
+							and(eq(runningPrintTable.firstSeenAt, firstSeenAt), isNull(runningPrintTable.ended)),
+						)
+						.limit(1),
+				)
+
+				return ended.length > 0 || onPrinter.length === 0
+			})
+
 		return ActionRepository.of({
 			saveEvent,
 			claimDue,
@@ -165,6 +194,7 @@ export const ActionRepositoryLive = Layer.effect(
 			findById,
 			reopen,
 			cancel,
+			printIsOver,
 			findEvents,
 		})
 	}),
