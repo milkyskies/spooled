@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
+import { ActionsNeedingYou } from "@/features/now/components/actions-needing-you"
 import { FittedPanel } from "@/features/now/components/fitted-panel"
 import { LateEntries } from "@/features/now/components/late-entries"
 import { NextUp } from "@/features/now/components/next-up"
@@ -15,6 +16,9 @@ function NowPage() {
 	return (
 		<div className="grid gap-8 lg:grid-cols-[minmax(22rem,26rem)_1fr] lg:gap-10">
 			<div className="flex flex-col gap-7">
+				<PanelBoundary>
+					<ActionsNeedingYou />
+				</PanelBoundary>
 				<PanelBoundary>
 					<PrinterCard />
 				</PanelBoundary>

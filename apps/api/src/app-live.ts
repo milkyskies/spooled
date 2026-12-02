@@ -5,11 +5,17 @@ import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { LoggerLive } from "./infrastructure/logger"
 import { AlertChannelLive } from "./infrastructure/push/web-push-channel"
+import { ActionRunnerLive } from "./presentation/actions/server"
 import { AlertSenderLive } from "./presentation/alerts/server"
 import { HttpServerLive } from "./presentation/http/server"
 import { PrinterListenerLive } from "./presentation/printer/server"
 
-export const AppLive = Layer.mergeAll(HttpServerLive, PrinterListenerLive, AlertSenderLive).pipe(
+export const AppLive = Layer.mergeAll(
+	HttpServerLive,
+	PrinterListenerLive,
+	AlertSenderLive,
+	ActionRunnerLive,
+).pipe(
 	Layer.provide(AlertChannelLive),
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),

@@ -6,7 +6,16 @@ With this feature, spooled keeps a copy of the sliced file, links it to each pri
 
 Today spooled reads the sliced 3MF from the printer over FTPS to get grams, and keeps only the numbers. Port 990 answered with TLS on our X2D, and the status report showed no storage card. Whether it serves the printer's cache folder without a stick is not checked. The tools on the Mac save each plate's file in the design's prints folder, which is generated and not committed.
 
-**Status.** proposed, not built · **Owns.** where sliced files are kept and how two files are told apart · **Needs.** the printer connection, a USB stick for part of it · **Size.** large
+**Status.** the copy from the Mac or the owner is built, the rest is not, see [As built](#as-built) · **Owns.** where sliced files are kept and how two files are told apart · **Needs.** the printer connection, a USB stick for part of it · **Size.** large
+
+## As built
+
+- Source 3 only. The owner or the plate tool uploads the file with `PUT /api/plates/:id/sliced-file`, and nothing connects to the printer.
+- One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started. [Events, actions and kept sliced files](../../data-model-phase-2.md#q-events-actions-and-kept-sliced-files) owns the tables and routes.
+- The file is kept in Postgres, up to 50 MB, and downloads through `GET /api/sliced-files/:id`.
+- The link goes by the plate name and design as the print started. The file is not checked against the print's layer count or plate name.
+- Not built: the copy from the printer, the USB stick, a reprint from the stored file, and a rule for how many files are kept.
+- The assistants can list a plate's files and cannot download one.
 
 ## Decision
 

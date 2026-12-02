@@ -6,7 +6,17 @@ With this feature, spooled saves what happened as an event, and saves the work t
 
 Today spooled stores a print at its start and its end in one table, and one handler settles ended prints in order, with retries that survive a restart ([running prints](../../data-model-phase-2.md#running-prints)). Nothing else that follows an event is saved or shown. Every merge to main deploys, so restarts are normal.
 
-**Status.** proposed, not built · **Owns.** how an event is saved, how the work that follows is run, tried again, given up and shown · **Needs.** nothing · **Size.** medium
+**Status.** built in part, see [As built](#as-built) · **Owns.** how an event is saved, how the work that follows is run, tried again, given up and shown · **Needs.** nothing · **Size.** medium
+
+## As built
+
+- Two events are saved, `print_started` and `print_ended`, each in the transaction of the change it reports. [Events, actions and kept sliced files](../../data-model-phase-2.md#q-events-actions-and-kept-sliced-files) owns the tables, the claim and the waits.
+- One kind of action exists, `move_queue_entry`, which moves the queue entry of a started plate to printing. It replaces the direct call the listener made.
+- Grams of an ended print are still settled by the handler of [running prints](../../data-model-phase-2.md#running-prints), not as an action. Alerts, photos and videos are not actions either.
+- No deadline and no "too late" rule is built. The state exists and the owner sees it, but nothing sets it yet.
+- Nothing deletes events or actions.
+- The owner sees the actions that gave up on the Now page, with Try again and Skip. The assistants read actions and events and cannot change them.
+- Nobody has run this against the real X2D.
 
 ## Decision
 

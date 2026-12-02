@@ -543,3 +543,37 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
+
+## Q. Events, actions and kept sliced files
+
+### sliced_file
+- `id`, `fingerprint` (unique), `filename` (the name of the first upload), `sizeBytes`, `bytes` (the file, kept in the row like a design picture) and `storedAt`.
+- The fingerprint is a sha256 over the plate G-code entries of the 3MF (`Metadata/plate_N.gcode`, sorted by name), so the same layers in another wrapper are one copy. A file with no such entry is refused.
+- A file is at most 50 MB.
+
+### plate_sliced_file
+- `plateId` (deleted with the plate), `slicedFileId` and `storedAt`. One row for each upload, so a slice that comes back later is the latest again.
+
+### print_job
+- `slicedFileId` (nullable). Set when the print is recorded, to the latest file its plate had at the print's start, found by the plate name and the design. A print whose plate had no file keeps it null, and a file uploaded later is not linked back.
+
+### print_event
+- `id`, `kind` (`print_started` or `print_ended`), `key` (unique), `printerJobId` (nullable), `printJobId` (nullable), `plateName` (nullable) and `occurredAt`. An event is never changed.
+- The key is the kind and the moment the listener first saw the print, so a report that repeats saves one event.
+- A start is saved in the transaction that marks `running_print.queueStarted`, and an end in the transaction that settles the print. The column keeps its name and now means "the start event is saved".
+
+### action
+- `id`, `eventId` (deleted with the event), `kind` (`move_queue_entry`), `state` (`waiting`, `running`, `trying_again`, `done`, `gave_up`, `too_late` or `cancelled`), `subject`, `attempts`, `nextAttemptAt`, `lockedUntil`, `lastError`, `result`, `createdAt` and `updatedAt`.
+- A print start with a plate name leads to one `move_queue_entry` with the plate name as its subject. A print end leads to no action yet.
+
+### Running actions
+- The runner looks every 2 s, outside every transaction that records a print, and takes up to 10 actions that are due. The claim uses `FOR UPDATE SKIP LOCKED`, locks the action for 120 s and counts the attempt as it starts, so a server that stops mid-action leaves a lock that runs out and another attempt then takes it.
+- A failed attempt waits 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and then the action gives up. The waits are those of settling a print.
+- A cancelled action that still succeeds ends as done, because the work was done. One that fails stays cancelled.
+- `move_queue_entry` is safe to repeat: an entry that is already printing for the plate is left as it is.
+
+### Routes and tools
+- `PUT /api/plates/:id/sliced-file?filename=` takes the raw file (413 over the limit, 415 for a file that is not a sliced 3MF) and answers with the stored file and whether it was already there. `GET /api/plates/:id/sliced-files` lists a plate's files, the latest first. `GET /api/sliced-files/:id` downloads one. `GET /api/print-jobs/:id/sliced-file` answers the file of a print, or null.
+- `GET /api/actions?states=` lists actions, the latest first. `POST /api/actions/:id/retry` reopens a `gave_up` or `too_late` action with no attempts. `POST /api/actions/:id/skip` cancels an action that has not ended or has given up. `GET /api/print-jobs/:id/events` lists the events of a print, oldest first.
+- The tools `ListPlateSlicedFiles`, `ListActions` and `ListPrintEvents` only read. No tool changes an action or returns a file.
+- Nothing connects to the printer for any of this.

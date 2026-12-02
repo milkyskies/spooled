@@ -20,6 +20,7 @@ import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
+import { runDueActions } from "../../application/use-case/run-due-actions"
 import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
@@ -257,6 +258,7 @@ const server = (
 
 		yield* TestClock.setTime(startedAt).pipe(
 			Effect.andThen(followPrinter),
+			Effect.andThen(runDueActions),
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),

@@ -1,5 +1,6 @@
 import { Layer } from "effect"
 import { McpServer } from "effect/ai"
+import { ActionsToolHandlersLive, ActionsToolkit } from "./action-tools"
 import { BedsToolHandlersLive, BedsToolkit } from "./bed-tools"
 import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
 import { CostToolHandlersLive, CostToolkit } from "./cost-tools"
@@ -46,4 +47,5 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(PlatesToolkit).pipe(Layer.provide(PlatesToolHandlersLive)),
 	McpServer.toolkit(QueueToolkit).pipe(Layer.provide(QueueToolHandlersLive)),
 	McpServer.toolkit(PrinterToolkit).pipe(Layer.provide(PrinterToolHandlersLive)),
+	McpServer.toolkit(ActionsToolkit).pipe(Layer.provide(ActionsToolHandlersLive)),
 )

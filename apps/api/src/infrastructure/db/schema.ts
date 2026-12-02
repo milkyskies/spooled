@@ -18,6 +18,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { ActionKind, ActionState } from "../../domain/models/action"
 import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
@@ -38,6 +39,7 @@ import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/no
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
+import { PrintEventKind } from "../../domain/models/print-event"
 import {
 	GramsEstimate,
 	PrintOutcome,
@@ -116,6 +118,31 @@ export const designPictureTable = pgTable(
 	(table) => [
 		check("design_picture_content_type_check", isOneOf(table.contentType, PictureType.literals)),
 	],
+)
+
+// One copy for each distinct slice, found again by its fingerprint.
+export const slicedFileTable = pgTable("sliced_file", {
+	id: uuid("id").primaryKey(),
+	fingerprint: text("fingerprint").notNull().unique(),
+	filename: text("filename").notNull(),
+	sizeBytes: integer("size_bytes").notNull(),
+	bytes: bytea("bytes").notNull(),
+	...timestamps(),
+})
+
+// Every time a plate was given a slice, so a print can find the slice its plate had when it started.
+export const plateSlicedFileTable = pgTable(
+	"plate_sliced_file",
+	{
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		slicedFileId: uuid("sliced_file_id")
+			.notNull()
+			.references(() => slicedFileTable.id),
+		storedAt: timestamp("stored_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(table) => [index("plate_sliced_file_plate_id_stored_at_idx").on(table.plateId, table.storedAt)],
 )
 
 export const designSizeTable = pgTable(
@@ -402,6 +429,7 @@ export const printJobTable = pgTable(
 		reviewNote: text("review_note"),
 		gramsEstimate: text("grams_estimate"),
 		plateId: uuid("plate_id").references(() => plateTable.id),
+		slicedFileId: uuid("sliced_file_id").references(() => slicedFileTable.id),
 		leftNozzleId: uuid("left_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
 		rightNozzleId: uuid("right_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
 		bedId: uuid("bed_id").references((): AnyPgColumn => bedTable.id),
@@ -477,6 +505,52 @@ export const runningPrintTable = pgTable("running_print", {
 	lastError: text("last_error"),
 	...timestamps(),
 })
+
+// A fact about a print that already happened. It is written once, and its key lets the same fact be reported twice.
+export const printEventTable = pgTable(
+	"print_event",
+	{
+		id: uuid("id").primaryKey(),
+		kind: text("kind").notNull(),
+		key: text("key").notNull().unique(),
+		printerJobId: text("printer_job_id"),
+		printJobId: uuid("print_job_id"),
+		plateName: text("plate_name"),
+		occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check("print_event_kind_check", isOneOf(table.kind, PrintEventKind.literals)),
+		index("print_event_printer_job_id_idx").on(table.printerJobId),
+		index("print_event_print_job_id_idx").on(table.printJobId),
+	],
+)
+
+// Work an event leads to. The event and its actions are written together.
+export const actionTable = pgTable(
+	"action",
+	{
+		id: uuid("id").primaryKey(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => printEventTable.id, { onDelete: "cascade" }),
+		kind: text("kind").notNull(),
+		state: text("state").notNull().default("waiting"),
+		subject: text("subject").notNull(),
+		attempts: integer("attempts").notNull().default(0),
+		nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" }),
+		// A running action whose lock has passed belongs to a server that stopped.
+		lockedUntil: timestamp("locked_until", { withTimezone: true, mode: "date" }),
+		lastError: text("last_error"),
+		result: text("result"),
+		...timestamps(),
+	},
+	(table) => [
+		check("action_kind_check", isOneOf(table.kind, ActionKind.literals)),
+		check("action_state_check", isOneOf(table.state, ActionState.literals)),
+		index("action_state_idx").on(table.state),
+	],
+)
 
 // Something to tell the owner. A row is written with the record it is about, and the sender reads it afterwards.
 export const alertTable = pgTable(

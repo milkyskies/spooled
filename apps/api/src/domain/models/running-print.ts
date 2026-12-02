@@ -77,7 +77,7 @@ export const RunningPrint = Schema.Struct({
 	setup: PrintSetup,
 	// What the slots held when the print was first stored.
 	startSlots: Schema.Array(SlotLoad),
-	// True once the queue entry of the run has been moved to printing.
+	// True once the start of the run is saved as an event, with the action that moves its queue entry to printing.
 	queueStarted: Schema.Boolean,
 	// None while the print is on the printer.
 	ended: Schema.OptionFromNullOr(EndedRun),

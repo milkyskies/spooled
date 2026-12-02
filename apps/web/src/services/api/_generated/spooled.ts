@@ -537,6 +537,168 @@ export interface QueuedEntry {
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
 
+export type PrintEventEncodedKind = typeof PrintEventEncodedKind[keyof typeof PrintEventEncodedKind];
+
+
+export const PrintEventEncodedKind = {
+  print_started: 'print_started',
+  print_ended: 'print_ended',
+} as const;
+
+export interface PrintEventEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  kind: PrintEventEncodedKind;
+  key: string;
+  printerJobId: string | null;
+  printJobId: string | null;
+  plateName: string | null;
+  occurredAt: string;
+}
+
+export type _ActionCannotChangeEncodedTag = typeof _ActionCannotChangeEncodedTag[keyof typeof _ActionCannotChangeEncodedTag];
+
+
+export const _ActionCannotChangeEncodedTag = {
+  ActionCannotChange: 'ActionCannotChange',
+} as const;
+
+export type ActionCannotChangeEncodedState = typeof ActionCannotChangeEncodedState[keyof typeof ActionCannotChangeEncodedState];
+
+
+export const ActionCannotChangeEncodedState = {
+  waiting: 'waiting',
+  running: 'running',
+  trying_again: 'trying_again',
+  done: 'done',
+  gave_up: 'gave_up',
+  too_late: 'too_late',
+  cancelled: 'cancelled',
+} as const;
+
+export type ActionCannotChangeEncodedChange = typeof ActionCannotChangeEncodedChange[keyof typeof ActionCannotChangeEncodedChange];
+
+
+export const ActionCannotChangeEncodedChange = {
+  retry: 'retry',
+  skip: 'skip',
+} as const;
+
+export interface ActionCannotChangeEncoded {
+  _tag: _ActionCannotChangeEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  state: ActionCannotChangeEncodedState;
+  change: ActionCannotChangeEncodedChange;
+}
+
+export type _ActionNotFoundEncodedTag = typeof _ActionNotFoundEncodedTag[keyof typeof _ActionNotFoundEncodedTag];
+
+
+export const _ActionNotFoundEncodedTag = {
+  ActionNotFound: 'ActionNotFound',
+} as const;
+
+export interface ActionNotFoundEncoded {
+  _tag: _ActionNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type ActionEncodedState = typeof ActionEncodedState[keyof typeof ActionEncodedState];
+
+
+export const ActionEncodedState = {
+  waiting: 'waiting',
+  running: 'running',
+  trying_again: 'trying_again',
+  done: 'done',
+  gave_up: 'gave_up',
+  too_late: 'too_late',
+  cancelled: 'cancelled',
+} as const;
+
+export interface ActionEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  eventId: string;
+  kind: 'move_queue_entry';
+  state: ActionEncodedState;
+  subject: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  attempts: number;
+  nextAttemptAt: string | null;
+  lastError: string | null;
+  result: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface SlicedFileInfoEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  filename: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  sizeBytes: number;
+  fingerprint: string;
+  storedAt: string;
+}
+
+export type _SlicedFileNotFoundEncodedTag = typeof _SlicedFileNotFoundEncodedTag[keyof typeof _SlicedFileNotFoundEncodedTag];
+
+
+export const _SlicedFileNotFoundEncodedTag = {
+  SlicedFileNotFound: 'SlicedFileNotFound',
+} as const;
+
+export interface SlicedFileNotFoundEncoded {
+  _tag: _SlicedFileNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _UnsupportedSlicedFileEncodedTag = typeof _UnsupportedSlicedFileEncodedTag[keyof typeof _UnsupportedSlicedFileEncodedTag];
+
+
+export const _UnsupportedSlicedFileEncodedTag = {
+  UnsupportedSlicedFile: 'UnsupportedSlicedFile',
+} as const;
+
+export interface UnsupportedSlicedFileEncoded {
+  _tag: _UnsupportedSlicedFileEncodedTag;
+  reason: string;
+}
+
+export type _SlicedFileTooLargeEncodedTag = typeof _SlicedFileTooLargeEncodedTag[keyof typeof _SlicedFileTooLargeEncodedTag];
+
+
+export const _SlicedFileTooLargeEncodedTag = {
+  SlicedFileTooLarge: 'SlicedFileTooLarge',
+} as const;
+
+export interface SlicedFileTooLargeEncoded {
+  _tag: _SlicedFileTooLargeEncodedTag;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxBytes: number;
+}
+
+export interface StoredSlicedFileEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  plateId: string;
+  file: SlicedFileInfoEncoded;
+  alreadyStored: boolean;
+}
+
 export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
 
 
@@ -6137,6 +6299,27 @@ export type PlatesUpdatePlateBody = {
   slice?: PlatesUpdatePlateBodySlice;
 };
 
+export type SlicedFilesPutPlateSlicedFileParams = {
+  filename?: string;
+};
+
+export type ActionsListActionsParams = {
+  states?: ActionsListActionsStatesItem[];
+};
+
+export type ActionsListActionsStatesItem = typeof ActionsListActionsStatesItem[keyof typeof ActionsListActionsStatesItem];
+
+
+export const ActionsListActionsStatesItem = {
+  waiting: 'waiting',
+  running: 'running',
+  trying_again: 'trying_again',
+  done: 'done',
+  gave_up: 'gave_up',
+  too_late: 'too_late',
+  cancelled: 'cancelled',
+} as const;
+
 /**
  * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
@@ -10003,6 +10186,348 @@ export const platesDeletePlate = async (id: string, options?: Parameters<typeof 
   {
     ...options,
     method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type slicedFilesPutPlateSlicedFileResponse200 = {
+  data: StoredSlicedFileEncoded
+  status: 200
+}
+
+export type slicedFilesPutPlateSlicedFileResponse404 = {
+  data: PlateNotFoundEncoded
+  status: 404
+}
+
+export type slicedFilesPutPlateSlicedFileResponse413 = {
+  data: SlicedFileTooLargeEncoded
+  status: 413
+}
+
+export type slicedFilesPutPlateSlicedFileResponse415 = {
+  data: UnsupportedSlicedFileEncoded
+  status: 415
+}
+
+export type slicedFilesPutPlateSlicedFileResponseSuccess = (slicedFilesPutPlateSlicedFileResponse200) & {
+  headers: Headers;
+};
+export type slicedFilesPutPlateSlicedFileResponseError = (slicedFilesPutPlateSlicedFileResponse404 | slicedFilesPutPlateSlicedFileResponse413 | slicedFilesPutPlateSlicedFileResponse415) & {
+  headers: Headers;
+};
+
+export type slicedFilesPutPlateSlicedFileResponse = (slicedFilesPutPlateSlicedFileResponseSuccess | slicedFilesPutPlateSlicedFileResponseError)
+
+export const getSlicedFilesPutPlateSlicedFileUrl = (id: string,
+    params?: SlicedFilesPutPlateSlicedFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/plates/${id}/sliced-file?${stringifiedParams}` : `/api/plates/${id}/sliced-file`
+}
+
+export const slicedFilesPutPlateSlicedFile = async (id: string,
+    slicedFilesPutPlateSlicedFileBody: Blob,
+    params?: SlicedFilesPutPlateSlicedFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesPutPlateSlicedFileResponse> => {
+
+  return apiFetch<slicedFilesPutPlateSlicedFileResponse>(getSlicedFilesPutPlateSlicedFileUrl(id,params),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/octet-stream' }, options?.headers),
+    body: slicedFilesPutPlateSlicedFileBody
+  }
+);}
+
+
+
+export type slicedFilesListPlateSlicedFilesResponse200 = {
+  data: SlicedFileInfoEncoded[]
+  status: 200
+}
+
+export type slicedFilesListPlateSlicedFilesResponse404 = {
+  data: PlateNotFoundEncoded
+  status: 404
+}
+
+export type slicedFilesListPlateSlicedFilesResponseSuccess = (slicedFilesListPlateSlicedFilesResponse200) & {
+  headers: Headers;
+};
+export type slicedFilesListPlateSlicedFilesResponseError = (slicedFilesListPlateSlicedFilesResponse404) & {
+  headers: Headers;
+};
+
+export type slicedFilesListPlateSlicedFilesResponse = (slicedFilesListPlateSlicedFilesResponseSuccess | slicedFilesListPlateSlicedFilesResponseError)
+
+export const getSlicedFilesListPlateSlicedFilesUrl = (id: string,) => {
+
+
+
+
+  return `/api/plates/${id}/sliced-files`
+}
+
+export const slicedFilesListPlateSlicedFiles = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesListPlateSlicedFilesResponse> => {
+
+  return apiFetch<slicedFilesListPlateSlicedFilesResponse>(getSlicedFilesListPlateSlicedFilesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type slicedFilesGetSlicedFileResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type slicedFilesGetSlicedFileResponse404 = {
+  data: SlicedFileNotFoundEncoded
+  status: 404
+}
+
+export type slicedFilesGetSlicedFileResponseSuccess = (slicedFilesGetSlicedFileResponse200) & {
+  headers: Headers;
+};
+export type slicedFilesGetSlicedFileResponseError = (slicedFilesGetSlicedFileResponse404) & {
+  headers: Headers;
+};
+
+export type slicedFilesGetSlicedFileResponse = (slicedFilesGetSlicedFileResponseSuccess | slicedFilesGetSlicedFileResponseError)
+
+export const getSlicedFilesGetSlicedFileUrl = (id: string,) => {
+
+
+
+
+  return `/api/sliced-files/${id}`
+}
+
+export const slicedFilesGetSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesGetSlicedFileResponse> => {
+
+  return apiFetch<slicedFilesGetSlicedFileResponse>(getSlicedFilesGetSlicedFileUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type slicedFilesGetPrintJobSlicedFileResponse200 = {
+  data: SlicedFileInfoEncoded | null
+  status: 200
+}
+
+export type slicedFilesGetPrintJobSlicedFileResponseSuccess = (slicedFilesGetPrintJobSlicedFileResponse200) & {
+  headers: Headers;
+};
+;
+
+export type slicedFilesGetPrintJobSlicedFileResponse = (slicedFilesGetPrintJobSlicedFileResponseSuccess)
+
+export const getSlicedFilesGetPrintJobSlicedFileUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/sliced-file`
+}
+
+export const slicedFilesGetPrintJobSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesGetPrintJobSlicedFileResponse> => {
+
+  return apiFetch<slicedFilesGetPrintJobSlicedFileResponse>(getSlicedFilesGetPrintJobSlicedFileUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type actionsListActionsResponse200 = {
+  data: ActionEncoded[]
+  status: 200
+}
+
+export type actionsListActionsResponseSuccess = (actionsListActionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type actionsListActionsResponse = (actionsListActionsResponseSuccess)
+
+export const getActionsListActionsUrl = (params?: ActionsListActionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["states"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/actions?${stringifiedParams}` : `/api/actions`
+}
+
+export const actionsListActions = async (params?: ActionsListActionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<actionsListActionsResponse> => {
+
+  return apiFetch<actionsListActionsResponse>(getActionsListActionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type actionsRetryActionResponse200 = {
+  data: ActionEncoded
+  status: 200
+}
+
+export type actionsRetryActionResponse404 = {
+  data: ActionNotFoundEncoded
+  status: 404
+}
+
+export type actionsRetryActionResponse409 = {
+  data: ActionCannotChangeEncoded
+  status: 409
+}
+
+export type actionsRetryActionResponseSuccess = (actionsRetryActionResponse200) & {
+  headers: Headers;
+};
+export type actionsRetryActionResponseError = (actionsRetryActionResponse404 | actionsRetryActionResponse409) & {
+  headers: Headers;
+};
+
+export type actionsRetryActionResponse = (actionsRetryActionResponseSuccess | actionsRetryActionResponseError)
+
+export const getActionsRetryActionUrl = (id: string,) => {
+
+
+
+
+  return `/api/actions/${id}/retry`
+}
+
+export const actionsRetryAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsRetryActionResponse> => {
+
+  return apiFetch<actionsRetryActionResponse>(getActionsRetryActionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type actionsSkipActionResponse200 = {
+  data: ActionEncoded
+  status: 200
+}
+
+export type actionsSkipActionResponse404 = {
+  data: ActionNotFoundEncoded
+  status: 404
+}
+
+export type actionsSkipActionResponse409 = {
+  data: ActionCannotChangeEncoded
+  status: 409
+}
+
+export type actionsSkipActionResponseSuccess = (actionsSkipActionResponse200) & {
+  headers: Headers;
+};
+export type actionsSkipActionResponseError = (actionsSkipActionResponse404 | actionsSkipActionResponse409) & {
+  headers: Headers;
+};
+
+export type actionsSkipActionResponse = (actionsSkipActionResponseSuccess | actionsSkipActionResponseError)
+
+export const getActionsSkipActionUrl = (id: string,) => {
+
+
+
+
+  return `/api/actions/${id}/skip`
+}
+
+export const actionsSkipAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsSkipActionResponse> => {
+
+  return apiFetch<actionsSkipActionResponse>(getActionsSkipActionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type actionsListPrintEventsResponse200 = {
+  data: PrintEventEncoded[]
+  status: 200
+}
+
+export type actionsListPrintEventsResponseSuccess = (actionsListPrintEventsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type actionsListPrintEventsResponse = (actionsListPrintEventsResponseSuccess)
+
+export const getActionsListPrintEventsUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/events`
+}
+
+export const actionsListPrintEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsListPrintEventsResponse> => {
+
+  return apiFetch<actionsListPrintEventsResponse>(getActionsListPrintEventsUrl(id),
+  {
+    ...options,
+    method: 'GET'
 
 
   }
