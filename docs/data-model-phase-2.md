@@ -289,6 +289,13 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.
+- `slotLines` lists the [slot lines](#slot-lines) of the latest open running print, worked out from the slots as they are now, and is empty when nothing prints or the plate was not read.
+
+### Slot lines
+- A slot line compares the grams a filament of a plate needs with the grams recorded on the spool in a slot. It is derived on every read and stored nowhere. `_tag` is `Enough`, `Short`, `NoSpool`, `NoSlot` or `Unknown`. Only `Enough` is not a warning.
+- For a queued plate, the slot that stands for a filament is the one holding it with the most grams left. `NoSlot` means no slot holds it. For a running print with a trusted plate, the slots are the trays the printer reported as used, and a used slot with no spool is `NoSpool`. A plate that was not read, or a distrusted one, gives `Unknown`.
+- Grams under 0.1 are ignored, as when charging. An empty spool counts as 0 g. No margin is added to the plate's grams.
+- The lines only warn. They are on `ListQueue` and `GetPrinterStatus` as `slotLines`, and they never change `readiness` or `readyToStart`.
 
 ### Serving the frontend
 - In production the API serves `apps/web/dist` at `/` when the folder exists, with `index.html` for any path that is not `/api/*`, `/mcp` or a file. One origin, so no CORS.
@@ -532,7 +539,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, all on by default, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default).
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, which is off.
 
 ### The alerts
 | Event | Written | `key` |
@@ -540,6 +547,7 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 | Print finished, failed or cancelled | In the transaction that stores the [print's end](#running-prints) | `end:` and the `printerJobId` |
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
+| Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
