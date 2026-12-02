@@ -24,7 +24,17 @@ const spool = (
 	filamentKey: string,
 	remainingGrams: number,
 	status: Spool["status"] = "open",
-) => new Spool({ id, filamentKey, netGrams: 1000, remainingGrams, status })
+) =>
+	new Spool({
+		id,
+		filamentKey,
+		shop: "Amazon",
+		purchasedOn: "2026-10-01",
+		priceYen: 2000,
+		netGrams: 1000,
+		remainingGrams,
+		status,
+	})
 
 const slot = (name: string, spoolId: string | undefined) =>
 	new PrinterSlot({

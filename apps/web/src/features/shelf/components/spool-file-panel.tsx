@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { useId, useRef, useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
@@ -136,6 +137,9 @@ export function SpoolFilePanel() {
 					onClick={() => picker.current?.click()}
 				>
 					Import spools
+				</Button>
+				<Button variant="outline" render={<Link to="/spools/labels" />}>
+					Print labels
 				</Button>
 				<input
 					ref={picker}

@@ -16,13 +16,15 @@ export const useConfirmSpoolImport = createMutationHook<number, ConfirmSpoolImpo
 			skipLines: [...variables.skipLines],
 		})
 
-		switch (response.status) {
+		const status = response.status
+
+		switch (status) {
 			case 200:
 				return response.data.added
 			case 400:
 				throw new SpoolFileRefused(response.data.reason)
 			default:
-				throw new UnexpectedResponse("ConfirmSpoolImport", response.status, response.data)
+				throw new UnexpectedResponse("ConfirmSpoolImport", status, response)
 		}
 	},
 	invalidateKeys: () => [spoolKeys.all],

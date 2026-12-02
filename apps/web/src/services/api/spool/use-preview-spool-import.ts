@@ -8,13 +8,15 @@ export const usePreviewSpoolImport = createMutationHook<SpoolImportPreview, stri
 	mutationFn: async (csv) => {
 		const response = await spoolsPreviewSpoolImport({ csv })
 
-		switch (response.status) {
+		const status = response.status
+
+		switch (status) {
 			case 200:
 				return SpoolImportPreview.fromApi(response.data)
 			case 400:
 				throw new SpoolFileRefused(response.data.reason)
 			default:
-				throw new UnexpectedResponse("PreviewSpoolImport", response.status, response.data)
+				throw new UnexpectedResponse("PreviewSpoolImport", status, response)
 		}
 	},
 })

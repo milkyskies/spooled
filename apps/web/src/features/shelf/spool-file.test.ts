@@ -9,8 +9,8 @@ describe("decodeSpoolFile", () => {
 	})
 
 	it("falls back to Shift-JIS when the bytes are not UTF-8", () => {
-		// 翡翠 in Shift-JIS.
-		expect(decodeSpoolFile(bytesOf([0x94, 0xf3, 0x8d, 0xe0]))).toBe("翡翠")
+		// 日本語 in Shift-JIS.
+		expect(decodeSpoolFile(bytesOf([0x93, 0xfa, 0x96, 0x7b, 0x8c, 0xea]))).toBe("日本語")
 	})
 })
 

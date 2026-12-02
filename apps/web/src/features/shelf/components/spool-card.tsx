@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router"
 import { ChevronDown } from "lucide-react"
 import { useId, useState } from "react"
 import { bedSettingText, nozzleSettingText } from "@/features/shelf/filament-settings"
@@ -107,6 +108,13 @@ export function SpoolCard(props: SpoolCardProps) {
 					className="flex min-w-0 flex-col gap-2 self-start rounded-b-sm bg-card px-3 pb-3 peer-hover:bg-muted"
 				>
 					<p className="text-xs text-muted-foreground">of {spool.netGrams} g</p>
+					<Link
+						to="/spools/$id"
+						params={{ id: spool.id }}
+						className="flex min-h-11 items-center text-sm font-medium underline"
+					>
+						Open spool and label
+					</Link>
 					{filament && <FilamentSettings filament={filament} />}
 					{filament?.notes && (
 						<p className="text-xs leading-snug break-words whitespace-pre-wrap">{filament.notes}</p>
