@@ -85,6 +85,8 @@ const startRun = (plateName: string) =>
 				firstLayerAnnounced: false,
 				plate: Option.none(),
 				plateProvable: true,
+				lastLayer: Option.none(),
+				layerCount: Option.none(),
 			},
 			setup: unknownSetup,
 			startSlots: [],
