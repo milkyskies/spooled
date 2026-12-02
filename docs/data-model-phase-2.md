@@ -194,8 +194,8 @@ Reading and trusting the plate:
 
 After a dropped connection or a restart the remembered plate counts only when the reports prove that the printer is still on the same run:
 
-- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before, the same plate name and no less progress.
-- A report that shows the print ended before that proof, or less progress, loses the proof for good. A run with no task id or no start time cannot be proven.
+- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before, the same plate name, no less progress, no lower layer and the same layer count. A printer that gives no start time, such as the X2D, is proven by the task id alone while the report has none either.
+- A report that shows the print ended before that proof, or less progress, loses the proof for good. A run with no task id cannot be proven, and a run that held a start time cannot be proven by a report without one.
 - An unproven run charges nothing from the plate. A readable sliced file is charged as always.
 
 Charging:
