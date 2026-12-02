@@ -241,6 +241,7 @@ export interface AlertSettingsEncoded {
   printerProblem: boolean;
   printerLost: boolean;
   upkeepDue: boolean;
+  filamentShort?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -287,6 +288,100 @@ export const LivePrinterStatusState = {
   failed: 'failed',
 } as const;
 
+/**
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ */
+export type LivePrinterStatusSlotLinesItem = {
+  _tag: 'Enough';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'Short';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'NoSpool';
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows. */
+  waiting: boolean;
+} | {
+  _tag: 'NoSlot';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+} | {
+  _tag: 'Unknown';
+  /** Why the check did not run, such as that the plate's grams are not known. */
+  reason: string;
+};
+
+export interface PrinterFaultEncoded {
+  key: string;
+  code: string;
+  text: string | null;
+}
+
 export interface LivePrinterStatus {
   connected: boolean;
   state: LivePrinterStatusState;
@@ -297,7 +392,10 @@ export interface LivePrinterStatus {
   totalLayers: number | null;
   startedAt: string | null;
   updatedAt: string | null;
+  faults: PrinterFaultEncoded[];
   queueEntryId: string | null;
+  /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
+  slotLines: LivePrinterStatusSlotLinesItem[];
 }
 
 export type _DueDateSetByOrderEncodedTag = typeof _DueDateSetByOrderEncodedTag[keyof typeof _DueDateSetByOrderEncodedTag];
@@ -412,6 +510,94 @@ export type CheckedQueueEntryReadiness = {
   checks: CheckedQueueEntryReadinessChecksItem[];
 } | null;
 
+/**
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ */
+export type CheckedQueueEntrySlotLinesItem = {
+  _tag: 'Enough';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'Short';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'NoSpool';
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows. */
+  waiting: boolean;
+} | {
+  _tag: 'NoSlot';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+} | {
+  _tag: 'Unknown';
+  /** Why the check did not run, such as that the plate's grams are not known. */
+  reason: string;
+};
+
 export interface CheckedQueueEntry {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -449,6 +635,8 @@ export interface CheckedQueueEntry {
   readiness: CheckedQueueEntryReadiness;
   /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
+  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate. */
+  slotLines: CheckedQueueEntrySlotLinesItem[];
 }
 
 export type _PlateNotReadyEncodedTag = typeof _PlateNotReadyEncodedTag[keyof typeof _PlateNotReadyEncodedTag];
@@ -618,6 +806,94 @@ export type QueuedEntryReadiness = {
   checks: QueuedEntryReadinessChecksItem[];
 } | null;
 
+/**
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ */
+export type QueuedEntrySlotLinesItem = {
+  _tag: 'Enough';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'Short';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /**
+     * What spooled has recorded as left on the spool in the slot, 0 when it is empty.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+} | {
+  _tag: 'NoSpool';
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows. */
+  waiting: boolean;
+} | {
+  _tag: 'NoSlot';
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * What one run of the plate uses.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  neededGrams: number;
+} | {
+  _tag: 'Unknown';
+  /** Why the check did not run, such as that the plate's grams are not known. */
+  reason: string;
+};
+
 export type QueuedEntrySetupChangesItem = {
   position: 'left-nozzle' | 'right-nozzle';
   /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
@@ -721,6 +997,8 @@ export interface QueuedEntry {
   readiness: QueuedEntryReadiness;
   /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
+  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate. */
+  slotLines: QueuedEntrySlotLinesItem[];
   estimatedFinishAt: string;
   late: boolean;
   minutesUnknown: boolean;
@@ -2991,8 +3269,8 @@ export type PrintJobEditEncodedChangesItem = {
   to: boolean;
 } | {
   field: 'gramsEstimate';
-  from: 'plate' | 'progress' | null;
-  to: 'plate' | 'progress' | null;
+  from: 'plate' | 'progress' | 'layers' | 'layer-count' | null;
+  to: 'plate' | 'progress' | 'layers' | 'layer-count' | null;
 } | {
   field: 'items';
   from: ({
@@ -3172,6 +3450,61 @@ export interface PrintJobChangedEncoded {
   id: string;
 }
 
+export type _PrintQuestionAnsweredEncodedTag = typeof _PrintQuestionAnsweredEncodedTag[keyof typeof _PrintQuestionAnsweredEncodedTag];
+
+
+export const _PrintQuestionAnsweredEncodedTag = {
+  PrintQuestionAnswered: 'PrintQuestionAnswered',
+} as const;
+
+export type PrintQuestionEncodedAnswer = typeof PrintQuestionEncodedAnswer[keyof typeof PrintQuestionEncodedAnswer] | null;
+
+
+export const PrintQuestionEncodedAnswer = {
+  good: 'good',
+  failed: 'failed',
+} as const;
+
+export interface PrintQuestionEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  askedAt: string;
+  answer: PrintQuestionEncodedAnswer;
+  answeredAt: string | null;
+  answeredBy: string | null;
+}
+
+export interface PrintQuestionAnsweredEncoded {
+  _tag: _PrintQuestionAnsweredEncodedTag;
+  question: PrintQuestionEncoded;
+}
+
+export type _PrintQuestionRefusedEncodedTag = typeof _PrintQuestionRefusedEncodedTag[keyof typeof _PrintQuestionRefusedEncodedTag];
+
+
+export const _PrintQuestionRefusedEncodedTag = {
+  PrintQuestionRefused: 'PrintQuestionRefused',
+} as const;
+
+export interface PrintQuestionRefusedEncoded {
+  _tag: _PrintQuestionRefusedEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+}
+
+export type _PrintQuestionNotFoundEncodedTag = typeof _PrintQuestionNotFoundEncodedTag[keyof typeof _PrintQuestionNotFoundEncodedTag];
+
+
+export const _PrintQuestionNotFoundEncodedTag = {
+  PrintQuestionNotFound: 'PrintQuestionNotFound',
+} as const;
+
+export interface PrintQuestionNotFoundEncoded {
+  _tag: _PrintQuestionNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+}
+
 export type CorrectedPrintJobOutcome = typeof CorrectedPrintJobOutcome[keyof typeof CorrectedPrintJobOutcome];
 
 
@@ -3208,6 +3541,8 @@ export type CorrectedPrintJobGramsEstimate = typeof CorrectedPrintJobGramsEstima
 export const CorrectedPrintJobGramsEstimate = {
   plate: 'plate',
   progress: 'progress',
+  layers: 'layers',
+  'layer-count': 'layer-count',
 } as const;
 
 export type CorrectedPrintJobFilamentsItem = {
@@ -3310,6 +3645,11 @@ export interface CorrectedPrintJob {
   edit: PrintJobEditEncoded | null;
 }
 
+export interface AnsweredPrintJobEncoded {
+  question: PrintQuestionEncoded;
+  print: CorrectedPrintJob;
+}
+
 export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
 
 
@@ -3367,6 +3707,8 @@ export type PrintJobDetailGramsEstimate = typeof PrintJobDetailGramsEstimate[key
 export const PrintJobDetailGramsEstimate = {
   plate: 'plate',
   progress: 'progress',
+  layers: 'layers',
+  'layer-count': 'layer-count',
 } as const;
 
 export type PrintJobDetailFilamentsItem = {
@@ -3466,6 +3808,177 @@ export interface PrintJobDetail {
      * @maximum 2147483647
      */
   totalCostYen: number;
+}
+
+export type _NetGramsBelowRemainingEncodedTag = typeof _NetGramsBelowRemainingEncodedTag[keyof typeof _NetGramsBelowRemainingEncodedTag];
+
+
+export const _NetGramsBelowRemainingEncodedTag = {
+  NetGramsBelowRemaining: 'NetGramsBelowRemaining',
+} as const;
+
+export interface NetGramsBelowRemainingEncoded {
+  _tag: _NetGramsBelowRemainingEncodedTag;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams: number;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  remainingGrams: number;
+}
+
+export type _SpoolPurchaseChangedEncodedTag = typeof _SpoolPurchaseChangedEncodedTag[keyof typeof _SpoolPurchaseChangedEncodedTag];
+
+
+export const _SpoolPurchaseChangedEncodedTag = {
+  SpoolPurchaseChanged: 'SpoolPurchaseChanged',
+} as const;
+
+export type SpoolPurchaseChangedEncodedCurrent = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shop: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  purchasedOn: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams: number;
+};
+
+export interface SpoolPurchaseChangedEncoded {
+  _tag: _SpoolPurchaseChangedEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  current: SpoolPurchaseChangedEncodedCurrent;
+}
+
+export interface ReorderSettingsEncoded {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays: number;
+  /**
+     * Filaments the owner stopped watching. They stay off the forecast until switched back.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  unwatched: string[];
+}
+
+export type ReorderForecastEncodedUnwatchedItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+};
+
+/**
+ * outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate.
+ */
+export type ReorderRowEncodedState = typeof ReorderRowEncodedState[keyof typeof ReorderRowEncodedState];
+
+
+export const ReorderRowEncodedState = {
+  outSoon: 'outSoon',
+  low: 'low',
+  ok: 'ok',
+  noForecast: 'noForecast',
+} as const;
+
+export interface ReorderRowEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * Remaining grams of every spool of the filament that is not empty, sealed spools included.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  stockGrams: number;
+  gramsPerDay: number | null;
+  daysLeft: number | null;
+  reorderBy: string | null;
+  /**
+     * What the queued runs need of this filament, from the plates' estimates.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueNeedGrams: number;
+  /**
+     * How much of the queue's need the stock does not cover.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueShortGrams: number;
+  /** outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate. */
+  state: ReorderRowEncodedState;
+}
+
+export interface ReorderForecastEncoded {
+  settings: ReorderSettingsEncoded;
+  /** The watched filaments that have stock and some use or queue need, most urgent first. */
+  rows: ReorderRowEncoded[];
+  unwatched: ReorderForecastEncodedUnwatchedItem[];
+}
+
+export interface FilamentColourNameEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /** The plain colour word of the filament's colour, such as light grey, with flecks added for a flecked filament. */
+  name: string;
+}
+
+export interface SlotColourNameEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** Names the colour the printer reports for a slot with no chosen spool: like and the name of the owner's nearest filament when one is near enough, otherwise about and a plain colour word. */
+  name: string;
+}
+
+export interface ColourNamesEncoded {
+  /** One entry for each filament that has a colour. The names are worked out when asked and stored nowhere. */
+  filaments: FilamentColourNameEncoded[];
+  slots: SlotColourNameEncoded[];
 }
 
 export type SpoolEncodedStatus = typeof SpoolEncodedStatus[keyof typeof SpoolEncodedStatus];
@@ -4922,6 +5435,8 @@ export type SpoolsListSpoolsParams = {
    * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
    */
   filamentKey?: string;
+  /** Words to find, such as white or elegoo petg. A spool matches when every word is in its filament name, key, brand, material, colour word, shop, notes or the name of its slot, such as slot 2. Case, full-width letters and hiragana against katakana make no difference. Words past the tenth are ignored. */
+  search?: string;
 };
 
 export type SpoolsListSpoolsStatus = typeof SpoolsListSpoolsStatus[keyof typeof SpoolsListSpoolsStatus];
@@ -4984,6 +5499,220 @@ export type SpoolsAdjustSpoolBody = {
   remainingGrams?: number;
   status?: SpoolsAdjustSpoolBodyStatus;
   notes?: string | null;
+};
+
+/**
+ * The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one.
+ */
+export type SpoolsCorrectSpoolPurchaseBodyReplaces = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shop: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  purchasedOn: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams: number;
+};
+
+export type SpoolsCorrectSpoolPurchaseBody = {
+  /** The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one. */
+  replaces: SpoolsCorrectSpoolPurchaseBodyReplaces;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shop?: string;
+  /**
+     * Purchase date, YYYY-MM-DD.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  purchasedOn?: string;
+  /**
+     * Price paid for this one spool, in whole yen.
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen?: number;
+  /**
+     * Filament weight of the spool when new, such as 1000. The cost of every print on the spool follows its price per gram.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams?: number;
+};
+
+export type SpoolsCorrectSpoolPurchase200EffectYearsItem = {
+  /**
+     * @minimum 2000
+     * @maximum 9999
+     */
+  year: number;
+  /**
+     * How much the year report's spool purchases for this year change. Profit changes by the same amount in the other direction.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  spoolPurchasesChangeYen: number;
+  /** True for a year before the current one in Japan, which may already have been reported to the tax office. */
+  closed: boolean;
+};
+
+export type SpoolsCorrectSpoolPurchase200Effect = {
+  /**
+     * Recorded prints that took filament from this spool.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printCount: number;
+  /**
+     * The change in the filament cost of those prints in total, each print rounded to a whole yen as it is shown.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  costChangeYen: number;
+  /**
+     * The change in what the cash total counts as paid out.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  cashOutChangeYen: number;
+  /** The year reports that change, empty when none does. */
+  years: SpoolsCorrectSpoolPurchase200EffectYearsItem[];
+};
+
+export type SpoolsCorrectSpoolPurchase200 = {
+  spool: SpoolEncoded;
+  effect: SpoolsCorrectSpoolPurchase200Effect;
+};
+
+export type SpoolsUpdateReorderSettingsBody = {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays?: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays?: number;
+  /**
+     * Filaments to leave off the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  stopWatching?: string[];
+  /**
+     * Filaments to put back on the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  startWatching?: string[];
+};
+
+/**
+ * The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one.
+ */
+export type SpoolsPreviewSpoolPurchaseBodyReplaces = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shop: string;
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  purchasedOn: string;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen: number;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams: number;
+};
+
+export type SpoolsPreviewSpoolPurchaseBody = {
+  /** The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one. */
+  replaces: SpoolsPreviewSpoolPurchaseBodyReplaces;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  shop?: string;
+  /**
+     * Purchase date, YYYY-MM-DD.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  purchasedOn?: string;
+  /**
+     * Price paid for this one spool, in whole yen.
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen?: number;
+  /**
+     * Filament weight of the spool when new, such as 1000. The cost of every print on the spool follows its price per gram.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  netGrams?: number;
+};
+
+export type SpoolsPreviewSpoolPurchase200YearsItem = {
+  /**
+     * @minimum 2000
+     * @maximum 9999
+     */
+  year: number;
+  /**
+     * How much the year report's spool purchases for this year change. Profit changes by the same amount in the other direction.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  spoolPurchasesChangeYen: number;
+  /** True for a year before the current one in Japan, which may already have been reported to the tax office. */
+  closed: boolean;
+};
+
+export type SpoolsPreviewSpoolPurchase200 = {
+  /**
+     * Recorded prints that took filament from this spool.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printCount: number;
+  /**
+     * The change in the filament cost of those prints in total, each print rounded to a whole yen as it is shown.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  costChangeYen: number;
+  /**
+     * The change in what the cash total counts as paid out.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  cashOutChangeYen: number;
+  /** The year reports that change, empty when none does. */
+  years: SpoolsPreviewSpoolPurchase200YearsItem[];
 };
 
 export type PrintJobsListPrintJobsParams = {
@@ -5183,6 +5912,36 @@ export type PrintJobsUpdatePrintJobBody = {
   /** Whether changed grams also move the spool weights. Defaults to true on every request. Send false when the spool was weighed after the print. */
   changeSpoolWeights?: boolean;
   needsReview?: false;
+};
+
+/**
+ * How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what.
+ */
+export type PrintJobsAnswerPrintQuestionBodyAnswer = typeof PrintJobsAnswerPrintQuestionBodyAnswer[keyof typeof PrintJobsAnswerPrintQuestionBodyAnswer];
+
+
+export const PrintJobsAnswerPrintQuestionBodyAnswer = {
+  good: 'good',
+  failed: 'failed',
+} as const;
+
+export type PrintJobsAnswerPrintQuestionBody = {
+  /** How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what. */
+  answer: PrintJobsAnswerPrintQuestionBodyAnswer;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  seenUpdatedAt: string;
+  /** What went wrong, in plain words. Only for a failed answer. */
+  failureReason?: string;
+  /** The token in the link of the print's alert. It proves the answer is for this print, and it only ever gives the first answer. Omit it in the app. */
+  token?: string;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  replaces?: string;
 };
 
 export type PrintJobsListPrintJobSpoolCharges200Item = {
@@ -6489,6 +7248,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printerProblem?: boolean;
   printerLost?: boolean;
   upkeepDue?: boolean;
+  filamentShort?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 
@@ -7881,6 +8641,207 @@ export const spoolsAdjustSpool = async (id: string,
 
 
 
+export type spoolsCorrectSpoolPurchaseResponse200 = {
+  data: SpoolsCorrectSpoolPurchase200
+  status: 200
+}
+
+export type spoolsCorrectSpoolPurchaseResponse404 = {
+  data: SpoolNotFoundEncoded
+  status: 404
+}
+
+export type spoolsCorrectSpoolPurchaseResponse409 = {
+  data: SpoolPurchaseChangedEncoded
+  status: 409
+}
+
+export type spoolsCorrectSpoolPurchaseResponse422 = {
+  data: NetGramsBelowRemainingEncoded
+  status: 422
+}
+
+export type spoolsCorrectSpoolPurchaseResponseSuccess = (spoolsCorrectSpoolPurchaseResponse200) & {
+  headers: Headers;
+};
+export type spoolsCorrectSpoolPurchaseResponseError = (spoolsCorrectSpoolPurchaseResponse404 | spoolsCorrectSpoolPurchaseResponse409 | spoolsCorrectSpoolPurchaseResponse422) & {
+  headers: Headers;
+};
+
+export type spoolsCorrectSpoolPurchaseResponse = (spoolsCorrectSpoolPurchaseResponseSuccess | spoolsCorrectSpoolPurchaseResponseError)
+
+export const getSpoolsCorrectSpoolPurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/spools/${id}/purchase`
+}
+
+export const spoolsCorrectSpoolPurchase = async (id: string,
+    spoolsCorrectSpoolPurchaseBody: SpoolsCorrectSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsCorrectSpoolPurchaseResponse> => {
+
+  return apiFetch<spoolsCorrectSpoolPurchaseResponse>(getSpoolsCorrectSpoolPurchaseUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsCorrectSpoolPurchaseBody)
+  }
+);}
+
+
+
+export type spoolsGetColourNamesResponse200 = {
+  data: ColourNamesEncoded
+  status: 200
+}
+
+export type spoolsGetColourNamesResponseSuccess = (spoolsGetColourNamesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetColourNamesResponse = (spoolsGetColourNamesResponseSuccess)
+
+export const getSpoolsGetColourNamesUrl = () => {
+
+
+
+
+  return `/api/colour-names`
+}
+
+export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetColourNamesResponse> => {
+
+  return apiFetch<spoolsGetColourNamesResponse>(getSpoolsGetColourNamesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsGetReorderForecastResponse200 = {
+  data: ReorderForecastEncoded
+  status: 200
+}
+
+export type spoolsGetReorderForecastResponseSuccess = (spoolsGetReorderForecastResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetReorderForecastResponse = (spoolsGetReorderForecastResponseSuccess)
+
+export const getSpoolsGetReorderForecastUrl = () => {
+
+
+
+
+  return `/api/reorder`
+}
+
+export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetReorderForecastResponse> => {
+
+  return apiFetch<spoolsGetReorderForecastResponse>(getSpoolsGetReorderForecastUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsUpdateReorderSettingsResponse200 = {
+  data: ReorderSettingsEncoded
+  status: 200
+}
+
+export type spoolsUpdateReorderSettingsResponseSuccess = (spoolsUpdateReorderSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsUpdateReorderSettingsResponse = (spoolsUpdateReorderSettingsResponseSuccess)
+
+export const getSpoolsUpdateReorderSettingsUrl = () => {
+
+
+
+
+  return `/api/reorder/settings`
+}
+
+export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBody: SpoolsUpdateReorderSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsUpdateReorderSettingsResponse> => {
+
+  return apiFetch<spoolsUpdateReorderSettingsResponse>(getSpoolsUpdateReorderSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsUpdateReorderSettingsBody)
+  }
+);}
+
+
+
+export type spoolsPreviewSpoolPurchaseResponse200 = {
+  data: SpoolsPreviewSpoolPurchase200
+  status: 200
+}
+
+export type spoolsPreviewSpoolPurchaseResponse404 = {
+  data: SpoolNotFoundEncoded
+  status: 404
+}
+
+export type spoolsPreviewSpoolPurchaseResponse409 = {
+  data: SpoolPurchaseChangedEncoded
+  status: 409
+}
+
+export type spoolsPreviewSpoolPurchaseResponse422 = {
+  data: NetGramsBelowRemainingEncoded
+  status: 422
+}
+
+export type spoolsPreviewSpoolPurchaseResponseSuccess = (spoolsPreviewSpoolPurchaseResponse200) & {
+  headers: Headers;
+};
+export type spoolsPreviewSpoolPurchaseResponseError = (spoolsPreviewSpoolPurchaseResponse404 | spoolsPreviewSpoolPurchaseResponse409 | spoolsPreviewSpoolPurchaseResponse422) & {
+  headers: Headers;
+};
+
+export type spoolsPreviewSpoolPurchaseResponse = (spoolsPreviewSpoolPurchaseResponseSuccess | spoolsPreviewSpoolPurchaseResponseError)
+
+export const getSpoolsPreviewSpoolPurchaseUrl = (id: string,) => {
+
+
+
+
+  return `/api/spools/${id}/purchase-effect`
+}
+
+export const spoolsPreviewSpoolPurchase = async (id: string,
+    spoolsPreviewSpoolPurchaseBody: SpoolsPreviewSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsPreviewSpoolPurchaseResponse> => {
+
+  return apiFetch<spoolsPreviewSpoolPurchaseResponse>(getSpoolsPreviewSpoolPurchaseUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsPreviewSpoolPurchaseBody)
+  }
+);}
+
+
+
 export type printJobsListPrintJobsResponse200 = {
   data: PrintJobDetail[]
   status: 200
@@ -8064,6 +9025,135 @@ export const printJobsUpdatePrintJob = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printJobsUpdatePrintJobBody)
+  }
+);}
+
+
+
+export type printJobsListOpenPrintQuestionsResponse200 = {
+  data: PrintQuestionEncoded[]
+  status: 200
+}
+
+export type printJobsListOpenPrintQuestionsResponseSuccess = (printJobsListOpenPrintQuestionsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printJobsListOpenPrintQuestionsResponse = (printJobsListOpenPrintQuestionsResponseSuccess)
+
+export const getPrintJobsListOpenPrintQuestionsUrl = () => {
+
+
+
+
+  return `/api/print-questions`
+}
+
+export const printJobsListOpenPrintQuestions = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListOpenPrintQuestionsResponse> => {
+
+  return apiFetch<printJobsListOpenPrintQuestionsResponse>(getPrintJobsListOpenPrintQuestionsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsGetPrintQuestionResponse200 = {
+  data: PrintQuestionEncoded
+  status: 200
+}
+
+export type printJobsGetPrintQuestionResponse404 = {
+  data: PrintQuestionNotFoundEncoded
+  status: 404
+}
+
+export type printJobsGetPrintQuestionResponseSuccess = (printJobsGetPrintQuestionResponse200) & {
+  headers: Headers;
+};
+export type printJobsGetPrintQuestionResponseError = (printJobsGetPrintQuestionResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsGetPrintQuestionResponse = (printJobsGetPrintQuestionResponseSuccess | printJobsGetPrintQuestionResponseError)
+
+export const getPrintJobsGetPrintQuestionUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/question`
+}
+
+export const printJobsGetPrintQuestion = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintQuestionResponse> => {
+
+  return apiFetch<printJobsGetPrintQuestionResponse>(getPrintJobsGetPrintQuestionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsAnswerPrintQuestionResponse200 = {
+  data: AnsweredPrintJobEncoded
+  status: 200
+}
+
+export type printJobsAnswerPrintQuestionResponse403 = {
+  data: PrintQuestionRefusedEncoded
+  status: 403
+}
+
+export type printJobsAnswerPrintQuestionResponse404 = {
+  data: PrintJobNotFoundEncoded | PrintQuestionNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
+  status: 404
+}
+
+export type printJobsAnswerPrintQuestionResponse409 = {
+  data: PrintQuestionAnsweredEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded | NozzleDoesNotFitEncoded
+  status: 409
+}
+
+export type printJobsAnswerPrintQuestionResponse422 = {
+  data: PrintEndsBeforeStartEncoded
+  status: 422
+}
+
+export type printJobsAnswerPrintQuestionResponseSuccess = (printJobsAnswerPrintQuestionResponse200) & {
+  headers: Headers;
+};
+export type printJobsAnswerPrintQuestionResponseError = (printJobsAnswerPrintQuestionResponse403 | printJobsAnswerPrintQuestionResponse404 | printJobsAnswerPrintQuestionResponse409 | printJobsAnswerPrintQuestionResponse422) & {
+  headers: Headers;
+};
+
+export type printJobsAnswerPrintQuestionResponse = (printJobsAnswerPrintQuestionResponseSuccess | printJobsAnswerPrintQuestionResponseError)
+
+export const getPrintJobsAnswerPrintQuestionUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/question/answer`
+}
+
+export const printJobsAnswerPrintQuestion = async (id: string,
+    printJobsAnswerPrintQuestionBody: PrintJobsAnswerPrintQuestionBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsAnswerPrintQuestionResponse> => {
+
+  return apiFetch<printJobsAnswerPrintQuestionResponse>(getPrintJobsAnswerPrintQuestionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printJobsAnswerPrintQuestionBody)
   }
 );}
 

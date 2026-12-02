@@ -6,11 +6,12 @@ import { mergeSlots } from "../../domain/services/merge-slots"
 import { waitAfterAttempt } from "../../domain/services/settle-schedule"
 import { alertDueUpkeep } from "./alert-due-upkeep"
 import { completePrintAlert } from "./alert-print-end"
+import { askAboutPrint } from "./ask-about-print"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
 import { startQueuedPlate } from "./start-queued-plate"
 
-// The job is stored, its alert completed and the running print removed in one transaction, so a print is recorded once.
+// The job is stored, its question asked, its alert completed and the running print removed in one transaction, so a print is recorded once.
 const store = (print: RunningPrint, report: ReportedPrint) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
@@ -18,7 +19,11 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 		const job = yield* transactor.run(
 			recordReportedPrint(report).pipe(
 				Effect.tap(() => running.remove(print.run.firstSeenAt)),
-				Effect.tap((recorded) => completePrintAlert(print.run.printerJobId, recorded)),
+				Effect.tap((recorded) =>
+					askAboutPrint(recorded.id).pipe(
+						Effect.flatMap((token) => completePrintAlert(print.run.printerJobId, recorded, token)),
+					),
+				),
 				Effect.tap(alertDueUpkeep),
 			),
 		)

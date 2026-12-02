@@ -6,7 +6,7 @@ With this feature, a failed print gets a readable reason, such as "the print cam
 
 Today the reason of every print that the printer recorded is empty. spooled reads the printer's error number and failure text but keeps neither. Cancel codes already mark a print as cancelled instead of failed. Old prints carry free-text reasons that the owner typed.
 
-**Status.** proposed, not built · **Owns.** the list of reasons, and how a printer code becomes one · **Needs.** the printer connection · **Size.** medium
+**Status.** the second layer is built, the first is not · **Built.** the printer's own sentence and code as the failure reason · **Not built.** the fixed list of reason classes and the pick list · **Owns.** the list of reasons, and how a printer code becomes one · **Needs.** the printer connection · **Size.** medium
 
 ## Decision
 
@@ -25,6 +25,10 @@ How the class is chosen:
 - A fault during a successful print is kept as detail and never becomes a reason.
 
 The text catalogue is built from the files of the owner's own Bambu Studio, as Bambuddy built its catalogue. Bambuddy's catalogue is not copied. Its licence for some texts is unchecked, so the build must check the licence of Studio's files first.
+
+## Built so far
+
+A print that ends failed gets the sentence and code of every fault the printer listed during the run, newest first, such as "AI detected potential print shift or collapse. (0500-8000-0002-0099)". A print that ends on a cancel code gets "Cancelled by the owner". A failure with no fault, a finished print and a print whose end was not seen get no reason. The sentences come from Bambu's table ([printer errors](../control/printer-errors.md)), and a code without one shows as "Printer code 0700-8001". Faults already listed when the run appeared are ignored. A fault stays in the list when the printer drops it at the end. The list is kept in memory, so a restart during the print forgets what came before it. The reason is written once as the job is stored, so an owner's later edit is never overwritten. The text catalogue is not built from Studio's files: it is fetched from Bambu at run time.
 
 ## Behaviour
 

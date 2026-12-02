@@ -6,7 +6,7 @@ With this feature, spooled checks each slot against what the plate needs. Exampl
 
 spooled today checks the plate only: one spool of each filament that is not empty must hold at least the plate's grams. It does not look at the slot the filament sits in, and it does not check when a print starts from Studio. A slot with no spool known to spooled is not noticed until the finished print has no spool to charge.
 
-**Status.** proposed, nothing built · **Owns.** the check of slot, spool and grams before and at the start of a print · **Needs.** the printer connection · **Size.** medium
+**Status.** built, not tried on the real X2D · **Owns.** the check of slot, spool and grams before and at the start of a print · **Needs.** the printer connection · **Size.** medium
 
 ## Decision
 
@@ -23,7 +23,7 @@ Grams on the spool are the owner's record: the grams bought minus the grams char
 
 1. A run in the queue shows each filament of its plate with the slot, the spool in it and the grams left against the grams needed.
 2. A slot short of grams, or with no spool known to spooled, turns its line red and names the slot.
-3. The run's ready-to-start mark counts the Slots line like any other readiness check. The owner can still choose to print anyway.
+3. The Slots lines only warn. They do not count toward the run's ready-to-start mark, because the owner can always print anyway and a warning must not hide a run.
 4. When a print starts outside the queue, the Now page shows the same lines for the printing plate.
 5. A spool swapped during the print updates the lines, and the print's charge at the end uses the slot's spool at that time, as today.
 
@@ -86,11 +86,19 @@ An unknown never counts as passing. The line says unknown, and the owner may pri
 - A swapped spool changes the line without a refresh.
 - On the real X2D: start the hook plate from Studio with a nearly empty recorded spool and read the Now page.
 
+## As built
+
+- The lines are on each queue entry and on the live printer status as `slotLines`, and show as Filament may run out on the queue card and the printer card. Lines that are fine show nothing.
+- A queued plate is compared with the slot that holds each filament with the most grams. A running print is compared with the trays the printer reported as used.
+- No margin is added to the plate's grams.
+- The alert "A print starts on a spool that holds less than the plate needs" is off by default. It is raised once, when the running print is stored for the first time, with the tray mapping known then.
+- Not built: the stale-data wording when the printer is offline.
+
 ## Open
 
 - Which slot a filament maps to is read from the report. Not seen on our X2D during a Studio start.
-- Should a margin be added to the plate's grams? The owner decides. Bambuddy compares the plain numbers.
-- Should the Slots line count toward ready-to-start, or only show? The owner decides.
+- Should a margin be added to the plate's grams? The owner decides. The build uses none.
+- Should the Slots line count toward ready-to-start, or only show? The build only shows.
 
 ## Sources
 

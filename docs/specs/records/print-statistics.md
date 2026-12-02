@@ -33,7 +33,7 @@ The assistants read the same numbers through one tool, so a question like "how m
 
 ## As built
 
-The [data model](../../data-model-phase-2.md#q-print-statistics) holds the rules. The Prints screen links to `/prints/stats`, and the assistants read the same figures with `GetPrintStatistics`.
+The [data model](../../data-model-phase-2.md#r-print-statistics) holds the rules. The Prints screen links to `/prints/stats`, and the assistants read the same figures with `GetPrintStatistics`.
 
 - The range is all time or one calendar year in Japan, chosen with buttons. A free range, last month and this month are not built.
 - The page lists the stock prints, then the prints kept apart (flagged for review, test, personal, gift), then months, designs and filaments. A review flag or a purpose other than stock keeps a print out of the stock figures, which differs from the proposal that shows all purposes together. The owner decides whether the default should change.

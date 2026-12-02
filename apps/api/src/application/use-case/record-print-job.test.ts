@@ -217,6 +217,7 @@ const makeTestLive = (
 				}),
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: unused,
 			insert: unused,
 			findForUpdate: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),

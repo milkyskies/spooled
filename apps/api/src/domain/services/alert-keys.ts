@@ -7,6 +7,7 @@ export const alertKeys = {
 	printEnd: (printerJobId: PrinterJobId) => `end:${printerJobId}`,
 	problems: "problem:",
 	problem: (code: number) => `problem:${code}`,
+	short: (printerJobId: PrinterJobId) => `short:${printerJobId}`,
 	lost: (firstSeenAt: Date) => `lost:${firstSeenAt.toISOString()}`,
 	upkeep: (taskId: UpkeepTaskId, since: Date) => `upkeep:${taskId}:${since.toISOString()}`,
 	summary: (id: AlertId) => `summary:${id}`,

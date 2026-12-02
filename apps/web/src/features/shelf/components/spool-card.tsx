@@ -1,5 +1,7 @@
 import { ChevronDown } from "lucide-react"
 import { useId, useState } from "react"
+import { Button } from "@/features/shared/ui/button"
+import { CorrectPurchaseForm } from "@/features/shelf/components/correct-purchase-form"
 import { bedSettingText, nozzleSettingText } from "@/features/shelf/filament-settings"
 import type { ShelfSpool } from "@/features/shelf/shelf-groups"
 import { swatchBackground } from "@/lib/swatch-background"
@@ -33,6 +35,7 @@ function FilamentSettings(props: FilamentSettingsProps) {
 
 interface SpoolCardProps {
 	item: ShelfSpool
+	colourName: string | undefined
 }
 
 export function SpoolCard(props: SpoolCardProps) {
@@ -42,6 +45,7 @@ export function SpoolCard(props: SpoolCardProps) {
 	const low = spool.remainingGrams < lowGrams
 	const detailsId = useId()
 	const [open, setOpen] = useState(false)
+	const [correcting, setCorrecting] = useState(false)
 
 	return (
 		// The card and its details take one row track each, so closed cards in a row stay the same height and opening one card leaves its neighbours alone.
@@ -79,7 +83,7 @@ export function SpoolCard(props: SpoolCardProps) {
 							{filament?.name ?? spool.filamentKey}
 						</span>
 						<span className="block text-xs text-muted-foreground">
-							{filament?.brand ?? "Unknown filament"}
+							{[filament?.brand ?? "Unknown filament", props.colourName].filter(Boolean).join(", ")}
 						</span>
 					</span>
 					<span className="mt-auto flex flex-col gap-1">
@@ -104,12 +108,19 @@ export function SpoolCard(props: SpoolCardProps) {
 			{open && (
 				<div
 					id={detailsId}
-					className="flex min-w-0 flex-col gap-2 self-start rounded-b-sm bg-card px-3 pb-3 peer-hover:bg-muted"
+					className="relative flex min-w-0 flex-col gap-2 self-start rounded-b-sm bg-card px-3 pb-3 peer-hover:bg-muted"
 				>
 					<p className="text-xs text-muted-foreground">of {spool.netGrams} g</p>
 					{filament && <FilamentSettings filament={filament} />}
 					{filament?.notes && (
 						<p className="text-xs leading-snug break-words whitespace-pre-wrap">{filament.notes}</p>
+					)}
+					{correcting ? (
+						<CorrectPurchaseForm spool={spool} onSaved={() => setCorrecting(false)} />
+					) : (
+						<Button variant="outline" onClick={() => setCorrecting(true)}>
+							Correct purchase
+						</Button>
 					)}
 				</div>
 			)}

@@ -62,6 +62,7 @@ import { FilamentRepository } from "../../domain/repositories/filament-repositor
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -77,6 +78,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -245,8 +247,10 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const queue: Array<QueueEntryRecord> = []
 	const readings: Array<PrinterReading> = []
 	const runningPrints = new Map<number, RunningPrint>()
+	const questions = new Map<string, string>()
 
 	return {
+		questions,
 		spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])),
 		slots,
 		jobs,
@@ -373,9 +377,12 @@ const makeTestLive = (
 		makeFittedLive(store.fitted),
 		makeAlertsLive(store.alerts),
 		makeUpkeepLive(makeUpkeepStore()),
+		PrinterErrorTextsNone,
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
+			slicedLayers: () =>
+				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
 			slicedFilaments: (file) =>
 				Option.match(store.fileProblem, {
 					onNone: () => readPrintedPlate("/clip.gcode.3mf", store.archive, file.plateIndex),
@@ -423,6 +430,18 @@ const makeTestLive = (
 		Layer.succeed(IdGenerator, {
 			nextId: () =>
 				Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-${String(++nextId).padStart(12, "0")}`),
+		}),
+		Layer.succeed(PrintQuestionRepository, {
+			insert: (printJobId, token) =>
+				Effect.sync(() => {
+					store.questions.set(printJobId, token)
+				}),
+			find: unused,
+			findForUpdate: unused,
+			tokenOf: (printJobId) =>
+				Effect.sync(() => Option.fromNullishOr(store.questions.get(printJobId))),
+			findOpen: unused,
+			answer: unused,
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
@@ -490,6 +509,7 @@ const makeTestLive = (
 			setStockTarget: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: () => Effect.succeed([]),
 			insert: unused,
 			findForUpdate: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),
@@ -649,20 +669,20 @@ describe("printer listener", () => {
 		}),
 	)
 
-	it.effect("estimates the grams of a failed print from its last progress", () =>
+	it.effect("estimates the grams of a failed print from the layers it reached", () =>
 		Effect.gen(function* () {
 			const store = yield* follow([
 				...printStart(bothMapped),
-				later("20 minutes", delta({ mc_percent: 40 })),
+				later("20 minutes", delta({ mc_percent: 40, layer_num: 99 })),
 				later("1 minute", delta({ gcode_state: "FAILED", print_error: 117473283 })),
 			])
 			const [job] = store.jobs
 
 			expect(job?.outcome).toBe("failed")
-			expect(job?.needsReview).toBe(false)
-			expect(job?.reviewNote).toEqual(Option.some("Grams are estimated from 40% progress."))
-			expect(job?.gramsEstimate).toEqual(Option.some("progress"))
-			expect(gramsBySpool(job)).toEqual({ [whiteId]: 14.91, [supportId]: 3.36 })
+			expect(job?.needsReview).toBe(true)
+			expect(job?.gramsEstimate).toEqual(Option.some("layer-count"))
+			expect(noteOf(job)).toContain("layer 99 of 248")
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 14.88, [supportId]: 3.35 })
 		}),
 	)
 
@@ -671,7 +691,7 @@ describe("printer listener", () => {
 		Effect.gen(function* () {
 			const store = yield* follow([
 				...printStart(bothMapped),
-				later("20 minutes", delta({ mc_percent: 50 })),
+				later("20 minutes", delta({ mc_percent: 50, layer_num: 124 })),
 				later("1 minute", delta({ print_error: 50348044 })),
 				later("1 second", delta({ print_error: 0 })),
 				later("1 second", delta({ gcode_state: "FAILED", mc_percent: 0 })),
@@ -1024,16 +1044,16 @@ describe("printer listener, a file that cannot be read", () => {
 			const store = yield* follow(
 				[
 					...printStart(oneColour),
-					later("20 minutes", delta({ mc_percent: 40 })),
+					later("20 minutes", delta({ mc_percent: 40, layer_num: 99 })),
 					later("1 minute", delta({ gcode_state: "FAILED" })),
 				],
 				unreadableStore([hookPlate()]),
 			)
 			const [job] = store.jobs
 
-			expect(gramsBySpool(job)).toEqual({ [whiteId]: 21.29 })
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 21.25 })
 			expect(job?.gramsEstimate).toEqual(Option.some("plate"))
-			expect(noteOf(job)).toContain("They are the share for 40% progress.")
+			expect(noteOf(job)).toContain("share of layers printed")
 		}),
 	)
 

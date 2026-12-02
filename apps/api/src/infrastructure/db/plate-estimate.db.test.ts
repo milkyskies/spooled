@@ -19,6 +19,7 @@ import { UpdatePlateInput, updatePlate } from "../../application/use-case/update
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -136,8 +137,15 @@ const follow = ({
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
-					Layer.succeed(PrinterFiles, { slicedFilaments: () => file }),
+					Layer.succeed(PrinterFiles, {
+						slicedFilaments: () => file,
+						slicedLayers: () =>
+							Effect.fail(
+								new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" }),
+							),
+					}),
 					PrinterMonitorLive,
+					PrinterErrorTextsNone,
 					TestClock.layer(),
 				),
 			),

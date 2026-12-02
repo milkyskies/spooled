@@ -8,7 +8,7 @@ export type JobPurpose = PrintJobDetail["purpose"]
 export type PrintSource = PrintJobDetail["source"]
 
 // What the grams of a print were worked out from when nobody measured them.
-export type GramsEstimate = "plate" | "progress"
+export type GramsEstimate = "plate" | "progress" | "layers" | "layer-count"
 
 export interface UsedSpool {
 	readonly spoolId: string

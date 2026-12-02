@@ -2,10 +2,13 @@ import { Writable } from "node:stream"
 import { Client, FTPError } from "basic-ftp"
 import { Data, Effect, Layer, Option, Redacted, Ref, Result, Schedule } from "effect"
 import type { PrintFile } from "../../domain/models/finished-print"
+import type { LayerFeed } from "../../domain/models/layer-feed"
+import type { SlicedFilament } from "../../domain/models/sliced-filament"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import type { PrinterConnection } from "../config"
+import { readLayerFeed } from "./layer-feed"
 import { printFilePaths } from "./print-file-paths"
-import { readPrintedPlate } from "./slice-info"
+import { readPrintedPlate, type SlicedPlate } from "./slice-info"
 
 class FtpFailed extends Data.TaggedError("FtpFailed")<{ readonly cause: unknown }> {}
 
@@ -59,12 +62,28 @@ const download = (client: Client, path: string) =>
 		),
 	)
 
+// What is taken from the archive once its printed plate is found.
+type Take<A> = (archive: Uint8Array, plate: SlicedPlate) => Result.Result<A, SliceUnavailable>
+
+const takeFilaments: Take<ReadonlyArray<SlicedFilament>> = (_archive, plate) =>
+	Result.succeed(plate.filaments)
+
+const takeLayers =
+	(file: PrintFile): Take<LayerFeed> =>
+	(archive, plate) =>
+		readLayerFeed(
+			archive,
+			file.plateIndex,
+			plate.filaments.map(({ id }) => id),
+		).pipe(Result.mapError((reason) => new SliceUnavailable({ kind: "unread", reason })))
+
 // The doubt is held outside, so that a later failure of the connection cannot lose it.
-const findPlate = (
+const findPlate = <A>(
 	connection: PrinterConnection,
 	file: PrintFile,
 	paths: ReadonlyArray<string>,
 	doubt: Ref.Ref<Option.Option<SliceUnavailable>>,
+	take: Take<A>,
 ) =>
 	Effect.gen(function* () {
 		const client = yield* connect(connection)
@@ -80,7 +99,15 @@ const findPlate = (
 
 			const plate = readPrintedPlate(path, archive.value, file.plateIndex)
 
-			if (Result.isSuccess(plate)) return plate.success.filaments
+			if (Result.isSuccess(plate)) {
+				const taken = take(archive.value, plate.success)
+
+				if (Result.isSuccess(taken)) return taken.success
+
+				unread = taken.failure
+
+				continue
+			}
 
 			if (plate.failure.kind === "plate-in-doubt") {
 				yield* Ref.set(doubt, Option.some(plate.failure))
@@ -93,10 +120,11 @@ const findPlate = (
 		return yield* Option.getOrElse(yield* Ref.get(doubt), () => unread)
 	}).pipe(Effect.scoped)
 
-const readFromPrinter = (
+const readFromPrinter = <A>(
 	connection: PrinterConnection,
 	file: PrintFile,
 	paths: ReadonlyArray<string>,
+	take: Take<A>,
 ) =>
 	Effect.gen(function* () {
 		const doubt = yield* Ref.make(Option.none<SliceUnavailable>())
@@ -109,7 +137,7 @@ const readFromPrinter = (
 				),
 			)
 
-		return yield* findPlate(connection, file, paths, doubt).pipe(
+		return yield* findPlate(connection, file, paths, doubt, take).pipe(
 			Effect.retry({
 				schedule: Schedule.exponential("2 seconds"),
 				times: 2,
@@ -123,20 +151,25 @@ const readFromPrinter = (
 		)
 	})
 
+const notNamed = new SliceUnavailable({
+	kind: "unread",
+	reason: "the printer did not name a file that can be read over FTP",
+})
+
 export const bambuFilesLive = (connection: PrinterConnection) =>
 	Layer.succeed(PrinterFiles, {
 		slicedFilaments: (file) => {
 			const paths = printFilePaths(file)
 
-			if (paths.length === 0) {
-				return Effect.fail(
-					new SliceUnavailable({
-						kind: "unread",
-						reason: "the printer did not name a file that can be read over FTP",
-					}),
-				)
-			}
+			return paths.length === 0
+				? Effect.fail(notNamed)
+				: readFromPrinter(connection, file, paths, takeFilaments)
+		},
+		slicedLayers: (file) => {
+			const paths = printFilePaths(file)
 
-			return readFromPrinter(connection, file, paths)
+			return paths.length === 0
+				? Effect.fail(notNamed)
+				: readFromPrinter(connection, file, paths, takeLayers(file))
 		},
 	})

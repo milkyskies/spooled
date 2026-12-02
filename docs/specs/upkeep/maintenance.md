@@ -29,7 +29,7 @@ A task belongs to the printer, to one owned nozzle, or to one build plate. Hours
 
 ## As built
 
-The [data model](../../data-model-phase-2.md#r-upkeep) holds the rules. The Tools page has an Upkeep section, and the assistants have `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone`.
+The [data model](../../data-model-phase-2.md#s-upkeep) holds the rules. The Tools page has an Upkeep section, and the assistants have `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone`.
 
 - spooled ships no task and no interval. The page for the X2D could not be read, so every interval is entered with its source, and an interval without a source is refused. Bambu's own guidance is therefore not applied yet.
 - Hours come from recorded run minutes. A nozzle counts the runs where it was fitted on either side, so a run on one nozzle also counts for the idle nozzle that was fitted. The owner decides whether that is right.
