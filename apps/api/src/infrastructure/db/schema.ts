@@ -43,6 +43,12 @@ import {
 	PrintPurpose,
 	PrintSource,
 } from "../../domain/models/print-job"
+import type {
+	PrintJobFieldChange,
+	PrintJobNotice,
+	PrintStockChange,
+	SpoolWeightChange,
+} from "../../domain/models/print-job-edit"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
@@ -426,6 +432,21 @@ export const printJobFilamentTable = pgTable(
 	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
 )
 
+// A row outlives the removal of its spool from the print, because a spool stopped at full still holds grams the print took.
+export const printJobSpoolChargeTable = pgTable(
+	"print_job_spool_charge",
+	{
+		printJobId: printJobId(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		takenGrams: grams("taken_grams").notNull(),
+		ceilingGrams: grams("ceiling_grams").notNull(),
+		...timestamps(),
+	},
+	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
 export const printJobOutputTable = pgTable(
 	"print_job_output",
 	{
@@ -440,6 +461,25 @@ export const printJobOutputTable = pgTable(
 		primaryKey({ columns: [table.printJobId, table.productId] }),
 		check("print_job_output_quantity_check", sql`${table.quantity} > 0`),
 	],
+)
+
+// One row for each saved correction of a print. Rows are only added.
+export const printJobEditTable = pgTable(
+	"print_job_edit",
+	{
+		id: uuid("id").primaryKey(),
+		printJobId: printJobId(),
+		actor: text("actor").notNull(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		changes: jsonb("changes").$type<ReadonlyArray<typeof PrintJobFieldChange.Encoded>>().notNull(),
+		spoolWeights: jsonb("spool_weights")
+			.$type<ReadonlyArray<typeof SpoolWeightChange.Encoded>>()
+			.notNull(),
+		stock: jsonb("stock").$type<ReadonlyArray<typeof PrintStockChange.Encoded>>().notNull(),
+		notices: jsonb("notices").$type<ReadonlyArray<typeof PrintJobNotice.Encoded>>().notNull(),
+		...timestamps(),
+	},
+	(table) => [index("print_job_edit_print_job_id_at_idx").on(table.printJobId, table.at)],
 )
 
 export const settingTable = pgTable("setting", {

@@ -2637,6 +2637,394 @@ export interface PrintJobNotFoundEncoded {
   id: string;
 }
 
+export type PrintJobEditEncodedChangesItem = {
+  field: 'outcome';
+  from: 'success' | 'failed' | 'cancelled';
+  to: 'success' | 'failed' | 'cancelled';
+} | {
+  field: 'purpose';
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
+  from: 'stock' | 'personal' | 'test' | 'gift';
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
+  to: 'stock' | 'personal' | 'test' | 'gift';
+} | {
+  field: 'startedAt';
+  from: string;
+  to: string;
+} | {
+  field: 'finishedAt';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'minutes';
+  from: number | null;
+  to: number | null;
+} | {
+  field: 'notes';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'failureReason';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'leftNozzle';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'rightNozzle';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'bed';
+  from: string | null;
+  to: string | null;
+} | {
+  field: 'needsReview';
+  from: boolean;
+  to: boolean;
+} | {
+  field: 'gramsEstimate';
+  from: 'plate' | 'progress' | null;
+  to: 'plate' | 'progress' | null;
+} | {
+  field: 'items';
+  from: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+})[];
+  to: ({
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+})[];
+} | {
+  field: 'grams';
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  from: number | null;
+  to: number | null;
+};
+
+export type PrintJobEditEncodedSpoolWeightsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  fromGrams: number;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  toGrams: number;
+};
+
+export type PrintJobEditEncodedStockItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum -2147483647
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+/**
+ * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added.
+ */
+export type PrintJobEditEncodedNoticesItem = {
+  _tag: 'SpoolFloored';
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  missingGrams: number;
+} | {
+  _tag: 'SpoolCappedAtFull';
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  droppedGrams: number;
+} | {
+  _tag: 'SpoolDeleted';
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+} | {
+  _tag: 'SpoolWeightsKept';
+} | {
+  _tag: 'QueueUnchanged';
+} | {
+  _tag: 'ItemsUnknown';
+};
+
+export interface PrintJobEditEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  actor: string;
+  at: string;
+  changes: PrintJobEditEncodedChangesItem[];
+  spoolWeights: PrintJobEditEncodedSpoolWeightsItem[];
+  stock: PrintJobEditEncodedStockItem[];
+  notices: PrintJobEditEncodedNoticesItem[];
+}
+
+export type _PrintEndsBeforeStartEncodedTag = typeof _PrintEndsBeforeStartEncodedTag[keyof typeof _PrintEndsBeforeStartEncodedTag];
+
+
+export const _PrintEndsBeforeStartEncodedTag = {
+  PrintEndsBeforeStart: 'PrintEndsBeforeStart',
+} as const;
+
+export interface PrintEndsBeforeStartEncoded {
+  _tag: _PrintEndsBeforeStartEncodedTag;
+  startedAt: string;
+  finishedAt: string;
+}
+
+export type _StockAlreadyGoneEncodedTag = typeof _StockAlreadyGoneEncodedTag[keyof typeof _StockAlreadyGoneEncodedTag];
+
+
+export const _StockAlreadyGoneEncodedTag = {
+  StockAlreadyGone: 'StockAlreadyGone',
+} as const;
+
+export type StockAlreadyGoneEncodedShortagesItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  missing: number;
+};
+
+export interface StockAlreadyGoneEncoded {
+  _tag: _StockAlreadyGoneEncodedTag;
+  shortages: StockAlreadyGoneEncodedShortagesItem[];
+}
+
+export type _SetResultLockedEncodedTag = typeof _SetResultLockedEncodedTag[keyof typeof _SetResultLockedEncodedTag];
+
+
+export const _SetResultLockedEncodedTag = {
+  SetResultLocked: 'SetResultLocked',
+} as const;
+
+export interface SetResultLockedEncoded {
+  _tag: _SetResultLockedEncodedTag;
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSkus: string[];
+}
+
+export type _PrintJobChangedEncodedTag = typeof _PrintJobChangedEncodedTag[keyof typeof _PrintJobChangedEncodedTag];
+
+
+export const _PrintJobChangedEncodedTag = {
+  PrintJobChanged: 'PrintJobChanged',
+} as const;
+
+export interface PrintJobChangedEncoded {
+  _tag: _PrintJobChangedEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type CorrectedPrintJobOutcome = typeof CorrectedPrintJobOutcome[keyof typeof CorrectedPrintJobOutcome];
+
+
+export const CorrectedPrintJobOutcome = {
+  success: 'success',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+/**
+ * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
+ */
+export type CorrectedPrintJobPurpose = typeof CorrectedPrintJobPurpose[keyof typeof CorrectedPrintJobPurpose];
+
+
+export const CorrectedPrintJobPurpose = {
+  stock: 'stock',
+  personal: 'personal',
+  test: 'test',
+  gift: 'gift',
+} as const;
+
+export type CorrectedPrintJobSource = typeof CorrectedPrintJobSource[keyof typeof CorrectedPrintJobSource];
+
+
+export const CorrectedPrintJobSource = {
+  manual: 'manual',
+  printer: 'printer',
+} as const;
+
+export type CorrectedPrintJobGramsEstimate = typeof CorrectedPrintJobGramsEstimate[keyof typeof CorrectedPrintJobGramsEstimate] | null;
+
+
+export const CorrectedPrintJobGramsEstimate = {
+  plate: 'plate',
+  progress: 'progress',
+} as const;
+
+export type CorrectedPrintJobFilamentsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  spoolPriceYen: number;
+  /**
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  spoolNetGrams: number;
+};
+
+export type CorrectedPrintJobOutputsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+export type CorrectedPrintJobPlateOutputsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  productId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  quantity: number;
+};
+
+export interface CorrectedPrintJob {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  startedAt: string;
+  finishedAt: string | null;
+  minutes: number | null;
+  plate: string | null;
+  designId: string | null;
+  outcome: CorrectedPrintJobOutcome;
+  /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
+  purpose: CorrectedPrintJobPurpose;
+  failureReason: string | null;
+  notes: string | null;
+  source: CorrectedPrintJobSource;
+  printerJobId: string | null;
+  needsReview: boolean;
+  reviewNote: string | null;
+  gramsEstimate: CorrectedPrintJobGramsEstimate;
+  plateId: string | null;
+  leftNozzleId: string | null;
+  rightNozzleId: string | null;
+  bedId: string | null;
+  createdAt: string;
+  updatedAt: string;
+  designSlug: string | null;
+  leftNozzleKey: string | null;
+  rightNozzleKey: string | null;
+  bedKey: string | null;
+  filaments: CorrectedPrintJobFilamentsItem[];
+  outputs: CorrectedPrintJobOutputsItem[];
+  plateOutputs: CorrectedPrintJobPlateOutputsItem[];
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  filamentCostYen: number;
+  electricityCostYen: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  totalCostYen: number;
+  edit: PrintJobEditEncoded | null;
+}
+
+export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
+
+
+export const _OutputsRequireSuccessfulJobEncodedTag = {
+  OutputsRequireSuccessfulJob: 'OutputsRequireSuccessfulJob',
+} as const;
+
+export type OutputsRequireSuccessfulJobEncodedOutcome = typeof OutputsRequireSuccessfulJobEncodedOutcome[keyof typeof OutputsRequireSuccessfulJobEncodedOutcome];
+
+
+export const OutputsRequireSuccessfulJobEncodedOutcome = {
+  success: 'success',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export interface OutputsRequireSuccessfulJobEncoded {
+  _tag: _OutputsRequireSuccessfulJobEncodedTag;
+  outcome: OutputsRequireSuccessfulJobEncodedOutcome;
+}
+
 export type PrintJobDetailOutcome = typeof PrintJobDetailOutcome[keyof typeof PrintJobDetailOutcome];
 
 
@@ -2772,27 +3160,6 @@ export interface PrintJobDetail {
      * @maximum 2147483647
      */
   totalCostYen: number;
-}
-
-export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
-
-
-export const _OutputsRequireSuccessfulJobEncodedTag = {
-  OutputsRequireSuccessfulJob: 'OutputsRequireSuccessfulJob',
-} as const;
-
-export type OutputsRequireSuccessfulJobEncodedOutcome = typeof OutputsRequireSuccessfulJobEncodedOutcome[keyof typeof OutputsRequireSuccessfulJobEncodedOutcome];
-
-
-export const OutputsRequireSuccessfulJobEncodedOutcome = {
-  success: 'success',
-  failed: 'failed',
-  cancelled: 'cancelled',
-} as const;
-
-export interface OutputsRequireSuccessfulJobEncoded {
-  _tag: _OutputsRequireSuccessfulJobEncodedTag;
-  outcome: OutputsRequireSuccessfulJobEncodedOutcome;
 }
 
 export type SpoolEncodedStatus = typeof SpoolEncodedStatus[keyof typeof SpoolEncodedStatus];
@@ -4461,12 +4828,55 @@ export const PrintJobsUpdatePrintJobBodyPurpose = {
   gift: 'gift',
 } as const;
 
+export type PrintJobsUpdatePrintJobBodyOutcome = typeof PrintJobsUpdatePrintJobBodyOutcome[keyof typeof PrintJobsUpdatePrintJobBodyOutcome];
+
+
+export const PrintJobsUpdatePrintJobBodyOutcome = {
+  success: 'success',
+  failed: 'failed',
+  cancelled: 'cancelled',
+} as const;
+
+export type PrintJobsUpdatePrintJobBodyFilamentsItem = {
+  /**
+     * The id of the physical spool, from the spool list.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  spoolId: string;
+  /**
+     * Filament this job used from the spool, in grams, such as 12.34.
+     * @minimum 0.01
+     * @maximum 99999999.99
+     */
+  grams: number;
+};
+
 export type PrintJobsUpdatePrintJobBody = {
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  seenUpdatedAt: string;
   /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose?: PrintJobsUpdatePrintJobBodyPurpose;
+  notes?: string | null;
+  failureReason?: string | null;
   leftNozzleKey?: string | null;
   rightNozzleKey?: string | null;
   bedKey?: string | null;
+  outcome?: PrintJobsUpdatePrintJobBodyOutcome;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  startedAt?: string;
+  finishedAt?: string | null;
+  minutes?: number | null;
+  /** Every spool the job used and its grams, each spool once. It replaces the stored list. */
+  filaments?: PrintJobsUpdatePrintJobBodyFilamentsItem[];
+  /** Whether changed grams also move the spool weights. Defaults to true on every request. Send false when the spool was weighed after the print. */
+  changeSpoolWeights?: boolean;
+  needsReview?: false;
 };
 
 export type SettingsUpdateSettingsBody = {
@@ -7213,24 +7623,29 @@ export const printJobsGetPrintJob = async (id: string, options?: Parameters<type
 
 
 export type printJobsUpdatePrintJobResponse200 = {
-  data: PrintJobDetail
+  data: CorrectedPrintJob
   status: 200
 }
 
 export type printJobsUpdatePrintJobResponse404 = {
-  data: PrintJobNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
+  data: PrintJobNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
   status: 404
 }
 
 export type printJobsUpdatePrintJobResponse409 = {
-  data: NozzleDoesNotFitEncoded
+  data: NozzleDoesNotFitEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded
   status: 409
+}
+
+export type printJobsUpdatePrintJobResponse422 = {
+  data: PrintEndsBeforeStartEncoded
+  status: 422
 }
 
 export type printJobsUpdatePrintJobResponseSuccess = (printJobsUpdatePrintJobResponse200) & {
   headers: Headers;
 };
-export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404 | printJobsUpdatePrintJobResponse409) & {
+export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404 | printJobsUpdatePrintJobResponse409 | printJobsUpdatePrintJobResponse422) & {
   headers: Headers;
 };
 
@@ -7253,6 +7668,46 @@ export const printJobsUpdatePrintJob = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printJobsUpdatePrintJobBody)
+  }
+);}
+
+
+
+export type printJobsListPrintJobEditsResponse200 = {
+  data: PrintJobEditEncoded[]
+  status: 200
+}
+
+export type printJobsListPrintJobEditsResponse404 = {
+  data: PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type printJobsListPrintJobEditsResponseSuccess = (printJobsListPrintJobEditsResponse200) & {
+  headers: Headers;
+};
+export type printJobsListPrintJobEditsResponseError = (printJobsListPrintJobEditsResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsListPrintJobEditsResponse = (printJobsListPrintJobEditsResponseSuccess | printJobsListPrintJobEditsResponseError)
+
+export const getPrintJobsListPrintJobEditsUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/edits`
+}
+
+export const printJobsListPrintJobEdits = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobEditsResponse> => {
+
+  return apiFetch<printJobsListPrintJobEditsResponse>(getPrintJobsListPrintJobEditsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

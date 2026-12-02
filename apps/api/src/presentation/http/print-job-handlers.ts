@@ -1,6 +1,7 @@
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { getPrintJob } from "../../application/use-case/get-print-job"
+import { listPrintJobEdits } from "../../application/use-case/list-print-job-edits"
 import { listPrintJobs } from "../../application/use-case/list-print-jobs"
 import { recordPrintJob } from "../../application/use-case/record-print-job"
 import { updatePrintJob } from "../../application/use-case/update-print-job"
@@ -21,5 +22,8 @@ export const PrintJobsHandlersLive = HttpApiBuilder.group(Api, "printJobs", (han
 			updatePrintJob({ ...params, ...payload }).pipe(
 				Effect.catchTag("DbError", (error) => Effect.die(error)),
 			),
+		)
+		.handle("listPrintJobEdits", ({ params }) =>
+			listPrintJobEdits(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
 		),
 )

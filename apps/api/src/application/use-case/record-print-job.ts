@@ -46,6 +46,7 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { PlateMatch } from "../../domain/services/match-plate"
 import { stockedOutputs } from "../../domain/services/print-job-stock"
+import { recordedCharge } from "../../domain/services/spool-charge"
 import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
@@ -266,7 +267,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 				plateId: Option.map(printedPlate, (plate) => plate.id),
 				...input.setup,
 			},
-			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
+			usages.map(({ spool, grams }) => ({ grams, ...recordedCharge(spool, grams) })),
 			outputs,
 		)
 
