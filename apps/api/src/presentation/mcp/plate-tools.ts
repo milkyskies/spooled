@@ -2,6 +2,10 @@ import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { DeletePlateInput, deletePlate } from "../../application/use-case/delete-plate"
+import {
+	ListPlateSlicedFilesInput,
+	listPlateSlicedFiles,
+} from "../../application/use-case/list-plate-sliced-files"
 import { ListPlatesInput, listPlates } from "../../application/use-case/list-plates"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import { DesignNotFound } from "../../domain/models/design-not-found"
@@ -13,6 +17,7 @@ import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { ProductNotFound } from "../../domain/models/product-not-found"
+import { SlicedFileInfo } from "../../domain/models/sliced-file"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -22,6 +27,7 @@ import type { PlateRepository } from "../../domain/repositories/plate-repository
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
@@ -72,11 +78,20 @@ const ListPlatesTool = Tool.make("ListPlates", {
 	failure: DesignNotFound,
 }).annotate(Tool.Readonly, true)
 
+const ListPlateSlicedFilesTool = Tool.make("ListPlateSlicedFiles", {
+	description:
+		"Read the sliced files kept for one plate, found by its id from ListPlates, the latest first: id, file name, size, fingerprint of its layers and when it was first stored. A file is kept when the owner or the slicing script uploads it, and each print started after that is linked to the file its plate had. The file itself is not returned.",
+	parameters: ListPlateSlicedFilesInput,
+	success: Schema.Struct({ files: Schema.Array(SlicedFileInfo) }),
+	failure: PlateNotFound,
+}).annotate(Tool.Readonly, true)
+
 export const PlatesToolkit = Toolkit.make(
 	CreatePlateTool,
 	UpdatePlateTool,
 	DeletePlateTool,
 	ListPlatesTool,
+	ListPlateSlicedFilesTool,
 )
 
 export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
@@ -93,6 +108,7 @@ export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
 			| BedRepository
 			| SpoolRepository
 			| TaskRepository
+			| SlicedFileRepository
 			| Transactor
 			| IdGenerator
 		>()
@@ -110,6 +126,12 @@ export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
 				),
 			DeletePlate: (input) =>
 				deletePlate(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			ListPlateSlicedFiles: (input) =>
+				listPlateSlicedFiles(input).pipe(
+					Effect.map((files) => ({ files })),
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

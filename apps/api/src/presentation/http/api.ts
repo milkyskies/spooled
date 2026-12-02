@@ -76,6 +76,8 @@ import { UpdateReorderSettingsChanges } from "../../application/use-case/update-
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
+import { Action, ActionId, ActionState } from "../../domain/models/action"
+import { ActionCannotChange, ActionNotFound } from "../../domain/models/action-errors"
 import { AgentWrite, Assistant } from "../../domain/models/agent-write"
 import { AlertOverview } from "../../domain/models/alert-entry"
 import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
@@ -155,6 +157,7 @@ import { PlateVersionNotFound } from "../../domain/models/plate-version-not-foun
 import { PlateVersionPictureNotFound } from "../../domain/models/plate-version-picture-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
+import { PrintEvent } from "../../domain/models/print-event"
 import { PrintJobDetail } from "../../domain/models/print-job"
 import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
@@ -176,6 +179,12 @@ import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
+import { SlicedFileId, SlicedFileInfo, StoredSlicedFile } from "../../domain/models/sliced-file"
+import {
+	SlicedFileNotFound,
+	SlicedFileTooLarge,
+	UnsupportedSlicedFile,
+} from "../../domain/models/sliced-file-errors"
 import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
@@ -1018,6 +1027,65 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 	}),
 )
 
+const SlicedFileBytes = Schema.Uint8Array.pipe(
+	HttpApiSchema.asUint8Array({ contentType: "application/octet-stream" }),
+)
+
+const SlicedFilesGroup = HttpApiGroup.make("slicedFiles").add(
+	HttpApiEndpoint.put("putPlateSlicedFile", "/plates/:id/sliced-file", {
+		params: { id: PlateId },
+		query: { filename: Schema.optionalKey(Schema.String) },
+		payload: SlicedFileBytes,
+		success: StoredSlicedFile,
+		error: [
+			PlateNotFound.pipe(HttpApiSchema.status(404)),
+			SlicedFileTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedSlicedFile.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.get("listPlateSlicedFiles", "/plates/:id/sliced-files", {
+		params: { id: PlateId },
+		success: Schema.Array(SlicedFileInfo),
+		error: PlateNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getSlicedFile", "/sliced-files/:id", {
+		params: { id: SlicedFileId },
+		success: SlicedFileBytes,
+		error: SlicedFileNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getPrintJobSlicedFile", "/print-jobs/:id/sliced-file", {
+		params: { id: PrintJobId },
+		success: Schema.OptionFromNullOr(SlicedFileInfo),
+	}),
+)
+
+const ActionsGroup = HttpApiGroup.make("actions").add(
+	HttpApiEndpoint.get("listActions", "/actions", {
+		query: { states: Schema.optionalKey(Schema.Array(ActionState)) },
+		success: Schema.Array(Action),
+	}),
+	HttpApiEndpoint.post("retryAction", "/actions/:id/retry", {
+		params: { id: ActionId },
+		success: Action,
+		error: [
+			ActionNotFound.pipe(HttpApiSchema.status(404)),
+			ActionCannotChange.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.post("skipAction", "/actions/:id/skip", {
+		params: { id: ActionId },
+		success: Action,
+		error: [
+			ActionNotFound.pipe(HttpApiSchema.status(404)),
+			ActionCannotChange.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+	HttpApiEndpoint.get("listPrintEvents", "/print-jobs/:id/events", {
+		params: { id: PrintJobId },
+		success: Schema.Array(PrintEvent),
+	}),
+)
+
 const PlateVersionsGroup = HttpApiGroup.make("plateVersions").add(
 	HttpApiEndpoint.get("listPlateVersions", "/plates/:id/versions", {
 		params: { id: PlateId },
@@ -1169,6 +1237,8 @@ export class Api extends HttpApi.make("api")
 		BedsGroup,
 		FittedGroup,
 		PlatesGroup,
+		SlicedFilesGroup,
+		ActionsGroup,
 		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,

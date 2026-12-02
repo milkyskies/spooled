@@ -1,5 +1,6 @@
 import { Context, Layer } from "effect"
 import { McpServer, Tool } from "effect/ai"
+import { ActionsToolHandlersLive, ActionsToolkit } from "./action-tools"
 import { agentWriteMiddleware } from "./agent-write-middleware"
 import { BedsToolHandlersLive, BedsToolkit } from "./bed-tools"
 import { CatalogueToolHandlersLive, CatalogueToolkit } from "./catalogue-tools"
@@ -51,6 +52,7 @@ const toolkits = [
 	PlatesToolkit,
 	QueueToolkit,
 	PrinterToolkit,
+	ActionsToolkit,
 ]
 
 const readOnlyTools: ReadonlySet<string> = new Set(
@@ -87,5 +89,6 @@ export const McpToolkitsLive = Layer.mergeAll(
 	McpServer.toolkit(PlateVersionsToolkit).pipe(Layer.provide(PlateVersionsToolHandlersLive)),
 	McpServer.toolkit(QueueToolkit).pipe(Layer.provide(QueueToolHandlersLive)),
 	McpServer.toolkit(PrinterToolkit).pipe(Layer.provide(PrinterToolHandlersLive)),
+	McpServer.toolkit(ActionsToolkit).pipe(Layer.provide(ActionsToolHandlersLive)),
 	McpServer.toolkit(UpkeepToolkit).pipe(Layer.provide(UpkeepToolHandlersLive)),
 )

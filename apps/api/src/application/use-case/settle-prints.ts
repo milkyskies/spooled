@@ -7,9 +7,10 @@ import { waitAfterAttempt } from "../../domain/services/settle-schedule"
 import { alertDueUpkeep } from "./alert-due-upkeep"
 import { completePrintAlert } from "./alert-print-end"
 import { askAboutPrint } from "./ask-about-print"
+import { reasonOf } from "./reason-of"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
-import { startQueuedPlate } from "./start-queued-plate"
+import { savePrintEvent } from "./save-print-event"
 
 // The job is stored, its question asked, its alert completed and the running print removed in one transaction, so a print is recorded once.
 const store = (print: RunningPrint, report: ReportedPrint) =>
@@ -23,6 +24,16 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 					askAboutPrint(recorded.id).pipe(
 						Effect.flatMap((token) => completePrintAlert(print.run.printerJobId, recorded, token)),
 					),
+				),
+				Effect.tap((recorded) =>
+					savePrintEvent({
+						kind: "print_ended",
+						key: `print_ended:${print.run.firstSeenAt.toISOString()}`,
+						printerJobId: Option.some(print.run.printerJobId),
+						printJobId: Option.some(recorded.id),
+						plateName: print.run.plateName,
+						occurredAt: Option.getOrElse(recorded.finishedAt, () => recorded.startedAt),
+					}),
 				),
 				Effect.tap(alertDueUpkeep),
 			),
@@ -46,16 +57,6 @@ const lastReportOf = (print: RunningPrint, ended: EndedRun, reason: string) =>
 		Seen: ({ print: finished }) => reportOfUnsettledPrint(finished, print.setup, reason),
 		NotSeen: () => reportOfUnseenEnd(print.run, print.setup),
 	})
-
-const reasonOf = (cause: Cause.Cause<unknown>) => {
-	const error = Cause.squash(cause)
-	const text =
-		error instanceof Error
-			? [error.name, error.message].filter((part) => part !== "").join(": ")
-			: String(error)
-
-	return text.slice(0, 500)
-}
 
 const recordFailedAttempt = (print: RunningPrint, ended: EndedRun, cause: Cause.Cause<unknown>) =>
 	Effect.gen(function* () {
@@ -99,17 +100,21 @@ const settleEnded = (print: RunningPrint, ended: EndedRun) =>
 		}),
 	)
 
-const startQueued = (print: RunningPrint) =>
+// The start of a run is saved as an event with the work it leads to, and the run is marked in the same transaction, so the work is queued once.
+const saveStart = (print: RunningPrint) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
 		const transactor = yield* Transactor
 
-		if (Option.isNone(print.run.plateName)) return
-
 		yield* transactor.run(
-			startQueuedPlate(print.run.plateName.value).pipe(
-				Effect.andThen(running.markQueueStarted(print.run.firstSeenAt)),
-			),
+			savePrintEvent({
+				kind: "print_started",
+				key: `print_started:${print.run.firstSeenAt.toISOString()}`,
+				printerJobId: Option.some(print.run.printerJobId),
+				printJobId: Option.none(),
+				plateName: print.run.plateName,
+				occurredAt: print.run.firstSeenAt,
+			}).pipe(Effect.andThen(running.markQueueStarted(print.run.firstSeenAt))),
 		)
 	})
 
@@ -133,7 +138,7 @@ const isDue = ({ attempts, nextAttemptAt }: RunningPrint, now: Date) =>
 		onSome: (at) => at <= now,
 	})
 
-// Records each ended print that is due, then moves the queue entry of each new running print to printing. Calling it again changes nothing that is already done. Only one call may run at a time.
+// Records each ended print that is due, then saves the start of each new running print as an event, whose action moves its queue entry to printing. Calling it again changes nothing that is already done. Only one call may run at a time.
 export const settlePrints = ({ everyOne }: { readonly everyOne: boolean }) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
@@ -153,8 +158,7 @@ export const settlePrints = ({ everyOne }: { readonly everyOne: boolean }) =>
 		// An ended print is recorded before a newer one takes a queue entry.
 		yield* Effect.forEach(
 			prints.filter((print) => Option.isNone(print.ended) && !print.queueStarted),
-			(print) =>
-				startQueued(print).pipe(logged("could not move the queue entry to printing", print)),
+			(print) => saveStart(print).pipe(logged("could not save the start of a print", print)),
 			{ discard: true },
 		)
 	})

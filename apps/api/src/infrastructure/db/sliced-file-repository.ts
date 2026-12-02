@@ -1,0 +1,91 @@
+import { desc, eq, max } from "drizzle-orm"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
+import { Effect, Layer } from "effect"
+import type { PlateId } from "../../domain/models/plate-id"
+import type { PrintJobId } from "../../domain/models/print-job-id"
+import { SlicedFile, type SlicedFileId, SlicedFileInfo } from "../../domain/models/sliced-file"
+import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
+import { rowReaders, wrapDbError } from "./query"
+import { plateSlicedFileTable, printJobTable, slicedFileTable } from "./schema"
+
+const infos = rowReaders(SlicedFileInfo)
+const files = rowReaders(SlicedFile)
+
+const infoColumns = {
+	id: slicedFileTable.id,
+	filename: slicedFileTable.filename,
+	sizeBytes: slicedFileTable.sizeBytes,
+	fingerprint: slicedFileTable.fingerprint,
+	storedAt: slicedFileTable.createdAt,
+}
+
+export const SlicedFileRepositoryLive = Layer.effect(
+	SlicedFileRepository,
+	Effect.gen(function* () {
+		const db = yield* makeWithDefaults()
+
+		const store: SlicedFileRepository["Service"]["store"] = (plateId, file, at) =>
+			Effect.gen(function* () {
+				const inserted = yield* wrapDbError(
+					db
+						.insert(slicedFileTable)
+						.values({
+							id: file.id,
+							fingerprint: file.fingerprint,
+							filename: file.filename,
+							sizeBytes: file.bytes.length,
+							bytes: Buffer.from(file.bytes),
+						})
+						.onConflictDoNothing({ target: slicedFileTable.fingerprint })
+						.returning({ id: slicedFileTable.id }),
+				)
+				const stored = yield* infos.many(
+					db
+						.select(infoColumns)
+						.from(slicedFileTable)
+						.where(eq(slicedFileTable.fingerprint, file.fingerprint)),
+				)
+				const found = stored[0]
+
+				if (found === undefined) {
+					return yield* Effect.die("a sliced file just stored could not be read back")
+				}
+
+				yield* wrapDbError(
+					db.insert(plateSlicedFileTable).values({ plateId, slicedFileId: found.id, storedAt: at }),
+				)
+
+				return { file: found, alreadyStored: inserted.length === 0 }
+			})
+
+		const findForPlate = (plateId: PlateId) =>
+			infos.many(
+				db
+					.select(infoColumns)
+					.from(plateSlicedFileTable)
+					.innerJoin(slicedFileTable, eq(plateSlicedFileTable.slicedFileId, slicedFileTable.id))
+					.where(eq(plateSlicedFileTable.plateId, plateId))
+					.groupBy(slicedFileTable.id)
+					.orderBy(desc(max(plateSlicedFileTable.storedAt))),
+			)
+
+		const find = (id: SlicedFileId) =>
+			files.first(
+				db
+					.select({ ...infoColumns, bytes: slicedFileTable.bytes })
+					.from(slicedFileTable)
+					.where(eq(slicedFileTable.id, id)),
+			)
+
+		const findForJob = (jobId: PrintJobId) =>
+			infos.first(
+				db
+					.select(infoColumns)
+					.from(printJobTable)
+					.innerJoin(slicedFileTable, eq(printJobTable.slicedFileId, slicedFileTable.id))
+					.where(eq(printJobTable.id, jobId)),
+			)
+
+		return SlicedFileRepository.of({ store, findForPlate, find, findForJob })
+	}),
+)

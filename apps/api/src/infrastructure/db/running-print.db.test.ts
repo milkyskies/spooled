@@ -7,12 +7,14 @@ import { TestClock } from "effect/testing"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
 import { applyFittedReport } from "../../application/use-case/apply-fitted-report"
+import { retryAction } from "../../application/use-case/change-action"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreateNozzleInput, createNozzle } from "../../application/use-case/create-nozzle"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { followPrinter } from "../../application/use-case/follow-printer"
+import { listActions } from "../../application/use-case/list-actions"
 import { listSpools } from "../../application/use-case/list-spools"
 import { listStock } from "../../application/use-case/list-stock"
 import { LoadSpoolInput, loadSpool } from "../../application/use-case/load-spool"
@@ -21,6 +23,7 @@ import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
+import { runDueActions } from "../../application/use-case/run-due-actions"
 import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
 import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
@@ -270,6 +273,7 @@ const server = (
 
 		yield* TestClock.setTime(startedAt).pipe(
 			Effect.andThen(followPrinter),
+			Effect.andThen(runDueActions),
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
@@ -396,6 +400,38 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					expect(state.running).toMatchObject([
 						{ queueStarted: true, ended: Option.none(), run: { progress: Option.some(10) } },
 					])
+				}),
+			)
+
+			it.effect("leaves the queue alone when the print ended before its action ran", () =>
+				Effect.gen(function* () {
+					const { plate } = yield* workshop
+					yield* queuePlate({ plateId: plate.id, purpose: "personal", printAnyway: true })
+
+					yield* server([...started(), finished])
+					yield* runDueActions
+
+					expect((yield* stored).queue).toStrictEqual(["queued"])
+					expect((yield* listActions({})).map((action) => action.state)).toStrictEqual(["too_late"])
+				}),
+			)
+
+			it.effect("leaves the queue alone when Try again runs an action of an ended print", () =>
+				Effect.gen(function* () {
+					const { plate } = yield* workshop
+					yield* queuePlate({ plateId: plate.id, purpose: "personal", printAnyway: true })
+					const db = yield* makeWithDefaults()
+
+					yield* server([...started(), finished])
+					yield* db.execute(sql`update action set state = 'gave_up'`)
+					const [action] = yield* listActions({})
+
+					if (action === undefined) return yield* Effect.die("no action was saved")
+
+					yield* retryAction({ id: action.id })
+					yield* runDueActions
+
+					expect((yield* stored).queue).toStrictEqual(["queued"])
 				}),
 			)
 
@@ -802,7 +838,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					expect(yield* stored).toMatchObject({
 						jobs: [],
 						running: [{ attempts: 1 }],
-						queue: ["printing"],
+						queue: ["queued"],
 					})
 
 					yield* server([connected], { file: fromFile })

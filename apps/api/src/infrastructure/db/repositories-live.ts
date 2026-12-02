@@ -1,4 +1,5 @@
 import { Layer } from "effect"
+import { ActionRepositoryLive } from "./action-repository"
 import { AgentWriteRepositoryLive } from "./agent-write-repository"
 import { AlertPhoneRepositoryLive } from "./alert-phone-repository"
 import { AlertRepositoryLive } from "./alert-repository"
@@ -32,6 +33,7 @@ import { QueueRepositoryLive } from "./queue-repository"
 import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
+import { SlicedFileRepositoryLive } from "./sliced-file-repository"
 import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
@@ -46,6 +48,8 @@ export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	ActionRepositoryLive,
+	SlicedFileRepositoryLive,
 	PrintPhotoRepositoryLive,
 	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
