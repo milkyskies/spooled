@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { AgentWrite } from "@/models/agent-write"
-import { countText, subjectText, toolText } from "./write-wording"
+import { subjectText, toolText } from "./write-wording"
 
 const write = (changes: Partial<ConstructorParameters<typeof AgentWrite>[0]>) =>
 	new AgentWrite({
@@ -28,10 +28,5 @@ describe("write wording", () => {
 			"listing",
 		)
 		expect(subjectText(write({}))).toBeUndefined()
-	})
-
-	it("counts writes", () => {
-		expect(countText(1)).toBe("1 write")
-		expect(countText(5)).toBe("5 writes")
 	})
 })

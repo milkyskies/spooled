@@ -3,6 +3,7 @@ import { Tool, Toolkit } from "effect/ai"
 import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
 import {
 	CorrectSpoolPurchaseInput,
+	correctSpoolPurchase,
 	previewSpoolPurchase,
 } from "../../application/use-case/correct-spool-purchase"
 import { getReorderForecast } from "../../application/use-case/get-reorder-forecast"
@@ -20,7 +21,7 @@ import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-rema
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { ListedSpool, Spool } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
-import { PurchaseEffect } from "../../domain/models/spool-purchase"
+import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -75,11 +76,19 @@ const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetG
 
 const PreviewSpoolPurchaseTool = Tool.make("PreviewSpoolPurchase", {
 	description:
-		"Say what correcting one spool's purchase would move, without saving, so the owner can be told: the prints that use the spool, the change in their cost, and the year reports that would change, naming a closed year. Pass in replaces the shop, purchase date, price in yen and net grams as ListSpools showed them, and only the fields to change besides. The tool never saves a correction: the owner does that in the app. Nothing is stored for costs, so a saved correction reaches every cost and report at once.",
+		"Say what correcting one spool's purchase would move, without saving, so the owner can be told: the prints that use the spool, the change in their cost, and the year reports that would change, naming a closed year. Pass in replaces the shop, purchase date, price in yen and net grams as ListSpools showed them, and only the fields to change besides. The tool never saves: call CorrectSpoolPurchase to save the correction once the owner has seen what it moves.",
 	parameters: CorrectSpoolPurchaseInput,
 	success: PurchaseEffect,
 	failure: purchaseFailures,
 }).annotate(Tool.Readonly, true)
+
+const CorrectSpoolPurchaseTool = Tool.make("CorrectSpoolPurchase", {
+	description:
+		"Save a correction to one spool's purchase: its shop, purchase date, price in yen or net grams, found by its id from ListSpools. Pass in replaces the four facts as ListSpools showed them, and only the fields to change besides. When the spool's purchase differs from replaces, nothing is saved and you read the spool again. Nothing is stored for costs, so a saved correction reaches every cost and report at once, closed years included: call PreviewSpoolPurchase first to see what it moves. Returns the corrected spool and the same effect the preview gives.",
+	parameters: CorrectSpoolPurchaseInput,
+	success: CorrectedSpoolPurchase,
+	failure: purchaseFailures,
+})
 
 export const SpoolsToolkit = Toolkit.make(
 	RecordSpoolPurchaseTool,
@@ -88,6 +97,7 @@ export const SpoolsToolkit = Toolkit.make(
 	UpdateReorderSettingsTool,
 	AdjustSpoolTool,
 	PreviewSpoolPurchaseTool,
+	CorrectSpoolPurchaseTool,
 )
 
 export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
@@ -129,6 +139,11 @@ export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 				),
 			AdjustSpool: (input) =>
 				adjustSpool(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			CorrectSpoolPurchase: (input) =>
+				correctSpoolPurchase(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

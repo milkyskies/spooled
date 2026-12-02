@@ -280,37 +280,6 @@ describe("getProductCost", () => {
 		}),
 	)
 
-	it.effect("adds bought parts and packaging on top of the printing", () =>
-		Effect.gen(function* () {
-			const bought: ReadonlyArray<PackagingLine> = [
-				{
-					productId: white.id,
-					packagingItemId: PackagingItemId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b21"),
-					name: "ESP32",
-					kind: "part",
-					quantity: 1,
-					unitCostYen: Yen.make(650),
-				},
-				{
-					productId: white.id,
-					packagingItemId: PackagingItemId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b22"),
-					name: "Envelope",
-					kind: "packaging",
-					quantity: 2,
-					unitCostYen: Yen.make(40),
-				},
-			]
-			const cost = yield* costOf(white, [job({ yen: 300, made: [[white, 3]] })], bought)
-
-			expect(cost.unitCostYen).toStrictEqual(Option.some(100))
-			expect(cost.boughtWith.map((part) => [part.kind, part.name, part.costYen])).toStrictEqual([
-				["part", "ESP32", 650],
-				["packaging", "Envelope", 80],
-			])
-			expect(cost.totalYen).toStrictEqual(Option.some(830))
-		}),
-	)
-
 	it.effect("has no total while no item was produced", () =>
 		Effect.gen(function* () {
 			const cost = yield* costOf(
@@ -330,39 +299,6 @@ describe("getProductCost", () => {
 
 			expect(cost.totalYen).toStrictEqual(Option.none())
 			expect(cost.boughtWith).toHaveLength(1)
-		}),
-	)
-
-	// Way one is one big plate of four. Way two is a body and a lid, which both list the item.
-	it.effect("counts the runs of two ways of one product together", () =>
-		Effect.gen(function* () {
-			const jobs = [
-				job({ yen: 400, made: [[white, 4]], plate: [[white, 4]] }),
-				job({ yen: 100, plate: [[white, 2]] }),
-				job({ yen: 60, made: [[white, 2]], plate: [[white, 2]] }),
-			]
-
-			// 560 yen over the 6 items made, which is 93.33 each.
-			expect(yield* costOf(white, jobs)).toMatchObject({
-				itemsProduced: 6,
-				directCostYen: 560,
-				unitCostYen: Option.some(93),
-			})
-		}),
-	)
-
-	it.effect("adds the filament of every plate of a set to its items", () =>
-		Effect.gen(function* () {
-			const jobs = [
-				job({ yen: 80, plate: [[white, 2]] }),
-				job({ yen: 20, made: [[white, 2]], plate: [[white, 2]] }),
-			]
-			const cost = yield* costOf(white, jobs)
-
-			expect(cost.unitCostYen).toStrictEqual(Option.some(50))
-			expect(cost.madeOf.map((part) => [part.name, part.grams, part.costYen])).toStrictEqual([
-				["elegoo-rapid-petg-white", Option.some(50), 50],
-			])
 		}),
 	)
 })

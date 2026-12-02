@@ -4,19 +4,11 @@ import { DesignId } from "../../domain/models/design"
 import { FilamentId } from "../../domain/models/filament"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../../domain/models/print-job"
+import type { PrintJobRecord, PrintOutcome, PrintPurpose } from "../../domain/models/print-job"
 import { Product, ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
-import {
-	CalendarDate,
-	FilamentKey,
-	Grams,
-	PositiveGrams,
-	Sku,
-	Slug,
-	Yen,
-} from "../../domain/models/values"
+import { FilamentKey, Grams, PositiveGrams, Sku, Slug, Yen } from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -28,6 +20,7 @@ import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { examplePlate, examplePrintJob, exampleQueueEntry, exampleSpool } from "./example-records"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import { NoPlateVersionsLive } from "./in-memory-plate-versions"
 import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
@@ -36,18 +29,11 @@ const sealedId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
 const nearlyEmptyId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
 
 const spool = (id: SpoolId, remainingGrams: number, status: SpoolStatus) =>
-	new Spool({
+	exampleSpool({
 		id,
 		filamentId: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
-		shop: "Amazon",
-		purchasedOn: CalendarDate.make("2026-11-20"),
-		priceYen: Yen.make(2400),
-		netGrams: PositiveGrams.make(1000),
 		remainingGrams: Grams.make(remainingGrams),
 		status,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 	})
 
 const clip = new Product({
@@ -63,20 +49,12 @@ const clip = new Product({
 })
 
 const plate = (suffix: string, name: string, quantity: number) =>
-	new PlateRecord({
+	examplePlate({
 		id: PlateId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
 		designId: clip.designId,
 		designSlug: Slug.make("cable-clip"),
 		name,
-		minutes: Option.none(),
-		notes: Option.none(),
 		outputs: [{ productId: clip.id, productSku: clip.sku, quantity, way: 1 }],
-		filaments: [],
-		slice: Option.none(),
-		nozzleDiameterMm: Option.none(),
-		bedType: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 	})
 
 const queued = (
@@ -84,29 +62,12 @@ const queued = (
 	of: PlateRecord,
 	fields: { readonly status?: QueueStatus; readonly priority?: number } = {},
 ) =>
-	new QueueEntryRecord({
+	exampleQueueEntry({
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`),
 		plateId: Option.some(of.id),
 		plateName: Option.some(of.name),
-		nozzleDiameterMm: Option.none(),
-		bedType: Option.none(),
 		designSlug: Option.some(of.designSlug),
-		label: Option.none(),
-		minutes: Option.none(),
-		purpose: "stock",
-		orderId: Option.none(),
-		dueOn: Option.none(),
-		priority: fields.priority ?? 0,
-		status: fields.status ?? "queued",
-		printJobId: Option.none(),
-		printAnyway: false,
-		plateWashed: false,
-		rightPlateOn: false,
-		levelingOn: false,
-		firstLayerWatched: false,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
+		...fields,
 	})
 
 const makeStore = (
@@ -270,7 +231,7 @@ const makeTestLive = (
 					if (storedAs(job.printerJobId)) return false
 
 					store.jobs.push(
-						new PrintJobRecord({
+						examplePrintJob({
 							...job,
 							designSlug: Option.none(),
 							filaments: filaments.map((filament) => ({
@@ -280,12 +241,6 @@ const makeTestLive = (
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
 							outputs: outputs.map((output) => ({ ...output, productSku: clip.sku })),
-							plateOutputs: [],
-							leftNozzleKey: Option.none(),
-							rightNozzleKey: Option.none(),
-							bedKey: Option.none(),
-							createdAt: new Date(0),
-							updatedAt: new Date(0),
 						}),
 					)
 

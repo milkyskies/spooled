@@ -13,6 +13,12 @@ import {
 } from "effect"
 import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
+import {
+	examplePlate,
+	examplePrintJob,
+	exampleQueueEntry,
+	exampleSpool,
+} from "../../application/use-case/example-records"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
 import { makeAlertStore, makeAlertsLive } from "../../application/use-case/in-memory-alerts"
@@ -41,7 +47,7 @@ import type { PrinterReading } from "../../domain/models/live-printer-status"
 import type { NozzleId } from "../../domain/models/nozzle"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
+import type { PrintJobRecord, PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
@@ -50,16 +56,7 @@ import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/m
 import type { RunningPrint } from "../../domain/models/running-print"
 import { defaultSettings } from "../../domain/models/settings"
 import { Spool, SpoolId } from "../../domain/models/spool"
-import {
-	CalendarDate,
-	FilamentKey,
-	Grams,
-	Name,
-	PositiveGrams,
-	Sku,
-	Slug,
-	Yen,
-} from "../../domain/models/values"
+import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "../../domain/models/values"
 import { ActionRepository } from "../../domain/repositories/action-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { DesignRepository } from "../../domain/repositories/design-repository"
@@ -137,20 +134,12 @@ const filamentKeys = new Map([
 
 const clipsPlateId = PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b20")
 
-const clipsPlate = new PlateRecord({
+const clipsPlate = examplePlate({
 	id: clipsPlateId,
 	designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b21"),
 	designSlug: Slug.make("cable-clips"),
 	name: Name.make("cable-clips"),
 	minutes: Option.some(60),
-	notes: Option.none(),
-	outputs: [],
-	filaments: [],
-	slice: Option.none(),
-	nozzleDiameterMm: Option.none(),
-	bedType: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
 })
 
 const queueEntry = (
@@ -158,51 +147,22 @@ const queueEntry = (
 	priority: number,
 	fields: { readonly purpose?: PrintPurpose; readonly status?: QueueStatus } = {},
 ) =>
-	new QueueEntryRecord({
+	exampleQueueEntry({
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
 		plateId: Option.some(clipsPlateId),
 		plateName: Option.some(clipsPlate.name),
-		nozzleDiameterMm: Option.none(),
-		bedType: Option.none(),
 		designSlug: Option.some(clipsPlate.designSlug),
-		label: Option.none(),
 		minutes: Option.some(60),
-		purpose: fields.purpose ?? "stock",
-		orderId: Option.none(),
-		dueOn: Option.none(),
 		priority,
-		status: fields.status ?? "queued",
-		printJobId: Option.none(),
-		printAnyway: false,
-		plateWashed: false,
-		rightPlateOn: false,
-		levelingOn: false,
-		firstLayerWatched: false,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
+		...fields,
 	})
 
 const clipId = ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b22")
 
-const earlierSuccess = new PrintJobRecord({
+const earlierSuccess = examplePrintJob({
 	id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b23"),
-	startedAt: new Date(0),
-	finishedAt: Option.none(),
-	minutes: Option.none(),
-	plate: Option.none(),
 	designId: Option.some(clipsPlate.designId),
 	designSlug: Option.some(clipsPlate.designSlug),
-	outcome: "success",
-	purpose: "stock",
-	failureReason: Option.none(),
-	notes: Option.none(),
-	source: "manual",
-	printerJobId: Option.none(),
-	needsReview: false,
-	reviewNote: Option.none(),
-	gramsEstimate: Option.none(),
-	plateId: Option.none(),
 	filaments: [
 		{
 			spoolId: whiteId,
@@ -213,33 +173,12 @@ const earlierSuccess = new PrintJobRecord({
 		},
 	],
 	outputs: [{ productId: clipId, productSku: Sku.make("CLIP"), quantity: 1 }],
-	plateOutputs: [],
-	leftNozzleId: Option.none(),
-	rightNozzleId: Option.none(),
-	bedId: Option.none(),
-	leftNozzleKey: Option.none(),
-	rightNozzleKey: Option.none(),
-	bedKey: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
 })
 
 // A file problem is why the sliced file cannot be read. Without one the fixture is read.
 const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const spool = (id: SpoolId) =>
-		new Spool({
-			id,
-			filamentId: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
-			shop: "Amazon",
-			purchasedOn: CalendarDate.make("2026-11-20"),
-			priceYen: Yen.make(2400),
-			netGrams: PositiveGrams.make(1000),
-			remainingGrams: Grams.make(1000),
-			status: "open",
-			notes: Option.none(),
-			createdAt: new Date(0),
-			updatedAt: new Date(0),
-		})
+		exampleSpool({ id, filamentId: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12") })
 
 	const jobs: Array<PrintJobRecord> = []
 	const slots = new Map(
@@ -594,22 +533,14 @@ const makeTestLive = (
 			insert: (job, filaments) =>
 				Effect.sync(() => {
 					store.jobs.push(
-						new PrintJobRecord({
+						examplePrintJob({
 							...job,
-							designSlug: Option.none(),
 							filaments: filaments.map((filament) => ({
 								...filament,
 								filamentKey: FilamentKey.make("elegoo-rapid-petg-white"),
 								spoolPriceYen: Yen.make(2400),
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
-							outputs: [],
-							plateOutputs: [],
-							leftNozzleKey: Option.none(),
-							rightNozzleKey: Option.none(),
-							bedKey: Option.none(),
-							createdAt: new Date(0),
-							updatedAt: new Date(0),
 						}),
 					)
 
