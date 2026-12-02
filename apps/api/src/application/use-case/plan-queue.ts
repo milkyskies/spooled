@@ -25,16 +25,12 @@ export const PlanQueueResult = Schema.Struct({
 })
 export type PlanQueueResult = typeof PlanQueueResult.Type
 
-// Runs inside one transaction under the queue lock, so two plans made at once cannot both queue the same shortage.
-const addPlannedRuns = Effect.gen(function* () {
-	const queue = yield* QueueRepository
+// Reads the books and works out the runs to add. Nothing is written.
+export const readQueuePlan = Effect.gen(function* () {
 	const products = yield* ProductRepository
 	const stock = yield* StockRepository
 	const plateRepository = yield* PlateRepository
 	const orders = yield* OrderRepository
-	const ids = yield* IdGenerator
-
-	yield* queue.lock()
 
 	const plates = yield* plateRepository.findAll({})
 	const printable = new Set(
@@ -50,14 +46,28 @@ const addPlannedRuns = Effect.gen(function* () {
 			),
 		),
 	)
+	const open = yield* orders.findAll({ status: "paid" })
 	const plan = planRuns({
 		products: yield* products.findAll({}),
 		stock: yield* stock.findStock({}),
 		plates,
 		runs: new Map(runs),
 		entries: yield* readQueue,
-		orders: yield* orders.findAll({ status: "paid" }),
+		orders: open,
 	})
+
+	return { plates, plan, orders: open }
+})
+
+// Runs inside one transaction under the queue lock, so two plans made at once cannot both queue the same shortage.
+const addPlannedRuns = Effect.gen(function* () {
+	const queue = yield* QueueRepository
+	const ids = yield* IdGenerator
+
+	yield* queue.lock()
+
+	const { plates, plan } = yield* readQueuePlan
+
 	const added = yield* Effect.forEach(plan.runs, ({ plate, orderId }) =>
 		ids.nextId().pipe(
 			Effect.map((id) => ({

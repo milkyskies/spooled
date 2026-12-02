@@ -8242,7 +8242,13 @@
 													"type": "integer",
 													"minimum": 1,
 													"maximum": 2147483647,
-													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way."
+												},
+												"way": {
+													"type": "integer",
+													"maximum": 9007199254740991,
+													"exclusiveMinimum": 0,
+													"description": "Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first."
 												}
 											},
 											"required": [
@@ -8536,7 +8542,13 @@
 													"type": "integer",
 													"minimum": 1,
 													"maximum": 2147483647,
-													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way."
+												},
+												"way": {
+													"type": "integer",
+													"maximum": 9007199254740991,
+													"exclusiveMinimum": 0,
+													"description": "Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first."
 												}
 											},
 											"required": [
@@ -8929,6 +8941,116 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/queue/owed": {
+			"get": {
+				"tags": [
+					"queue"
+				],
+				"operationId": "queue.listOwedPrints",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"runs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"plateId": {
+														"type": "string",
+														"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+														"format": "uuid"
+													},
+													"plateName": {
+														"type": "string",
+														"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													"designSlug": {
+														"type": "string",
+														"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+														"maxLength": 100
+													},
+													"orderId": {
+														"anyOf": [
+															{
+																"type": "string",
+																"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+																"format": "uuid"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"dueOn": {
+														"anyOf": [
+															{
+																"type": "string",
+																"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+																"format": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"plateId",
+													"plateName",
+													"designSlug",
+													"orderId",
+													"dueOn"
+												],
+												"additionalProperties": false
+											},
+											"description": "One row for each run that PlanQueue would add now, orders first and the soonest due first. A product made from several plates, or from alternative plates, is counted by the planner's rules."
+										},
+										"unplanned": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"productSku": {
+														"type": "string",
+														"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+														"maxLength": 100
+													},
+													"short": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 2147483647
+													}
+												},
+												"required": [
+													"productSku",
+													"short"
+												],
+												"additionalProperties": false
+											},
+											"description": "Short products that no plate makes, so nothing could be queued for them."
+										}
+									},
+									"required": [
+										"runs",
+										"unplanned"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -10820,12 +10942,19 @@
 									"type": "integer",
 									"minimum": 1,
 									"maximum": 2147483647
+								},
+								"way": {
+									"type": "integer",
+									"maximum": 9007199254740991,
+									"exclusiveMinimum": 0,
+									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
 								}
 							},
 							"required": [
 								"productId",
 								"productSku",
-								"quantity"
+								"quantity",
+								"way"
 							],
 							"additionalProperties": false
 						}
@@ -11224,12 +11353,19 @@
 									"type": "integer",
 									"minimum": 1,
 									"maximum": 2147483647
+								},
+								"way": {
+									"type": "integer",
+									"maximum": 9007199254740991,
+									"exclusiveMinimum": 0,
+									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
 								}
 							},
 							"required": [
 								"productId",
 								"productSku",
-								"quantity"
+								"quantity",
+								"way"
 							],
 							"additionalProperties": false
 						}

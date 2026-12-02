@@ -43,7 +43,9 @@ const plate = ({
 	minutes = Option.some(60),
 	filaments = [uses(marble, 100)],
 	outputs = [],
+	way = 1,
 }: {
+	readonly way?: number
 	readonly minutes?: Option.Option<number>
 	readonly filaments?: ReadonlyArray<PlateFilament>
 	readonly outputs?: ReadonlyArray<readonly [ProductId, number]>
@@ -59,7 +61,7 @@ const plate = ({
 			productId,
 			productSku: Sku.make("SKU"),
 			quantity,
-			way: 1,
+			way,
 		})),
 		filaments,
 		slice: Option.none(),
@@ -145,6 +147,15 @@ describe("estimatedUnitCost", () => {
 
 		expect(roundEstimate(estimatedUnitCost(hotel, [third, third, third], books)).costYen).toEqual(
 			yen(1),
+		)
+	})
+
+	it("estimates a product with alternative plates from its lowest way", () => {
+		const single = plate({ outputs: [[hotel, 1]] })
+		const big = plate({ filaments: [uses(marble, 1)], outputs: [[hotel, 4]], way: 2 })
+
+		expect(roundEstimate(estimatedUnitCost(hotel, [big, single], books)).costYen).toEqual(
+			roundEstimate(estimatedUnitCost(hotel, [single], books)).costYen,
 		)
 	})
 

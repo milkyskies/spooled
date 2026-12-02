@@ -5,6 +5,7 @@ import { CreateFilamentInput, createFilament } from "../../application/use-case/
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
 import { getPrintJob } from "../../application/use-case/get-print-job"
+import { listOwedPrints } from "../../application/use-case/list-owed-prints"
 import { planQueue } from "../../application/use-case/plan-queue"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import { StockRepository } from "../../domain/repositories/stock-repository"
@@ -103,6 +104,22 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("alternative plates, against Pos
 					.toSorted()
 
 				expect(names).toStrictEqual(["body", "body", "body", "lid", "lid", "lid", "lid"])
+			}),
+		)
+
+		it.effect("shows what is owed without queueing it, and nothing once it is queued", () =>
+			Effect.gen(function* () {
+				yield* setUp
+
+				const owed = yield* listOwedPrints()
+				const again = yield* listOwedPrints()
+				const queued = yield* planQueue()
+				const after = yield* listOwedPrints()
+
+				expect(owed.runs.map((run) => run.plateName)).toStrictEqual(["big"])
+				expect(again).toStrictEqual(owed)
+				expect(queued.added).toHaveLength(owed.runs.length)
+				expect(after.runs).toStrictEqual([])
 			}),
 		)
 	})

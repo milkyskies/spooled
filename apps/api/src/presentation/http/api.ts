@@ -22,6 +22,7 @@ import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListFilamentTestsInput } from "../../application/use-case/list-filament-tests"
 import { ListListingsInput } from "../../application/use-case/list-listings"
 import { ListOrdersInput } from "../../application/use-case/list-orders"
+import { OwedPrints } from "../../application/use-case/list-owed-prints"
 import { ListPlatesInput } from "../../application/use-case/list-plates"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
@@ -860,6 +861,9 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
+	}),
+	HttpApiEndpoint.get("listOwedPrints", "/queue/owed", {
+		success: OwedPrints,
 	}),
 	HttpApiEndpoint.post("planQueue", "/queue/plan", {
 		success: PlanQueueResult,
