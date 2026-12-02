@@ -41,11 +41,7 @@ import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { adjustSpool } from "./adjust-spool"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
-import {
-	AssistantUpdatePrintJobInput,
-	UpdatePrintJobInput,
-	updatePrintJob,
-} from "./update-print-job"
+import { UpdatePrintJobInput, updatePrintJob } from "./update-print-job"
 
 const uuid = (suffix: number) => `01902d4e-7a1c-7c3f-bf2a-${suffix.toString().padStart(12, "0")}`
 
@@ -1616,23 +1612,6 @@ describe("what each caller may send", () => {
 		changeSpoolWeights: false,
 		needsReview: false,
 	}
-
-	it.effect("drops what an assistant may not change", () =>
-		Effect.gen(function* () {
-			const input = yield* Schema.decodeUnknownEffect(AssistantUpdatePrintJobInput)(sent)
-
-			expect(Object.keys(input).toSorted()).toStrictEqual([
-				"failureReason",
-				"id",
-				"notes",
-				"seenUpdatedAt",
-			])
-			expect([input.notes, input.failureReason]).toStrictEqual([
-				Option.some("Brim lifted."),
-				Option.none(),
-			])
-		}),
-	)
 
 	it.effect("accepts every field from the owner's app", () =>
 		Effect.gen(function* () {

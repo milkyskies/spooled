@@ -4,11 +4,11 @@ A print record is only as good as what the printer and the sliced file reported.
 
 With this feature, the owner can correct a recorded print: grams per spool, which spool, times, notes, reason, result and purpose. The spool weights, the stock and the cost follow the correction, in rules that are written down below.
 
-Today the server accepts every correction below and keeps a history of each one. The print's page in the app makes the corrections and shows the history. The assistants can change the purpose, the nozzles and build plate, the notes and the failure reason. No print can be deleted. Costs are never stored, so they follow whatever the print says.
+Today the server accepts every correction below and keeps a history of each one. The print's page in the app makes the corrections and shows the history. The assistants can change every field the app can, through the same tool. No print can be deleted. Costs are never stored, so they follow whatever the print says.
 
 ## As built
 
-- A print on two spools is split by the owner in the app: the owner adds a spool and types the grams of each, and the page shows the total beside the grams the print had. Every spool is charged once, through the same correction that changes one spool, so a split, a move back, a changed amount, a removed spool and a weighing in between never charge a gram twice. An assistant cannot split, as before.
+- A print on two spools is split by the owner in the app: the owner adds a spool and types the grams of each, and the page shows the total beside the grams the print had. Every spool is charged once, through the same correction that changes one spool, so a split, a move back, a changed amount, a removed spool and a weighing in between never charge a gram twice. An assistant splits the same way, by sending the grams of each spool in `filaments`.
 - The items of a product made from several plates move once, on the run that completed the set, by the rules of the stock correction. The order is the order the runs were recorded. A change of purpose counts the sets again too.
 
 **Status.** built · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
@@ -27,7 +27,7 @@ Proposal: make these fields editable after the fact:
 Proposals, built this way and not confirmed by the owner:
 
 - A print cannot be deleted.
-- The owner's app can change every field above. The assistants (Claude, Moss and Muse) can change the purpose, the nozzles and build plate, the notes and the failure reason. They cannot change grams, spools, times or the result. The limit is on the assistants' tool, not a lock: a caller holding an API key can still change every field through the app's own interface (the REST API).
+- The owner's app can change every field above. The assistants (Claude, Moss and Muse) can change every field above through `UpdatePrintJob`, which takes the same fields as `PATCH /api/print-jobs/:id`: grams and spools, `changeSpoolWeights`, the times, the minutes, the result and `needsReview: false`. The owner decided on 2026-12-02 that the limit only made the owner do chores. Every safety of the app holds for an assistant too: `seenUpdatedAt` refuses a print that changed since it was read, each spool is charged once, a set's result stays locked, and items already sold are not taken back. Each such write is kept in the agent-write log under the key's name.
 - The switch for the spool weight is on for every edit and never remembers its last position.
 - Changed times do not change the minutes. A print marked successful keeps its failure reason until somebody clears it.
 
