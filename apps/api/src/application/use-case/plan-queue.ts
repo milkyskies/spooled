@@ -13,6 +13,7 @@ import { Transactor } from "../../domain/repositories/transactor"
 import { checkEntries } from "../../domain/services/check-queue-entry"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { planQueue as planRuns } from "../../domain/services/plan-queue"
+import { waysOf } from "../../domain/services/plate-set"
 import { readPlateRuns } from "./read-plate-runs"
 import { readQueue } from "./read-queue"
 import { readReadinessBooks } from "./read-readiness-books"
@@ -40,8 +41,13 @@ const addPlannedRuns = Effect.gen(function* () {
 		plates.flatMap((plate) => plate.outputs.map((output) => output.productId)),
 	)
 	const runs = yield* Effect.forEach(printable, (productId) =>
-		readPlateRuns(plates, productId, { forStock: true }).pipe(
-			Effect.map((counted) => [productId, counted] as const),
+		Effect.forEach(waysOf(plates, productId), (way) =>
+			readPlateRuns(plates, productId, way, { forStock: true }),
+		).pipe(
+			// The plates of different ways are different plates, so their counts sit side by side in one map.
+			Effect.map(
+				(counted) => [productId, new Map(counted.flatMap((byPlate) => [...byPlate]))] as const,
+			),
 		),
 	)
 	const plan = planRuns({

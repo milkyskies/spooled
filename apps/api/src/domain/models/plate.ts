@@ -4,7 +4,7 @@ import { DesignId } from "./design"
 import { NozzleDiameterMm } from "./nozzle"
 import { PlateId } from "./plate-id"
 import { PlateSlice } from "./plate-slice"
-import { PrintJobOutput, PrintMinutes } from "./print-job"
+import { PlateOutput, PrintMinutes } from "./print-job"
 import { PrintTemperatures } from "./print-temperatures"
 import { Readiness } from "./readiness"
 import { FilamentKey, Name, PositiveGrams, Slug } from "./values"
@@ -42,7 +42,7 @@ export class Plate extends Schema.Class<Plate>("Plate")({
 export class PlateRecord extends Plate.extend<PlateRecord>("PlateRecord")({
 	designSlug: Slug,
 	// What one run of the plate prints. For a product made from several plates, one run prints only a part of each item.
-	outputs: Schema.Array(PrintJobOutput),
+	outputs: Schema.Array(PlateOutput),
 	filaments: Schema.Array(PlateFilament),
 }) {}
 

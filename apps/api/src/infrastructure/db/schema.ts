@@ -333,11 +333,14 @@ export const plateOutputTable = pgTable(
 			.notNull()
 			.references(() => productTable.id),
 		quantity: integer("quantity").notNull(),
+		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
+		way: integer("way").notNull().default(1),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+		check("plate_output_way_check", sql`${table.way} > 0`),
 	],
 )
 
