@@ -31,7 +31,6 @@ const side = {
 	assignment: "manual",
 	mismatches: [],
 	contradicted: false,
-	canRemember: false,
 	candidateKeys: [],
 } as const
 

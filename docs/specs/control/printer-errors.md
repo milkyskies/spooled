@@ -48,7 +48,7 @@ Retry is the least sure of the four. Bambuddy chooses its buttons from a table k
 | spooled restarts during a fault | The first full report brings the fault back. Nothing is stored for the strip |
 | A report carries only the error number and no list | The strip keeps the list it had. Bambuddy keeps a number-only fault when a list arrives without it, and drops it when the number goes to zero |
 | A fault code is new to the catalogue | The strip shows the code with no text. The code goes into the list of codes seen |
-| The wrong build plate type pauses the print | Plain Resume may pause again at once with the same fault. Bambuddy has a separate "ignore and resume" for this and it solved a loop. Our build plate code P0101 is shared by several plates, so this can happen. Not sent in the first version, and the strip says "Fix the plate, or press Resume on the printer's screen" |
+| The wrong build plate type pauses the print | Plain Resume may pause again at once with the same fault. Bambuddy has a separate "ignore and resume" for this and it solved a loop. Whether this can happen with our plates is not known, because nothing shows whether several plates share one plate code, such as P0101. Not sent in the first version, and the strip says "Fix the plate, or press Resume on the printer's screen" |
 | Two phones press Resume | One command, one wait ([sending commands](printer-commands.md)) |
 | An assistant presses Resume or Clear | Refused. Assistants read the strip and the log only |
 | The owner presses Resume on the printer's screen | The strip goes when the printer resumes. The log has a state change with no sender |

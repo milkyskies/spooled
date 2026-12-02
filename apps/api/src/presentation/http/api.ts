@@ -105,7 +105,6 @@ import { ListingNotLive } from "../../domain/models/listing-not-live"
 import { ListingNotReady } from "../../domain/models/listing-not-ready"
 import { ListingOfAnotherProduct } from "../../domain/models/listing-of-another-product"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
-import { NothingToRemember } from "../../domain/models/nothing-to-remember"
 import { Nozzle } from "../../domain/models/nozzle"
 import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
@@ -774,7 +773,6 @@ const FittedGroup = HttpApiGroup.make("fitted").add(
 			NozzleRetired.pipe(HttpApiSchema.status(409)),
 			BedRetired.pipe(HttpApiSchema.status(409)),
 			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			NothingToRemember.pipe(HttpApiSchema.status(409)),
 		],
 	}),
 )

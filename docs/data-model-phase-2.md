@@ -308,7 +308,7 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 ### bed
 - `id`, `key` (unique slug, never changes), `name`, `bedType`, `reportedId` (nullable), `workshopItemId` (nullable FK workshop_item), `notes` (nullable), `retiredAt` (nullable).
 - `bedType` is the exact `curr_bed_type` text of Bambu Studio: `Cool Plate`, `Engineering Plate`, `High Temp Plate`, `Textured PEI Plate`, `Supertack Plate` or `3D Effect Plate` (BambuStudio `b3a27f6`, `src/libslic3r/PrintConfig.cpp:2089-2106`). The X2D refuses `Cool Plate` and `3D Effect Plate` (`resources/profiles/BBL/machine/Bambu Lab X2D.json:16`).
-- Several beds can share one `reportedId`, because the printer reports `P0101` for more than one build plate.
+- Two beds can hold the same `reportedId`. No published source says what a plate id stands for, or whether two build plates share one.
 - A worn nozzle or bed is retired with `retiredAt` and never deleted. Retiring it empties the position it is in.
 
 ### fitted_nozzle and fitted_bed
@@ -320,11 +320,13 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 ### Behaviour
 - A nozzle matches by its serial. Otherwise the only owned nozzle that fits the side and agrees with the reported diameter and flow is fitted. A bed matches only by `reportedId`. An empty serial or plate id matches nothing. Several candidates ask the owner.
 - A manual choice stays until a report contradicts it. One item that agrees then replaces it, several ask, and with none the choice stays and is shown as `contradicted` with its `mismatches`. A report that repeats the stored values changes nothing.
-- `canRemember` is true when a fitted item lacks the serial or plate id that the printer reports. `SetFitted` with `remember: true` writes it onto the item.
-- A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. `RecordPrintJob` and `UpdatePrintJob` set them by key.
+- Nobody types a serial or plate id in the app. When a run whose start spooled saw reaches its first layer, spooled saves each reported code on the item in its position, if the owner chose the item (`manual`) and the item has none. The run's print job names an item linked this way. Choosing an item saves nothing. A run joined partway, or one that ends before its first layer, saves nothing. After a dropped connection a run saves nothing until a full report proves that it is still the same print.
+- A saved code is never replaced. A serial is saved only when no nozzle holds it, retired ones included, and the report does not contradict the nozzle. A plate id is saved even when another bed holds it, and a later report that finds both beds asks the owner.
+- spooled waits for the first layer because the X2D identifies the build plate in its start G-code (BambuStudio `cf1945f`, `resources/profiles/BBL/machine/Bambu Lab X2D 0.4 nozzle template machine_start_gcode.json`; stage `identifying_build_plate_type`, ha-bambulab `e1696e7`, `pybambu/const.py:109`). No published source says when the reported plate id changes.
+- A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. Only an item linked at the first layer fills a null. `RecordPrintJob` and `UpdatePrintJob` set them by key.
 - A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no change here, and leaves the `setup` check of [Ready to print](#n-ready-to-print) unknown.
 - A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning, and leaves the `tested` check unknown.
-- Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key, remember }` and a null `key` empties the position.
+- Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key }` and a null `key` empties the position.
 
 ## M. Listing texts, images, shop rules and sizes
 Each listing holds what its shop's form takes. A draft's texts change no cost, report or reminder.
