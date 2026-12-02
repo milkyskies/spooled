@@ -1477,17 +1477,28 @@ describe("printer listener, a file that cannot be read", () => {
 		}),
 	)
 
-	it.effect.each([
-		{ missing: "start time", before: { gcode_start_time: undefined } },
-		{ missing: "task id", before: { task_id: "0" } },
-	])("charges nothing after a reconnection when the run had no $missing", ({ before }) =>
+	it.effect("charges nothing after a reconnection when the run had no task id", () =>
 		Effect.gen(function* () {
+			const before = { task_id: "0" }
 			const store = yield* followAcrossReconnect(
 				[full({ ...before, mc_percent: 35 }), finished],
 				before,
 			)
 
 			expectWithheld(store, "do not prove that this is the same print")
+		}),
+	)
+
+	// The X2D gives no start time, and its job id stays the same for the whole print.
+	it.effect("keeps the grams after a reconnection when the job id alone names the print", () =>
+		Effect.gen(function* () {
+			const before = { gcode_start_time: undefined }
+			const store = yield* followAcrossReconnect(
+				[full({ ...before, mc_percent: 35 }), finished],
+				before,
+			)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
 		}),
 	)
 

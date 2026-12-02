@@ -33,6 +33,8 @@ export type HeldRun = {
 	// None until the run has been printing under a plate name, because earlier reports can carry the name of the print before.
 	readonly plateName: Option.Option<string>
 	readonly progress: Option.Option<number>
+	readonly lastLayer: Option.Option<number>
+	readonly layerCount: Option.Option<number>
 }
 
 // The printer sends an empty or zero id for a print that has none.
@@ -99,10 +101,26 @@ const progressFell = (held: HeldRun, { status, phase }: Observation) =>
 			!(phase === "ended" && status.progress === 0),
 	)
 
+// The layer counter only goes up, and the layer count is fixed by the sliced file.
+const layersContradict = (held: HeldRun, { status, phase }: Observation) =>
+	Option.exists(
+		held.lastLayer,
+		(before) =>
+			status.layer !== undefined &&
+			status.layer < before &&
+			!(phase === "ended" && status.layer === 0),
+	) ||
+	differs(
+		held.layerCount,
+		Option.fromNullishOr(status.totalLayers),
+		(first, second) => first === second,
+	)
+
 // What one print cannot show after another report of it, whatever the printer calls it.
 const contradicts = (endHeard: boolean, held: HeldRun, observation: Observation) =>
 	(endHeard && observation.phase === "active") ||
 	progressFell(held, observation) ||
+	layersContradict(held, observation) ||
 	differs(
 		held.plateName,
 		printedPlateName(Option.fromNullishOr(observation.status.subtaskName)),
@@ -130,6 +148,10 @@ const canBeEarlierEnd = (held: HeldRun, { status }: Observation) => {
 const confirm = (continuity: Unconfirmed, held: HeldRun, observation: Observation): Judgement => {
 	const { status, phase } = observation
 	const { taskMatches, startMatches } = compare(held, status)
+	// The X2D gives no start time, so the job id alone names its print when neither side has one.
+	const startAgrees =
+		startMatches ||
+		(Option.isNone(valueIn(held.startTime)) && Option.isNone(shownIdsOf(status).startTime))
 
 	if (!taskMatches && !startMatches) return Judgement.OtherPrint()
 	if (phase === "ended" && canBeEarlierEnd(held, observation)) return Judgement.OtherPrint()
@@ -138,7 +160,7 @@ const confirm = (continuity: Unconfirmed, held: HeldRun, observation: Observatio
 		continuity.plateProvable &&
 		phase === "active" &&
 		taskMatches &&
-		startMatches &&
+		startAgrees &&
 		!contradicts(continuity.endHeard, held, observation) &&
 		(Option.isNone(held.progress) || status.progress !== undefined)
 
