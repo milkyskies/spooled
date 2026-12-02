@@ -104,6 +104,11 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 			body: Arr.getSomes([plate, Option.some("no report for 5 minutes")]).join(" · "),
 			path: "/",
 		}),
+		FilamentShort: ({ plate, lines }) => ({
+			title: titled(plate, "may run out of filament"),
+			body: lines.join("\n"),
+			path: "/",
+		}),
 		Summary: ({ alerts }) => summary(alerts),
 		Test: () => ({
 			title: "spooled test alert",

@@ -1,4 +1,4 @@
-import { Option, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 
 export const ClockTime = Schema.String.check(
 	Schema.isPattern(/^([01]\d|2[0-3]):[0-5]\d$/u, { expected: "a time of day such as 23:00" }),
@@ -18,6 +18,8 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	printFailed: Schema.Boolean,
 	printerProblem: Schema.Boolean,
 	printerLost: Schema.Boolean,
+	// Alerts stored before this one existed hold no value, and read as off.
+	filamentShort: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 	// Null when quiet hours are off.
 	quietHours: Schema.OptionFromNullOr(QuietHours),
 }) {}
@@ -27,6 +29,7 @@ export const AlertEvent = Schema.Literals([
 	"printFailed",
 	"printerProblem",
 	"printerLost",
+	"filamentShort",
 ])
 export type AlertEvent = typeof AlertEvent.Type
 
@@ -35,5 +38,6 @@ export const defaultAlertSettings = new AlertSettings({
 	printFailed: true,
 	printerProblem: true,
 	printerLost: true,
+	filamentShort: false,
 	quietHours: Option.none(),
 })

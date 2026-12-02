@@ -8,6 +8,7 @@ import { PrintMinutes, PrintPurpose } from "./print-job"
 import { PrintJobId } from "./print-job-id"
 import { SetupChange } from "./print-setup"
 import { Readiness } from "./readiness"
+import { SlotLine } from "./slot-line"
 import { CalendarDate, Name, Slug } from "./values"
 
 export const QueueEntryId = Schema.String.check(Schema.isUUID()).pipe(Schema.brand("QueueEntryId"))
@@ -78,6 +79,10 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 	readyToStart: Schema.Boolean.annotate({
 		description:
 			"True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer.",
+	}),
+	slotLines: Schema.Array(SlotLine).annotate({
+		description:
+			"For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate.",
 	}),
 }) {}
 

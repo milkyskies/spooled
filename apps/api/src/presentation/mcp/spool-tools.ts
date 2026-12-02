@@ -1,15 +1,23 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
+import {
+	CorrectSpoolPurchaseInput,
+	previewSpoolPurchase,
+} from "../../application/use-case/correct-spool-purchase"
 import { ListSpoolsInput, listSpools } from "../../application/use-case/list-spools"
 import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { ListedSpool, Spool } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { PurchaseEffect } from "../../domain/models/spool-purchase"
+import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
@@ -40,12 +48,32 @@ const AdjustSpoolTool = Tool.make("AdjustSpool", {
 	failure: SpoolNotFound,
 })
 
-export const SpoolsToolkit = Toolkit.make(RecordSpoolPurchaseTool, ListSpoolsTool, AdjustSpoolTool)
+const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetGramsBelowRemaining])
+
+const PreviewSpoolPurchaseTool = Tool.make("PreviewSpoolPurchase", {
+	description:
+		"Say what correcting one spool's purchase would move, without saving, so the owner can be told: the prints that use the spool, the change in their cost, and the year reports that would change, naming a closed year. Pass in replaces the shop, purchase date, price in yen and net grams as ListSpools showed them, and only the fields to change besides. The tool never saves a correction: the owner does that in the app. Nothing is stored for costs, so a saved correction reaches every cost and report at once.",
+	parameters: CorrectSpoolPurchaseInput,
+	success: PurchaseEffect,
+	failure: purchaseFailures,
+}).annotate(Tool.Readonly, true)
+
+export const SpoolsToolkit = Toolkit.make(
+	RecordSpoolPurchaseTool,
+	ListSpoolsTool,
+	AdjustSpoolTool,
+	PreviewSpoolPurchaseTool,
+)
 
 export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FilamentRepository | SpoolRepository | SpoolChargeRepository | Transactor | IdGenerator
+			| FilamentRepository
+			| PrintJobRepository
+			| SpoolRepository
+			| SpoolChargeRepository
+			| Transactor
+			| IdGenerator
 		>()
 
 		return {
@@ -62,6 +90,11 @@ export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 				),
 			AdjustSpool: (input) =>
 				adjustSpool(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			PreviewSpoolPurchase: (input) =>
+				previewSpoolPurchase(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

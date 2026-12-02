@@ -40,6 +40,8 @@ export const AlertSubject = Schema.TaggedUnion({
 		text: Schema.OptionFromOptionalNullOr(Schema.String),
 	},
 	PrinterLost: { plate },
+	// The lines name the slots whose spool holds less than the plate needs, in words.
+	FilamentShort: { plate, lines: Schema.Array(Schema.String) },
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
 	Test: { phoneId: AlertPhoneId },
