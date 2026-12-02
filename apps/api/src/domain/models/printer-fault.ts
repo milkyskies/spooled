@@ -7,5 +7,9 @@ export class PrinterFault extends Schema.Class<PrinterFault>("PrinterFault")({
 	text: Schema.OptionFromNullOr(Schema.String),
 }) {}
 
+// A fault as kept with a finished print. The text is looked up when the print is recorded.
+export const SeenFault = Schema.Struct({ key: Schema.String, code: Schema.String })
+export type SeenFault = typeof SeenFault.Type
+
 export const withText = (fault: PrinterFault, text: Option.Option<string>) =>
 	new PrinterFault({ ...fault, text })
