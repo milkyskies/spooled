@@ -52,7 +52,7 @@ Built with Web Push, the list of alerts, the phone registrations, a switch per e
 - Nothing breaks through quiet hours, which are off by default and follow Japan time. A test alert goes through, because the person holding the phone asked for it.
 - An end nobody saw gives no alert.
 - One printer-lost alert is sent per print, even when the printer is lost twice.
-- Not built: the filament shortfall alert, the progress milestones, the planned pause alert, the daily digest, the answer buttons, the photo, turning alerts off for a test print, and hiding plate names.
+- Not built: the filament shortfall alert, the progress milestones, the planned pause alert, the daily digest, the answer buttons on the alert itself (the alert of a finished print links to the confirm page of [the question after a print](../records/outcome-question.md)), the photo, turning alerts off for a test print, and hiding plate names.
 - Alerts are not tried on the owner's phone. The server needs the push keys first (`apps/api/.env.example`).
 
 ## Edge cases

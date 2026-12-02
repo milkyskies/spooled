@@ -52,6 +52,7 @@ import type {
 	PrintStockChange,
 	SpoolWeightChange,
 } from "../../domain/models/print-job-edit"
+import { QuestionAnswer } from "../../domain/models/print-question"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
@@ -475,6 +476,25 @@ export const printJobTable = pgTable(
 		check("print_job_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
 		check("print_job_source_check", isOneOf(table.source, PrintSource.literals)),
 		check("print_job_grams_estimate_check", isOneOf(table.gramsEstimate, GramsEstimate.literals)),
+	],
+)
+
+// The question asked after a print the printer reported ends. The token is in the link of the alert and is never read back through the API.
+export const printQuestionTable = pgTable(
+	"print_question",
+	{
+		printJobId: uuid("print_job_id")
+			.primaryKey()
+			.references(() => printJobTable.id, { onDelete: "cascade" }),
+		token: text("token").notNull().unique(),
+		askedAt: timestamp("asked_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+		answer: text("answer"),
+		answeredAt: timestamp("answered_at", { withTimezone: true, mode: "date" }),
+		answeredBy: text("answered_by"),
+	},
+	(table) => [
+		check("print_question_answer_check", isOneOf(table.answer, QuestionAnswer.literals)),
+		index("print_question_open_idx").on(table.askedAt).where(sql`${table.answeredAt} is null`),
 	],
 )
 

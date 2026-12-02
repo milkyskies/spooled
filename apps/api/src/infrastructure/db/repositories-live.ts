@@ -22,6 +22,7 @@ import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrintQuestionRepositoryLive } from "./print-question-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
@@ -47,6 +48,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	SpoolChargeRepositoryLive,
 	PrintJobRepositoryLive,
 	PrintJobEditRepositoryLive,
+	PrintQuestionRepositoryLive,
 	SettingRepositoryLive,
 	PlatformRepositoryLive,
 	PlatformRuleRepositoryLive,
