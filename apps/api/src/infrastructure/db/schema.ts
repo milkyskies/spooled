@@ -334,6 +334,7 @@ export const plateTable = pgTable(
 		notes: text("notes"),
 		nozzleDiameterMm: nozzleDiameter("nozzle_diameter_mm"),
 		bedType: text("bed_type"),
+		// Nothing reads this since plate_output.joined_at replaced it, and a migration only adds.
 		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
 		sliceCurrent: boolean("slice_current"),
 		sliceChanged: text("slice_changed").array(),
@@ -428,6 +429,8 @@ export const plateOutputTable = pgTable(
 		quantity: integer("quantity").notNull(),
 		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
 		way: integer("way").notNull().default(1),
+		// When the plate joined the set of this product and way. Null means since the plate was created.
+		joinedAt: timestamp("joined_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [
