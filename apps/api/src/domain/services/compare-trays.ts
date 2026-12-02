@@ -9,6 +9,8 @@ export type TrayChange = Data.TaggedEnum<{
 	Changed: { readonly slot: SlotName; readonly values: TrayValues }
 	// The first report of a slot someone had already loaded. Nothing is known to have changed, so the choice stays.
 	FirstSeen: { readonly slot: SlotName; readonly values: TrayValues; readonly stored: PrinterSlot }
+	// The tray reports the filament it reported before the slot looked empty, so the spool stays and the wait ends.
+	Resumed: { readonly slot: SlotName; readonly values: TrayValues; readonly stored: PrinterSlot }
 }>
 export const TrayChange = Data.taggedEnum<TrayChange>()
 
@@ -58,10 +60,14 @@ const compare = (
 
 	if (Option.isNone(values)) return Option.none()
 
-	// A repeated report changes nothing, so a restart never undoes a manual choice.
-	if (Option.exists(known, (before) => sameValues(before, values.value))) return Option.none()
-
 	const change = { slot: report.slot, values: values.value }
+
+	// A repeated report changes nothing, so a restart never undoes a manual choice.
+	if (Option.exists(known, (before) => sameValues(before, values.value))) {
+		return stored !== undefined && report._tag === "Filled" && Option.isSome(stored.emptySince)
+			? Option.some(TrayChange.Resumed({ ...change, stored }))
+			: Option.none()
+	}
 
 	if (report._tag === "Empty") return Option.some(TrayChange.Emptied(change))
 

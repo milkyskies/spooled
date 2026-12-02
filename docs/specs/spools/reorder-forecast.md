@@ -6,7 +6,7 @@ With this feature, spooled tells the owner which filaments to buy and when. Exam
 
 spooled today marks a spool as low when it holds fewer than 150 grams. The same number is used for every filament, whatever its use. Nothing looks at how fast the shop uses a filament, and nothing looks at the queue.
 
-**Status.** proposed, nothing built · **Owns.** the forecast of a filament's stock and the reorder point · **Needs.** nothing, richer with the queue · **Size.** medium
+**Status.** built (as built below) · **Owns.** the forecast of a filament's stock and the reorder point · **Needs.** nothing, richer with the queue · **Size.** medium
 
 ## Decision
 
@@ -85,6 +85,14 @@ Alerts to the phone belong to [phone alerts](../eyes/phone-alerts.md). This feat
 - Buying a spool removes the filament from the list.
 - The queue need of two runs of 50 grams each shows 100.
 - Stop watching removes the row and switching back restores it.
+
+## As built
+
+- The rows, the numbers and the settings follow [the data model](../../data-model-phase-2.md#q-spool-upkeep).
+- The shelf shows only rows that are low, out soon or short for the queue. A filament with no forecast is in the API and the tool, and not on the page.
+- Recent use is not weighted more, and runs with no recorded grams are not counted.
+- The list is not on the Now page, and a row does not open its filament.
+- Stop watching is stored in the reorder settings.
 
 ## Open
 

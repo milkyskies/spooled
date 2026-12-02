@@ -6,7 +6,19 @@ With this feature, spooled charges a failed or cancelled print the filament of t
 
 Today a failed print gets a linear share: grams times the progress percent. Progress is time, not filament, so the share can be off by a lot on a plate with a heavy base. The sliced file already holds the data for a better answer.
 
-**Status.** proposed, not built · **Owns.** how the grams of an unfinished print are estimated · **Needs.** the sliced file, the printer connection · **Size.** medium
+**Status.** built, not tried on the real printer · **Owns.** how the grams of an unfinished print are estimated · **Needs.** the sliced file, the printer connection · **Size.** medium
+
+## As built
+
+- The layer comes from the printer's own counter. The sliced G-code marks each layer with `M73 L<n>` and states `; total layer number: N` in its header. The first guess, a `layer num` comment, is not in the X2D files.
+- The feed is the extruded length of each layer, read with `M82` or `M83`, `G92 E` and signed values, so a retraction is subtracted. The feed before layer 1 is part of the whole, and the layer in progress counts in full.
+- A filament change is a `T<n>` command, counted only for the filaments the plate lists. `T65279` and `T65535` are ignored. A plate with no `T` command prints on its lowest listed filament.
+- On the owner's files the hotel's feed gives about 69 g against 68.15 g in the plate, and the cradle's two filaments give a feed ratio of 1.67 against 1.75 in grams.
+- Three tiers. A file whose layer count equals the printer's gives `layers`. A print with a layer count but no usable file gives `layer-count` and needs review. A print with no layer gives the old share by progress.
+- The stored layer is in the running record. A layer counts only while the print runs, within the count, and the highest seen is kept, so a reset to 0 and a stale layer are ignored.
+- A print that fails before layer 1 stores no layer and takes the progress share.
+- Prints recorded before this feature keep their grams. The owner corrects them by hand.
+- Not verified: the printer's real `layer_num` reports, a real stop, the hook coupon plate (it has no slice info), and a file that Studio sliced again.
 
 ## Decision
 

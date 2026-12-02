@@ -8,7 +8,7 @@ import type { FilamentKey } from "../models/values"
 import { filamentCost } from "./filament-cost"
 import { add, type Fraction, fraction, multiply, roundToYen, sum, zero } from "./fraction"
 import { electricityCost } from "./job-cost"
-import { plateSet } from "./plate-set"
+import { plateSet, waysOf } from "./plate-set"
 
 export type EstimateBooks = {
 	readonly spools: ReadonlyArray<ListedSpool>
@@ -97,14 +97,14 @@ export const sumEstimates = (estimates: ReadonlyArray<ExactEstimate>): ExactEsti
 	}
 }
 
-// Every item a plate lists bears the same share of the plate's cost, as it does in the actual unit cost.
+// Every item a plate lists bears the same share of the plate's cost, as it does in the actual unit cost. A product with alternative plates is estimated from its first way, the lowest, which is also the one planned first.
 export const estimatedUnitCost = (
 	productId: ProductId,
 	plates: ReadonlyArray<PlateRecord>,
 	books: EstimateBooks,
 ): ExactEstimate =>
 	sumEstimates(
-		plateSet(plates, productId).map((plate) => {
+		plateSet(plates, productId, waysOf(plates, productId)[0] ?? 1).map((plate) => {
 			const estimate = plateCost(plate, books)
 			const items = plate.outputs.reduce((total, output) => total + output.quantity, 0)
 

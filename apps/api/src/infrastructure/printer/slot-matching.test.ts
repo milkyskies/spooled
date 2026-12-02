@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Option } from "effect"
+import { DateTime, Effect, Layer, Option } from "effect"
+import { TestClock } from "effect/testing"
 import { applyTrayReport } from "../../application/use-case/apply-tray-report"
 import { listSlots } from "../../application/use-case/list-slots"
 import { loadSpool } from "../../application/use-case/load-spool"
@@ -70,6 +71,7 @@ const emptySlot = (slot: SlotName) =>
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
+		emptySince: Option.none(),
 		assignment: "manual",
 		candidateSpoolIds: [],
 		...stamps,
@@ -112,24 +114,31 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 
 						slots.set(
 							slot.slot,
-							new PrinterSlot({ ...slot, spoolId: Option.none(), assignment: "manual" }),
+							new PrinterSlot({
+								...slot,
+								spoolId: Option.none(),
+								emptySince: Option.none(),
+								assignment: "manual",
+							}),
 						)
 					}
 				}),
 			put: (name, spoolId) =>
-				Effect.sync(() =>
+				Effect.map(DateTime.nowAsDate, (updatedAt) =>
 					store(
 						new PrinterSlot({
 							...(slots.get(name) ?? emptySlot(name)),
 							spoolId,
+							emptySince: Option.none(),
 							assignment: "manual",
 							candidateSpoolIds: [],
+							updatedAt,
 						}),
 					),
 				),
 			save: (state) =>
-				Effect.sync(() => {
-					store(new PrinterSlot({ ...state, ...stamps }))
+				Effect.map(DateTime.nowAsDate, (updatedAt) => {
+					store(new PrinterSlot({ ...state, createdAt: new Date(0), updatedAt }))
 				}),
 		}),
 		Layer.succeed(TrayProfileRepository, {
@@ -146,6 +155,7 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 			insert: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: () =>
 				Effect.succeed(
 					spools.map(
@@ -206,6 +216,15 @@ const slotNamed = (name: string) =>
 			spool: Option.getOrNull(found?.spoolId ?? Option.none()),
 			assignment: found?.assignment,
 			candidates: found?.candidateSpoolIds,
+		}
+	})
+
+// The printer keeps reporting the tray empty, once a second, for a little longer than a slot waits.
+const emptyForLong = (report: Record<string, unknown>) =>
+	Effect.gen(function* () {
+		for (let second = 0; second <= 125; second++) {
+			yield* receive(report)
+			yield* TestClock.adjust("1 second")
 		}
 	})
 
@@ -314,7 +333,7 @@ describe("slots from the AMS report", () => {
 			yield* load("ams1-1", whiteOpen)
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(whiteOpen))
 
-			yield* receive(full(empty(0), empty(1)))
+			yield* emptyForLong(full(empty(0), empty(1)))
 			yield* load("external", whiteOpen)
 			yield* receive(full(empty(0), petg(1, "FF66CC")))
 
@@ -327,7 +346,7 @@ describe("slots from the AMS report", () => {
 			yield* receive(full(petg(0, "FF66CC")))
 			yield* load("ams1-1", whiteOpen)
 			yield* load("ams1-1", blackOpen)
-			yield* receive(full(empty(0)))
+			yield* emptyForLong(full(empty(0)))
 			yield* receive(full(petg(0, "FF66CC")))
 
 			expect(yield* slotNamed("ams1-1")).toEqual(auto(blackOpen))
@@ -380,7 +399,7 @@ describe("slots from the AMS report", () => {
 		Effect.gen(function* () {
 			yield* receive(full(petg(0, "FFFFFF"), petg(1, "000000")))
 			yield* load("ams1-1", whiteOpen)
-			yield* receive(full(empty(0), petg(1, "000000")))
+			yield* emptyForLong(full(empty(0), petg(1, "000000")))
 
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
 			expect(yield* slotNamed("ams1-2")).toEqual(auto(blackOpen))
@@ -399,7 +418,7 @@ describe("slots from the AMS report", () => {
 			yield* receive({ msg: 0, ams: unnamedSpool })
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(whiteOpen))
 
-			yield* receive(full(empty(0)))
+			yield* emptyForLong(full(empty(0)))
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
 		}).pipe(Effect.provide(makeLive([white], [whiteOpen]))),
 	)
@@ -407,7 +426,7 @@ describe("slots from the AMS report", () => {
 	it.effect("clears a slot from the presence bits alone", () =>
 		Effect.gen(function* () {
 			yield* receive(full(petg(0, "FFFFFF"), petg(1, "000000")))
-			yield* receive(partial({ tray_exist_bits: "2" }))
+			yield* emptyForLong(partial({ tray_exist_bits: "2" }))
 
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
 			expect(yield* slotNamed("ams1-2")).toEqual(auto(blackOpen))
@@ -455,5 +474,161 @@ describe("slots from the AMS report", () => {
 			])
 			expect(yield* slotNamed("ams1-2")).toEqual(auto(spool(5, blackPla)))
 		}).pipe(Effect.provide(makeLive([white, blackPla], [whiteOpen, spool(5, blackPla)]))),
+	)
+})
+
+describe("a slot that looks empty keeps its spool for a while", () => {
+	const whiteOpen = spool(1, white)
+	const blackOpen = spool(3, black)
+	const live = makeLive([white, black], [whiteOpen, blackOpen])
+
+	it.effect("keeps a manual choice through one empty report", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(empty(0)))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+
+			yield* receive(full(petg(0, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+			expect((yield* listSlots()).find((slot) => slot.slot === "ams1-1")?.emptySince).toEqual(
+				Option.none(),
+			)
+		}).pipe(Effect.provide(live)),
+	)
+
+	it.effect("keeps it through a minute of empty reports and releases it after two", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+
+			for (let second = 0; second < 60; second++) {
+				yield* receive(full(empty(0)))
+				yield* TestClock.adjust("1 second")
+			}
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+
+			yield* emptyForLong(full(empty(0)))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
+		}).pipe(Effect.provide(live)),
+	)
+
+	it.effect("does not count a silence as time spent empty", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(empty(0)))
+			yield* TestClock.adjust("10 minutes")
+			yield* receive(full(empty(0)))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+
+			yield* TestClock.adjust("1 second")
+			yield* receive(full(empty(0)))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+		}).pipe(Effect.provide(live)),
+	)
+
+	it.effect("matches at once when the tray reports other filament", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(empty(0)))
+			yield* receive(full(petg(0, "FFFFFF"), petg(1, "000000")))
+			yield* receive(full(empty(0), petg(1, "000000")))
+			yield* receive(full(petg(0, "000000")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(blackOpen))
+		}).pipe(Effect.provide(makeLive([black], [blackOpen]))),
+	)
+
+	it.effect("lets a spool the owner chooses during the wait stand", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(empty(0)))
+			yield* load("ams1-1", whiteOpen)
+			yield* receive(full(empty(0)))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(whiteOpen))
+		}).pipe(Effect.provide(live)),
+	)
+
+	it.effect("frees the old slot at once when the held spool is loaded elsewhere", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(empty(0)))
+			yield* load("ams1-2", blackOpen)
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
+			expect(yield* slotNamed("ams1-2")).toEqual(manual(blackOpen))
+		}).pipe(Effect.provide(live)),
+	)
+
+	it.effect("keeps all four choices through one report that says the whole AMS is empty", () =>
+		Effect.gen(function* () {
+			const spools = [1, 2, 3, 4].map((n) => spool(n, black))
+
+			yield* receive(
+				full(petg(0, "000000"), petg(1, "000000"), petg(2, "000000"), petg(3, "000000")),
+			)
+
+			for (const [index, one] of spools.entries()) yield* load(`ams1-${index + 1}`, one)
+
+			yield* receive(full(empty(0), empty(1), empty(2), empty(3)))
+
+			for (const [index, one] of spools.entries()) {
+				expect(yield* slotNamed(`ams1-${index + 1}`)).toEqual(manual(one))
+			}
+		}).pipe(
+			Effect.provide(
+				makeLive(
+					[black],
+					[1, 2, 3, 4].map((n) => spool(n, black)),
+				),
+			),
+		),
+	)
+})
+
+describe("a held spool and the other spools of its filament", () => {
+	const whiteOpen = spool(1, white)
+	const whiteSealed = spool(2, white, "sealed")
+	const whiteEmpty = spool(4, white, "empty")
+
+	it.effect("moves a held spool to the slot it was put in, and frees the slot that held it", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteOpen))
+
+			for (let second = 0; second < 10; second++) {
+				yield* receive(full(empty(0)))
+				yield* TestClock.adjust("1 second")
+			}
+
+			yield* receive(full(empty(0), petg(1, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-2")).toEqual(auto(whiteOpen))
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
+		}).pipe(Effect.provide(makeLive([white], [whiteOpen, whiteSealed]))),
+	)
+
+	it.effect("takes a fresh spool when the held one is empty, so no grams are lost", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", whiteEmpty)
+			yield* receive(full(empty(0)))
+			yield* TestClock.adjust("5 seconds")
+			yield* receive(full(petg(0, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteSealed))
+		}).pipe(Effect.provide(makeLive([white], [whiteEmpty, whiteSealed]))),
 	)
 })

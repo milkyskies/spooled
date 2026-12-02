@@ -37,7 +37,9 @@ const plate = (suffix: string, name: string, quantity?: number) =>
 		minutes: Option.none(),
 		notes: Option.none(),
 		outputs:
-			quantity === undefined ? [] : [{ productId: hotel.id, productSku: hotel.sku, quantity }],
+			quantity === undefined
+				? []
+				: [{ productId: hotel.id, productSku: hotel.sku, quantity, way: 1 }],
 		filaments: [],
 		slice: Option.none(),
 		outputsChangedAt: Option.none(),
@@ -105,7 +107,7 @@ describe("updatePlate", () => {
 		return Effect.gen(function* () {
 			yield* update({ id: body.id, outputs: [{ productSku: "HOTEL", quantity: 3 }] })
 
-			expect(patches).toEqual([{ outputs: [{ productId: hotel.id, quantity: 3 }] }])
+			expect(patches).toEqual([{ outputs: [{ productId: hotel.id, quantity: 3, way: 1 }] }])
 		}).pipe(Effect.provide(live))
 	})
 

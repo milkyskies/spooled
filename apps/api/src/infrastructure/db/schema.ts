@@ -37,6 +37,7 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { ItemKind } from "../../domain/models/packaging"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
 import {
@@ -51,12 +52,14 @@ import type {
 	PrintStockChange,
 	SpoolWeightChange,
 } from "../../domain/models/print-job-edit"
+import { QuestionAnswer } from "../../domain/models/print-question"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
+import { UpkeepOwnerKind } from "../../domain/models/upkeep"
 import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
@@ -333,11 +336,14 @@ export const plateOutputTable = pgTable(
 			.notNull()
 			.references(() => productTable.id),
 		quantity: integer("quantity").notNull(),
+		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
+		way: integer("way").notNull().default(1),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+		check("plate_output_way_check", sql`${table.way} > 0`),
 	],
 )
 
@@ -413,6 +419,25 @@ export const printJobTable = pgTable(
 		check("print_job_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
 		check("print_job_source_check", isOneOf(table.source, PrintSource.literals)),
 		check("print_job_grams_estimate_check", isOneOf(table.gramsEstimate, GramsEstimate.literals)),
+	],
+)
+
+// The question asked after a print the printer reported ends. The token is in the link of the alert and is never read back through the API.
+export const printQuestionTable = pgTable(
+	"print_question",
+	{
+		printJobId: uuid("print_job_id")
+			.primaryKey()
+			.references(() => printJobTable.id, { onDelete: "cascade" }),
+		token: text("token").notNull().unique(),
+		askedAt: timestamp("asked_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+		answer: text("answer"),
+		answeredAt: timestamp("answered_at", { withTimezone: true, mode: "date" }),
+		answeredBy: text("answered_by"),
+	},
+	(table) => [
+		check("print_question_answer_check", isOneOf(table.answer, QuestionAnswer.literals)),
+		index("print_question_open_idx").on(table.askedAt).where(sql`${table.answeredAt} is null`),
 	],
 )
 
@@ -804,13 +829,18 @@ export const stockMovementTable = pgTable(
 	],
 )
 
-export const packagingItemTable = pgTable("packaging_item", {
-	id: uuid("id").primaryKey(),
-	name: text("name").notNull().unique(),
-	unitCostYen: integer("unit_cost_yen").notNull(),
-	notes: text("notes"),
-	...timestamps(),
-})
+export const packagingItemTable = pgTable(
+	"packaging_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull().unique(),
+		unitCostYen: integer("unit_cost_yen").notNull(),
+		notes: text("notes"),
+		kind: text("kind").notNull().default("packaging"),
+		...timestamps(),
+	},
+	(table) => [check("packaging_item_kind_check", isOneOf(table.kind, ItemKind.literals))],
+)
 
 export const productPackagingTable = pgTable(
 	"product_packaging",
@@ -1027,6 +1057,7 @@ export const printerSlotTable = pgTable(
 		reportedColourHex: text("reported_colour_hex"),
 		reportedPresetId: text("reported_preset_id"),
 		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		emptySince: timestamp("empty_since", { withTimezone: true, mode: "date" }),
 		assignment: text("assignment").notNull().default("manual"),
 		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
 		...timestamps(),
@@ -1082,3 +1113,43 @@ export const queueEntryTable = pgTable(
 		),
 	],
 )
+
+export const upkeepTaskTable = pgTable(
+	"upkeep_task",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		note: text("note"),
+		ownerKind: text("owner_kind").notNull(),
+		nozzleId: uuid("nozzle_id").references(() => nozzleTable.id),
+		bedId: uuid("bed_id").references(() => bedTable.id),
+		intervalHours: integer("interval_hours"),
+		intervalSource: text("interval_source"),
+		...timestamps(),
+	},
+	(table) => [
+		check("upkeep_task_owner_kind_check", isOneOf(table.ownerKind, UpkeepOwnerKind.literals)),
+		check(
+			"upkeep_task_owner_check",
+			sql`(${table.ownerKind} = 'printer' and ${table.nozzleId} is null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'nozzle' and ${table.nozzleId} is not null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'bed' and ${table.bedId} is not null and ${table.nozzleId} is null)`,
+		),
+		check(
+			"upkeep_task_interval_check",
+			sql`${table.intervalHours} is null or (${table.intervalHours} > 0 and ${table.intervalSource} is not null)`,
+		),
+	],
+)
+
+export const upkeepLogTable = pgTable("upkeep_log", {
+	id: uuid("id").primaryKey(),
+	taskId: uuid("task_id").references(() => upkeepTaskTable.id, { onDelete: "set null" }),
+	taskName: text("task_name").notNull(),
+	ownerName: text("owner_name").notNull(),
+	doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }).notNull(),
+	minutesAtDone: integer("minutes_at_done").notNull(),
+	comment: text("comment"),
+	doneBy: text("done_by").notNull(),
+	...timestamps(),
+})

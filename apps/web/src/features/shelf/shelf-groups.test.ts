@@ -24,7 +24,17 @@ const spool = (
 	filamentKey: string,
 	remainingGrams: number,
 	status: Spool["status"] = "open",
-) => new Spool({ id, filamentKey, netGrams: 1000, remainingGrams, status })
+) =>
+	new Spool({
+		id,
+		filamentKey,
+		shop: "Shop",
+		purchasedOn: "2026-01-01",
+		priceYen: 2000,
+		netGrams: 1000,
+		remainingGrams,
+		status,
+	})
 
 const slot = (name: string, spoolId: string | undefined) =>
 	new PrinterSlot({
@@ -33,6 +43,7 @@ const slot = (name: string, spoolId: string | undefined) =>
 		filamentKey: undefined,
 		reportedMaterial: undefined,
 		reportedColourHex: undefined,
+		checking: false,
 		assignment: "manual",
 		candidateSpoolIds: [],
 	})
@@ -101,5 +112,15 @@ describe("groupShelf", () => {
 		const [group] = groupShelf([spool("1", "gone", 300)], filaments, [])
 
 		expect(group?.material).toBe("UNKNOWN")
+	})
+})
+
+describe("groupShelf with empty spools", () => {
+	it("leaves empty spools out unless asked", () => {
+		const filaments = [filament("pla-white", "White", "PLA")]
+		const spools = [spool("a", "pla-white", 0, "empty"), spool("b", "pla-white", 300)]
+
+		expect(groupShelf(spools, filaments, [])[0]?.spools).toHaveLength(1)
+		expect(groupShelf(spools, filaments, [], true)[0]?.spools).toHaveLength(2)
 	})
 })

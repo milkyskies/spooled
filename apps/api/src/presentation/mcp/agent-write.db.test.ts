@@ -8,6 +8,7 @@ import { ApiKey, ApiKeyId } from "../../domain/models/api-key"
 import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
 import { hashApiKey } from "../../domain/services/api-key-secrets"
+import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { agentWriteTable } from "../../infrastructure/db/schema"
 import { emptyDatabase, TestLive, testDatabaseUrl } from "../../infrastructure/db/test-database"
@@ -40,6 +41,7 @@ const KeysLive = Layer.succeed(ApiKeyRepository, {
 const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-here")).pipe(
 	Layer.provide(KeysLive),
 	Layer.provideMerge(PrinterMonitorLive),
+	Layer.provideMerge(PrinterErrorTextsNone),
 	Layer.provideMerge(TestLive),
 	Layer.provide(BunHttpServer.layerHttpServices),
 )

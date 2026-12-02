@@ -16,7 +16,7 @@ const uuid = (suffix: string) => `01902d4e-7a1c-7c3f-bf2a-0000000000${suffix}`
 const hotelId = ProductId.make(uuid("a1"))
 const hotelSku = Sku.make("HOTEL")
 
-const plate = (suffix: string, name: string, quantity = 1) =>
+const plate = (suffix: string, name: string, quantity = 1, way = 1) =>
 	new PlateRecord({
 		id: PlateId.make(uuid(suffix)),
 		designId: DesignId.make(uuid("b1")),
@@ -24,7 +24,7 @@ const plate = (suffix: string, name: string, quantity = 1) =>
 		name,
 		minutes: Option.none(),
 		notes: Option.none(),
-		outputs: [{ productId: hotelId, productSku: hotelSku, quantity }],
+		outputs: [{ productId: hotelId, productSku: hotelSku, quantity, way }],
 		filaments: [],
 		slice: Option.none(),
 		outputsChangedAt: Option.none(),
@@ -140,6 +140,45 @@ describe("planQueue", () => {
 		expect(planned([])).toBe(2)
 		expect(planned([entry(run, 1)])).toBe(1)
 		expect(planned([entry(run, 1, "personal")])).toBe(2)
+	})
+
+	it("plans a product from its first way when no way is under way", () => {
+		const single = plate("d1", "single")
+		const bigPlate = plate("d2", "big", 4, 2)
+		const plan = planQueue(books({ target: 4, plates: [single, bigPlate] }))
+
+		expect(namesOf(plan.runs)).toStrictEqual(["single", "single", "single", "single"])
+	})
+
+	it("finishes the way that has parts printed before it starts another", () => {
+		const single = plate("d1", "single")
+		const body = plate("d2", "body", 1, 2)
+		const lid = plate("d3", "lid", 1, 2)
+		const plan = planQueue(books({ target: 1, plates: [single, body, lid], runs: [[body, 1]] }))
+
+		expect(namesOf(plan.runs)).toStrictEqual(["lid"])
+	})
+
+	it("keeps to the way that already has a run queued, and never mixes the ways in one plan", () => {
+		const single = plate("d1", "single")
+		const bigPlate = plate("d2", "big", 4, 2)
+		const queued = entry({ plate: bigPlate, orderId: Option.none() }, 1)
+		const plan = planQueue(books({ target: 8, plates: [single, bigPlate], entries: [queued] }))
+
+		expect(namesOf(plan.runs)).toStrictEqual(["big"])
+	})
+
+	it("plans every plate of the chosen way and none of the other", () => {
+		const body = plate("d1", "body", 1, 2)
+		const lid = plate("d2", "lid", 1, 2)
+		const single = plate("d3", "single", 1, 1)
+		const plan = planQueue(books({ target: 2, plates: [body, lid, single] }))
+
+		expect(namesOf(plan.runs)).toStrictEqual(["single", "single"])
+
+		const onlySet = planQueue(books({ target: 2, plates: [body, lid] }))
+
+		expect(namesOf(onlySet.runs)).toStrictEqual(["body", "body", "lid", "lid"])
 	})
 
 	it("queues each plate of a set, less the parts already printed", () => {

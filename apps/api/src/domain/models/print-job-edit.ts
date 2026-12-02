@@ -77,9 +77,11 @@ export const PrintJobNotice = Schema.Union([
 	Schema.TaggedStruct("QueueUnchanged", {}),
 	// The print is now successful and spooled knows of no finished items for it, so stock did not change.
 	Schema.TaggedStruct("ItemsUnknown", {}),
+	// The finished items of a product made from several plates follow the complete sets, so some moved to or from another run of the set.
+	Schema.TaggedStruct("ItemsMoved", { productSkus: Schema.Array(Sku) }),
 ]).annotate({
 	description:
-		"What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added.",
+		"What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added. ItemsMoved: items of a product made from several plates moved between runs of its set, because the complete sets changed.",
 })
 export type PrintJobNotice = typeof PrintJobNotice.Type
 
