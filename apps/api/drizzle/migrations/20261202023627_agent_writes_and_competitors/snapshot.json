@@ -1,11 +1,17 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "235300d6-50e5-484b-a5ad-2328de0ea250",
+  "id": "fbd3ac64-9afd-4cd9-a146-5fa62836342f",
   "prevIds": [
-    "aade8ed4-c1e3-4b33-9bc3-8a4ed0132864"
+    "16304378-e6c6-4f7c-bb69-ba2c0e62256b"
   ],
   "ddl": [
+    {
+      "isRlsEnabled": false,
+      "name": "agent_write",
+      "entityType": "tables",
+      "schema": "public"
+    },
     {
       "isRlsEnabled": false,
       "name": "alert_phone",
@@ -27,6 +33,12 @@
     {
       "isRlsEnabled": false,
       "name": "bed",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "competitor_snapshot",
       "entityType": "tables",
       "schema": "public"
     },
@@ -146,12 +158,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "plate_sliced_file",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "plate",
       "entityType": "tables",
       "schema": "public"
@@ -201,6 +207,12 @@
     {
       "isRlsEnabled": false,
       "name": "print_job",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "print_question",
       "entityType": "tables",
       "schema": "public"
     },
@@ -260,12 +272,6 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "sliced_file",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
       "name": "spool",
       "entityType": "tables",
       "schema": "public"
@@ -296,9 +302,125 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "upkeep_log",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "upkeep_task",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "workshop_item",
       "entityType": "tables",
       "schema": "public"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "actor",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "tool",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject_ref",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "agent_write"
     },
     {
       "type": "uuid",
@@ -728,6 +850,162 @@
       "entityType": "columns",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "listing_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "shop_name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "url",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "title",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "price_yen",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 1,
+      "default": "'{}'",
+      "generated": null,
+      "identity": null,
+      "name": "image_urls",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "taken_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "saved_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "type": "uuid",
@@ -2719,6 +2997,19 @@
       "table": "packaging_item"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'packaging'",
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "packaging_item"
+    },
+    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -2888,6 +3179,19 @@
       "table": "plate_output"
     },
     {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "1",
+      "generated": null,
+      "identity": null,
+      "name": "way",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_output"
+    },
+    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -2912,45 +3216,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "plate_output"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "plate_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "plate_sliced_file"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "sliced_file_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "plate_sliced_file"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "stored_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "plate_sliced_file"
     },
     {
       "type": "uuid",
@@ -3922,19 +4187,6 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "sliced_file_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "print_job"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
       "name": "left_nozzle_id",
       "entityType": "columns",
       "schema": "public",
@@ -3991,6 +4243,84 @@
       "entityType": "columns",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "token",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "asked_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answer",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "answered_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_question"
     },
     {
       "type": "text",
@@ -4066,6 +4396,19 @@
       "generated": null,
       "identity": null,
       "name": "reported_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "printer_slot"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "empty_since",
       "entityType": "columns",
       "schema": "public",
       "table": "printer_slot"
@@ -5108,97 +5451,6 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "fingerprint",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "filename",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "integer",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "size_bytes",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "bytea",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "bytes",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "timestamp with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "sliced_file"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
       "table": "spool"
     },
     {
@@ -5719,6 +5971,266 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "task_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "task_name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "owner_name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "done_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "minutes_at_done",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "comment",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "done_by",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "owner_kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "nozzle_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bed_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "interval_hours",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "interval_source",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "workshop_item"
     },
     {
@@ -5829,6 +6341,69 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "actor",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_write_actor_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "subject_kind",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "subject_ref",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "agent_write_subject_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "agent_write"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "key",
           "isExpression": false,
           "asc": true,
@@ -5913,6 +6488,34 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "listing_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "taken_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "competitor_snapshot_listing_id_taken_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "competitor_snapshot"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "filament_id",
           "isExpression": false,
           "asc": true,
@@ -5983,34 +6586,6 @@
       "nameExplicit": true,
       "columns": [
         {
-          "value": "plate_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "stored_at",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "plate_sliced_file_plate_id_stored_at_idx",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "plate_sliced_file"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
           "value": "print_job_id",
           "isExpression": false,
           "asc": true,
@@ -6034,6 +6609,27 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "print_job_edit"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "asked_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": "\"answered_at\" is null",
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "print_question_open_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "print_question"
     },
     {
       "nameExplicit": false,
@@ -6142,6 +6738,23 @@
       "entityType": "fks",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "listing_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "listing",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "competitor_snapshot_listing_id_listing_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "nameExplicit": false,
@@ -6520,40 +7133,6 @@
     {
       "nameExplicit": false,
       "columns": [
-        "plate_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "plate",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "plate_sliced_file_plate_id_plate_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "plate_sliced_file"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
-        "sliced_file_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "sliced_file",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "plate_sliced_file_sliced_file_id_sliced_file_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "plate_sliced_file"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
         "design_id"
       ],
       "schemaTo": "public",
@@ -6758,23 +7337,6 @@
     {
       "nameExplicit": false,
       "columns": [
-        "sliced_file_id"
-      ],
-      "schemaTo": "public",
-      "tableTo": "sliced_file",
-      "columnsTo": [
-        "id"
-      ],
-      "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
-      "name": "print_job_sliced_file_id_sliced_file_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "print_job"
-    },
-    {
-      "nameExplicit": false,
-      "columns": [
         "left_nozzle_id"
       ],
       "schemaTo": "public",
@@ -6822,6 +7384,23 @@
       "entityType": "fks",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "print_question_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "print_question"
     },
     {
       "nameExplicit": false,
@@ -7164,6 +7743,57 @@
       "table": "tray_profile"
     },
     {
+      "nameExplicit": false,
+      "columns": [
+        "task_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "upkeep_task",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "upkeep_log_task_id_upkeep_task_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "upkeep_log"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "nozzle_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "nozzle",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "upkeep_task_nozzle_id_nozzle_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "bed_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "bed",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "upkeep_task_bed_id_bed_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
       "nameExplicit": true,
       "columns": [
         "expense_id"
@@ -7328,6 +7958,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "agent_write_pkey",
+      "schema": "public",
+      "table": "agent_write",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "alert_phone_pkey",
       "schema": "public",
       "table": "alert_phone",
@@ -7361,6 +8001,16 @@
       "name": "bed_pkey",
       "schema": "public",
       "table": "bed",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "competitor_snapshot_pkey",
+      "schema": "public",
+      "table": "competitor_snapshot",
       "entityType": "pks"
     },
     {
@@ -7545,6 +8195,16 @@
     },
     {
       "columns": [
+        "print_job_id"
+      ],
+      "nameExplicit": false,
+      "name": "print_question_pkey",
+      "schema": "public",
+      "table": "print_question",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
         "slot"
       ],
       "nameExplicit": false,
@@ -7618,16 +8278,6 @@
         "id"
       ],
       "nameExplicit": false,
-      "name": "sliced_file_pkey",
-      "schema": "public",
-      "table": "sliced_file",
-      "entityType": "pks"
-    },
-    {
-      "columns": [
-        "id"
-      ],
-      "nameExplicit": false,
       "name": "spool_pkey",
       "schema": "public",
       "table": "spool",
@@ -7661,6 +8311,26 @@
       "name": "tray_profile_pkey",
       "schema": "public",
       "table": "tray_profile",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "upkeep_log_pkey",
+      "schema": "public",
+      "table": "upkeep_log",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "upkeep_task_pkey",
+      "schema": "public",
+      "table": "upkeep_task",
       "entityType": "pks"
     },
     {
@@ -7882,6 +8552,17 @@
     {
       "nameExplicit": false,
       "columns": [
+        "token"
+      ],
+      "nullsNotDistinct": false,
+      "name": "print_question_token_key",
+      "schema": "public",
+      "table": "print_question",
+      "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "spool_id"
       ],
       "nullsNotDistinct": false,
@@ -7902,15 +8583,18 @@
       "entityType": "uniques"
     },
     {
-      "nameExplicit": false,
-      "columns": [
-        "fingerprint"
-      ],
-      "nullsNotDistinct": false,
-      "name": "sliced_file_fingerprint_key",
+      "value": "(\"subject_kind\" is null) = (\"subject_ref\" is null)",
+      "name": "agent_write_subject_check",
+      "entityType": "checks",
       "schema": "public",
-      "table": "sliced_file",
-      "entityType": "uniques"
+      "table": "agent_write"
+    },
+    {
+      "value": "\"subject_kind\" in ('design', 'product', 'listing', 'order', 'spool', 'plate', 'printJob', 'task', 'filament', 'workshopItem', 'expense')",
+      "name": "agent_write_subject_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "agent_write"
     },
     {
       "value": "\"state\" in ('Waiting', 'Held', 'Sending', 'Sent', 'Summarised', 'NotSent')",
@@ -7925,6 +8609,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "bed"
+    },
+    {
+      "value": "\"price_yen\" >= 0",
+      "name": "competitor_snapshot_price_yen_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "competitor_snapshot"
     },
     {
       "value": "\"content_type\" in ('image/jpeg', 'image/png', 'image/webp')",
@@ -8151,6 +8842,13 @@
       "table": "nozzle"
     },
     {
+      "value": "\"kind\" in ('packaging', 'part')",
+      "name": "packaging_item_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "packaging_item"
+    },
+    {
       "value": "\"grams\" > 0",
       "name": "plate_filament_grams_check",
       "entityType": "checks",
@@ -8167,6 +8865,13 @@
     {
       "value": "\"quantity\" > 0",
       "name": "plate_output_quantity_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "plate_output"
+    },
+    {
+      "value": "\"way\" > 0",
+      "name": "plate_output_way_check",
       "entityType": "checks",
       "schema": "public",
       "table": "plate_output"
@@ -8256,11 +8961,18 @@
       "table": "print_job"
     },
     {
-      "value": "\"grams_estimate\" in ('plate', 'progress')",
+      "value": "\"grams_estimate\" in ('plate', 'progress', 'layers', 'layer-count')",
       "name": "print_job_grams_estimate_check",
       "entityType": "checks",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "value": "\"answer\" in ('good', 'failed')",
+      "name": "print_question_answer_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_question"
     },
     {
       "value": "\"assignment\" in ('manual', 'auto', 'asked')",
@@ -8373,6 +9085,27 @@
       "entityType": "checks",
       "schema": "public",
       "table": "task"
+    },
+    {
+      "value": "\"owner_kind\" in ('printer', 'nozzle', 'bed')",
+      "name": "upkeep_task_owner_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "value": "(\"owner_kind\" = 'printer' and \"nozzle_id\" is null and \"bed_id\" is null)\n\t\t\t\tor (\"owner_kind\" = 'nozzle' and \"nozzle_id\" is not null and \"bed_id\" is null)\n\t\t\t\tor (\"owner_kind\" = 'bed' and \"bed_id\" is not null and \"nozzle_id\" is null)",
+      "name": "upkeep_task_owner_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "upkeep_task"
+    },
+    {
+      "value": "\"interval_hours\" is null or (\"interval_hours\" > 0 and \"interval_source\" is not null)",
+      "name": "upkeep_task_interval_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "upkeep_task"
     },
     {
       "value": "\"kind\" in ('equipment', 'tool', 'supply')",

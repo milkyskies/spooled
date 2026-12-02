@@ -140,3 +140,26 @@ body {
 		color-scheme: light dark;
 	}
 }
+
+@media print {
+	body * {
+		visibility: hidden;
+	}
+
+	.print-label,
+	.print-label * {
+		visibility: visible;
+	}
+
+	.print-sheet {
+		position: absolute;
+		top: 0;
+		left: 0;
+		display: block;
+	}
+
+	.print-label {
+		break-inside: avoid;
+		margin-bottom: 2mm;
+	}
+}

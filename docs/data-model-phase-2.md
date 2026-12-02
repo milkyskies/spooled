@@ -226,6 +226,18 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - A change never touches stock or stock movements. A plate that joins a set restarts the count of the set's runs, so an item already in stock is never counted twice.
 - `DeletePlate` (`DELETE /api/plates/:id`) removes a plate that no print job and no queue entry of any status uses. Any other plate answers 409 `PlateInUse`.
 
+### plate_version
+- `id`, `plateId` (cascades with the plate), `number` (int > 0, unique per plate, 1 for the first), `commit` (nullable text), `uncommitted` (bool, files were changed but not committed when the plate was sliced), `changed` (nullable text, what changed since the previous version), `verdict`: `untested | works | works-with-changes | failed`, `verdictReason` (nullable text) and `measurements` (jsonb list of `{ name, designedMm, measuredMm, note }`; the difference is worked out when shown).
+- `BeginPlateVersion` begins version `n + 1` when the plate's newest version has a print. When the newest version has no print, it replaces that version's commit, `uncommitted` and `changed` instead, so ten slices before a print leave one version. It runs under the queue lock, so two slices at once get the numbers in turn. The result says whether a version began.
+- The verdict belongs to the version, not to a print: a successful print can sit on a failed version. `SetPlateVersionVerdict` and `SetPlateVersionMeasurements` write them, and only the owner's verdict is to be written.
+- Deleting a plate removes its versions, and a plate with prints is already refused.
+
+### plate_version_print
+- `printJobId` (primary key, cascades with the print), `plateVersionId`. A print joins one version. `RecordPrintJob` joins a print of a matched plate to the plate's newest version that existed when the print started, whatever the result. A print from before the plate's first version joins none, and a print of an unmatched plate joins none. `MovePrintToVersion` moves a print to another version of the same plate and refuses a version of another plate with 409 `PrintOfAnotherPlate`. The move is not kept in a history yet.
+
+### plate_version_picture
+- `plateVersionId` (primary key, cascades with the version), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`. At most one picture a version, at most 2 MB, put and removed through `PUT` and `DELETE /api/plate-versions/:id/picture` and read with `GET`, all needing the key. The owner uploads it, and nothing reads it from the printer. `ListPlateVersions` (`GET /api/plates/:id/versions`) returns `hasPicture`.
+
 ### print_job
 - Gains `plateId` (nullable), set when the job took its outputs from a plate.
 
@@ -657,3 +669,42 @@ A reported print that is stored brings its alert in the same transaction. A task
 
 ### Routes
 `GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.
+
+## T. Who wrote what
+
+### agent_write
+- `id`, `actor` (the name of the API key, never the key), `tool`, `subjectKind` and `subjectRef` (both set or both null), `at`.
+- One row per successful MCP call of a tool that is not read-only, written by a global MCP middleware after the call. A call the tool refused or that failed writes no row, and a row that cannot be saved is logged and does not fail the call.
+- The subject is read from the call's arguments by one pure function. A named field wins first (`printJobId`, `listingId`, `orderId`, `plateId`, `spoolId`, `taskId`, `workshopItemId`, `expenseId`, `productSku`, `designSlug`, `filamentKey`, then a record's own `sku` or `slug`). A bare `id` takes its kind from the tool's name. A call that names no record has no subject, such as a create that sends no slug.
+- Only MCP writes are kept. A change made in the app or through the REST API has no row.
+
+### Routes
+`GET /api/assistants` (each key that wrote, with its count and last time, most recent first) and `GET /api/agent-writes` (newest 100, filtered by `actor` or by `subjectKind` with `subjectRef`).
+
+## U. Competitor snapshots
+
+### competitor_snapshot
+- `id`, `listingId` (our listing the competitor is compared with), `shopName`, `url`, `title`, `priceYen`, `imageUrls` (addresses only, spooled stores no image), `takenAt` (when the page looked like this, default now), `note`, `savedBy` (the key name).
+- Snapshots with the same `url` under one listing are one competitor listing's history. A snapshot is never changed. The owner can delete one saved by mistake.
+- spooled never opens a marketplace page. An assistant reads the page and sends what it showed, or the owner pastes it into the form.
+
+### Routes and tools
+`GET` and `POST /api/listings/:listingId/competitors`, `DELETE /api/competitors/:id`. MCP: `SaveCompetitorSnapshot` and `ListCompetitorSnapshots`. Deleting is not an MCP tool.
+
+## V. Photos of a print
+
+A recorded print holds up to 10 photos. The owner adds them from the phone. The bytes live in Postgres like a design picture, because the app has no other place for files.
+
+### print_photo
+- `id`, `printJobId` (deleting the print deletes its photos), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`, `byteCount`, `createdAt`, `updatedAt`. An index on `(printJobId, createdAt)`.
+- The photos of a print are listed oldest first, so the newest comes last. A photo is never replaced. A removed photo is deleted for good.
+
+### Rules
+- The server reads the type from the first bytes of the file, never from the type the request names. A file that is not a JPEG, PNG or WebP answers 415 `UnsupportedPicture`. A file over 2 MB answers 413 `PictureTooLarge`. Nothing is stored in either case.
+- The 11th photo answers 409 `TooManyPrintPhotos`. The count and the insert run in one transaction under an advisory lock for the print, so phones that add at the same moment cannot pass 10.
+- Two uploads of the same file store two photos.
+- The browser redraws every photo before sending, whatever its size, which drops the location and camera details. Longest edge 1600 px, JPEG.
+- The assistants cannot add, view or remove photos. `CountPrintPhotos` reads how many photos a print has.
+
+### Routes
+`GET /api/print-jobs/:id/photos` (id, type, size and time of each), `POST /api/print-jobs/:id/photos` (the image bytes as the body, answers 201 with the stored photo), `GET /api/print-jobs/:id/photos/:photoId` (the bytes, `nosniff`), `DELETE /api/print-jobs/:id/photos/:photoId` (204) and `GET /api/print-photo-counts` (the count for each print that has photos, which the print list reads).

@@ -5,6 +5,7 @@ import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { AnswerPrintQuestionChanges } from "../../application/use-case/answer-print-question"
 import { SetPrinterBaselineInput } from "../../application/use-case/change-upkeep"
+import { ConfirmSpoolImportInput } from "../../application/use-case/confirm-spool-import"
 import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
 import { CorrectSpoolPurchaseChanges } from "../../application/use-case/correct-spool-purchase"
 import { CreateBedInput } from "../../application/use-case/create-bed"
@@ -18,10 +19,13 @@ import { CreateProductInput } from "../../application/use-case/create-product"
 import { CreateTasksInput } from "../../application/use-case/create-tasks"
 import { CreateUpkeepTaskInput } from "../../application/use-case/create-upkeep-task"
 import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
+import { DeleteCompetitorSnapshotInput } from "../../application/use-case/delete-competitor-snapshot"
 import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
 import { GetPrintStatisticsInput } from "../../application/use-case/get-print-statistics"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
+import { ListAgentWritesInput } from "../../application/use-case/list-agent-writes"
+import { ListCompetitorSnapshotsInput } from "../../application/use-case/list-competitor-snapshots"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
 import { ListFilamentTestsInput } from "../../application/use-case/list-filament-tests"
 import { ListListingsInput } from "../../application/use-case/list-listings"
@@ -38,6 +42,7 @@ import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
 import { OwnerUpkeepDonePayload } from "../../application/use-case/mark-upkeep-done"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
+import { PreviewSpoolImportInput } from "../../application/use-case/preview-spool-import"
 import { RecordExpenseInput } from "../../application/use-case/record-expense"
 import { RecordFilamentTestInput } from "../../application/use-case/record-filament-test"
 import { RecordOrderInput } from "../../application/use-case/record-order"
@@ -47,6 +52,7 @@ import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spoo
 import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
 import { RegisterAlertPhoneInput } from "../../application/use-case/register-alert-phone"
 import { ReorderListingImagesDetails } from "../../application/use-case/reorder-listing-images"
+import { SaveCompetitorSnapshotDetails } from "../../application/use-case/save-competitor-snapshot"
 import { SetDesignSizesDetails } from "../../application/use-case/set-design-sizes"
 import { SetFittedChanges } from "../../application/use-case/set-fitted"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
@@ -72,6 +78,7 @@ import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
 import { Action, ActionId, ActionState } from "../../domain/models/action"
 import { ActionCannotChange, ActionNotFound } from "../../domain/models/action-errors"
+import { AgentWrite, Assistant } from "../../domain/models/agent-write"
 import { AlertOverview } from "../../domain/models/alert-entry"
 import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
 import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
@@ -83,6 +90,8 @@ import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
 import { CashTotal } from "../../domain/models/cash-total"
 import { ColourNames } from "../../domain/models/colour-names"
+import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
+import { CompetitorSnapshotNotFound } from "../../domain/models/competitor-snapshot-not-found"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
@@ -143,6 +152,9 @@ import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
+import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
+import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
+import { PlateVersionPictureNotFound } from "../../domain/models/plate-version-picture-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintEvent } from "../../domain/models/print-event"
@@ -151,6 +163,8 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { PrintPhoto, PrintPhotoCount, PrintPhotoId } from "../../domain/models/print-photo"
+import { PrintPhotoNotFound } from "../../domain/models/print-photo-not-found"
 import { PrintQuestion } from "../../domain/models/print-question"
 import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
 import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
@@ -174,6 +188,11 @@ import {
 import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolCharge } from "../../domain/models/spool-charge"
+import {
+	SpoolFileInvalid,
+	SpoolImportPreview,
+	SpoolImportResult,
+} from "../../domain/models/spool-file"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
@@ -183,6 +202,7 @@ import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
 import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
+import { TooManyPrintPhotos } from "../../domain/models/too-many-print-photos"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import {
 	UpkeepLogEntry,
@@ -448,6 +468,19 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 		success: Spool.pipe(HttpApiSchema.status(201)),
 		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
 	}),
+	HttpApiEndpoint.get("exportSpools", "/spools/export", {
+		success: Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/csv; charset=utf-8" })),
+	}),
+	HttpApiEndpoint.post("previewSpoolImport", "/spools/import/preview", {
+		payload: PreviewSpoolImportInput,
+		success: SpoolImportPreview,
+		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
+	}),
+	HttpApiEndpoint.post("confirmSpoolImport", "/spools/import", {
+		payload: ConfirmSpoolImportInput,
+		success: SpoolImportResult,
+		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
+	}),
 	HttpApiEndpoint.patch("adjustSpool", "/spools/:id", {
 		params: { id: SpoolId },
 		payload: AdjustSpoolChanges,
@@ -558,6 +591,41 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 		params: { id: PrintJobId },
 		success: Schema.Array(SpoolCharge),
 		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listPrintPhotoCounts", "/print-photo-counts", {
+		success: Schema.Array(PrintPhotoCount),
+	}),
+	HttpApiEndpoint.get("listPrintPhotos", "/print-jobs/:id/photos", {
+		params: { id: PrintJobId },
+		success: Schema.Array(PrintPhoto),
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("addPrintPhoto", "/print-jobs/:id/photos", {
+		params: { id: PrintJobId },
+		payload: PictureBytes,
+		success: PrintPhoto.pipe(HttpApiSchema.status(201)),
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			TooManyPrintPhotos.pipe(HttpApiSchema.status(409)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.get("getPrintPhoto", "/print-jobs/:id/photos/:photoId", {
+		params: { id: PrintJobId, photoId: PrintPhotoId },
+		success: PictureBytes,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.delete("removePrintPhoto", "/print-jobs/:id/photos/:photoId", {
+		params: { id: PrintJobId, photoId: PrintPhotoId },
+		success: HttpApiSchema.NoContent,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
+		],
 	}),
 )
 
@@ -1018,6 +1086,40 @@ const ActionsGroup = HttpApiGroup.make("actions").add(
 	}),
 )
 
+const PlateVersionsGroup = HttpApiGroup.make("plateVersions").add(
+	HttpApiEndpoint.get("listPlateVersions", "/plates/:id/versions", {
+		params: { id: PlateId },
+		success: Schema.Array(PlateVersion),
+		error: PlateNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getPlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		success: PictureBytes,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.put("putPlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		payload: PictureBytes,
+		success: PlateVersion,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.delete("deletePlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		success: PlateVersion,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+)
+
 const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
@@ -1083,6 +1185,35 @@ const AlertsGroup = HttpApiGroup.make("alerts").add(
 	}),
 )
 
+const CompetitorsGroup = HttpApiGroup.make("competitors").add(
+	HttpApiEndpoint.get("listCompetitorSnapshots", "/listings/:listingId/competitors", {
+		params: ListCompetitorSnapshotsInput,
+		success: Schema.Array(CompetitorSnapshot),
+		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("saveCompetitorSnapshot", "/listings/:listingId/competitors", {
+		params: ListCompetitorSnapshotsInput,
+		payload: SaveCompetitorSnapshotDetails,
+		success: CompetitorSnapshot,
+		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.delete("deleteCompetitorSnapshot", "/competitors/:id", {
+		params: DeleteCompetitorSnapshotInput,
+		success: CompetitorSnapshot,
+		error: CompetitorSnapshotNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
+const AssistantsGroup = HttpApiGroup.make("assistants").add(
+	HttpApiEndpoint.get("listAssistants", "/assistants", {
+		success: Schema.Array(Assistant),
+	}),
+	HttpApiEndpoint.get("listAgentWrites", "/agent-writes", {
+		query: ListAgentWritesInput,
+		success: Schema.Array(AgentWrite),
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -1108,9 +1239,12 @@ export class Api extends HttpApi.make("api")
 		PlatesGroup,
 		SlicedFilesGroup,
 		ActionsGroup,
+		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,
 		AlertsGroup,
+		CompetitorsGroup,
+		AssistantsGroup,
 		UpkeepGroup,
 	)
 	.prefix("/api") {}

@@ -8,7 +8,7 @@ Bambuddy has this as a viewer in the browser. It reads the G-code in the page, d
 
 Today spooled keeps no sliced file at all. The slicing script stores the finished plate on the Mac and sends spooled the print time, grams, nozzle size, build plate and temperatures. A print from Studio goes to the X2D's internal memory, which nothing outside can read, so spooled cannot fetch it from the printer either.
 
-**Status.** proposed, not built · **Owns.** what spooled shows of a plate's layers and moves · **Needs.** [stored sliced file](../records/stored-sliced-file.md), so the server holds the plate's file. The current-layer marker also needs the printer connection · **Size.** small for the plate's picture, large for the layer viewer
+**Status.** an owner-uploaded preview picture of a plate version is built. The picture drawn from the file, the layer viewer and the current-layer marker are not built, because spooled stores no sliced file and the marker needs the printer connection · **Owns.** what spooled shows of a plate's layers and moves · **Needs.** [stored sliced file](../records/stored-sliced-file.md), so the server holds the plate's file. The current-layer marker also needs the printer connection · **Size.** small for the plate's picture, large for the layer viewer
 
 ## Decision
 
