@@ -7,7 +7,7 @@ import { PlateId } from "../models/plate-id"
 import { PlatformId } from "../models/platform"
 import type { PrintPurpose } from "../models/print-job"
 import { ProductId, type ProductStatus } from "../models/product"
-import { QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
+import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../models/queue-entry"
 import { CalendarDate, Sku, Slug, Yen } from "../models/values"
 import { type PlannedRun, type PlanningBooks, planQueue } from "./plan-queue"
 
@@ -62,7 +62,12 @@ const paidOrder = (suffix: string, shipBy: string, quantity = 1) =>
 		updatedAt: new Date(0),
 	})
 
-const entry = (run: PlannedRun, index: number, purpose: PrintPurpose = "stock") =>
+const entry = (
+	run: PlannedRun,
+	index: number,
+	purpose: PrintPurpose = "stock",
+	status: QueueStatus = "queued",
+) =>
 	new QueueEntryRecord({
 		id: QueueEntryId.make(uuid(`e${index.toString(16)}`)),
 		plateId: Option.some(run.plate.id),
@@ -76,7 +81,7 @@ const entry = (run: PlannedRun, index: number, purpose: PrintPurpose = "stock") 
 		orderId: run.orderId,
 		dueOn: Option.none(),
 		priority: 0,
-		status: "queued",
+		status,
 		printJobId: Option.none(),
 		printAnyway: false,
 		plateWashed: false,
@@ -443,12 +448,21 @@ const randomInts = (seed: number) => {
 	}
 }
 
+type Way = {
+	readonly way: number
+	readonly quantity: number
+	readonly plates: ReadonlyArray<PlateRecord>
+}
+
+const seedCount = Number(process.env.PLANNER_SEEDS ?? 3000)
+
 describe("planQueue over random books", () => {
 	const scenario = (seed: number) => {
 		const int = randomInts(seed)
+		const pick = <T>(items: ReadonlyArray<T>): T | undefined => items[int(items.length)]
 		const twoDigits = (value: number) => String(value).padStart(2, "0")
 		let plateCount = 0
-		const ways = Array.from({ length: 1 + int(3) }, (_, index) => {
+		const ways: ReadonlyArray<Way> = Array.from({ length: 1 + int(3) }, (_, index) => {
 			const quantity = 1 + int(3)
 
 			return {
@@ -463,13 +477,26 @@ describe("planQueue over random books", () => {
 		const orders = Array.from({ length: int(4) }, (_, index) =>
 			paidOrder(`2${index}`, `2026-12-${twoDigits(1 + int(28))}`, 1 + int(3)),
 		)
-		const entries = Array.from({ length: int(9) }, (_, index) => {
-			const queued = plates[int(plates.length)]
-			const order = orders[int(orders.length + 1)]
+		// An entry can name an order that is no longer open, such as one cancelled after the run was queued.
+		const ghost = OrderId.make(uuid("2f"))
+		const purposes: ReadonlyArray<PrintPurpose> = [
+			"stock",
+			"stock",
+			"stock",
+			"personal",
+			"test",
+			"gift",
+		]
+		const entries = Array.from({ length: int(10) }, (_, index) => {
+			const queued = pick(plates)
+			const orderIds = [...orders.map((order) => order.id), ghost]
+			const orderId = int(3) === 0 ? undefined : pick(orderIds)
 
 			return entry(
-				{ plate: queued ?? plate("1f", "none"), orderId: Option.fromNullishOr(order?.id) },
+				{ plate: queued ?? plate("1f", "none"), orderId: Option.fromNullishOr(orderId) },
 				index,
+				pick(purposes),
+				pick<QueueStatus>(["queued", "printing"]),
 			)
 		})
 		const runs = plates.map((each): readonly [PlateRecord, number] => [each, int(4)])
@@ -479,66 +506,131 @@ describe("planQueue over random books", () => {
 		return { ways, plates, orders, entries, runs, stock, target }
 	}
 
-	it("covers every shortage and never makes a whole set more than needed", () => {
-		for (let seed = 1; seed <= 3000; seed++) {
-			const { ways, plates, orders, entries, runs, stock, target } = scenario(seed)
-			const shelves = books({ target, stock, plates, runs, entries, orders })
-			const plan = planQueue(shelves)
-			const short = Math.max(0, target - stock)
-			const printed = new Map(runs.map(([each, count]) => [each.id, count]))
-			const unfinished = (way: (typeof ways)[number]) =>
-				way.plates.some(
-					(each) =>
-						(printed.get(each.id) ?? 0) >
-						Math.min(...way.plates.map((other) => printed.get(other.id) ?? 0)),
-				)
-			const queuedOn = (way: (typeof ways)[number]) =>
-				entries.filter((queuedEntry) =>
-					way.plates.some((each) => Option.contains(queuedEntry.plateId, each.id)),
-				)
-			// The way that is under way, else the first one.
-			const chosen = ways.find((way) => unfinished(way) || queuedOn(way).length > 0) ?? ways[0]
-			const made = (way: (typeof ways)[number], withPlan: boolean) => {
-				const started = queuedOn(way).some((queuedEntry) => Option.isSome(queuedEntry.orderId))
-				const parts = way.plates.map((each) => {
-					const waiting =
-						(printed.get(each.id) ?? 0) -
-						Math.min(...way.plates.map((other) => printed.get(other.id) ?? 0))
-					const queued = entries.filter(
-						(queuedEntry) =>
-							Option.contains(queuedEntry.plateId, each.id) &&
-							(way === chosen || Option.isSome(queuedEntry.orderId)),
-					).length
-					const added = withPlan ? plan.runs.filter((run) => run.plate.id === each.id).length : 0
+	// The items owed to each paid order, which go to the orders due last.
+	const owedTo = (orders: ReadonlyArray<OrderRecord>, stock: number) => {
+		let unassigned = Math.max(0, -stock)
+		const owed = new Map<OrderId, number>()
+		const lastDueFirst = orders.toSorted((a, b) => {
+			const due = (order: OrderRecord) => Option.getOrElse(order.shipBy, () => "")
 
-					return (way === chosen || started ? waiting : 0) + queued + added
-				})
+			return due(b).localeCompare(due(a)) || b.orderedAt.getTime() - a.orderedAt.getTime()
+		})
 
-				return Math.min(...parts) * way.quantity
-			}
-			const after = ways.reduce((sum, way) => sum + made(way, true), 0)
-			const context = `seed ${seed}`
+		for (const order of lastDueFirst) {
+			const taken = Math.min(unassigned, order.items[0]?.quantity ?? 0)
 
-			expect(after, context).toBeGreaterThanOrEqual(short)
+			unassigned -= taken
+			owed.set(order.id, taken)
+		}
 
-			for (const way of ways) {
-				const grew = made(way, true) > made(way, false)
+		return owed
+	}
 
-				if (grew) expect(made(way, true) - way.quantity, context).toBeLessThan(short)
-			}
+	const check = (seed: number) => {
+		const { ways, plates, orders, entries, runs, stock, target } = scenario(seed)
+		const plan = planQueue(books({ target, stock, plates, runs, entries, orders }))
+		const context = `seed ${seed}`
+		const short = Math.max(0, target - stock)
+		const printed = new Map(runs.map(([each, count]) => [each.id, count]))
+		const stockEntries = entries.filter((queued) => queued.purpose === "stock")
+		const onWay = (way: Way) =>
+			stockEntries.filter((queued) =>
+				way.plates.some((each) => Option.contains(queued.plateId, each.id)),
+			)
+		const unfinished = (way: Way) =>
+			way.plates.some(
+				(each) =>
+					(printed.get(each.id) ?? 0) >
+					Math.min(...way.plates.map((other) => printed.get(other.id) ?? 0)),
+			)
+		const startedWays = ways.filter((way) => unfinished(way) || onWay(way).length > 0)
+		const chosen = startedWays[0] ?? ways[0]
+		const forOrders = (way: Way) => onWay(way).some((queued) => Option.isSome(queued.orderId))
+		const plannedOn = (each: PlateRecord, only: "all" | "orders") =>
+			plan.runs.filter(
+				(run) => run.plate.id === each.id && (only === "all" || Option.isSome(run.orderId)),
+			).length
+		// What a way holds: parts printed and waiting, parts queued, and parts the plan adds. A way other than the chosen one is credited only for runs queued for an order.
+		const partsOf = (way: Way, each: PlateRecord, added: "none" | "all" | "orders") => {
+			const waiting =
+				(printed.get(each.id) ?? 0) -
+				Math.min(...way.plates.map((other) => printed.get(other.id) ?? 0))
+			const queued = stockEntries.filter(
+				(queuedEntry) =>
+					Option.contains(queuedEntry.plateId, each.id) &&
+					(way === chosen || Option.isSome(queuedEntry.orderId)),
+			).length
 
-			// No order is planned for more than it owes, and only paid orders owe anything.
-			const owedByOrder = new Map<string, number>()
-
-			for (const run of plan.runs) {
-				if (Option.isSome(run.orderId)) {
-					owedByOrder.set(run.orderId.value, (owedByOrder.get(run.orderId.value) ?? 0) + 1)
-				}
-			}
-
-			expect([...owedByOrder.keys()].every((id) => orders.some((order) => order.id === id))).toBe(
-				true,
+			return (
+				(way === chosen || forOrders(way) ? waiting : 0) +
+				queued +
+				(added === "none" ? 0 : plannedOn(each, added))
 			)
 		}
+		const made = (way: Way, added: "none" | "all" | "orders") =>
+			Math.min(...way.plates.map((each) => partsOf(way, each, added))) * way.quantity
+		const total = (added: "none" | "all" | "orders") =>
+			ways.reduce((sum, way) => sum + made(way, added), 0)
+
+		expect(total("all"), `${context}: every shortage is covered`).toBeGreaterThanOrEqual(short)
+
+		for (const way of ways) {
+			if (made(way, "all") > made(way, "none")) {
+				expect(
+					made(way, "all") - way.quantity,
+					`${context}: way ${way.way} is not given a whole set more than needed`,
+				).toBeLessThan(short)
+			}
+
+			const complete = Math.min(...way.plates.map((each) => partsOf(way, each, "all")))
+
+			for (const each of way.plates) {
+				if (plannedOn(each, "all") > 0) {
+					expect(
+						partsOf(way, each, "all"),
+						`${context}: a planned ${each.name} wastes a part of way ${way.way}`,
+					).toBe(complete)
+				}
+			}
+		}
+
+		const owed = owedTo(orders, stock)
+		const owedTotal = [...owed.values()].reduce((sum, units) => sum + units, 0)
+
+		expect(
+			total("orders"),
+			`${context}: what orders owe is covered, or shows as still to print`,
+		).toBeGreaterThanOrEqual(Math.min(owedTotal, short))
+
+		for (const run of plan.runs) {
+			if (Option.isNone(run.orderId)) continue
+
+			const id = run.orderId.value
+			const quantity = run.plate.outputs[0]?.quantity ?? 1
+			const forThisOrder = plan.runs.filter(
+				(other) => other.plate.id === run.plate.id && Option.contains(other.orderId, id),
+			).length
+
+			expect(
+				owed.get(id) ?? 0,
+				`${context}: a run is planned for an order that owes nothing`,
+			).toBeGreaterThan(0)
+			expect(
+				forThisOrder,
+				`${context}: ${run.plate.name} is planned for an order more often than it owes`,
+			).toBeLessThanOrEqual(Math.ceil((owed.get(id) ?? 0) / quantity))
+		}
+
+		const plannedWays = ways.filter((way) => way.plates.some((each) => plannedOn(each, "all") > 0))
+		const allowed = startedWays.length > 0 ? startedWays : [ways[0]]
+
+		expect(
+			plannedWays.every((way) => allowed.includes(way)),
+			`${context}: a way nothing has started is planned while another could cover`,
+		).toBe(true)
+	}
+
+	it("keeps the plan whole, never wasteful and covering, over random books", () => {
+		for (let seed = 1; seed <= seedCount; seed++) check(seed)
 	})
 })
