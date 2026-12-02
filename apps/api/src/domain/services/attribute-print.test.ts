@@ -75,6 +75,7 @@ const finishedPrint = (changes: Partial<FinishedPrint> = {}): FinishedPrint => (
 		plateIndex: Option.none(),
 	},
 	plate: trusted([black, 40], [white, 10]),
+	faults: Option.none(),
 	...changes,
 })
 

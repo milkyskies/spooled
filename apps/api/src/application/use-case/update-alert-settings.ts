@@ -8,6 +8,8 @@ export const UpdateAlertSettingsChanges = Schema.Struct({
 	printFailed: Schema.optionalKey(Schema.Boolean),
 	printerProblem: Schema.optionalKey(Schema.Boolean),
 	printerLost: Schema.optionalKey(Schema.Boolean),
+	upkeepDue: Schema.optionalKey(Schema.Boolean),
+	filamentShort: Schema.optionalKey(Schema.Boolean),
 	quietHours: Schema.optionalKey(Schema.OptionFromNullOr(QuietHours)),
 })
 export type UpdateAlertSettingsChanges = typeof UpdateAlertSettingsChanges.Type

@@ -1,15 +1,33 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
+import {
+	CorrectSpoolPurchaseInput,
+	previewSpoolPurchase,
+} from "../../application/use-case/correct-spool-purchase"
+import { getReorderForecast } from "../../application/use-case/get-reorder-forecast"
 import { ListSpoolsInput, listSpools } from "../../application/use-case/list-spools"
 import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
+import {
+	UpdateReorderSettingsChanges,
+	updateReorderSettings,
+} from "../../application/use-case/update-reorder-settings"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
+import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { ListedSpool, Spool } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { PurchaseEffect } from "../../domain/models/spool-purchase"
+import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { ReorderSettingsRepository } from "../../domain/repositories/reorder-settings-repository"
 import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
@@ -26,11 +44,24 @@ const RecordSpoolPurchaseTool = Tool.make("RecordSpoolPurchase", {
 // MCP structuredContent must be an object, so a list result is wrapped in a single-key struct.
 const ListSpoolsTool = Tool.make("ListSpools", {
 	description:
-		"Read the physical filament spools the business has bought, newest purchase first, with each spool's id, filament key, price, remaining grams and status (sealed, open, empty). Filter by status or filament key.",
+		'Read the physical filament spools the business has bought, newest purchase first, with each spool\'s id, filament key, price, remaining grams and status (sealed, open, empty). Filter by status or filament key, or search by words such as "white", "elegoo petg" or "slot 2": every word has to be found in the spool\'s filament name, key, brand, material, colour word, shop, notes or slot name.',
 	parameters: ListSpoolsInput,
 	success: Schema.Struct({ spools: Schema.Array(ListedSpool) }),
 	failure: FilamentNotFound,
 }).annotate(Tool.Readonly, true)
+
+const GetReorderForecastTool = Tool.make("GetReorderForecast", {
+	description:
+		"Say which filaments to buy and when. Each row has the filament, the grams on the shelf (every spool that is not empty), the grams used per day over the last ninety days, the days left, the Japan date to reorder by, the grams the queued runs need and how many of those the stock does not cover, and a state: outSoon, low, ok or noForecast. A suggestion only: nothing is ordered. Filaments the owner stopped watching are listed apart.",
+	success: ReorderForecast,
+}).annotate(Tool.Readonly, true)
+
+const UpdateReorderSettingsTool = Tool.make("UpdateReorderSettings", {
+	description:
+		"Change the delivery days and the margin days the forecast uses, or stop or start watching filaments by key. Only the fields you pass change. Nothing is ordered.",
+	parameters: UpdateReorderSettingsChanges,
+	success: ReorderSettings,
+}).annotate(Tool.Readonly, false)
 
 const AdjustSpoolTool = Tool.make("AdjustSpool", {
 	description:
@@ -40,12 +71,38 @@ const AdjustSpoolTool = Tool.make("AdjustSpool", {
 	failure: SpoolNotFound,
 })
 
-export const SpoolsToolkit = Toolkit.make(RecordSpoolPurchaseTool, ListSpoolsTool, AdjustSpoolTool)
+const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetGramsBelowRemaining])
+
+const PreviewSpoolPurchaseTool = Tool.make("PreviewSpoolPurchase", {
+	description:
+		"Say what correcting one spool's purchase would move, without saving, so the owner can be told: the prints that use the spool, the change in their cost, and the year reports that would change, naming a closed year. Pass in replaces the shop, purchase date, price in yen and net grams as ListSpools showed them, and only the fields to change besides. The tool never saves a correction: the owner does that in the app. Nothing is stored for costs, so a saved correction reaches every cost and report at once.",
+	parameters: CorrectSpoolPurchaseInput,
+	success: PurchaseEffect,
+	failure: purchaseFailures,
+}).annotate(Tool.Readonly, true)
+
+export const SpoolsToolkit = Toolkit.make(
+	RecordSpoolPurchaseTool,
+	ListSpoolsTool,
+	GetReorderForecastTool,
+	UpdateReorderSettingsTool,
+	AdjustSpoolTool,
+	PreviewSpoolPurchaseTool,
+)
 
 export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FilamentRepository | SpoolRepository | SpoolChargeRepository | Transactor | IdGenerator
+			| FilamentRepository
+			| PlateRepository
+			| PrinterSlotRepository
+			| PrintJobRepository
+			| QueueRepository
+			| ReorderSettingsRepository
+			| SpoolRepository
+			| SpoolChargeRepository
+			| Transactor
+			| IdGenerator
 		>()
 
 		return {
@@ -60,8 +117,23 @@ export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),
+			GetReorderForecast: () =>
+				getReorderForecast.pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			UpdateReorderSettings: (input) =>
+				updateReorderSettings(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
 			AdjustSpool: (input) =>
 				adjustSpool(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			PreviewSpoolPurchase: (input) =>
+				previewSpoolPurchase(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

@@ -9,7 +9,13 @@ import type {
 
 export type AlertStatus = AlertEntryEncodedStatus
 
-export type AlertEvent = "printFinished" | "printFailed" | "printerProblem" | "printerLost"
+export type AlertEvent =
+	| "printFinished"
+	| "printFailed"
+	| "printerProblem"
+	| "printerLost"
+	| "upkeepDue"
+	| "filamentShort"
 
 // Both times are HH:mm in Japan time.
 export interface QuietHours {
@@ -45,7 +51,12 @@ export class AlertSettings extends Data.Class<
 	Record<AlertEvent, boolean> & { readonly quietHours: QuietHours | undefined }
 > {
 	static fromApi(dto: AlertSettingsEncoded): AlertSettings {
-		return new AlertSettings({ ...dto, quietHours: dto.quietHours ?? undefined })
+		return new AlertSettings({
+			...dto,
+			// A server that stored its settings before this alert existed sends none, which means off.
+			filamentShort: dto.filamentShort ?? false,
+			quietHours: dto.quietHours ?? undefined,
+		})
 	}
 }
 

@@ -2,9 +2,14 @@ import { Effect } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { getCashTotal } from "../../application/use-case/get-cash-total"
 import { GetOwnPrintsInput, getOwnPrints } from "../../application/use-case/get-own-prints"
+import {
+	GetPrintStatisticsInput,
+	getPrintStatistics,
+} from "../../application/use-case/get-print-statistics"
 import { GetYearReportInput, getYearReport } from "../../application/use-case/get-year-report"
 import { CashTotal } from "../../domain/models/cash-total"
 import { OwnPrints } from "../../domain/models/own-prints"
+import { PrintStatistics } from "../../domain/models/print-statistics"
 import { YearReport } from "../../domain/models/year-report"
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
@@ -31,7 +36,19 @@ const GetOwnPrintsTool = Tool.make("GetOwnPrints", {
 	success: OwnPrints,
 }).annotate(Tool.Readonly, true)
 
-export const ReportsToolkit = Toolkit.make(GetYearReportTool, GetCashTotalTool, GetOwnPrintsTool)
+const GetPrintStatisticsTool = Tool.make("GetPrintStatistics", {
+	description:
+		"Read statistics of the recorded print jobs only: counts, minutes, grams and the success rate, by month, design and filament. stock is the stock prints that are not flagged for review, and months, designs and filaments count only those. apart lists every other print separately and never mixes it into stock: review (flagged for review, whatever the purpose), test, personal and gift. The success rate is completed divided by completed plus failed, in percent, and null when none did either, so cancelled runs stay out of it. A run with no recorded minutes or grams adds nothing to them and is counted in runsWithoutMinutes and runsWithoutGrams, so the totals are at least what they show. No money is worked out here. Pass a year to count only the prints started that year in Japan.",
+	parameters: GetPrintStatisticsInput,
+	success: PrintStatistics,
+}).annotate(Tool.Readonly, true)
+
+export const ReportsToolkit = Toolkit.make(
+	GetYearReportTool,
+	GetCashTotalTool,
+	GetOwnPrintsTool,
+	GetPrintStatisticsTool,
+)
 
 export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 	Effect.gen(function* () {
@@ -43,6 +60,8 @@ export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 			GetYearReport: (input) => getYearReport(input).pipe(Effect.provide(services), Effect.orDie),
 			GetCashTotal: () => getCashTotal({}).pipe(Effect.provide(services), Effect.orDie),
 			GetOwnPrints: (input) => getOwnPrints(input).pipe(Effect.provide(services), Effect.orDie),
+			GetPrintStatistics: (input) =>
+				getPrintStatistics(input).pipe(Effect.provide(services), Effect.orDie),
 		}
 	}),
 )

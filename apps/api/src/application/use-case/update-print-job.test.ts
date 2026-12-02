@@ -338,6 +338,7 @@ const makeTestLive = (store: Store) => {
 				}),
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: unused,
 			findForUpdate: (id) =>
 				Effect.sync(() => {
