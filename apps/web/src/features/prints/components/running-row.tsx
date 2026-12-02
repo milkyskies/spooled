@@ -21,6 +21,9 @@ export function RunningRow() {
 			<span className="min-w-0 flex-1">
 				<span className="block type-heading wrap-anywhere">{running.name}</span>
 				<span className="block text-sm font-medium text-live">{running.label}</span>
+				{running.fault && (
+					<span className="block text-sm font-medium text-late wrap-anywhere">{running.fault}</span>
+				)}
 			</span>
 			<span className="shrink-0 text-right">
 				<span className="block type-heading">{running.progress}</span>

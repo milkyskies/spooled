@@ -4,6 +4,7 @@ import { IdGeneratorLive } from "./domain/services/id-generator"
 import { PrinterMonitorLive } from "./domain/services/printer-monitor"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
+import { PrinterErrorTextsLive } from "./infrastructure/printer/error-texts"
 import { McpServerStdioLive } from "./presentation/mcp/server"
 
 // Stdio is the MCP protocol wire, so this entry point installs no logger on stdout.
@@ -11,6 +12,7 @@ McpServerStdioLive.pipe(
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),
 	Layer.provide(PrinterMonitorLive),
+	Layer.provide(PrinterErrorTextsLive),
 	Layer.provide(SqlLive),
 	Layer.launch,
 	BunRuntime.runMain,

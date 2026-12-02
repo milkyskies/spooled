@@ -25,6 +25,7 @@ import { PrintQuestionRepositoryLive } from "./print-question-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
+import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
@@ -33,6 +34,7 @@ import { StockRepositoryLive } from "./stock-repository"
 import { TaskRepositoryLive } from "./task-repository"
 import { TransactorLive } from "./transactor"
 import { TrayProfileRepositoryLive } from "./tray-profile-repository"
+import { UpkeepRepositoryLive } from "./upkeep-repository"
 import { WorkshopItemRepositoryLive } from "./workshop-item-repository"
 
 export const RepositoriesLive = Layer.mergeAll(
@@ -70,5 +72,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	AlertRepositoryLive,
 	AlertPhoneRepositoryLive,
 	AlertSettingsRepositoryLive,
+	UpkeepRepositoryLive,
+	ReorderSettingsRepositoryLive,
 	TransactorLive,
 )

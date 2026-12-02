@@ -6,7 +6,7 @@ With this feature, the shelf page gets a search box. Example: typing "white" sho
 
 spooled today lists the shelf grouped by material, with no search. The tool that lists spools filters by status and by one filament key only.
 
-**Status.** proposed, nothing built · **Owns.** what the search matches and how results show · **Needs.** nothing · **Size.** small
+**Status.** built (as built below) · **Owns.** what the search matches and how results show · **Needs.** nothing · **Size.** small
 
 ## Decision
 
@@ -76,6 +76,13 @@ The assistants get the same text search on the spool listing tool, so a request 
 - A full-width query finds the same spools as its half-width form.
 - A colour word finds spools by derived colour.
 - The assistant tool and the page agree on the same query.
+
+## As built
+
+- The search runs on the server, in the spool listing, so the page and the assistants use one matcher. The shelf asks for the words 250 ms after the last key.
+- Empty spools stay hidden unless Include empty spools is on.
+- Nothing matching says so and quotes the words.
+- Not built: highlighting the matched words, and the offer to include empty spools when only empty ones match.
 
 ## Open
 

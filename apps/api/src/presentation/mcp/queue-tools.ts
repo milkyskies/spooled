@@ -21,6 +21,7 @@ import type { NozzleRepository } from "../../domain/repositories/nozzle-reposito
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -74,6 +75,7 @@ export const QueueToolkit = Toolkit.make(
 export const QueueToolHandlersLive = QueueToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
+			| PrinterSlotRepository
 			| QueueRepository
 			| NozzleRepository
 			| BedRepository

@@ -564,4 +564,46 @@ describe("rememberPlate", () => {
 			expect(print?.lastLayer).toEqual(Option.none())
 		})
 	})
+
+	describe("faults of a run", () => {
+		const shift = { attr: 0x05008000, code: 0x00020099 }
+		const keys = (events: ReadonlyArray<PrinterEvent>) =>
+			(endedPrints(events)[0]?.faults ?? Option.none()).pipe(
+				Option.map((faults) => faults.map(({ key }) => key)),
+			)
+
+		it("keeps a fault the printer drops as the print ends", () => {
+			expect(
+				keys([
+					connected,
+					idle,
+					printing("7"),
+					reported({ hms: [shift] }),
+					reported({ gcodeState: "FAILED", hms: [] }),
+				]),
+			).toEqual(Option.some(["0500800000020099"]))
+		})
+
+		it("ignores a fault that was listed before the print began", () => {
+			expect(
+				keys([
+					connected,
+					reported({ gcodeState: "IDLE", hms: [shift] }),
+					printing("7"),
+					reported({ gcodeState: "FAILED" }),
+				]),
+			).toEqual(Option.some([]))
+		})
+
+		it("takes a cancel echo for no fault", () => {
+			expect(
+				keys([
+					connected,
+					idle,
+					printing("7"),
+					reported({ gcodeState: "FAILED", printError: 0x0300400c }),
+				]),
+			).toEqual(Option.some([]))
+		})
+	})
 })

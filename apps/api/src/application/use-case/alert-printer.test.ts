@@ -10,6 +10,7 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { Transactor } from "../../domain/repositories/transactor"
 import { unknownSetup } from "../../domain/services/current-setup"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { printerErrorTextsOf } from "../../domain/services/printer-error-texts"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { ProblemReading } from "../../domain/services/printer-problem"
 import { checkPrinterSilence } from "./check-printer-silence"
@@ -54,12 +55,17 @@ const onThePrinter: RunningPrint = {
 	updatedAt: new Date(0),
 }
 
-const testLive = (store: AlertStore, prints: ReadonlyArray<RunningPrint> = []) => {
+const testLive = (
+	store: AlertStore,
+	prints: ReadonlyArray<RunningPrint> = [],
+	texts: Readonly<Record<string, string>> = {},
+) => {
 	let nextId = 0
 
 	return Layer.mergeAll(
 		makeAlertsLive(store),
 		PrinterMonitorLive,
+		printerErrorTextsOf(texts),
 		Layer.succeed(RunningPrintRepository, {
 			findAll: () => Effect.succeed(prints),
 			insert: unused,
@@ -191,6 +197,32 @@ describe("printer stopped on a problem", () => {
 			yield* notePrinterProblem(jammed(true, 0x07008001))
 
 			expect(subjects(store)).toMatchObject([{ code: 0x03008004 }, { code: 0x07008001 }])
+		}).pipe(Effect.provide(testLive(store)))
+	})
+
+	it.effect("carries Bambu's sentence for the code", () => {
+		const store = makeAlertStore()
+
+		return Effect.gen(function* () {
+			yield* notePrinterProblem(jammed(true, 0x05008099))
+
+			expect(subjects(store)).toMatchObject([
+				{ code: 0x05008099, text: Option.some("AI detected potential print shift or collapse.") },
+			])
+		}).pipe(
+			Effect.provide(
+				testLive(store, [], { "05008099": "AI detected potential print shift or collapse." }),
+			),
+		)
+	})
+
+	it.effect("carries no sentence for a code the table lacks", () => {
+		const store = makeAlertStore()
+
+		return Effect.gen(function* () {
+			yield* notePrinterProblem(jammed(true))
+
+			expect(subjects(store)).toMatchObject([{ text: Option.none() }])
 		}).pipe(Effect.provide(testLive(store)))
 	})
 })
