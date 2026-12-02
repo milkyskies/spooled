@@ -25,6 +25,7 @@ import { settlePrints } from "../../application/use-case/settle-prints"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
+import { AlertRepository } from "../../domain/repositories/alert-repository"
 import { BedRepository } from "../../domain/repositories/bed-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
@@ -32,6 +33,7 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { AlertChannel } from "../../domain/services/alert-channel"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -615,6 +617,42 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						grams: [950],
 						queue: [],
 					})
+				}),
+			)
+
+			it.effect("announces a print once over restarts, with the grams its job recorded", () =>
+				Effect.gen(function* () {
+					yield* workshop
+					const alerts = yield* AlertRepository
+					const announcing = Effect.provideService(AlertChannel, {
+						publicKey: Option.some("public-key"),
+						send: () => Effect.void,
+					})
+
+					yield* announcing(
+						server([...started(), finished], { file: Effect.die("the disk is full") }),
+					)
+
+					expect(yield* alerts.findLatest(10)).toMatchObject([
+						{ subject: { outcome: "success", recorded: Option.none() } },
+					])
+
+					yield* announcing(server([connected], { file: fromFile }))
+					yield* announcing(
+						server([connected, full({ gcodeState: "FINISH", progress: 100 })], {
+							file: fromFile,
+						}),
+					)
+
+					const [job] = (yield* stored).jobs
+
+					expect(yield* alerts.findLatest(10)).toMatchObject([
+						{
+							subject: {
+								recorded: Option.some({ printJobId: job?.id, grams: Option.some(50) }),
+							},
+						},
+					])
 				}),
 			)
 

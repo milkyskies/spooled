@@ -38,6 +38,7 @@ import { RecordPrintJobInput } from "../../application/use-case/record-print-job
 import { RecordShipmentDetails } from "../../application/use-case/record-shipment"
 import { RecordSpoolPurchaseInput } from "../../application/use-case/record-spool-purchase"
 import { RecordStockMovementInput } from "../../application/use-case/record-stock-movement"
+import { RegisterAlertPhoneInput } from "../../application/use-case/register-alert-phone"
 import { ReorderListingImagesDetails } from "../../application/use-case/reorder-listing-images"
 import { SetDesignSizesDetails } from "../../application/use-case/set-design-sizes"
 import { SetFittedChanges } from "../../application/use-case/set-fitted"
@@ -45,6 +46,7 @@ import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-f
 import { SetPlatformRulesChanges } from "../../application/use-case/set-platform-rules"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
+import { UpdateAlertSettingsChanges } from "../../application/use-case/update-alert-settings"
 import { UpdateBedChanges } from "../../application/use-case/update-bed"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
 import { UpdateExpenseChanges } from "../../application/use-case/update-expense"
@@ -60,6 +62,11 @@ import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
+import { AlertOverview } from "../../domain/models/alert-entry"
+import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
+import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
+import { AlertSettings } from "../../domain/models/alert-settings"
+import { AlertsNotSetUp } from "../../domain/models/alerts-not-set-up"
 import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
@@ -851,6 +858,34 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 )
 
+// Alerts are for the owner's phone, so they have no MCP tools.
+const AlertsGroup = HttpApiGroup.make("alerts").add(
+	HttpApiEndpoint.get("getAlertOverview", "/alerts", {
+		success: AlertOverview,
+	}),
+	HttpApiEndpoint.patch("updateAlertSettings", "/alerts/settings", {
+		payload: UpdateAlertSettingsChanges,
+		success: AlertSettings,
+	}),
+	HttpApiEndpoint.post("registerAlertPhone", "/alerts/phones", {
+		payload: RegisterAlertPhoneInput,
+		success: AlertPhone,
+		error: AlertsNotSetUp.pipe(HttpApiSchema.status(409)),
+	}),
+	HttpApiEndpoint.delete("removeAlertPhone", "/alerts/phones/:id", {
+		params: { id: AlertPhoneId },
+		success: HttpApiSchema.NoContent,
+	}),
+	HttpApiEndpoint.post("sendTestAlert", "/alerts/phones/:id/test", {
+		params: { id: AlertPhoneId },
+		success: HttpApiSchema.NoContent,
+		error: [
+			AlertPhoneNotFound.pipe(HttpApiSchema.status(404)),
+			AlertsNotSetUp.pipe(HttpApiSchema.status(409)),
+		],
+	}),
+)
+
 export class Api extends HttpApi.make("api")
 	.add(
 		DesignsGroup,
@@ -876,5 +911,6 @@ export class Api extends HttpApi.make("api")
 		PlatesGroup,
 		QueueGroup,
 		PrinterGroup,
+		AlertsGroup,
 	)
 	.prefix("/api") {}

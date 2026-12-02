@@ -8919,10 +8919,443 @@
 					}
 				}
 			}
+		},
+		"/api/alerts": {
+			"get": {
+				"tags": [
+					"alerts"
+				],
+				"operationId": "alerts.getAlertOverview",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "AlertOverview",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertOverviewEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/alerts/settings": {
+			"patch": {
+				"tags": [
+					"alerts"
+				],
+				"operationId": "alerts.updateAlertSettings",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "AlertSettings",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertSettingsEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"printFinished": {
+										"type": "boolean"
+									},
+									"printFailed": {
+										"type": "boolean"
+									},
+									"printerProblem": {
+										"type": "boolean"
+									},
+									"printerLost": {
+										"type": "boolean"
+									},
+									"quietHours": {
+										"anyOf": [
+											{
+												"type": "object",
+												"properties": {
+													"start": {
+														"type": "string",
+														"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+													},
+													"end": {
+														"type": "string",
+														"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+													}
+												},
+												"required": [
+													"start",
+													"end"
+												],
+												"additionalProperties": false
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/alerts/phones": {
+			"post": {
+				"tags": [
+					"alerts"
+				],
+				"operationId": "alerts.registerAlertPhone",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "AlertPhone",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertPhoneEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "AlertsNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertsNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"endpoint": {
+										"type": "string",
+										"maxLength": 2000
+									},
+									"keys": {
+										"type": "object",
+										"properties": {
+											"p256dh": {
+												"type": "string",
+												"pattern": "^[A-Za-z0-9_-]{87}=?$"
+											},
+											"auth": {
+												"type": "string",
+												"pattern": "^[A-Za-z0-9_-]{22}(==)?$"
+											}
+										},
+										"required": [
+											"p256dh",
+											"auth"
+										],
+										"additionalProperties": false
+									},
+									"label": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"endpoint",
+									"keys",
+									"label"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/alerts/phones/{id}": {
+			"delete": {
+				"tags": [
+					"alerts"
+				],
+				"operationId": "alerts.removeAlertPhone",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					}
+				}
+			}
+		},
+		"/api/alerts/phones/{id}/test": {
+			"post": {
+				"tags": [
+					"alerts"
+				],
+				"operationId": "alerts.sendTestAlert",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "AlertPhoneNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertPhoneNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "AlertsNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AlertsNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
 		}
 	},
 	"components": {
 		"schemas": {
+			"AlertsNotSetUpEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"AlertsNotSetUp"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"AlertPhoneNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"AlertPhoneNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"AlertPhoneEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"label": {
+						"type": "string"
+					},
+					"createdAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"label",
+					"createdAt"
+				],
+				"additionalProperties": false
+			},
+			"AlertSettingsEncoded": {
+				"type": "object",
+				"properties": {
+					"printFinished": {
+						"type": "boolean"
+					},
+					"printFailed": {
+						"type": "boolean"
+					},
+					"printerProblem": {
+						"type": "boolean"
+					},
+					"printerLost": {
+						"type": "boolean"
+					},
+					"quietHours": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"start": {
+										"type": "string",
+										"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+									},
+									"end": {
+										"type": "string",
+										"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+									}
+								},
+								"required": [
+									"start",
+									"end"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"printFinished",
+					"printFailed",
+					"printerProblem",
+					"printerLost",
+					"quietHours"
+				],
+				"additionalProperties": false
+			},
+			"AlertOverviewEncoded": {
+				"type": "object",
+				"properties": {
+					"publicKey": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"settings": {
+						"$ref": "#/components/schemas/AlertSettingsEncoded"
+					},
+					"phones": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/AlertPhoneEncoded"
+						}
+					},
+					"alerts": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/AlertEntryEncoded"
+						}
+					}
+				},
+				"required": [
+					"publicKey",
+					"settings",
+					"phones",
+					"alerts"
+				],
+				"additionalProperties": false
+			},
+			"AlertEntryEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"title": {
+						"type": "string"
+					},
+					"body": {
+						"type": "string"
+					},
+					"path": {
+						"type": "string"
+					},
+					"status": {
+						"type": "string",
+						"enum": [
+							"waiting",
+							"held",
+							"sending",
+							"retrying",
+							"delivered",
+							"partlyDelivered",
+							"notDelivered"
+						]
+					},
+					"note": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"createdAt",
+					"title",
+					"body",
+					"path",
+					"status",
+					"note"
+				],
+				"additionalProperties": false
+			},
 			"LivePrinterStatus": {
 				"type": "object",
 				"properties": {
@@ -17610,6 +18043,9 @@
 		},
 		{
 			"name": "printer"
+		},
+		{
+			"name": "alerts"
 		}
 	]
 }

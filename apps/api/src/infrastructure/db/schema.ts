@@ -18,6 +18,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
@@ -474,6 +475,39 @@ export const runningPrintTable = pgTable("running_print", {
 	attempts: integer("attempts").notNull().default(0),
 	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" }),
 	lastError: text("last_error"),
+	...timestamps(),
+})
+
+// Something to tell the owner. A row is written with the record it is about, and the sender reads it afterwards.
+export const alertTable = pgTable(
+	"alert",
+	{
+		id: uuid("id").primaryKey(),
+		key: text("key").notNull(),
+		subject: jsonb("subject").notNull(),
+		state: text("state").notNull(),
+		delivery: jsonb("delivery").notNull(),
+		dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }),
+		// Set once the key is free to be announced again.
+		closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+		...timestamps(),
+	},
+	(table) => [
+		uniqueIndex("alert_open_key_idx").on(table.key).where(sql`${table.closedAt} is null`),
+		index("alert_due_at_idx").on(table.dueAt),
+		index("alert_state_idx").on(table.state),
+		index("alert_created_at_idx").on(table.createdAt),
+		check("alert_state_check", isOneOf(table.state, AlertState.literals)),
+	],
+)
+
+// A phone's web push registration. The address and keys are secrets: whoever holds them and the server's keys can send to the phone.
+export const alertPhoneTable = pgTable("alert_phone", {
+	id: uuid("id").primaryKey(),
+	endpoint: text("endpoint").notNull().unique(),
+	p256dh: text("p256dh").notNull(),
+	auth: text("auth").notNull(),
+	label: text("label").notNull(),
 	...timestamps(),
 })
 

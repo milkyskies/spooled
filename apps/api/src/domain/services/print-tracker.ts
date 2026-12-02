@@ -23,7 +23,7 @@ import {
 } from "./run-continuity"
 
 // The codes a Bambu printer reports when the user cancels. A cancelled print ends as FAILED like any other.
-const cancelCodes: ReadonlySet<number> = new Set([0x0300400c, 0x0500400e])
+export const cancelCodes: ReadonlySet<number> = new Set([0x0300400c, 0x0500400e])
 
 const phaseOf = (gcodeState: string | undefined): Phase => {
 	switch (gcodeState) {
@@ -576,9 +576,9 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 	return [{ ...tracker, run }, []]
 }
 
-// The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's.
+// The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
 const reconnect = (tracker: PrintTracker): Step => {
-	const { taskId, jobId, subtaskId, subtaskName, startTime, ...latest } = tracker.latest
+	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, ...latest } = tracker.latest
 	const run = Option.map(tracker.run, (current) => ({
 		...current,
 		continuity: interrupted(current.continuity),

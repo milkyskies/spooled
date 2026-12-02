@@ -11,6 +11,7 @@ const screens = [
 	{ to: "/tasks", label: "Tasks" },
 	{ to: "/money", label: "Money" },
 	{ to: "/tools", label: "Tools" },
+	{ to: "/settings", label: "Settings" },
 ] as const
 
 export function AppNav() {

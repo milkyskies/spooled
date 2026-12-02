@@ -5,6 +5,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
+import { AlertsHandlersLive } from "./alert-handlers"
 import { Api } from "./api"
 import { apiKeyAuthLive } from "./api-key-auth"
 import { BedsHandlersLive } from "./bed-handlers"
@@ -56,6 +57,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PlatesHandlersLive,
 		QueueHandlersLive,
 		PrinterHandlersLive,
+		AlertsHandlersLive,
 	]),
 )
 

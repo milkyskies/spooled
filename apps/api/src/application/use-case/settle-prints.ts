@@ -4,17 +4,21 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { Transactor } from "../../domain/repositories/transactor"
 import { mergeSlots } from "../../domain/services/merge-slots"
 import { waitAfterAttempt } from "../../domain/services/settle-schedule"
+import { completePrintAlert } from "./alert-print-end"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
 import { startQueuedPlate } from "./start-queued-plate"
 
-// The job is stored and the running print removed in one transaction, so a print is recorded once.
+// The job is stored, its alert completed and the running print removed in one transaction, so a print is recorded once.
 const store = (print: RunningPrint, report: ReportedPrint) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
 		const transactor = yield* Transactor
 		const job = yield* transactor.run(
-			recordReportedPrint(report).pipe(Effect.tap(() => running.remove(print.run.firstSeenAt))),
+			recordReportedPrint(report).pipe(
+				Effect.tap(() => running.remove(print.run.firstSeenAt)),
+				Effect.tap((recorded) => completePrintAlert(print.run.printerJobId, recorded)),
+			),
 		)
 
 		yield* Effect.logInfo("recorded a print").pipe(

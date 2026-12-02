@@ -505,3 +505,41 @@ One saved correction. Rows are only added.
 - `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
 
 The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.
+
+## P. Phone alerts
+
+spooled sends a short message to each registered phone through [Web Push](specs/eyes/phone-alerts.md#as-built). Alerts are off unless `VAPID_PUBLIC_KEY` and `VAPID_PRIVATE_KEY` are set: no alert is written, none is sent, and registering a phone answers 409 `AlertsNotSetUp`. Delivery sits behind the `AlertChannel` service, so another service can replace Web Push.
+
+### alert
+- `id`, `key` (text), `subject` (jsonb, the facts the message is written from), `createdAt`, `updatedAt`.
+- `state` (`Waiting`, `Held`, `Sending`, `Sent`, `Summarised`, `NotSent`), `delivery` (jsonb, the state of the send to each phone), `dueAt` (nullable, when the sender looks at the row next).
+- `closedAt` (nullable). `key` is unique among the rows where `closedAt` is null, so a thing is announced once, over restarts, reconnects and repeated reports.
+
+### alert_phone
+- `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
+
+### Settings
+The `setting` row with the key `alerts` holds one switch per event, all on by default, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default).
+
+### The alerts
+| Event | Written | `key` |
+|---|---|---|
+| Print finished, failed or cancelled | In the transaction that stores the [print's end](#running-prints) | `end:` and the `printerJobId` |
+| Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
+| Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
+| Test | When the owner asks, for one phone | `test:` and the alert's id |
+| Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
+
+- An end that nobody saw gives no alert. An end reported late gives one marked "reported late", unless the print was last heard of more than 6 hours earlier.
+- An end alert waits up to 30 s for the job to be recorded. The settlement transaction adds the job's page and grams to the message and lets it go at once.
+- The message holds the plate name, minutes, progress, grams or the printer's error code. It holds no access code, serial number, key or customer detail.
+
+### Sending
+- A sender looks every 2 s, outside every transaction that records a print. An attempt is given 10 s.
+- A failed attempt is tried again after 10 s, 30 s, 1 min and then every 2 min, until 15 minutes after the alert was ready. A refusal that cannot change is not tried again.
+- A phone the push service no longer knows (404 or 410) is deleted.
+- In quiet hours nothing is sent except a test. Held alerts go out as one summary when quiet hours end.
+- A push endpoint must be `https` with a public name and no port. The address the name resolves to is checked as the connection is made, a private one is refused, and no redirect is followed.
+
+### Routes
+`GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.

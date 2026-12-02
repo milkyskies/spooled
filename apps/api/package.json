@@ -26,13 +26,15 @@
 		"effect": "^4.0.4",
 		"fast-xml-parser": "^5.12.1",
 		"fflate": "^0.8.3",
-		"mqtt": "^5.16.1"
+		"mqtt": "^5.16.1",
+		"web-push": "^4.0.0"
 	},
 	"devDependencies": {
 		"@biomejs/biome": "^2.5.15",
 		"@effect/vitest": "^4.0.4",
 		"@milkyskies/biome-config": "^0.1.2",
 		"@types/bun": "^1.4.3",
+		"@types/web-push": "^3.6.4",
 		"drizzle-kit": "1.0.0-rc.5-5935859",
 		"typescript": "^7.0.2",
 		"vitest": "^5.0.4"

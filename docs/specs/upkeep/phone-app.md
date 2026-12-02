@@ -6,7 +6,7 @@ With this feature, the owner adds spooled to the phone's home screen. It opens f
 
 Bambuddy is installable as an app, shows progress in the tab title and draws a small progress ring in place of the tab icon. Its changelog has bugs worth reading before we build ours. Per that changelog, Chrome on Android stopped offering to install by itself in 2022, so a site needs its own Install button. iPhone has no install button at all, only Safari's "Add to Home Screen". Icons with no padding were cut at the corners on both. A tab hidden for five minutes froze its title, because browsers slow down the timers of hidden tabs. And after every update an installed copy kept the old files.
 
-**Status.** proposed, not built (no manifest, no icons, no service worker, one fixed title) · **Owns.** installing spooled as a phone app, progress in the tab title, and opening it away from home · **Needs.** nothing for the title. A secure address for the install · **Size.** medium
+**Status.** proposed, not built. [Phone alerts](../eyes/phone-alerts.md) added icons, a manifest with a name and a start address, and a service worker for push and taps only. Full screen, saved page files, the install button, the update bar and the title are not built · **Owns.** installing spooled as a phone app, progress in the tab title, and opening it away from home · **Needs.** nothing for the title. A secure address for the install · **Size.** medium
 
 ## Decision
 

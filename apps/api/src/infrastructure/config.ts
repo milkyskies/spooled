@@ -1,4 +1,4 @@
-import { Config, Option } from "effect"
+import { Config, Option, Redacted } from "effect"
 
 export const AppConfig = Config.all({
 	databaseUrl: Config.Redacted("DATABASE_URL"),
@@ -16,3 +16,27 @@ export const PrinterConfig = Config.all({
 	accessCode: Config.option(Config.Redacted("PRINTER_ACCESS_CODE")),
 }).pipe(Config.map(Option.all))
 export type PrinterConnection = Option.Option.Value<Config.Success<typeof PrinterConfig>>
+
+// An empty value is how .env.example leaves a setting unset.
+const filled = <A>(value: Option.Option<A>, text: (value: A) => string) =>
+	Option.filter(value, (present) => text(present).trim() !== "")
+
+// The keys that sign web push messages. Without both of them phone alerts are off.
+export const VapidConfig = Config.all({
+	publicKey: Config.option(Config.String("VAPID_PUBLIC_KEY")),
+	privateKey: Config.option(Config.Redacted("VAPID_PRIVATE_KEY")),
+	subject: Config.option(Config.String("VAPID_SUBJECT")),
+}).pipe(
+	Config.map(({ publicKey, privateKey, subject }) => ({
+		publicKey: filled(publicKey, (key) => key),
+		privateKey: filled(privateKey, Redacted.value),
+		subject: filled(subject, (text) => text).pipe(
+			Option.getOrElse(() => "mailto:owner@example.com"),
+		),
+	})),
+)
+export type VapidKeys = {
+	readonly publicKey: string
+	readonly privateKey: Redacted.Redacted
+	readonly subject: string
+}

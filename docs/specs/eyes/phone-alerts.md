@@ -6,7 +6,7 @@ With this feature, spooled sends a short message to the owner's phone when somet
 
 Bambuddy once had browser push built in. Its changelog says it was replaced with standard notification services (ntfy, Pushover, Telegram and others), and gives no reason. spooled's web app has no push code at all today, and the server has no way to message anyone.
 
-**Status.** proposed, not built · **Owns.** which events send a message, when messages are held, the daily digest, what a message carries and what leaves the home network · **Needs.** the printer connection, a way to reach the phone, and for the photo the [camera](camera.md) · **Size.** large
+**Status.** built in part, see [As built](#as-built), not tried on the owner's phone · **Owns.** which events send a message, when messages are held, the daily digest, what a message carries and what leaves the home network · **Needs.** the printer connection, a way to reach the phone, and for the photo the [camera](camera.md) · **Size.** large
 
 ## Decision
 
@@ -43,6 +43,17 @@ The owner sets a start and an end time, such as 23:00 to 07:00, using the server
 ### Daily digest
 
 One message at a chosen time, such as 08:00. Proposal for the content: prints finished and failed since the last digest, spools that are low, and the orders the owner has to ship today, because spooled knows the orders and Bambuddy does not. The digest is sent even when its time falls inside quiet hours. Bambuddy once lost digests that fell in quiet hours and ones that failed to send, and fixed both: a failed digest is kept for the next one and entries older than two days are dropped.
+
+## As built
+
+Built with Web Push, the list of alerts, the phone registrations, a switch per event and quiet hours. The [data model](../../data-model-phase-2.md#p-phone-alerts) holds the rules.
+
+- The events are print finished, print failed or cancelled, printer stopped on a problem and printer lost during a print, all on by default. A problem shows the printer's own code, such as 0300-8004, because [printer errors](../control/printer-errors.md) is not built. A failed print gives no reason.
+- Nothing breaks through quiet hours, which are off by default and follow Japan time. A test alert goes through, because the person holding the phone asked for it.
+- An end nobody saw gives no alert.
+- One printer-lost alert is sent per print, even when the printer is lost twice.
+- Not built: the filament shortfall alert, the progress milestones, the planned pause alert, the daily digest, the answer buttons, the photo, turning alerts off for a test print, and hiding plate names.
+- Alerts are not tried on the owner's phone. The server needs the push keys first (`apps/api/.env.example`).
 
 ## Edge cases
 
