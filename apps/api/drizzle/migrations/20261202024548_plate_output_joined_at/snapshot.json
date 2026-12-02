@@ -1,11 +1,17 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "552565c6-8d9a-4220-936d-02f395fec0da",
+  "id": "c0e99355-d1ce-4399-9aa5-97cc9669060a",
   "prevIds": [
-    "fbd3ac64-9afd-4cd9-a146-5fa62836342f"
+    "b7d3a789-4242-4a91-af10-b9e3a51b4d58"
   ],
   "ddl": [
+    {
+      "isRlsEnabled": false,
+      "name": "action",
+      "entityType": "tables",
+      "schema": "public"
+    },
     {
       "isRlsEnabled": false,
       "name": "agent_write",
@@ -158,7 +164,31 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "plate_sliced_file",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "plate",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "plate_version_picture",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "plate_version_print",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "plate_version",
       "entityType": "tables",
       "schema": "public"
     },
@@ -177,6 +207,12 @@
     {
       "isRlsEnabled": false,
       "name": "platform",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "print_event",
       "entityType": "tables",
       "schema": "public"
     },
@@ -207,6 +243,12 @@
     {
       "isRlsEnabled": false,
       "name": "print_job",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "print_photo",
       "entityType": "tables",
       "schema": "public"
     },
@@ -272,6 +314,12 @@
     },
     {
       "isRlsEnabled": false,
+      "name": "sliced_file",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
       "name": "spool",
       "entityType": "tables",
       "schema": "public"
@@ -317,6 +365,162 @@
       "name": "workshop_item",
       "entityType": "tables",
       "schema": "public"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "event_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'waiting'",
+      "generated": null,
+      "identity": null,
+      "name": "state",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "subject",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "0",
+      "generated": null,
+      "identity": null,
+      "name": "attempts",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "next_attempt_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "locked_until",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "last_error",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "result",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "action"
     },
     {
       "type": "uuid",
@@ -3238,6 +3442,45 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "plate_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "sliced_file_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "stored_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "id",
       "entityType": "columns",
       "schema": "public",
@@ -3398,6 +3641,266 @@
       "entityType": "columns",
       "schema": "public",
       "table": "plate"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "plate_version_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "content_type",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "type": "bytea",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bytes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "plate_version_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "plate_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "number",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "commit",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "boolean",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "false",
+      "generated": null,
+      "identity": null,
+      "name": "uncommitted",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "changed",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'untested'",
+      "generated": null,
+      "identity": null,
+      "name": "verdict",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "verdict_reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "jsonb",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "'[]'",
+      "generated": null,
+      "identity": null,
+      "name": "measurements",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_version"
     },
     {
       "type": "uuid",
@@ -3645,6 +4148,123 @@
       "entityType": "columns",
       "schema": "public",
       "table": "platform"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "key",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "printer_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "plate_name",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "occurred_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_event"
     },
     {
       "type": "uuid",
@@ -4200,6 +4820,19 @@
       "default": null,
       "generated": null,
       "identity": null,
+      "name": "sliced_file_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_job"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
       "name": "left_nozzle_id",
       "entityType": "columns",
       "schema": "public",
@@ -4256,6 +4889,97 @@
       "entityType": "columns",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "content_type",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "bytea",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bytes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "byte_count",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_photo"
     },
     {
       "type": "uuid",
@@ -5464,6 +6188,97 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "fingerprint",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "filename",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "size_bytes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "bytea",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "bytes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "sliced_file"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "spool"
     },
     {
@@ -6354,6 +7169,27 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "state",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "action_state_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "actor",
           "isExpression": false,
           "asc": true,
@@ -6599,6 +7435,97 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "plate_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "stored_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "plate_sliced_file_plate_id_stored_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "plate_version_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "plate_version_print_version_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "printer_job_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "print_event_printer_job_id_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "print_job_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "print_event_print_job_id_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "print_job_id",
           "isExpression": false,
           "asc": true,
@@ -6622,6 +7549,34 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "print_job_edit"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "print_job_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "print_photo_print_job_id_created_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "print_photo"
     },
     {
       "nameExplicit": true,
@@ -6734,6 +7689,23 @@
       "entityType": "indexes",
       "schema": "public",
       "table": "workshop_item"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "event_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_event",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "action_event_id_print_event_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "action"
     },
     {
       "nameExplicit": true,
@@ -7146,6 +8118,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "plate_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "plate",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "plate_sliced_file_plate_id_plate_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "sliced_file_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "sliced_file",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "plate_sliced_file_sliced_file_id_sliced_file_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_sliced_file"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "design_id"
       ],
       "schemaTo": "public",
@@ -7159,6 +8165,74 @@
       "entityType": "fks",
       "schema": "public",
       "table": "plate"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "plate_version_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "plate_version",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "plate_version_picture_plate_version_id_plate_version_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "plate_version_print_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "plate_version_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "plate_version",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "plate_version_print_plate_version_id_plate_version_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_version_print"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "plate_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "plate",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "plate_version_plate_id_plate_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "plate_version"
     },
     {
       "nameExplicit": false,
@@ -7350,6 +8424,23 @@
     {
       "nameExplicit": false,
       "columns": [
+        "sliced_file_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "sliced_file",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "print_job_sliced_file_id_sliced_file_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "print_job"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "left_nozzle_id"
       ],
       "schemaTo": "public",
@@ -7397,6 +8488,23 @@
       "entityType": "fks",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "print_photo_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "print_photo"
     },
     {
       "nameExplicit": false,
@@ -7971,6 +9079,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "action_pkey",
+      "schema": "public",
+      "table": "action",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "agent_write_pkey",
       "schema": "public",
       "table": "agent_write",
@@ -8168,6 +9286,36 @@
     },
     {
       "columns": [
+        "plate_version_id"
+      ],
+      "nameExplicit": false,
+      "name": "plate_version_picture_pkey",
+      "schema": "public",
+      "table": "plate_version_picture",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "print_job_id"
+      ],
+      "nameExplicit": false,
+      "name": "plate_version_print_pkey",
+      "schema": "public",
+      "table": "plate_version_print",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "plate_version_pkey",
+      "schema": "public",
+      "table": "plate_version",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
         "id"
       ],
       "nameExplicit": false,
@@ -8191,6 +9339,16 @@
         "id"
       ],
       "nameExplicit": false,
+      "name": "print_event_pkey",
+      "schema": "public",
+      "table": "print_event",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
       "name": "print_job_edit_pkey",
       "schema": "public",
       "table": "print_job_edit",
@@ -8204,6 +9362,16 @@
       "name": "print_job_pkey",
       "schema": "public",
       "table": "print_job",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "print_photo_pkey",
+      "schema": "public",
+      "table": "print_photo",
       "entityType": "pks"
     },
     {
@@ -8284,6 +9452,16 @@
       "name": "shipment_pkey",
       "schema": "public",
       "table": "shipment",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "sliced_file_pkey",
+      "schema": "public",
+      "table": "sliced_file",
       "entityType": "pks"
     },
     {
@@ -8412,6 +9590,18 @@
       "entityType": "uniques",
       "schema": "public",
       "table": "plate"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "plate_id",
+        "number"
+      ],
+      "nullsNotDistinct": false,
+      "name": "plate_version_plate_id_number_unique",
+      "entityType": "uniques",
+      "schema": "public",
+      "table": "plate_version"
     },
     {
       "nameExplicit": false,
@@ -8554,6 +9744,17 @@
     {
       "nameExplicit": false,
       "columns": [
+        "key"
+      ],
+      "nullsNotDistinct": false,
+      "name": "print_event_key_key",
+      "schema": "public",
+      "table": "print_event",
+      "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "printer_job_id"
       ],
       "nullsNotDistinct": false,
@@ -8594,6 +9795,31 @@
       "schema": "public",
       "table": "product",
       "entityType": "uniques"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "fingerprint"
+      ],
+      "nullsNotDistinct": false,
+      "name": "sliced_file_fingerprint_key",
+      "schema": "public",
+      "table": "sliced_file",
+      "entityType": "uniques"
+    },
+    {
+      "value": "\"kind\" in ('move_queue_entry')",
+      "name": "action_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "action"
+    },
+    {
+      "value": "\"state\" in ('waiting', 'running', 'trying_again', 'done', 'gave_up', 'too_late', 'cancelled')",
+      "name": "action_state_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "action"
     },
     {
       "value": "(\"subject_kind\" is null) = (\"subject_ref\" is null)",
@@ -8911,6 +10137,27 @@
       "table": "plate"
     },
     {
+      "value": "\"content_type\" in ('image/jpeg', 'image/png', 'image/webp')",
+      "name": "plate_version_picture_content_type_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "plate_version_picture"
+    },
+    {
+      "value": "\"number\" > 0",
+      "name": "plate_version_number_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
+      "value": "\"verdict\" in ('untested', 'works', 'works-with-changes', 'failed')",
+      "name": "plate_version_verdict_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "plate_version"
+    },
+    {
       "value": "\"applies_to\" in ('items', 'items_and_shipping')",
       "name": "platform_fee_applies_to_check",
       "entityType": "checks",
@@ -8946,6 +10193,13 @@
       "table": "platform"
     },
     {
+      "value": "\"kind\" in ('print_started', 'print_ended')",
+      "name": "print_event_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_event"
+    },
+    {
       "value": "\"quantity\" > 0",
       "name": "print_job_output_quantity_check",
       "entityType": "checks",
@@ -8979,6 +10233,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "print_job"
+    },
+    {
+      "value": "\"content_type\" in ('image/jpeg', 'image/png', 'image/webp')",
+      "name": "print_photo_content_type_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_photo"
     },
     {
       "value": "\"answer\" in ('good', 'failed')",
