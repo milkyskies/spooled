@@ -1,9 +1,10 @@
 import { asc, eq, getColumns, inArray, type SQL, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Array as Arr, Effect, Layer, Option, Order, Schema, Struct } from "effect"
+import { Array as Arr, Effect, Layer, Option, Order, Record as Rec, Schema, Struct } from "effect"
 import { BedType } from "../../domain/models/bed"
-import { Filament, FilamentId } from "../../domain/models/filament"
+import { Filament, FilamentId, type StudioFilamentId } from "../../domain/models/filament"
 import { type FilamentLimits, FilamentLimitsFields } from "../../domain/models/filament-limits"
+import { FilamentRecipeFields } from "../../domain/models/filament-recipe"
 import { FilamentBedSetting, FilamentNozzleSetting } from "../../domain/models/filament-settings"
 import { StoredFilamentTest } from "../../domain/models/filament-test"
 import type { FilamentKey } from "../../domain/models/values"
@@ -28,9 +29,26 @@ const filaments = rowReaders(
 	Schema.Struct(Struct.omit(Filament.fields, ["nozzleSettings", "bedSettings", "limits", "tests"])),
 )
 const filamentIds = rowReaders(Schema.Struct({ id: FilamentId }))
-const nozzleSettings = rowReaders(
-	Schema.Struct({ filamentId: FilamentId, ...FilamentNozzleSetting.fields }),
-)
+const NozzleSettingRow = Schema.Struct({
+	filamentId: FilamentId,
+	...Struct.omit(FilamentNozzleSetting.fields, ["recipe"]),
+	...FilamentRecipeFields.fields,
+})
+const nozzleSettings = rowReaders(NozzleSettingRow)
+
+// The recipe is kept as columns of the nozzle setting, so a new value is one more column.
+const nestRecipe = ({
+	filamentId: _filamentId,
+	diameterMm,
+	slicerPreset,
+	nozzleTemperatureC,
+	...recipe
+}: typeof NozzleSettingRow.Type): FilamentNozzleSetting => ({
+	diameterMm,
+	slicerPreset,
+	nozzleTemperatureC,
+	recipe,
+})
 const bedSettings = rowReaders(
 	Schema.Struct({ filamentId: FilamentId, ...FilamentBedSetting.fields }),
 )
@@ -95,7 +113,7 @@ export const FilamentRepositoryLive = Layer.effect(
 					const ofFilament = ({ filamentId }: { readonly filamentId: FilamentId }) =>
 						filamentId === filament.id
 					const settings = {
-						nozzleSettings: nozzles.filter(ofFilament).map(Struct.omit(["filamentId"])),
+						nozzleSettings: nozzles.filter(ofFilament).map(nestRecipe),
 						bedSettings: Arr.sort(
 							beds.filter(ofFilament).map(Struct.omit(["filamentId"])),
 							inBambuStudioOrder,
@@ -119,6 +137,9 @@ export const FilamentRepositoryLive = Layer.effect(
 		const findByKey = (key: FilamentKey) =>
 			findWhere(eq(filamentTable.key, key)).pipe(Effect.map(Arr.head))
 
+		const findByStudioId = (studioId: StudioFilamentId) =>
+			findWhere(eq(filamentTable.studioId, studioId)).pipe(Effect.map(Arr.head))
+
 		// Drizzle rejects an insert with no rows.
 		const insertNozzleSettings = (
 			filamentId: FilamentId,
@@ -127,8 +148,9 @@ export const FilamentRepositoryLive = Layer.effect(
 			settings.length === 0
 				? Effect.void
 				: db.insert(filamentNozzleSettingTable).values(
-						settings.map((setting) => ({
+						settings.map(({ recipe, ...setting }) => ({
 							...setting,
+							...Rec.map(recipe, Option.getOrNull),
 							filamentId,
 							nozzleTemperatureC: Option.getOrNull(setting.nozzleTemperatureC),
 						})),
@@ -163,6 +185,7 @@ export const FilamentRepositoryLive = Layer.effect(
 						.values({
 							id: filament.id,
 							key: filament.key,
+							studioId: filament.studioId,
 							name: filament.name,
 							brand: filament.brand,
 							material: filament.material,
@@ -240,6 +263,6 @@ export const FilamentRepositoryLive = Layer.effect(
 				return yield* findByKey(key)
 			})
 
-		return FilamentRepository.of({ findAll, findByKey, insert, update })
+		return FilamentRepository.of({ findAll, findByKey, findByStudioId, insert, update })
 	}),
 )

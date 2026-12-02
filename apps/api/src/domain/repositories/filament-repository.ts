@@ -1,5 +1,5 @@
 import { Context, type Effect, type Option } from "effect"
-import type { Filament } from "../models/filament"
+import type { Filament, StudioFilamentId } from "../models/filament"
 import type { FilamentKey } from "../models/values"
 import type { DbError } from "./db-error"
 
@@ -7,6 +7,7 @@ export type NewFilament = Pick<
 	Filament,
 	| "id"
 	| "key"
+	| "studioId"
 	| "name"
 	| "brand"
 	| "material"
@@ -20,13 +21,16 @@ export type NewFilament = Pick<
 >
 
 // An absent key keeps the stored value. A list replaces the stored one.
-export type FilamentPatch = Partial<Omit<NewFilament, "id" | "key">>
+export type FilamentPatch = Partial<Omit<NewFilament, "id" | "key" | "studioId">>
 
 export class FilamentRepository extends Context.Service<
 	FilamentRepository,
 	{
 		readonly findAll: () => Effect.Effect<ReadonlyArray<Filament>, DbError>
 		readonly findByKey: (key: FilamentKey) => Effect.Effect<Option.Option<Filament>, DbError>
+		readonly findByStudioId: (
+			studioId: StudioFilamentId,
+		) => Effect.Effect<Option.Option<Filament>, DbError>
 		// None means the key is already taken.
 		readonly insert: (filament: NewFilament) => Effect.Effect<Option.Option<Filament>, DbError>
 		// None means no filament has the key.

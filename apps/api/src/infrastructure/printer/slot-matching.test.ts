@@ -4,7 +4,7 @@ import { TestClock } from "effect/testing"
 import { applyTrayReport } from "../../application/use-case/apply-tray-report"
 import { listSlots } from "../../application/use-case/list-slots"
 import { loadSpool } from "../../application/use-case/load-spool"
-import { Filament, FilamentId, Material } from "../../domain/models/filament"
+import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/models/filament"
 import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ListedSpool, Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
 import { TrayProfile } from "../../domain/models/tray-profile"
@@ -28,6 +28,7 @@ const stamps = { createdAt: new Date(0), updatedAt: new Date(0) }
 const filament = (n: number, material: string, colourHex: string) =>
 	new Filament({
 		id: FilamentId.make(uuid(n)),
+		studioId: StudioFilamentId.make("P0000000"),
 		key: FilamentKey.make(`filament-${n}`),
 		name: `Filament ${n}`,
 		brand: "Elegoo",
@@ -151,6 +152,7 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 		Layer.succeed(FilamentRepository, {
 			findAll: () => Effect.succeed(filaments),
 			findByKey: unused,
+			findByStudioId: unused,
 			update: unused,
 			insert: unused,
 		}),
@@ -166,6 +168,8 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 				Effect.sync(() => Option.fromNullishOr(spools.find((one) => one.id === id))),
 			insert: unused,
 			update: unused,
+			changeGrams: unused,
+			findChanges: unused,
 		}),
 		Layer.succeed(IdGenerator, { nextId: () => Effect.sync(() => uuid(900 + ++nextId)) }),
 		Layer.succeed(Transactor, { run: (effect) => effect }),

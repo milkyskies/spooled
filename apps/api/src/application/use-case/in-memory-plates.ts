@@ -44,6 +44,7 @@ export const makePlates = ({ plates, products = [], printed = [], queued = [] }:
 		Layer.succeed(FilamentRepository, {
 			findAll: unused,
 			findByKey: () => Effect.succeedNone,
+			findByStudioId: () => Effect.succeedNone,
 			insert: unused,
 			update: unused,
 		}),

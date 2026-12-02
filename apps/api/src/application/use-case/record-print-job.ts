@@ -43,6 +43,7 @@ import type { SettingRepository } from "../../domain/repositories/setting-reposi
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { PlateMatch } from "../../domain/services/match-plate"
@@ -277,9 +278,29 @@ const storePrintJob = (input: PrintJobToStore) =>
 
 		// A refused insert means the same report was stored a moment ago, so its spools and stock are already counted.
 		if (inserted) {
+			const actor = yield* CurrentActor
+			const at = Option.getOrElse(input.finishedAt, () => input.startedAt)
+
 			yield* Effect.forEach(
 				usages,
-				({ spool, grams }) => spools.update(spool.id, spool.consume(grams)),
+				({ spool, grams }) => {
+					const used = spool.consume(grams)
+
+					return Effect.all(
+						[
+							spools.update(spool.id, { status: used.status }),
+							spools.changeGrams(spool.id, {
+								kind: "printed",
+								toGrams: used.remainingGrams,
+								at,
+								actor: actor.name,
+								reason: Option.none(),
+								printJobId: Option.some(id),
+							}),
+						],
+						{ discard: true },
+					)
+				},
 				{ discard: true },
 			)
 

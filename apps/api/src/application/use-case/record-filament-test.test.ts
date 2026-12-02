@@ -36,6 +36,7 @@ const makeTestLive = (stored: Array<StoredFilamentTest>, base: Filament = exampl
 			findAll: unused,
 			findByKey: (key) =>
 				Effect.sync(() => (key === base.key ? Option.some(read()) : Option.none())),
+			findByStudioId: unused,
 			insert: unused,
 			update: unused,
 		}),

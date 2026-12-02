@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect"
 import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
+import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
 import {
 	ColourHex,
 	DiameterMm,
@@ -17,6 +18,7 @@ import { FilamentRepository } from "../../domain/repositories/filament-repositor
 import { Transactor } from "../../domain/repositories/transactor"
 import { temperatureOutsideLimits } from "../../domain/services/filament-limits"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { studioIdOf } from "../../domain/services/studio-filament"
 import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
 export const CreateFilamentInput = Schema.Struct({
@@ -46,7 +48,7 @@ export const createFilament = (
 	input: CreateFilamentInput,
 ): Effect.Effect<
 	Filament,
-	DbError | DuplicateFilamentKey | TemperatureOutsideLimits,
+	DbError | DuplicateFilamentKey | DuplicateStudioId | TemperatureOutsideLimits,
 	FilamentRepository | IdGenerator | Transactor
 > =>
 	Effect.gen(function* () {
@@ -58,6 +60,7 @@ export const createFilament = (
 		const filament = {
 			id,
 			key: input.key,
+			studioId: studioIdOf(id),
 			name: input.name,
 			brand: input.brand,
 			material: input.material,
@@ -73,6 +76,20 @@ export const createFilament = (
 
 		if (Option.isSome(outside)) {
 			return yield* outside.value
+		}
+
+		// A filament with the same key holds the same identifier only when the key is taken, which the insert reports.
+		const taken = Option.filter(
+			yield* filaments.findByStudioId(filament.studioId),
+			(other) => other.key !== input.key,
+		)
+
+		if (Option.isSome(taken)) {
+			return yield* new DuplicateStudioId({
+				key: input.key,
+				studioId: filament.studioId,
+				takenBy: taken.value.key,
+			})
 		}
 
 		const inserted = yield* transactor.run(filaments.insert(filament))
