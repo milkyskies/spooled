@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { PlateVersions } from "@/features/designs/components/plate-versions"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
 import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
@@ -90,6 +91,7 @@ function PlateSheet(props: PlateSheetProps) {
 					{plate.notes}
 				</p>
 			)}
+			<PlateVersions plateId={plate.id} />
 		</li>
 	)
 }

@@ -130,6 +130,9 @@ import { PlateInUse } from "../../domain/models/plate-in-use"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
+import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
+import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
+import { PlateVersionPictureNotFound } from "../../domain/models/plate-version-picture-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintJobDetail } from "../../domain/models/print-job"
@@ -824,6 +827,40 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 	}),
 )
 
+const PlateVersionsGroup = HttpApiGroup.make("plateVersions").add(
+	HttpApiEndpoint.get("listPlateVersions", "/plates/:id/versions", {
+		params: { id: PlateId },
+		success: Schema.Array(PlateVersion),
+		error: PlateNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("getPlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		success: PictureBytes,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.put("putPlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		payload: PictureBytes,
+		success: PlateVersion,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.delete("deletePlateVersionPicture", "/plate-versions/:id/picture", {
+		params: { id: PlateVersionId },
+		success: PlateVersion,
+		error: [
+			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
+			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+)
+
 const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
@@ -909,6 +946,7 @@ export class Api extends HttpApi.make("api")
 		BedsGroup,
 		FittedGroup,
 		PlatesGroup,
+		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,
 		AlertsGroup,

@@ -36,6 +36,8 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import type { Measurement } from "../../domain/models/plate-version"
+import { Verdict } from "../../domain/models/plate-version"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
 import {
@@ -319,6 +321,67 @@ export const plateTable = pgTable(
 			isOneNumberOf(table.nozzleDiameterMm, NozzleDiameterMm.literals),
 		),
 		check("plate_bed_type_check", isOneOf(table.bedType, BedType.literals)),
+	],
+)
+
+// A version begins when a plate is sliced after its newest version has been printed.
+export const plateVersionTable = pgTable(
+	"plate_version",
+	{
+		id: uuid("id").primaryKey(),
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		number: integer("number").notNull(),
+		commit: text("commit"),
+		uncommitted: boolean("uncommitted").notNull().default(false),
+		changed: text("changed"),
+		verdict: text("verdict").notNull().default("untested"),
+		verdictReason: text("verdict_reason"),
+		measurements: jsonb("measurements")
+			.$type<ReadonlyArray<typeof Measurement.Encoded>>()
+			.notNull()
+			.default(sql`'[]'`),
+		...timestamps(),
+	},
+	(table) => [
+		unique().on(table.plateId, table.number),
+		check("plate_version_number_check", sql`${table.number} > 0`),
+		check("plate_version_verdict_check", isOneOf(table.verdict, Verdict.literals)),
+	],
+)
+
+// A print joins one version, so the print is the key.
+export const plateVersionPrintTable = pgTable(
+	"plate_version_print",
+	{
+		printJobId: uuid("print_job_id")
+			.primaryKey()
+			.references(() => printJobTable.id, { onDelete: "cascade" }),
+		plateVersionId: uuid("plate_version_id")
+			.notNull()
+			.references(() => plateVersionTable.id, { onDelete: "cascade" }),
+		...timestamps(),
+	},
+	(table) => [index("plate_version_print_version_idx").on(table.plateVersionId)],
+)
+
+// A table of its own keeps the bytes out of every read of the versions.
+export const plateVersionPictureTable = pgTable(
+	"plate_version_picture",
+	{
+		plateVersionId: uuid("plate_version_id")
+			.primaryKey()
+			.references(() => plateVersionTable.id, { onDelete: "cascade" }),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check(
+			"plate_version_picture_content_type_check",
+			isOneOf(table.contentType, PictureType.literals),
+		),
 	],
 )
 

@@ -26,6 +26,7 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
@@ -106,6 +107,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| SettingRepository
 			| StockRepository
 			| PlateRepository
+			| PlateVersionRepository
 			| QueueRepository
 			| OrderRepository
 			| NozzleRepository

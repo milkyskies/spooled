@@ -19,6 +19,7 @@ import { NozzlesHandlersLive } from "./nozzle-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
 import { PackagingHandlersLive } from "./packaging-handlers"
 import { PlatesHandlersLive } from "./plate-handlers"
+import { PlateVersionsHandlersLive } from "./plate-version-handlers"
 import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { PrinterHandlersLive } from "./printer-handlers"
@@ -55,6 +56,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		BedsHandlersLive,
 		FittedHandlersLive,
 		PlatesHandlersLive,
+		PlateVersionsHandlersLive,
 		QueueHandlersLive,
 		PrinterHandlersLive,
 		AlertsHandlersLive,

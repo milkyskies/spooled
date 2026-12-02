@@ -22,6 +22,7 @@ import {
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
@@ -435,6 +436,7 @@ const makeTestLive = (
 			insert: unused,
 			update: unused,
 		}),
+		NoPlateVersionsLive,
 		Layer.succeed(PlateRepository, {
 			findAll: () =>
 				Effect.suspend(() =>

@@ -35,6 +35,7 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -51,6 +52,7 @@ import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
 import { getSettings } from "./get-settings"
+import { joinPlateVersion } from "./join-plate-version"
 import { matchPrintedPlate } from "./match-printed-plate"
 import { matchRunEntry } from "./match-run-entry"
 import { readPlateOutputs } from "./read-plate-outputs"
@@ -299,6 +301,12 @@ const storePrintJob = (input: PrintJobToStore) =>
 
 			yield* stock.insert(printed)
 
+			yield* Option.match(matchedPlate, {
+				onNone: () => Effect.void,
+				onSome: (plate) =>
+					joinPlateVersion({ plateId: plate.id, printJobId: id, startedAt: input.startedAt }),
+			})
+
 			if (input.advancesQueue && Option.isSome(entry)) {
 				yield* advanceQueue({ entry: entry.value, outcome: input.outcome, printJobId: id })
 			}
@@ -330,6 +338,7 @@ type RecordServices =
 	| SettingRepository
 	| StockRepository
 	| PlateRepository
+	| PlateVersionRepository
 	| QueueRepository
 	| OrderRepository
 	| Transactor
