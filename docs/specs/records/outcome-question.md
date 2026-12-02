@@ -16,7 +16,8 @@ Today spooled trusts the printer. A finished print is a success, a failed or can
 - The answer goes through the correction of a print. `good` sets `success`, `failed` sets `failed` and keeps a cancelled result. Stock and spool grams move by the rules of that correction only. A correction the rules refuse (stock already sold, a result that is locked) refuses the whole answer, so the question stays open and the page says why. The held correction in the Errors table is not built.
 - The first answer stands. A token only gives the first answer. A replacement sends no token and names the answer it saw, and the API refuses it when the answer changed.
 - The token is in the `print_question` table and in the alert, and in no read model, so assistants cannot answer. No MCP tool reads open questions yet. The REST API lists them at `GET /api/print-questions`, and the app shows no badge or list of them yet.
-- A hand edit of the result does not close the question.
+- A hand edit that changes the result closes the open question in the same transaction, answering `good` for `success` and `failed` for any other result. An edit of notes or anything else leaves it open.
+- An answer carries `seenUpdatedAt`, the `updatedAt` of the print as the page showed it. A print that changed after that answers 409 `PrintJobChanged`, the page shows what changed, and the question stays open.
 - Not built: partly good, the queue going back to waiting, the "not checked" share, the alert for a stale question.
 
 ## Decision

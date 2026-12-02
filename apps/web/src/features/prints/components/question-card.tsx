@@ -4,10 +4,12 @@ import { type EditNames, saveProblem } from "@/features/prints/edit-wording"
 import { momentText } from "@/features/prints/print-detail-wording"
 import { Button } from "@/features/shared/ui/button"
 import { Textarea } from "@/features/shared/ui/textarea"
+import type { PrintJob } from "@/models/print-job"
 import type { PrintQuestion } from "@/models/print-question"
 import { useAnswerPrintQuestion } from "@/services/api/print-job/use-answer-print-question"
 
 interface QuestionCardProps {
+	job: PrintJob
 	question: PrintQuestion
 	names: EditNames
 	// The token of the alert link. Only the first answer takes one.
@@ -36,7 +38,13 @@ export function QuestionCard(props: QuestionCardProps) {
 					: {}
 
 		answer.mutate(
-			{ id: question.printJobId, answer: choice, ...failureReason, ...proof },
+			{
+				id: question.printJobId,
+				answer: choice,
+				seenUpdatedAt: props.job.updatedAt,
+				...failureReason,
+				...proof,
+			},
 			{
 				onSuccess: () => {
 					setChanging(false)

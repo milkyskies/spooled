@@ -9,6 +9,7 @@ import { CreateDesignInput, createDesign } from "../../application/use-case/crea
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { CreateProductInput, createProduct } from "../../application/use-case/create-product"
+import { getPrintJob } from "../../application/use-case/get-print-job"
 import { getPrintQuestion } from "../../application/use-case/get-print-question"
 import { listOpenPrintQuestions } from "../../application/use-case/list-open-print-questions"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
@@ -16,6 +17,8 @@ import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
+import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
@@ -29,7 +32,20 @@ const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
 const addProduct = decoded(CreateProductInput, createProduct)
 const addPlate = decoded(CreatePlateInput, createPlate)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
-const answer = decoded(AnswerPrintQuestionInput, answerPrintQuestion)
+const answerSeeing = decoded(AnswerPrintQuestionInput, answerPrintQuestion)
+
+type AnswerFields = Omit<typeof AnswerPrintQuestionInput.Encoded, "seenUpdatedAt"> & {
+	readonly seenUpdatedAt?: string
+}
+
+// A page shows the print before it answers, so an answer names the updatedAt it showed unless a test says another.
+const answer = (input: AnswerFields) =>
+	Effect.gen(function* () {
+		const shown = yield* getPrintJob({ id: PrintJobId.make(input.id) })
+
+		return yield* answerSeeing({ seenUpdatedAt: shown.updatedAt.toISOString(), ...input })
+	})
+const correct = decoded(UpdatePrintJobInput, updatePrintJob)
 
 // A print the printer called failed at 20 g of a plate that makes two hooks, and the question asked about it.
 const askedPrint = Effect.gen(function* () {
@@ -194,6 +210,55 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						outcome: "failed",
 						failureReason: Option.some("Stringing."),
 					})
+					expect(yield* hooksInStock).toStrictEqual([0])
+				}),
+			)
+
+			it.effect("lets a result edited by hand win, and closes the question", () =>
+				Effect.gen(function* () {
+					const { job, token } = yield* askedPrint
+					const edited = yield* correct({
+						id: job.id,
+						seenUpdatedAt: job.updatedAt.toISOString(),
+						outcome: "cancelled",
+						failureReason: "spaghetti",
+					})
+					const question = yield* getPrintQuestion({ id: job.id })
+					const late = yield* answer({ id: job.id, answer: "good", token }).pipe(Effect.flip)
+
+					expect(edited.outcome).toBe("cancelled")
+					expect(question.answer).toStrictEqual(Option.some("failed"))
+					expect(late).toMatchObject({
+						_tag: "PrintQuestionAnswered",
+						question: { answer: Option.some("failed") },
+					})
+					expect(yield* hooksInStock).toStrictEqual([0])
+					expect(yield* listOpenPrintQuestions()).toStrictEqual([])
+				}),
+			)
+
+			it.effect("refuses an answer about a print that changed after the page showed it", () =>
+				Effect.gen(function* () {
+					const { job, token } = yield* askedPrint
+					const shown = yield* getPrintJob({ id: job.id })
+
+					yield* correct({
+						id: job.id,
+						seenUpdatedAt: shown.updatedAt.toISOString(),
+						notes: "Brim was removed.",
+					})
+
+					const refused = yield* answer({
+						id: job.id,
+						answer: "good",
+						token,
+						seenUpdatedAt: shown.updatedAt.toISOString(),
+					}).pipe(Effect.flip)
+					const stillOpen = yield* getPrintQuestion({ id: job.id })
+
+					expect(refused._tag).toBe("PrintJobChanged")
+					expect(stillOpen.answer).toStrictEqual(Option.none())
+					expect((yield* getPrintJob({ id: job.id })).outcome).toBe("failed")
 					expect(yield* hooksInStock).toStrictEqual([0])
 				}),
 			)

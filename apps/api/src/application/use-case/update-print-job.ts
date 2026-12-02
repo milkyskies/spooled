@@ -34,6 +34,7 @@ import type { NozzleRepository } from "../../domain/repositories/nozzle-reposito
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
@@ -507,6 +508,30 @@ export const correctPrintJob = (input: UpdatePrintJobInput) =>
 		return { job: changed.value, edit: Option.some(edit) }
 	})
 
+// A result changed by hand answers the question about the print, and wins over an alert link tapped later. The question's row is locked before the queue, in the same order as an answer, so the two cannot wait on each other.
+const correctByHand = (input: UpdatePrintJobInput) =>
+	Effect.gen(function* () {
+		const questions = yield* PrintQuestionRepository
+		const actor = yield* CurrentActor
+		const { id } = input
+
+		const asked = yield* questions.findForUpdate(id)
+		const corrected = yield* correctPrintJob(input)
+		const resultChanged = Option.exists(corrected.edit, (edit) =>
+			edit.changes.some((change) => change.field === "outcome"),
+		)
+
+		if (resultChanged && Option.exists(asked, (question) => Option.isNone(question.answeredAt))) {
+			yield* questions.answer(id, {
+				answer: corrected.job.outcome === "success" ? "good" : "failed",
+				by: actor.name,
+				at: DateTime.toDateUtc(yield* DateTime.now),
+			})
+		}
+
+		return corrected
+	})
+
 export const updatePrintJob = (
 	input: UpdatePrintJobInput,
 ): Effect.Effect<
@@ -523,6 +548,7 @@ export const updatePrintJob = (
 	| BedNotFound,
 	| PrintJobRepository
 	| PrintJobEditRepository
+	| PrintQuestionRepository
 	| QueueRepository
 	| PlateRepository
 	| SpoolRepository
@@ -536,7 +562,7 @@ export const updatePrintJob = (
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
-		const { job, edit } = yield* transactor.run(correctPrintJob(input))
+		const { job, edit } = yield* transactor.run(correctByHand(input))
 		const settings = yield* getSettings({})
 
 		return new CorrectedPrintJob({ ...withCosts(job, settings), edit })

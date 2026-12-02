@@ -3634,6 +3634,12 @@
 										],
 										"description": "How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what."
 									},
+									"seenUpdatedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
 									"failureReason": {
 										"type": "string",
 										"description": "What went wrong, in plain words. Only for a failed answer."
@@ -3650,7 +3656,8 @@
 									}
 								},
 								"required": [
-									"answer"
+									"answer",
+									"seenUpdatedAt"
 								],
 								"additionalProperties": false
 							}

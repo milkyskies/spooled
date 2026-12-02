@@ -29,7 +29,7 @@ function AnswerForm(props: AnswerFormProps) {
 				<h1 className="type-sheet">{props.job.title}</h1>
 				<p className="type-heading">Recorded as: {outcomeLabels[props.job.outcome]}</p>
 			</header>
-			<QuestionCard question={props.question} names={names} token={props.token} />
+			<QuestionCard job={props.job} question={props.question} names={names} token={props.token} />
 			<Link
 				to="/prints/$id"
 				params={{ id: props.job.id }}

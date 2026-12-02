@@ -96,7 +96,7 @@ function PrintDetails(props: PrintDetailsProps) {
 			) : (
 				<>
 					{Option.isSome(question) && question.value.answer === undefined && (
-						<QuestionCard question={question.value} names={names} />
+						<QuestionCard job={job} question={question.value} names={names} />
 					)}
 					<PurposePicker job={job} names={names} correct={correct} />
 					<SavedNotices edit={correct.data?.edit} names={names} />
