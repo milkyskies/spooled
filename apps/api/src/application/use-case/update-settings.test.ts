@@ -26,6 +26,7 @@ const fourHourJob = new PrintJobRecord({
 	printerJobId: Option.none(),
 	needsReview: false,
 	reviewNote: Option.none(),
+	gramsEstimate: Option.none(),
 	filaments: [],
 	outputs: [],
 	plateId: Option.none(),

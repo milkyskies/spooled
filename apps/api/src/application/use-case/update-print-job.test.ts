@@ -40,6 +40,7 @@ const printed = (purpose: PrintPurpose) =>
 		printerJobId: Option.none(),
 		needsReview: false,
 		reviewNote: Option.none(),
+		gramsEstimate: Option.none(),
 		plateId: Option.none(),
 		filaments: [],
 		outputs,

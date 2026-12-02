@@ -4,9 +4,9 @@ Bambuddy's changelog holds a run of bug reports with one cause: a print that exi
 
 With this feature, spooled writes a print down the moment the printer announces it, and finishes the same record when the print ends. A restart in the middle of the hook-coupon plate changes nothing the owner can see. The plate keeps its start, its queue entry, its four spool choices and its progress.
 
-Today spooled records a print only when it ends. Its tracker lives in memory. A restart during a print rebuilds the run with an unknown start unless the printer reports one. A print that ends while spooled is down is lost. The ten tries to save a finished print are also in memory, and after they fail the print is only written to the log. Every merge to main deploys spooled, so a restart during a print is a normal day, not a rare one.
+Today spooled records a print only when it ends. Its tracker lives in memory, along with the plate's grams it reads at the start for a [sliced file that cannot be read](../../data-model-phase-2.md#grams-from-the-plate). A restart during a print rebuilds the run with an unknown start unless the printer reports one. A print that ends while spooled is down is lost. The ten tries to save a finished print are also in memory, and after they fail the print is only written to the log. Every merge to main deploys spooled, so a restart during a print is a normal day, not a rare one.
 
-**Status.** proposed, not built · **Owns.** the running print record, and what happens to it after an outage · **Needs.** the printer connection · **Size.** medium
+**Status.** partly built: the plate's grams stand in for a sliced file that cannot be read, remembered in memory. The stored row is proposed, not built · **Owns.** the running print record, and what happens to it after an outage · **Needs.** the printer connection · **Size.** medium
 
 ## Decision
 
@@ -21,6 +21,7 @@ The row holds what is known at the start and cannot be learned later:
 - the slot mapping the printer reported for this print
 - where the sliced file was found
 - the faults the printer already showed before the print, so [failure reasons](failure-reasons.md) can ignore them
+- what was read of the plate's grams, or why the plate was not trusted
 - the last progress and layer, saved about once a minute (the interval is a proposal)
 
 The end of a print stores its end facts first. Settling the grams is a second step that is retried and survives a restart, as one of the [events and actions](events-and-actions.md). When the retries run out, the print is flagged for review instead of only logged.
@@ -60,7 +61,7 @@ The end of a print stores its end facts first. Settling the grams is a second st
 |---|---|---|
 | The row cannot be stored at the start | Nothing at first. After an hour a notice says the print is not saved yet | The memory tracker, as today |
 | The end cannot be saved after the retries | A print flagged for review, with the reason | The end facts, tried again at the next start of the server |
-| The grams cannot be read from the sliced file | The print is saved with the plate's own grams from the stored plate, flagged as estimated | Everything else |
+| The grams cannot be read from the sliced file | The print is saved with the grams its plate had at the start, marked as an estimate. A plate that cannot be trusted charges nothing and the print is flagged for review. [Grams from the plate](../../data-model-phase-2.md#grams-from-the-plate) owns the rules | Everything else |
 | Two rows claim one job | The older is closed as "end not seen" and flagged | Both rows, for the owner to inspect |
 
 ## Alternatives
@@ -100,4 +101,4 @@ The end of a print stores its end facts first. Settling the grams is a second st
 ## Sources
 
 - Bambuddy: backend/app/main.py (the reconcile of stale active prints, the claim of a re-sent archive), CHANGELOG.md (the entries on stale prints and on a duration of 0 for an unknown end)
-- spooled: apps/api/src/domain/services/print-tracker.ts, apps/api/src/application/use-case/follow-printer.ts, apps/api/src/application/use-case/record-finished-print.ts, apps/api/src/application/use-case/record-print-job.ts, apps/api/src/domain/models/print-job.ts, docs/data-model.md
+- spooled: apps/api/src/domain/services/print-tracker.ts, apps/api/src/application/use-case/follow-printer.ts, apps/api/src/application/use-case/record-finished-print.ts, apps/api/src/application/use-case/record-print-job.ts, apps/api/src/domain/models/print-job.ts, apps/api/src/domain/services/judge-plate.ts, docs/data-model.md

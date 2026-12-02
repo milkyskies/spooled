@@ -227,6 +227,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 							notes: Option.getOrNull(job.notes),
 							printerJobId: Option.getOrNull(job.printerJobId),
 							reviewNote: Option.getOrNull(job.reviewNote),
+							gramsEstimate: Option.getOrNull(job.gramsEstimate),
 							plateId: Option.getOrNull(job.plateId),
 							leftNozzleId: Option.getOrNull(job.leftNozzleId),
 							rightNozzleId: Option.getOrNull(job.rightNozzleId),

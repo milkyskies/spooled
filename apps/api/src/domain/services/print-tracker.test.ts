@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { distrusted } from "../models/plate-at-start"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
-import { newPrintTracker, PrintChange, trackPrint } from "./print-tracker"
+import { RunStart } from "../models/run-start"
+import { newPrintTracker, PrintChange, rememberPlate, trackPrint } from "./print-tracker"
 
 const at = (minute: number) => new Date(Date.UTC(2026, 10, 29, 10, minute))
 
@@ -151,5 +153,82 @@ describe("trackPrint", () => {
 		])
 
 		expect(started).toEqual(["plate-7", "plate-7"])
+	})
+
+	it("says whether it saw a start, and gives the printer's start time when it did not", () => {
+		const starts = (events: ReadonlyArray<PrinterEvent>) =>
+			changes(events)
+				.filter(PrintChange.$is("Started"))
+				.map(({ start }) => start)
+
+		expect(starts([connected, idle, printing("7")])).toEqual([RunStart.Seen({ at: at(2) })])
+		expect(
+			starts([
+				connected,
+				reported({ gcodeState: "RUNNING", subtaskName: "hotel", startTime: at(-30) }),
+			]),
+		).toEqual([RunStart.Reported({ at: at(-30) })])
+		expect(starts([connected, printing("7")])).toEqual([RunStart.Unknown()])
+	})
+})
+
+describe("rememberPlate", () => {
+	const trackerAfter = (events: ReadonlyArray<PrinterEvent>, from = newPrintTracker) =>
+		events.reduce((tracker, event, minute) => trackPrint(tracker, event, at(minute))[0], from)
+
+	const first = distrusted("the first answer")
+
+	const run = { subtaskName: "hotel", taskId: "7", startTime: at(0) }
+
+	const remembered = rememberPlate(
+		trackerAfter([connected, idle, reported({ ...run, gcodeState: "RUNNING", progress: 10 })]),
+		first,
+	)
+
+	const finishedPlate = (events: ReadonlyArray<PrinterEvent>) => {
+		const [, ended] = trackPrint(
+			trackerAfter(events, remembered),
+			reported({ gcodeState: "FINISH" }),
+			at(60),
+		)
+
+		return ended.filter(PrintChange.$is("Finished")).map(({ print }) => print.plate)
+	}
+
+	it("keeps the first answer for a run", () => {
+		const again = rememberPlate(remembered, distrusted("a later answer"))
+
+		expect(again.run).toEqual(remembered.run)
+	})
+
+	it("gives the plate to the finished print of a run it never lost sight of", () => {
+		expect(finishedPlate([])).toEqual([Option.some(first)])
+	})
+
+	it("gives the plate after a reconnection once a full report proves the run", () => {
+		const proof = reported({ ...run, full: true, gcodeState: "RUNNING", progress: 20 })
+
+		expect(finishedPlate([connected, proof])).toEqual([Option.some(first)])
+	})
+
+	it("withholds the plate after a reconnection without a full report", () => {
+		const partial = reported({ ...run, gcodeState: "RUNNING", progress: 20 })
+		const [plate] = finishedPlate([connected, partial])
+
+		expect(plate).toMatchObject(
+			Option.some({ reason: expect.stringContaining("do not prove that this is the same print") }),
+		)
+	})
+
+	// A print cannot have started after spooled first saw it.
+	it("takes no start from a printer clock that is ahead of the first report", () => {
+		const [start] = changes([
+			connected,
+			reported({ gcodeState: "RUNNING", subtaskName: "hotel", startTime: at(30) }),
+		])
+			.filter(PrintChange.$is("Started"))
+			.map((change) => change.start)
+
+		expect(start).toEqual(RunStart.Unknown())
 	})
 })
