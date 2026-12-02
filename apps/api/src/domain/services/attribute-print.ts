@@ -1,5 +1,6 @@
 import { Match, Option, Result } from "effect"
 import type { FinishedPrint } from "../models/finished-print"
+import type { LayerFeed } from "../models/layer-feed"
 import { distrusted, type PlateAtStart } from "../models/plate-at-start"
 import type { GramsEstimate } from "../models/print-job"
 import type { SlicedFilament } from "../models/sliced-filament"
@@ -7,6 +8,7 @@ import type { SlotLoad } from "../models/slot-load"
 import type { SpoolId } from "../models/spool"
 import { PositiveGrams } from "../models/values"
 import { platePerSpool } from "./charge-plate"
+import { feedShare, layerCountShare } from "./layer-share"
 import { printedPlateName } from "./printed-plate-name"
 import type { SliceUnavailable } from "./printer-files"
 import { isUsedTray, spoolOfTray } from "./spool-of-tray"
@@ -58,11 +60,107 @@ const nothingCharged = (problems: ReadonlyArray<string>): Charge => ({
 
 const roundGrams = (grams: number) => Math.round(grams * 100) / 100
 
-// The share of the sliced grams the print used: all of it on success, and in proportion to progress otherwise.
-const usedShare = ({ outcome, progress }: FinishedPrint): Option.Option<number> =>
-	outcome === "success"
-		? Option.some(1)
-		: Option.map(progress, (percent) => Math.min(Math.max(percent, 0), 100) / 100)
+// How much of the sliced grams a print used, as far as spooled can tell.
+type Used = {
+	// Why the grams are an estimate. None for a print that succeeded.
+	readonly estimate: Option.Option<GramsEstimate>
+	// The share of one filament of the file.
+	readonly ofFilament: (filamentId: number) => Option.Option<number>
+	// The share of a plate whose filaments are known by name only.
+	readonly ofPlate: Option.Option<number>
+	// How the plate's share was found, when the print did not succeed. The share of layers is flagged for a person to check, because it is only about right.
+	readonly plateShare: Option.Option<{ readonly text: string; readonly byLayers: boolean }>
+	// What is worth knowing about how the share was found.
+	readonly remarks: ReadonlyArray<string>
+	// What a person still has to check.
+	readonly problems: ReadonlyArray<string>
+}
+
+const progressShare = (progress: Option.Option<number>) =>
+	Option.map(progress, (percent) => Math.min(Math.max(percent, 0), 100) / 100)
+
+const whole: Used = {
+	estimate: Option.none(),
+	ofFilament: () => Option.some(1),
+	ofPlate: Option.some(1),
+	plateShare: Option.none(),
+	remarks: [],
+	problems: [],
+}
+
+// A file whose layers differ from the printer's count cannot be told apart from another plate's, so its feed is not trusted.
+const feedOfFile = (
+	layers: Result.Result<LayerFeed, string>,
+	layerCount: Option.Option<number>,
+): Result.Result<LayerFeed, string> =>
+	Result.flatMap(layers, (feed) =>
+		Option.exists(layerCount, (count) => count === feed.totalLayers)
+			? Result.succeed(feed)
+			: Result.fail(
+					`the file has ${feed.totalLayers} layers and the printer said ${Option.getOrElse(layerCount, () => 0)}`,
+				),
+	)
+
+// The share of the sliced grams the print used: all of it on success. Otherwise the filament of the layers reached, by the file's own layers when they can be read, else the share of the layer count, and last the share of the progress.
+const usedShare = (
+	{ outcome, progress, lastLayer, layerCount }: FinishedPrint,
+	layers: Result.Result<LayerFeed, string>,
+): Used => {
+	if (outcome === "success") return whole
+
+	const reached = lastLayer
+	const layered = Option.all({ reached, count: layerCount })
+
+	if (Option.isNone(layered)) {
+		const share = progressShare(progress)
+
+		return {
+			estimate: Option.some("progress"),
+			ofFilament: () => share,
+			ofPlate: share,
+			plateShare: Option.map(progress, (percent) => ({
+				text: `the share for ${percent}% progress`,
+				byLayers: false,
+			})),
+			remarks: Option.isSome(progress)
+				? [`Grams are estimated from ${progress.value}% progress.`]
+				: [],
+			problems: [],
+		}
+	}
+
+	const { reached: layer, count } = layered.value
+	const reachedText = `layer ${layer} of ${count}`
+	const countShare = layerCountShare(layer, count)
+	const plateShare = Option.some({
+		text: `the share of layers printed (${reachedText})`,
+		byLayers: true,
+	})
+	const feed = feedOfFile(layers, layerCount)
+
+	if (Result.isFailure(feed)) {
+		return {
+			estimate: Option.some("layer-count"),
+			ofFilament: () => countShare,
+			ofPlate: countShare,
+			plateShare,
+			remarks: [],
+			problems: [
+				`The grams are about the plate's grams times the share of layers printed (${reachedText}), because the layers of the file were not used: ${feed.failure}.`,
+			],
+		}
+	}
+
+	return {
+		estimate: Option.some("layers"),
+		ofFilament: (filamentId) =>
+			Option.orElse(feedShare(feed.success, filamentId, layer), () => countShare),
+		ofPlate: countShare,
+		plateShare,
+		remarks: [`Grams are estimated from the filament of the layers printed (${reachedText}).`],
+		problems: [],
+	}
+}
 
 // Two filaments can come from one spool, and a job lists each spool once. Grams that round to nothing are left out.
 const perSpool = (usages: ReadonlyArray<{ readonly spoolId: SpoolId; readonly grams: number }>) => {
@@ -84,13 +182,13 @@ const chargeFile = (
 	print: FinishedPrint,
 	sliced: ReadonlyArray<SlicedFilament>,
 	slots: ReadonlyArray<SlotLoad>,
-	share: number,
+	used: Used,
 ): Charge => {
 	const usages: Array<{ readonly spoolId: SpoolId; readonly grams: number }> = []
-	const problems: Array<string> = []
+	const problems: Array<string> = [...used.problems]
 
 	for (const filament of sliced) {
-		const grams = filament.grams * share
+		const grams = filament.grams * Option.getOrElse(used.ofFilament(filament.id), () => 0)
 
 		if (roundGrams(grams) === 0) continue
 
@@ -104,16 +202,11 @@ const chargeFile = (
 		usages.push({ spoolId: spool.success, grams })
 	}
 
-	const stopped = print.outcome !== "success"
-
 	return {
 		filaments: perSpool(usages),
 		problems,
-		remarks:
-			stopped && Option.isSome(print.progress)
-				? [`Grams are estimated from ${print.progress.value}% progress.`]
-				: [],
-		estimate: stopped ? Option.some("progress" as const) : Option.none(),
+		remarks: used.remarks,
+		estimate: used.estimate,
 	}
 }
 
@@ -160,8 +253,9 @@ const chargePlate = (
 	print: FinishedPrint,
 	unavailable: SliceUnavailable,
 	slots: ReadonlyArray<SlotLoad>,
-	share: Option.Option<number>,
+	used: Used,
 ): Charge => {
+	const share = used.ofPlate
 	const unread = `No grams were recorded: ${unavailable.reason}.`
 
 	return Match.value(plateToChargeFrom(print, unavailable)).pipe(
@@ -186,12 +280,17 @@ const chargePlate = (
 					filaments: perSpool(
 						charges.map(({ spoolId, grams }) => ({ spoolId, grams: grams * share.value })),
 					),
-					problems: [],
+					problems: Option.match(used.plateShare, {
+						onNone: () => [],
+						onSome: ({ text, byLayers }) =>
+							byLayers ? [`The grams are about the plate's grams times ${text}.`] : [],
+					}),
 					remarks: [
 						`The grams are an estimate from the plate "${plate.plateName}" as it was when the print started, because the sliced file was not read: ${unavailable.reason}.`,
-						...(print.outcome === "success" || Option.isNone(print.progress)
-							? []
-							: [`They are the share for ${print.progress.value}% progress.`]),
+						...Option.match(used.plateShare, {
+							onNone: () => [],
+							onSome: ({ text, byLayers }) => (byLayers ? [] : [`They are ${text}.`]),
+						}),
 						"The filament flushed as the print starts is not counted, so the true use is a little higher.",
 						// A reprint from the printer's own screen can use an older file, and no report shows it.
 						"If this was an older slice, the grams may differ.",
@@ -209,6 +308,8 @@ export const attributePrint = (
 	print: FinishedPrint,
 	sliced: Result.Result<ReadonlyArray<SlicedFilament>, SliceUnavailable>,
 	slots: ReadonlyArray<SlotLoad>,
+	// The layers of the sliced file, read only for a print that did not succeed.
+	layers: Result.Result<LayerFeed, string>,
 ): Attribution => {
 	const timing = [
 		...(print.startKnown
@@ -218,18 +319,16 @@ export const attributePrint = (
 			? []
 			: ["The print ended while the listener was disconnected, so its end time is unknown."]),
 	]
-	const share = usedShare(print)
+	const used = usedShare(print, layers)
 	const charged = Result.match(sliced, {
-		onFailure: (unavailable) => chargePlate(print, unavailable, slots, share),
+		onFailure: (unavailable) => chargePlate(print, unavailable, slots, used),
 		onSuccess: (found) =>
-			Option.match(share, {
-				onNone: () =>
-					nothingCharged([
+			Option.isNone(used.ofPlate)
+				? nothingCharged([
 						"No grams were recorded: the printer reported no progress to estimate them from.",
 						...found.map((filament) => `${describe(filament, filament.grams)} was planned.`),
-					]),
-				onSome: (used) => chargeFile(print, found, slots, used),
-			}),
+					])
+				: chargeFile(print, found, slots, used),
 	})
 	const problems = [...timing, ...charged.problems]
 	const notes = [...problems, ...charged.remarks]

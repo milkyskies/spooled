@@ -3,6 +3,7 @@ import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/ht
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
+import { AnswerPrintQuestionChanges } from "../../application/use-case/answer-print-question"
 import { CopyListingContentDetails } from "../../application/use-case/copy-listing-content"
 import { CorrectSpoolPurchaseChanges } from "../../application/use-case/correct-spool-purchase"
 import { CreateBedInput } from "../../application/use-case/create-bed"
@@ -68,6 +69,7 @@ import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
 import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
 import { AlertSettings } from "../../domain/models/alert-settings"
 import { AlertsNotSetUp } from "../../domain/models/alerts-not-set-up"
+import { AnsweredPrintJob } from "../../domain/models/answered-print-job"
 import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
@@ -139,6 +141,10 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { PrintQuestion } from "../../domain/models/print-question"
+import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
+import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
+import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCost } from "../../domain/models/product-cost"
@@ -442,6 +448,33 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 			PrintJobChanged.pipe(HttpApiSchema.status(409)),
 			SetResultLocked.pipe(HttpApiSchema.status(409)),
 			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
+			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
+		],
+	}),
+	HttpApiEndpoint.get("listOpenPrintQuestions", "/print-questions", {
+		success: Schema.Array(PrintQuestion),
+	}),
+	HttpApiEndpoint.get("getPrintQuestion", "/print-jobs/:id/question", {
+		params: { id: PrintJobId },
+		success: PrintQuestion,
+		error: PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("answerPrintQuestion", "/print-jobs/:id/question/answer", {
+		params: { id: PrintJobId },
+		payload: AnswerPrintQuestionChanges,
+		success: AnsweredPrintJob,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
+			PrintQuestionRefused.pipe(HttpApiSchema.status(403)),
+			PrintQuestionAnswered.pipe(HttpApiSchema.status(409)),
+			PrintJobChanged.pipe(HttpApiSchema.status(409)),
+			SetResultLocked.pipe(HttpApiSchema.status(409)),
+			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
+			SpoolNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleNotFound.pipe(HttpApiSchema.status(404)),
+			BedNotFound.pipe(HttpApiSchema.status(404)),
+			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
 			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
 		],
 	}),

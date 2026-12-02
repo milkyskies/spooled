@@ -218,7 +218,11 @@ type File = Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
 
 const printerFiles = (file: File, texts: Readonly<Record<string, string>> = {}) =>
 	Layer.mergeAll(
-		Layer.succeed(PrinterFiles, { slicedFilaments: () => file }),
+		Layer.succeed(PrinterFiles, {
+			slicedFilaments: () => file,
+			slicedLayers: () =>
+				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
+		}),
 		printerErrorTextsOf(texts),
 	)
 

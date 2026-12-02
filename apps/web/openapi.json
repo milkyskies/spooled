@@ -3850,6 +3850,224 @@
 				}
 			}
 		},
+		"/api/print-questions": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listOpenPrintQuestions",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PrintQuestionEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/question": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.getPrintQuestion",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintQuestion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintQuestionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/question/answer": {
+			"post": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.answerPrintQuestion",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "AnsweredPrintJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AnsweredPrintJobEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "PrintQuestionRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionRefusedEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound | PrintQuestionNotFound | SpoolNotFound | NozzleNotFound | BedNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintQuestionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrintQuestionAnswered | PrintJobChanged | SetResultLocked | StockAlreadyGone | NozzleDoesNotFit",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintQuestionAnsweredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintJobChangedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SetResultLockedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StockAlreadyGoneEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "PrintEndsBeforeStart",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintEndsBeforeStartEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"answer": {
+										"type": "string",
+										"enum": [
+											"good",
+											"failed"
+										],
+										"description": "How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what."
+									},
+									"seenUpdatedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"failureReason": {
+										"type": "string",
+										"description": "What went wrong, in plain words. Only for a failed answer."
+									},
+									"token": {
+										"type": "string",
+										"description": "The token in the link of the print's alert. It proves the answer is for this print, and it only ever gives the first answer. Omit it in the app."
+									},
+									"replaces": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									}
+								},
+								"required": [
+									"answer",
+									"seenUpdatedAt"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/print-jobs/{id}/edits": {
 			"get": {
 				"tags": [
@@ -16054,9 +16272,11 @@
 													"type": "string",
 													"enum": [
 														"plate",
-														"progress"
+														"progress",
+														"layers",
+														"layer-count"
 													],
-													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 												},
 												{
 													"type": "null"
@@ -16069,9 +16289,11 @@
 													"type": "string",
 													"enum": [
 														"plate",
-														"progress"
+														"progress",
+														"layers",
+														"layer-count"
 													],
-													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 												},
 												{
 													"type": "null"
@@ -16511,6 +16733,139 @@
 				],
 				"additionalProperties": false
 			},
+			"PrintQuestionAnsweredEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionAnswered"
+						]
+					},
+					"question": {
+						"$ref": "#/components/schemas/PrintQuestionEncoded"
+					}
+				},
+				"required": [
+					"_tag",
+					"question"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionEncoded": {
+				"type": "object",
+				"properties": {
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"askedAt": {
+						"type": "string"
+					},
+					"answer": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"good",
+									"failed"
+								],
+								"description": "How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"answeredAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"answeredBy": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"printJobId",
+					"askedAt",
+					"answer",
+					"answeredAt",
+					"answeredBy"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionRefusedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionRefused"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionNotFound"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId"
+				],
+				"additionalProperties": false
+			},
+			"AnsweredPrintJobEncoded": {
+				"type": "object",
+				"properties": {
+					"question": {
+						"$ref": "#/components/schemas/PrintQuestionEncoded"
+					},
+					"print": {
+						"$ref": "#/components/schemas/CorrectedPrintJob"
+					}
+				},
+				"required": [
+					"question",
+					"print"
+				],
+				"additionalProperties": false
+			},
 			"CorrectedPrintJob": {
 				"type": "object",
 				"properties": {
@@ -16646,9 +17001,11 @@
 								"type": "string",
 								"enum": [
 									"plate",
-									"progress"
+									"progress",
+									"layers",
+									"layer-count"
 								],
-								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 							},
 							{
 								"type": "null"
@@ -17084,9 +17441,11 @@
 								"type": "string",
 								"enum": [
 									"plate",
-									"progress"
+									"progress",
+									"layers",
+									"layer-count"
 								],
-								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 							},
 							{
 								"type": "null"
