@@ -21,7 +21,7 @@ export type BedType = typeof BedType.Type
 
 export const ReportedBedId = Name.annotate({
 	description:
-		"The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known.",
+		"The plate id the printer reports while this build plate is on it, such as P0101. Null until it is known. spooled saves it when a print starts on the build plate the owner chose.",
 })
 
 // A removable build plate. A Plate is one print job's layout.

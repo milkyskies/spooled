@@ -19,6 +19,17 @@ export type PrintPurpose = typeof PrintPurpose.Type
 export const PrintSource = Schema.Literals(["manual", "printer"])
 export type PrintSource = typeof PrintSource.Type
 
+export const GramsEstimate = Schema.Literals([
+	"plate",
+	"progress",
+	"layers",
+	"layer-count",
+]).annotate({
+	description:
+		"Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed.",
+})
+export type GramsEstimate = typeof GramsEstimate.Type
+
 export const PrinterJobId = Name.pipe(Schema.brand("PrinterJobId"))
 export type PrinterJobId = typeof PrinterJobId.Type
 
@@ -44,6 +55,10 @@ export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
 	printerJobId: Schema.OptionFromNullOr(PrinterJobId),
 	needsReview: Schema.Boolean,
 	reviewNote: Schema.OptionFromNullOr(Schema.String),
+	gramsEstimate: Schema.OptionFromNullOr(GramsEstimate).annotate({
+		description:
+			"Null means the grams are not marked as an estimate: they were read from the sliced file of a successful print, they were entered by hand, no grams were recorded, or the job was recorded before spooled kept this mark. The reviewNote says more.",
+	}),
 	// The plate this run printed, set only when the job's outputs were worked out from it.
 	plateId: Schema.OptionFromNullOr(PlateId),
 	// What was fitted when the print started.
@@ -67,6 +82,16 @@ export const PrintJobOutput = Schema.Struct({
 	quantity: Quantity,
 })
 export type PrintJobOutput = typeof PrintJobOutput.Type
+
+// One product a plate prints. A way is one way of making the product: plates with the same way make it together, and a product with two ways can come from either.
+export const PlateOutput = Schema.Struct({
+	...PrintJobOutput.fields,
+	way: Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+		description:
+			"Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default.",
+	}),
+})
+export type PlateOutput = typeof PlateOutput.Type
 
 export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRecord")({
 	designSlug: Schema.OptionFromNullOr(Slug),

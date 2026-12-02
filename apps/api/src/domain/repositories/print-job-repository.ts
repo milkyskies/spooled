@@ -11,6 +11,7 @@ import type {
 	PrintPurpose,
 } from "../models/print-job"
 import type { PrintJobId } from "../models/print-job-id"
+import type { SpoolCharge } from "../models/spool-charge"
 import type { DbError } from "./db-error"
 
 export type NewPrintJob = Pick<
@@ -29,20 +30,43 @@ export type NewPrintJob = Pick<
 	| "printerJobId"
 	| "needsReview"
 	| "reviewNote"
+	| "gramsEstimate"
 	| "plateId"
 	| "leftNozzleId"
 	| "rightNozzleId"
 	| "bedId"
 >
 
-// An absent key keeps the stored value.
-export type PrintJobPatch = Partial<
-	Pick<PrintJob, "purpose" | "leftNozzleId" | "rightNozzleId" | "bedId">
->
-
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
 
+// A spool of a new print, with what recording it takes from that spool.
+export type ChargedPrintJobFilament = NewPrintJobFilament &
+	Pick<SpoolCharge, "takenGrams" | "ceilingGrams">
+
 export type NewPrintJobOutput = Pick<PrintJobOutput, "productId" | "quantity">
+
+// An absent key keeps the stored value. A list of filaments or outputs replaces the stored one.
+export type PrintJobPatch = Partial<
+	Pick<
+		PrintJob,
+		| "startedAt"
+		| "finishedAt"
+		| "minutes"
+		| "outcome"
+		| "purpose"
+		| "failureReason"
+		| "notes"
+		| "needsReview"
+		| "gramsEstimate"
+		| "plateId"
+		| "leftNozzleId"
+		| "rightNozzleId"
+		| "bedId"
+	>
+> & {
+	readonly filaments?: ReadonlyArray<NewPrintJobFilament>
+	readonly outputs?: ReadonlyArray<NewPrintJobOutput>
+}
 
 export type PrintJobFilter = {
 	readonly designId?: DesignId
@@ -51,6 +75,8 @@ export type PrintJobFilter = {
 	readonly startedFrom?: Date
 	readonly startedBefore?: Date
 	readonly needsReview?: boolean
+	// Jobs that point at one of these plates and were recorded at or after the moment.
+	readonly plateRuns?: { readonly plateIds: ReadonlyArray<PlateId>; readonly recordedFrom: Date }
 }
 
 export class PrintJobRepository extends Context.Service<
@@ -71,9 +97,10 @@ export class PrintJobRepository extends Context.Service<
 		// False means the printer job id is already stored, and nothing was written.
 		readonly insert: (
 			job: NewPrintJob,
-			filaments: ReadonlyArray<NewPrintJobFilament>,
+			filaments: ReadonlyArray<ChargedPrintJobFilament>,
 			outputs: ReadonlyArray<NewPrintJobOutput>,
 		) => Effect.Effect<boolean, DbError>
+		// Moves updatedAt forward even when the patch is empty of columns, because a correction compares it to refuse a stale save.
 		readonly update: (id: PrintJobId, patch: PrintJobPatch) => Effect.Effect<void, DbError>
 		// Successful jobs recorded for each of the plates at or after a moment. A plate with none is absent. forStock counts the stock jobs, and false counts all the others.
 		readonly countPlateRuns: (filter: {

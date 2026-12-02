@@ -6,11 +6,11 @@ With this feature, spooled gets one page for the phone that answers the same que
 
 spooled already holds every number needed: each recorded print has an outcome, minutes, the grams taken from each spool and the spool's price. Today these numbers appear only in pieces: the year report, the own-prints report, the cost of a design, and the cost of a product. Nothing shows success rate, waste, a calendar or a trend.
 
-**Status.** proposed, nothing built · **Owns.** which statistics exist, how each is counted, and the range of days · **Needs.** nothing, richer with the printer connection · **Size.** medium
+**Status.** built in part, see [As built](#as-built) · **Owns.** which statistics exist, how each is counted, and the range of days · **Needs.** nothing, richer with the printer connection · **Size.** medium
 
 ## Decision
 
-Proposal: one Prints page with a range of days (this month by default, with last month, this year and a free range) and these cards, each a plain list a phone can show.
+Proposal: the Prints screen from [print history](print-history.md) gets a range of days (this month by default, with last month, this year and a free range) and these cards, each a plain list a phone can show.
 
 - **Runs and success rate.** Completed runs divided by completed plus failed. Cancelled runs are counted and shown apart, and stay out of the rate. This is Bambuddy's rule, which it adopted because stopping a job on purpose says nothing about the printer.
 - **Waste.** Grams and yen of failed and cancelled runs, with the share of all filament used. Broken down by failure reason once [failure reasons](failure-reasons.md) records them.
@@ -27,9 +27,18 @@ Days are Japan days. A purpose filter (stock, personal, test, gift) narrows ever
 1. The owner opens Prints on the phone and sees the current month.
 2. Cards stack from top to bottom in the order above. Each card says how many runs it counts.
 3. Changing the range reloads every card at once.
-4. Tapping a run anywhere opens that print.
+4. Tapping a run anywhere opens its page from [print history](print-history.md).
 
 The assistants read the same numbers through one tool, so a question like "how much did failures cost last month" has one answer in both places.
+
+## As built
+
+The [data model](../../data-model-phase-2.md#r-print-statistics) holds the rules. The Prints screen links to `/prints/stats`, and the assistants read the same figures with `GetPrintStatistics`.
+
+- The range is all time or one calendar year in Japan, chosen with buttons. A free range, last month and this month are not built.
+- The page lists the stock prints, then the prints kept apart (flagged for review, test, personal, gift), then months, designs and filaments. A review flag or a purpose other than stock keeps a print out of the stock figures, which differs from the proposal that shows all purposes together. The owner decides whether the default should change.
+- Each group shows runs, completed, failed, cancelled, the success rate, grams and hours, and says how many runs lack grams or minutes.
+- Not built: waste in yen, the calendar, trends by week, use by supplier, the most expensive prints, energy, the purpose filter and a tap on a run. No money is shown, so no new money rule exists.
 
 ## Edge cases
 

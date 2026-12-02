@@ -12,12 +12,16 @@ import {
 	numeric,
 	pgTable,
 	primaryKey,
+	real,
 	text,
 	timestamp,
 	unique,
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { ActionKind, ActionState } from "../../domain/models/action"
+import { AgentWriteSubjectKind } from "../../domain/models/agent-write"
+import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
@@ -35,15 +39,32 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { ItemKind } from "../../domain/models/packaging"
+import type { Measurement } from "../../domain/models/plate-version"
+import { Verdict } from "../../domain/models/plate-version"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
-import { PrintOutcome, PrintPurpose, PrintSource } from "../../domain/models/print-job"
+import { PrintEventKind } from "../../domain/models/print-event"
+import {
+	GramsEstimate,
+	PrintOutcome,
+	PrintPurpose,
+	PrintSource,
+} from "../../domain/models/print-job"
+import type {
+	PrintJobFieldChange,
+	PrintJobNotice,
+	PrintStockChange,
+	SpoolWeightChange,
+} from "../../domain/models/print-job-edit"
+import { QuestionAnswer } from "../../domain/models/print-question"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
+import { UpkeepOwnerKind } from "../../domain/models/upkeep"
 import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
@@ -104,6 +125,31 @@ export const designPictureTable = pgTable(
 	(table) => [
 		check("design_picture_content_type_check", isOneOf(table.contentType, PictureType.literals)),
 	],
+)
+
+// One copy for each distinct slice, found again by its fingerprint.
+export const slicedFileTable = pgTable("sliced_file", {
+	id: uuid("id").primaryKey(),
+	fingerprint: text("fingerprint").notNull().unique(),
+	filename: text("filename").notNull(),
+	sizeBytes: integer("size_bytes").notNull(),
+	bytes: bytea("bytes").notNull(),
+	...timestamps(),
+})
+
+// Every time a plate was given a slice, so a print can find the slice its plate had when it started.
+export const plateSlicedFileTable = pgTable(
+	"plate_sliced_file",
+	{
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		slicedFileId: uuid("sliced_file_id")
+			.notNull()
+			.references(() => slicedFileTable.id),
+		storedAt: timestamp("stored_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(table) => [index("plate_sliced_file_plate_id_stored_at_idx").on(table.plateId, table.storedAt)],
 )
 
 export const designSizeTable = pgTable(
@@ -289,6 +335,7 @@ export const plateTable = pgTable(
 		notes: text("notes"),
 		nozzleDiameterMm: nozzleDiameter("nozzle_diameter_mm"),
 		bedType: text("bed_type"),
+		// Nothing reads this since plate_output.joined_at replaced it, and a migration only adds.
 		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
 		sliceCurrent: boolean("slice_current"),
 		sliceChanged: text("slice_changed").array(),
@@ -310,6 +357,67 @@ export const plateTable = pgTable(
 	],
 )
 
+// A version begins when a plate is sliced after its newest version has been printed.
+export const plateVersionTable = pgTable(
+	"plate_version",
+	{
+		id: uuid("id").primaryKey(),
+		plateId: uuid("plate_id")
+			.notNull()
+			.references(() => plateTable.id, { onDelete: "cascade" }),
+		number: integer("number").notNull(),
+		commit: text("commit"),
+		uncommitted: boolean("uncommitted").notNull().default(false),
+		changed: text("changed"),
+		verdict: text("verdict").notNull().default("untested"),
+		verdictReason: text("verdict_reason"),
+		measurements: jsonb("measurements")
+			.$type<ReadonlyArray<typeof Measurement.Encoded>>()
+			.notNull()
+			.default(sql`'[]'`),
+		...timestamps(),
+	},
+	(table) => [
+		unique().on(table.plateId, table.number),
+		check("plate_version_number_check", sql`${table.number} > 0`),
+		check("plate_version_verdict_check", isOneOf(table.verdict, Verdict.literals)),
+	],
+)
+
+// A print joins one version, so the print is the key.
+export const plateVersionPrintTable = pgTable(
+	"plate_version_print",
+	{
+		printJobId: uuid("print_job_id")
+			.primaryKey()
+			.references(() => printJobTable.id, { onDelete: "cascade" }),
+		plateVersionId: uuid("plate_version_id")
+			.notNull()
+			.references(() => plateVersionTable.id, { onDelete: "cascade" }),
+		...timestamps(),
+	},
+	(table) => [index("plate_version_print_version_idx").on(table.plateVersionId)],
+)
+
+// A table of its own keeps the bytes out of every read of the versions.
+export const plateVersionPictureTable = pgTable(
+	"plate_version_picture",
+	{
+		plateVersionId: uuid("plate_version_id")
+			.primaryKey()
+			.references(() => plateVersionTable.id, { onDelete: "cascade" }),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check(
+			"plate_version_picture_content_type_check",
+			isOneOf(table.contentType, PictureType.literals),
+		),
+	],
+)
+
 export const plateOutputTable = pgTable(
 	"plate_output",
 	{
@@ -320,11 +428,16 @@ export const plateOutputTable = pgTable(
 			.notNull()
 			.references(() => productTable.id),
 		quantity: integer("quantity").notNull(),
+		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
+		way: integer("way").notNull().default(1),
+		// When the plate joined the set of this product and way. Null means since the plate was created.
+		joinedAt: timestamp("joined_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+		check("plate_output_way_check", sql`${table.way} > 0`),
 	],
 )
 
@@ -388,7 +501,9 @@ export const printJobTable = pgTable(
 		printerJobId: text("printer_job_id").unique(),
 		needsReview: boolean("needs_review").notNull().default(false),
 		reviewNote: text("review_note"),
+		gramsEstimate: text("grams_estimate"),
 		plateId: uuid("plate_id").references(() => plateTable.id),
+		slicedFileId: uuid("sliced_file_id").references(() => slicedFileTable.id),
 		leftNozzleId: uuid("left_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
 		rightNozzleId: uuid("right_nozzle_id").references((): AnyPgColumn => nozzleTable.id),
 		bedId: uuid("bed_id").references((): AnyPgColumn => bedTable.id),
@@ -398,6 +513,26 @@ export const printJobTable = pgTable(
 		check("print_job_outcome_check", isOneOf(table.outcome, PrintOutcome.literals)),
 		check("print_job_purpose_check", isOneOf(table.purpose, PrintPurpose.literals)),
 		check("print_job_source_check", isOneOf(table.source, PrintSource.literals)),
+		check("print_job_grams_estimate_check", isOneOf(table.gramsEstimate, GramsEstimate.literals)),
+	],
+)
+
+// The question asked after a print the printer reported ends. The token is in the link of the alert and is never read back through the API.
+export const printQuestionTable = pgTable(
+	"print_question",
+	{
+		printJobId: uuid("print_job_id")
+			.primaryKey()
+			.references(() => printJobTable.id, { onDelete: "cascade" }),
+		token: text("token").notNull().unique(),
+		askedAt: timestamp("asked_at", { withTimezone: true, mode: "date" }).notNull().defaultNow(),
+		answer: text("answer"),
+		answeredAt: timestamp("answered_at", { withTimezone: true, mode: "date" }),
+		answeredBy: text("answered_by"),
+	},
+	(table) => [
+		check("print_question_answer_check", isOneOf(table.answer, QuestionAnswer.literals)),
+		index("print_question_open_idx").on(table.askedAt).where(sql`${table.answeredAt} is null`),
 	],
 )
 
@@ -419,6 +554,21 @@ export const printJobFilamentTable = pgTable(
 	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
 )
 
+// A row outlives the removal of its spool from the print, because a spool stopped at full still holds grams the print took.
+export const printJobSpoolChargeTable = pgTable(
+	"print_job_spool_charge",
+	{
+		printJobId: printJobId(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		takenGrams: grams("taken_grams").notNull(),
+		ceilingGrams: grams("ceiling_grams").notNull(),
+		...timestamps(),
+	},
+	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
 export const printJobOutputTable = pgTable(
 	"print_job_output",
 	{
@@ -432,6 +582,192 @@ export const printJobOutputTable = pgTable(
 	(table) => [
 		primaryKey({ columns: [table.printJobId, table.productId] }),
 		check("print_job_output_quantity_check", sql`${table.quantity} > 0`),
+	],
+)
+
+export const printPhotoTable = pgTable(
+	"print_photo",
+	{
+		id: uuid("id").primaryKey(),
+		printJobId: printJobId(),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		byteCount: integer("byte_count").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("print_photo_print_job_id_created_at_idx").on(table.printJobId, table.createdAt),
+		check("print_photo_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
+// A print written down at its start and not yet recorded as a job. It is a table of its own so that no list or total can read it.
+export const runningPrintTable = pgTable("running_print", {
+	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
+	run: jsonb("run").notNull(),
+	setup: jsonb("setup").notNull(),
+	startSlots: jsonb("start_slots").notNull(),
+	queueStarted: boolean("queue_started").notNull().default(false),
+	ended: jsonb("ended"),
+	attempts: integer("attempts").notNull().default(0),
+	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" }),
+	lastError: text("last_error"),
+	...timestamps(),
+})
+
+// A fact about a print that already happened. It is written once, and its key lets the same fact be reported twice.
+export const printEventTable = pgTable(
+	"print_event",
+	{
+		id: uuid("id").primaryKey(),
+		kind: text("kind").notNull(),
+		key: text("key").notNull().unique(),
+		printerJobId: text("printer_job_id"),
+		printJobId: uuid("print_job_id"),
+		plateName: text("plate_name"),
+		occurredAt: timestamp("occurred_at", { withTimezone: true, mode: "date" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		check("print_event_kind_check", isOneOf(table.kind, PrintEventKind.literals)),
+		index("print_event_printer_job_id_idx").on(table.printerJobId),
+		index("print_event_print_job_id_idx").on(table.printJobId),
+	],
+)
+
+// Work an event leads to. The event and its actions are written together.
+export const actionTable = pgTable(
+	"action",
+	{
+		id: uuid("id").primaryKey(),
+		eventId: uuid("event_id")
+			.notNull()
+			.references(() => printEventTable.id, { onDelete: "cascade" }),
+		kind: text("kind").notNull(),
+		state: text("state").notNull().default("waiting"),
+		subject: text("subject").notNull(),
+		attempts: integer("attempts").notNull().default(0),
+		nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" }),
+		// A running action whose lock has passed belongs to a server that stopped.
+		lockedUntil: timestamp("locked_until", { withTimezone: true, mode: "date" }),
+		lastError: text("last_error"),
+		result: text("result"),
+		...timestamps(),
+	},
+	(table) => [
+		check("action_kind_check", isOneOf(table.kind, ActionKind.literals)),
+		check("action_state_check", isOneOf(table.state, ActionState.literals)),
+		index("action_state_idx").on(table.state),
+	],
+)
+
+// Something to tell the owner. A row is written with the record it is about, and the sender reads it afterwards.
+export const alertTable = pgTable(
+	"alert",
+	{
+		id: uuid("id").primaryKey(),
+		key: text("key").notNull(),
+		subject: jsonb("subject").notNull(),
+		state: text("state").notNull(),
+		delivery: jsonb("delivery").notNull(),
+		dueAt: timestamp("due_at", { withTimezone: true, mode: "date" }),
+		// Set once the key is free to be announced again.
+		closedAt: timestamp("closed_at", { withTimezone: true, mode: "date" }),
+		...timestamps(),
+	},
+	(table) => [
+		uniqueIndex("alert_open_key_idx").on(table.key).where(sql`${table.closedAt} is null`),
+		index("alert_due_at_idx").on(table.dueAt),
+		index("alert_state_idx").on(table.state),
+		index("alert_created_at_idx").on(table.createdAt),
+		check("alert_state_check", isOneOf(table.state, AlertState.literals)),
+	],
+)
+
+// A phone's web push registration. The address and keys are secrets: whoever holds them and the server's keys can send to the phone.
+export const alertPhoneTable = pgTable("alert_phone", {
+	id: uuid("id").primaryKey(),
+	endpoint: text("endpoint").notNull().unique(),
+	p256dh: text("p256dh").notNull(),
+	auth: text("auth").notNull(),
+	label: text("label").notNull(),
+	...timestamps(),
+})
+
+// The heaters at one minute while something heats or prints. Rows older than the retention are deleted.
+export const printerSampleTable = pgTable("printer_sample", {
+	at: timestamp("at", { withTimezone: true, mode: "date" }).primaryKey(),
+	nozzle: real("nozzle"),
+	nozzleTarget: real("nozzle_target"),
+	bed: real("bed"),
+	bedTarget: real("bed_target"),
+	chamber: real("chamber"),
+})
+
+// One row for each saved correction of a print. Rows are only added.
+export const printJobEditTable = pgTable(
+	"print_job_edit",
+	{
+		id: uuid("id").primaryKey(),
+		printJobId: printJobId(),
+		actor: text("actor").notNull(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		changes: jsonb("changes").$type<ReadonlyArray<typeof PrintJobFieldChange.Encoded>>().notNull(),
+		spoolWeights: jsonb("spool_weights")
+			.$type<ReadonlyArray<typeof SpoolWeightChange.Encoded>>()
+			.notNull(),
+		stock: jsonb("stock").$type<ReadonlyArray<typeof PrintStockChange.Encoded>>().notNull(),
+		notices: jsonb("notices").$type<ReadonlyArray<typeof PrintJobNotice.Encoded>>().notNull(),
+		...timestamps(),
+	},
+	(table) => [index("print_job_edit_print_job_id_at_idx").on(table.printJobId, table.at)],
+)
+
+export const agentWriteTable = pgTable(
+	"agent_write",
+	{
+		id: uuid("id").primaryKey(),
+		actor: text("actor").notNull(),
+		tool: text("tool").notNull(),
+		subjectKind: text("subject_kind"),
+		subjectRef: text("subject_ref"),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("agent_write_actor_at_idx").on(table.actor, table.at),
+		index("agent_write_subject_idx").on(table.subjectKind, table.subjectRef, table.at),
+		check(
+			"agent_write_subject_check",
+			sql`(${table.subjectKind} is null) = (${table.subjectRef} is null)`,
+		),
+		check(
+			"agent_write_subject_kind_check",
+			isOneOf(table.subjectKind, AgentWriteSubjectKind.literals),
+		),
+	],
+)
+
+export const competitorSnapshotTable = pgTable(
+	"competitor_snapshot",
+	{
+		id: uuid("id").primaryKey(),
+		listingId: uuid("listing_id")
+			.notNull()
+			.references(() => listingTable.id),
+		shopName: text("shop_name").notNull(),
+		url: text("url").notNull(),
+		title: text("title").notNull(),
+		priceYen: integer("price_yen").notNull(),
+		imageUrls: text("image_urls").array().notNull().default(sql`'{}'`),
+		takenAt: timestamp("taken_at", { withTimezone: true, mode: "date" }).notNull(),
+		note: text("note"),
+		savedBy: text("saved_by").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("competitor_snapshot_listing_id_taken_at_idx").on(table.listingId, table.takenAt),
+		check("competitor_snapshot_price_yen_check", sql`${table.priceYen} >= 0`),
 	],
 )
 
@@ -660,13 +996,18 @@ export const stockMovementTable = pgTable(
 	],
 )
 
-export const packagingItemTable = pgTable("packaging_item", {
-	id: uuid("id").primaryKey(),
-	name: text("name").notNull().unique(),
-	unitCostYen: integer("unit_cost_yen").notNull(),
-	notes: text("notes"),
-	...timestamps(),
-})
+export const packagingItemTable = pgTable(
+	"packaging_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull().unique(),
+		unitCostYen: integer("unit_cost_yen").notNull(),
+		notes: text("notes"),
+		kind: text("kind").notNull().default("packaging"),
+		...timestamps(),
+	},
+	(table) => [check("packaging_item_kind_check", isOneOf(table.kind, ItemKind.literals))],
+)
 
 export const productPackagingTable = pgTable(
 	"product_packaging",
@@ -883,6 +1224,7 @@ export const printerSlotTable = pgTable(
 		reportedColourHex: text("reported_colour_hex"),
 		reportedPresetId: text("reported_preset_id"),
 		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		emptySince: timestamp("empty_since", { withTimezone: true, mode: "date" }),
 		assignment: text("assignment").notNull().default("manual"),
 		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
 		...timestamps(),
@@ -938,3 +1280,43 @@ export const queueEntryTable = pgTable(
 		),
 	],
 )
+
+export const upkeepTaskTable = pgTable(
+	"upkeep_task",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		note: text("note"),
+		ownerKind: text("owner_kind").notNull(),
+		nozzleId: uuid("nozzle_id").references(() => nozzleTable.id),
+		bedId: uuid("bed_id").references(() => bedTable.id),
+		intervalHours: integer("interval_hours"),
+		intervalSource: text("interval_source"),
+		...timestamps(),
+	},
+	(table) => [
+		check("upkeep_task_owner_kind_check", isOneOf(table.ownerKind, UpkeepOwnerKind.literals)),
+		check(
+			"upkeep_task_owner_check",
+			sql`(${table.ownerKind} = 'printer' and ${table.nozzleId} is null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'nozzle' and ${table.nozzleId} is not null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'bed' and ${table.bedId} is not null and ${table.nozzleId} is null)`,
+		),
+		check(
+			"upkeep_task_interval_check",
+			sql`${table.intervalHours} is null or (${table.intervalHours} > 0 and ${table.intervalSource} is not null)`,
+		),
+	],
+)
+
+export const upkeepLogTable = pgTable("upkeep_log", {
+	id: uuid("id").primaryKey(),
+	taskId: uuid("task_id").references(() => upkeepTaskTable.id, { onDelete: "set null" }),
+	taskName: text("task_name").notNull(),
+	ownerName: text("owner_name").notNull(),
+	doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }).notNull(),
+	minutesAtDone: integer("minutes_at_done").notNull(),
+	comment: text("comment"),
+	doneBy: text("done_by").notNull(),
+	...timestamps(),
+})

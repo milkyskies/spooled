@@ -20,7 +20,7 @@ const ListBedsTool = Tool.make("ListBeds", {
 
 const CreateBedTool = Tool.make("CreateBed", {
 	description:
-		"Record one removable build plate the owner has. Record only one the owner named, never one guessed from what the printer reports. Several build plates can report the same plate id, and the owner is then asked which one is on the printer. For the layout of a print job use CreatePlate.",
+		"Record one removable build plate the owner has. Record only one the owner named, never one guessed from what the printer reports. Leave reportedId out unless the owner gives it, because spooled saves it by itself when a print starts on the build plate chosen with SetFitted. When two build plates have the same plate id, the owner is asked which one is on the printer. For the layout of a print job use CreatePlate.",
 	parameters: CreateBedInput,
 	success: Bed,
 	failure: Schema.Union([DuplicateBedKey, WorkshopItemNotFound]),

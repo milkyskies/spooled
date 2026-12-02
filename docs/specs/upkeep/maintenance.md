@@ -8,7 +8,7 @@ Bambuddy has this as its Maintenance page. Its task intervals are mostly its own
 
 Today spooled keeps no upkeep. It stores each print's minutes, so hours can be counted, and it records which nozzles and build plate were fitted for a run.
 
-**Status.** proposed, not built · **Owns.** upkeep tasks, how hours are counted for them, and the log of what was done · **Needs.** nothing, and the printer connection for prints seen live · **Size.** medium
+**Status.** built in part, see [As built](#as-built) · **Owns.** upkeep tasks, how hours are counted for them, and the log of what was done · **Needs.** nothing, and the printer connection for prints seen live · **Size.** medium
 
 ## Decision
 
@@ -26,6 +26,17 @@ A task belongs to the printer, to one owned nozzle, or to one build plate. Hours
 4. A task made for a nozzle or build plate follows that item. Retiring the item stops counting and keeps its log.
 5. The owner can set a baseline for the printer, a number of hours already printed before spooled counted. It is added to the printer's total.
 6. Any assistant can add tasks and mark them done with the same rules. The log records who did it.
+
+## As built
+
+The [data model](../../data-model-phase-2.md#s-upkeep) holds the rules. The Tools page has an Upkeep section, and the assistants have `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone`.
+
+- spooled ships no task and no interval. The page for the X2D could not be read, so every interval is entered with its source, and an interval without a source is refused. Bambu's own guidance is therefore not applied yet.
+- Hours come from recorded run minutes. A nozzle counts the runs where it was fitted on either side, so a run on one nozzle also counts for the idle nozzle that was fitted. The owner decides whether that is right.
+- Done asks for an optional comment on the web and requires one from an assistant. The owner can delete a log entry or a task. A deleted task keeps its log.
+- The printer baseline is set in whole hours.
+- The alert for a due task uses the [phone alerts](../eyes/phone-alerts.md) code. It is the event `upkeepDue`, off by default, and it comes only from a print the printer reported.
+- Not built: intervals in days, the question "Done a minute ago. Record again?", an earlier warning than due, retiring tasks with a printer or a retired item, and showing hours on each nozzle and build plate row.
 
 ## Edge cases
 

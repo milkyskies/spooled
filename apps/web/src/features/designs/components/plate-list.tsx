@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { CostLine } from "@/features/designs/components/cost-line"
+import { PlateVersions } from "@/features/designs/components/plate-versions"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
+import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
 import { ReadinessMark } from "@/features/shared/components/readiness-mark"
 import { slicedForText } from "@/features/shared/printer-setup"
@@ -79,7 +80,10 @@ function PlateSheet(props: PlateSheetProps) {
 					<CostLine
 						label="Makes"
 						value={plate.outputs
-							.map((output) => `${output.quantity} × ${output.productSku}`)
+							.map(
+								(output) =>
+									`${output.quantity} × ${output.productSku}${output.way === 1 ? "" : `, way ${output.way}`}`,
+							)
 							.join(", ")}
 					/>
 				)}
@@ -90,6 +94,7 @@ function PlateSheet(props: PlateSheetProps) {
 					{plate.notes}
 				</p>
 			)}
+			<PlateVersions plateId={plate.id} />
 		</li>
 	)
 }

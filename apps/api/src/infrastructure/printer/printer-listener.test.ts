@@ -1,20 +1,42 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
-import { Deferred, type Duration, Effect, Fiber, Layer, Option, Result, Stream } from "effect"
+import {
+	DateTime,
+	Deferred,
+	type Duration,
+	Effect,
+	Fiber,
+	Layer,
+	Option,
+	Result,
+	Stream,
+} from "effect"
 import { TestClock } from "effect/testing"
 import { strToU8, zipSync } from "fflate"
+import {
+	examplePlate,
+	examplePrintJob,
+	exampleQueueEntry,
+	exampleSpool,
+} from "../../application/use-case/example-records"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import { makeAlertStore, makeAlertsLive } from "../../application/use-case/in-memory-alerts"
 import {
 	bed,
 	makeFittedLive,
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
+import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
+import { runDueActions } from "../../application/use-case/run-due-actions"
+import { Action } from "../../domain/models/action"
+import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
-import { FilamentId } from "../../domain/models/filament"
+import { Filament, FilamentId, Material } from "../../domain/models/filament"
 import {
 	type FittedBed,
 	type FittedNozzle,
@@ -25,32 +47,31 @@ import type { PrinterReading } from "../../domain/models/live-printer-status"
 import type { NozzleId } from "../../domain/models/nozzle"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
-import { PrintJobRecord, type PrintPurpose } from "../../domain/models/print-job"
+import type { PrintJobRecord, PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrinterEvent } from "../../domain/models/printer-report"
-import { PrinterSlot, SlotName } from "../../domain/models/printer-slot"
+import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
+import type { RunningPrint } from "../../domain/models/running-print"
 import { defaultSettings } from "../../domain/models/settings"
 import { Spool, SpoolId } from "../../domain/models/spool"
-import {
-	CalendarDate,
-	FilamentKey,
-	Grams,
-	Name,
-	PositiveGrams,
-	Sku,
-	Slug,
-	Yen,
-} from "../../domain/models/values"
+import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "../../domain/models/values"
+import { ActionRepository } from "../../domain/repositories/action-repository"
+import { DbError } from "../../domain/repositories/db-error"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
+import {
+	type NewRunningPrint,
+	RunningPrintRepository,
+} from "../../domain/repositories/running-print-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
@@ -59,6 +80,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -66,7 +88,7 @@ import { productCost } from "../../domain/services/product-cost"
 import recordedFitted from "./fixtures/x2d-fitted.json"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
-import { printedPlate, readSlicedPlates } from "./slice-info"
+import { readPrintedPlate } from "./slice-info"
 
 const whiteId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
 const supportId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
@@ -102,23 +124,22 @@ const finished = delta({ gcode_state: "FINISH", mc_percent: 100 })
 
 const unused = () => Effect.die("not used")
 
+const whiteKey = FilamentKey.make("elegoo-rapid-petg-white")
+const supportKey = FilamentKey.make("bambu-support-for-pla")
+
+const filamentKeys = new Map([
+	[whiteId, whiteKey],
+	[supportId, supportKey],
+])
+
 const clipsPlateId = PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b20")
 
-const clipsPlate = new PlateRecord({
+const clipsPlate = examplePlate({
 	id: clipsPlateId,
 	designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b21"),
 	designSlug: Slug.make("cable-clips"),
 	name: Name.make("cable-clips"),
 	minutes: Option.some(60),
-	notes: Option.none(),
-	outputs: [],
-	filaments: [],
-	slice: Option.none(),
-	outputsChangedAt: Option.none(),
-	nozzleDiameterMm: Option.none(),
-	bedType: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
 })
 
 const queueEntry = (
@@ -126,50 +147,22 @@ const queueEntry = (
 	priority: number,
 	fields: { readonly purpose?: PrintPurpose; readonly status?: QueueStatus } = {},
 ) =>
-	new QueueEntryRecord({
+	exampleQueueEntry({
 		id: QueueEntryId.make(`01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b3${suffix}`),
 		plateId: Option.some(clipsPlateId),
 		plateName: Option.some(clipsPlate.name),
-		nozzleDiameterMm: Option.none(),
-		bedType: Option.none(),
 		designSlug: Option.some(clipsPlate.designSlug),
-		label: Option.none(),
 		minutes: Option.some(60),
-		purpose: fields.purpose ?? "stock",
-		orderId: Option.none(),
-		dueOn: Option.none(),
 		priority,
-		status: fields.status ?? "queued",
-		printJobId: Option.none(),
-		printAnyway: false,
-		plateWashed: false,
-		rightPlateOn: false,
-		levelingOn: false,
-		firstLayerWatched: false,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
+		...fields,
 	})
 
 const clipId = ProductId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b22")
 
-const earlierSuccess = new PrintJobRecord({
+const earlierSuccess = examplePrintJob({
 	id: PrintJobId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b23"),
-	startedAt: new Date(0),
-	finishedAt: Option.none(),
-	minutes: Option.none(),
-	plate: Option.none(),
 	designId: Option.some(clipsPlate.designId),
 	designSlug: Option.some(clipsPlate.designSlug),
-	outcome: "success",
-	purpose: "stock",
-	failureReason: Option.none(),
-	notes: Option.none(),
-	source: "manual",
-	printerJobId: Option.none(),
-	needsReview: false,
-	reviewNote: Option.none(),
-	plateId: Option.none(),
 	filaments: [
 		{
 			spoolId: whiteId,
@@ -180,32 +173,12 @@ const earlierSuccess = new PrintJobRecord({
 		},
 	],
 	outputs: [{ productId: clipId, productSku: Sku.make("CLIP"), quantity: 1 }],
-	plateOutputs: [],
-	leftNozzleId: Option.none(),
-	rightNozzleId: Option.none(),
-	bedId: Option.none(),
-	leftNozzleKey: Option.none(),
-	rightNozzleKey: Option.none(),
-	bedKey: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
 })
 
-const makeStore = () => {
+// A file problem is why the sliced file cannot be read. Without one the fixture is read.
+const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const spool = (id: SpoolId) =>
-		new Spool({
-			id,
-			filamentId: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
-			shop: "Amazon",
-			purchasedOn: CalendarDate.make("2026-11-20"),
-			priceYen: Yen.make(2400),
-			netGrams: PositiveGrams.make(1000),
-			remainingGrams: Grams.make(1000),
-			status: "open",
-			notes: Option.none(),
-			createdAt: new Date(0),
-			updatedAt: new Date(0),
-		})
+		exampleSpool({ id, filamentId: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12") })
 
 	const jobs: Array<PrintJobRecord> = []
 	const slots = new Map(
@@ -213,17 +186,30 @@ const makeStore = () => {
 	)
 
 	const plates: Array<PlateRecord> = []
+	const filaments: Array<Filament> = []
 	const queue: Array<QueueEntryRecord> = []
+	const waitingActions: Array<Action> = []
 	const readings: Array<PrinterReading> = []
+	const runningPrints = new Map<number, RunningPrint>()
+	const questions = new Map<string, string>()
 
 	return {
+		questions,
 		spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])),
 		slots,
 		jobs,
 		plates,
 		queue,
+		waitingActions,
 		readings,
+		runningPrints,
 		fitted: makeFittedStore(),
+		alerts: makeAlertStore(),
+		fileProblem,
+		// The sliced file the printer holds.
+		archive: sliced,
+		filaments,
+		platesUnreadable: false,
 	}
 }
 
@@ -235,11 +221,82 @@ const slot = (name: string, spoolId: SpoolId) =>
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
+		emptySince: Option.none(),
 		assignment: "manual",
 		candidateSpoolIds: [],
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 	})
+
+const unsettled = (print: NewRunningPrint, updatedAt: Date): RunningPrint => ({
+	...print,
+	queueStarted: false,
+	ended: Option.none(),
+	attempts: 0,
+	nextAttemptAt: Option.none(),
+	lastError: Option.none(),
+	updatedAt,
+})
+
+const inMemoryRunningPrints = (stored: Map<number, RunningPrint>) => {
+	const change = (firstSeenAt: Date, changed: (print: RunningPrint) => RunningPrint) =>
+		Effect.sync(() => {
+			const print = stored.get(firstSeenAt.getTime())
+
+			if (print !== undefined) stored.set(firstSeenAt.getTime(), changed(print))
+		})
+
+	return Layer.succeed(RunningPrintRepository, {
+		findAll: () =>
+			Effect.sync(() =>
+				[...stored].toSorted(([first], [second]) => first - second).map(([, print]) => print),
+			),
+		insert: (print) =>
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((now) =>
+					Effect.sync(() => {
+						const key = print.run.firstSeenAt.getTime()
+
+						if (!stored.has(key)) stored.set(key, unsettled(print, now))
+					}),
+				),
+			),
+		update: (run) =>
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((updatedAt) =>
+					change(run.firstSeenAt, (print) =>
+						Option.isSome(print.ended) ? print : { ...print, run, updatedAt },
+					),
+				),
+			),
+		saveFirstLayer: ({ run, setup }) =>
+			change(run.firstSeenAt, (print) =>
+				Option.isSome(print.ended) ? print : { ...print, run, setup },
+			),
+		saveEnd: (print, ended) =>
+			DateTime.nowAsDate.pipe(
+				Effect.flatMap((now) =>
+					Effect.sync(() => {
+						const key = print.run.firstSeenAt.getTime()
+						const held = stored.get(key) ?? { ...unsettled(print, now), queueStarted: true }
+
+						if (Option.isNone(held.ended)) {
+							stored.set(key, { ...held, run: print.run, ended: Option.some(ended) })
+						}
+					}),
+				),
+			),
+		markQueueStarted: (firstSeenAt) =>
+			change(firstSeenAt, (print) => ({ ...print, queueStarted: true })),
+		recordFailure: (firstSeenAt, failure) =>
+			change(firstSeenAt, (print) => ({
+				...print,
+				...failure,
+				lastError: Option.some(failure.lastError),
+			})),
+		remove: (firstSeenAt) => Effect.sync(() => void stored.delete(firstSeenAt.getTime())),
+	})
+}
 
 const recordingMonitor = (readings: Array<PrinterReading>) =>
 	Layer.effect(
@@ -255,6 +312,45 @@ const recordingMonitor = (readings: Array<PrinterReading>) =>
 		}),
 	).pipe(Layer.provide(PrinterMonitorLive))
 
+const inMemoryActions = (waiting: Array<Action>) => {
+	const saved = new Set<string>()
+
+	return Layer.succeed(ActionRepository, {
+		saveEvent: (event, actions) =>
+			Effect.sync(() => {
+				if (saved.has(event.key)) return false
+
+				saved.add(event.key)
+				waiting.push(
+					...actions.map(
+						(action) =>
+							new Action({
+								...action,
+								eventId: event.id,
+								state: "waiting",
+								attempts: 0,
+								nextAttemptAt: Option.none(),
+								lastError: Option.none(),
+								result: Option.none(),
+								createdAt: event.occurredAt,
+								updatedAt: event.occurredAt,
+							}),
+					),
+				)
+
+				return true
+			}),
+		claimDue: () => Effect.sync(() => waiting.splice(0)),
+		finish: () => Effect.void,
+		findAll: unused,
+		findById: unused,
+		reopen: unused,
+		cancel: unused,
+		printIsOver: () => Effect.succeed(false),
+		findEvents: unused,
+	})
+}
+
 const makeTestLive = (
 	store: ReturnType<typeof makeStore>,
 	feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
@@ -262,43 +358,55 @@ const makeTestLive = (
 	let nextId = 0
 
 	return Layer.mergeAll(
+		inMemoryRunningPrints(store.runningPrints),
 		makeFittedLive(store.fitted),
+		makeAlertsLive(store.alerts),
+		makeUpkeepLive(makeUpkeepStore()),
+		PrinterErrorTextsNone,
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {
+			slicedLayers: () =>
+				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
 			slicedFilaments: (file) =>
-				readSlicedPlates(sliced).pipe(
-					Result.flatMap((plates) =>
-						printedPlate(plates, file.plateIndex).pipe(
-							Result.fromOption(() => "the plate is not in the file"),
-						),
-					),
+				Option.match(store.fileProblem, {
+					onNone: () => readPrintedPlate("/clip.gcode.3mf", store.archive, file.plateIndex),
+					onSome: (reason): ReturnType<typeof readPrintedPlate> =>
+						Result.fail(new SliceUnavailable({ kind: "unread", reason })),
+				}).pipe(
 					Result.match({
-						onFailure: (reason) => Effect.fail(new SliceUnavailable({ reason })),
-						onSuccess: (plate) => Effect.succeed(plate.filaments),
+						onFailure: (unavailable) => Effect.fail(unavailable),
+						onSuccess: (plate) =>
+							Effect.succeed({ filaments: plate.filaments, keptFile: Option.none() }),
 					}),
 				),
 		}),
 		Layer.succeed(PrinterSlotRepository, {
 			findAll: () =>
 				Effect.sync(() =>
-					Array.from(store.slots.values(), (stored) => ({
-						...stored,
-						filamentKey: Option.none(),
-					})),
+					Array.from(
+						store.slots.values(),
+						(stored) =>
+							new ListedPrinterSlot({
+								...stored,
+								filamentKey: Option.flatMapNullishOr(stored.spoolId, (id) => filamentKeys.get(id)),
+							}),
+					),
 				),
 			unload: unused,
 			put: unused,
 			save: (state) =>
-				Effect.sync(() => {
-					store.slots.set(
-						state.slot,
-						new PrinterSlot({ ...state, createdAt: new Date(0), updatedAt: new Date(0) }),
-					)
-				}),
+				Effect.flatMap(DateTime.nowAsDate, (updatedAt) =>
+					Effect.sync(() => {
+						store.slots.set(
+							state.slot,
+							new PrinterSlot({ ...state, createdAt: new Date(0), updatedAt }),
+						)
+					}),
+				),
 		}),
 		Layer.succeed(FilamentRepository, {
-			findAll: () => Effect.succeed([]),
+			findAll: () => Effect.sync(() => store.filaments),
 			findByKey: unused,
 			update: unused,
 			insert: unused,
@@ -308,9 +416,23 @@ const makeTestLive = (
 			save: unused,
 		}),
 		Layer.succeed(IdGenerator, {
-			nextId: () => Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-00000000000${++nextId}`),
+			nextId: () =>
+				Effect.sync(() => `01902d4e-7a1c-7c3f-bf2a-${String(++nextId).padStart(12, "0")}`),
+		}),
+		Layer.succeed(PrintQuestionRepository, {
+			insert: (printJobId, token) =>
+				Effect.sync(() => {
+					store.questions.set(printJobId, token)
+				}),
+			find: unused,
+			findForUpdate: unused,
+			tokenOf: (printJobId) =>
+				Effect.sync(() => Option.fromNullishOr(store.questions.get(printJobId))),
+			findOpen: unused,
+			answer: unused,
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
+		inMemoryActions(store.waitingActions),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(StockRepository, {
 			findMovements: unused,
@@ -323,8 +445,14 @@ const makeTestLive = (
 			insert: unused,
 			update: unused,
 		}),
+		NoPlateVersionsLive,
 		Layer.succeed(PlateRepository, {
-			findAll: () => Effect.sync(() => store.plates),
+			findAll: () =>
+				Effect.suspend(() =>
+					store.platesUnreadable
+						? Effect.fail(new DbError({ cause: "gone" }))
+						: Effect.succeed(store.plates),
+				),
 			findById: unused,
 			insert: unused,
 			update: unused,
@@ -339,6 +467,7 @@ const makeTestLive = (
 					store.queue.filter((entry) => entry.status === "queued" || entry.status === "printing"),
 				),
 			findById: unused,
+			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {
@@ -370,6 +499,7 @@ const makeTestLive = (
 			setStockTarget: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: () => Effect.succeed([]),
 			insert: unused,
 			findForUpdate: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),
@@ -404,22 +534,14 @@ const makeTestLive = (
 			insert: (job, filaments) =>
 				Effect.sync(() => {
 					store.jobs.push(
-						new PrintJobRecord({
+						examplePrintJob({
 							...job,
-							designSlug: Option.none(),
 							filaments: filaments.map((filament) => ({
 								...filament,
 								filamentKey: FilamentKey.make("elegoo-rapid-petg-white"),
 								spoolPriceYen: Yen.make(2400),
 								spoolNetGrams: PositiveGrams.make(1000),
 							})),
-							outputs: [],
-							plateOutputs: [],
-							leftNozzleKey: Option.none(),
-							rightNozzleKey: Option.none(),
-							bedKey: Option.none(),
-							createdAt: new Date(0),
-							updatedAt: new Date(0),
 						}),
 					)
 
@@ -470,6 +592,7 @@ describe("printer listener", () => {
 				printerJobId: Option.some("2906-60"),
 				needsReview: false,
 				reviewNote: Option.none(),
+				gramsEstimate: Option.none(),
 			})
 			expect(gramsBySpool(job)).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
 			expect(store.spools.get(whiteId)?.remainingGrams).toBe(962.72)
@@ -528,19 +651,20 @@ describe("printer listener", () => {
 		}),
 	)
 
-	it.effect("estimates the grams of a failed print from its last progress", () =>
+	it.effect("estimates the grams of a failed print from the layers it reached", () =>
 		Effect.gen(function* () {
 			const store = yield* follow([
 				...printStart(bothMapped),
-				later("20 minutes", delta({ mc_percent: 40 })),
+				later("20 minutes", delta({ mc_percent: 40, layer_num: 99 })),
 				later("1 minute", delta({ gcode_state: "FAILED", print_error: 117473283 })),
 			])
 			const [job] = store.jobs
 
 			expect(job?.outcome).toBe("failed")
-			expect(job?.needsReview).toBe(false)
-			expect(job?.reviewNote).toEqual(Option.some("Grams are estimated from 40% progress."))
-			expect(gramsBySpool(job)).toEqual({ [whiteId]: 14.91, [supportId]: 3.36 })
+			expect(job?.needsReview).toBe(true)
+			expect(job?.gramsEstimate).toEqual(Option.some("layer-count"))
+			expect(noteOf(job)).toContain("layer 99 of 248")
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 14.88, [supportId]: 3.35 })
 		}),
 	)
 
@@ -549,7 +673,7 @@ describe("printer listener", () => {
 		Effect.gen(function* () {
 			const store = yield* follow([
 				...printStart(bothMapped),
-				later("20 minutes", delta({ mc_percent: 50 })),
+				later("20 minutes", delta({ mc_percent: 50, layer_num: 124 })),
 				later("1 minute", delta({ print_error: 50348044 })),
 				later("1 second", delta({ print_error: 0 })),
 				later("1 second", delta({ gcode_state: "FAILED", mc_percent: 0 })),
@@ -617,7 +741,9 @@ describe("printer listener", () => {
 
 			// The listener waits a second before it reconnects, so it is checked before then.
 			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, dropped)), Effect.forkScoped)
-			yield* TestClock.adjust("500 millis")
+			// The reports pass between fibers, so the clock moves in two steps to let each one run.
+			yield* TestClock.adjust("250 millis")
+			yield* TestClock.adjust("250 millis")
 
 			expect(store.readings.map((reading) => reading.state)).toEqual([
 				"offline",
@@ -661,6 +787,7 @@ describe("printer listener", () => {
 				yield* Deferred.await(reached)
 				// The queue is moved by the fiber that records prints, which gets its turn here.
 				yield* TestClock.adjust(0)
+				yield* runDueActions
 
 				const status = yield* getPrinterStatus()
 
@@ -774,8 +901,10 @@ describe("printer listener", () => {
 				printerJobId: Option.none(),
 				needsReview: Option.none(),
 				reviewNote: Option.none(),
+				gramsEstimate: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
+				advancesQueue: true,
 				setup: unknownSetup,
 			}).pipe(Effect.provide(makeTestLive(store, Stream.empty)))
 
@@ -789,6 +918,535 @@ describe("printer listener", () => {
 			expect(store.jobs[0]?.purpose).toBe(lost.purpose)
 			expect(store.queue.map((entry) => entry.status)).toEqual(lost.statuses)
 			expect(cost.unitCostYen).toEqual(Option.some(lost.unitCostYen))
+		}),
+	)
+})
+
+const hookGrams = 53.22
+
+const hookPlate = (changes: Partial<PlateRecord> = {}) =>
+	new PlateRecord({
+		...clipsPlate,
+		filaments: [
+			{ filamentKey: whiteKey, grams: PositiveGrams.make(hookGrams), temperatures: Option.none() },
+		],
+		slice: Option.some({ current: true, changed: [], checkedAt: new Date(0) }),
+		...changes,
+	})
+
+const noFile = "the printer did not name a file that can be read over FTP"
+
+const unreadableStore = (plates: ReadonlyArray<PlateRecord>) => {
+	const store = makeStore(Option.some(noFile))
+	store.plates.push(...plates)
+
+	return store
+}
+
+// Only the first slicer filament is used, and it comes from the white spool in ams1-3.
+const oneColour = [2]
+
+const whiteFilament = (updatedAt: Date) =>
+	new Filament({
+		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
+		key: whiteKey,
+		name: Name.make("Rapid PETG white"),
+		brand: Name.make("ELEGOO"),
+		material: Material.make("PETG"),
+		colourHex: Option.none(),
+		diameterMm: 1.75,
+		speckleColourHex: Option.none(),
+		notes: Option.none(),
+		nozzleSettings: [],
+		bedSettings: [],
+		limits: Option.none(),
+		tests: [],
+		createdAt: new Date(0),
+		updatedAt,
+	})
+
+// A sliced file that holds one plate, under the given plate number.
+const archiveOfPlate = (index: number) =>
+	zipSync({
+		"Metadata/slice_info.config": strToU8(
+			`<config><plate><metadata key="index" value="${index}"/><filament id="1" type="PETG" color="#FFFFFF" used_g="12.5"/></plate></config>`,
+		),
+	})
+
+const noteOf = (job: PrintJobRecord | undefined) =>
+	Option.getOrElse(job?.reviewNote ?? Option.none(), () => "")
+
+describe("printer listener, a file that cannot be read", () => {
+	// The same plate sliced again at a moment of the test clock, which starts at zero.
+	const slicedAgain = (at: Date) =>
+		hookPlate({
+			filaments: [
+				{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+			],
+			updatedAt: at,
+		})
+
+	const meanwhile = (change: () => void) => Stream.fromEffectDrain(Effect.sync(change))
+
+	const followFeed = (
+		feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
+		store: ReturnType<typeof makeStore>,
+	) => followPrinter.pipe(Effect.provide(makeTestLive(store, feed)), Effect.as(store))
+
+	const expectNothingCharged = (store: ReturnType<typeof makeStore>, why: string) => {
+		const [job] = store.jobs
+
+		expect(store.jobs).toHaveLength(1)
+		expect(job).toMatchObject({ needsReview: true, gramsEstimate: Option.none() })
+		expect(gramsBySpool(job)).toEqual({})
+		expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		expect(noteOf(job)).toContain(`No grams were recorded: ${noFile}.`)
+		expect(noteOf(job)).toContain(why)
+	}
+
+	it.effect("charges the plate's grams to the spool in the reported slot, as an estimate", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[...printStart(oneColour), later("1 hour", finished)],
+				unreadableStore([hookPlate()]),
+			)
+			const [job] = store.jobs
+
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 53.22 })
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(946.78)
+			expect(store.spools.get(supportId)?.remainingGrams).toBe(1000)
+			expect(job).toMatchObject({ needsReview: false, gramsEstimate: Option.some("plate") })
+			expect(noteOf(job)).toBe(
+				`The grams are an estimate from the plate "cable-clips" as it was when the print started, because the sliced file was not read: ${noFile}. The filament flushed as the print starts is not counted, so the true use is a little higher. If this was an older slice, the grams may differ.`,
+			)
+		}),
+	)
+
+	it.effect("charges a stopped print the share of its progress", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[
+					...printStart(oneColour),
+					later("20 minutes", delta({ mc_percent: 40, layer_num: 99 })),
+					later("1 minute", delta({ gcode_state: "FAILED" })),
+				],
+				unreadableStore([hookPlate()]),
+			)
+			const [job] = store.jobs
+
+			expect(gramsBySpool(job)).toEqual({ [whiteId]: 21.25 })
+			expect(job?.gramsEstimate).toEqual(Option.some("plate"))
+			expect(noteOf(job)).toContain("share of layers printed")
+		}),
+	)
+
+	it.effect("keeps the grams of the start when the plate is sliced again during the print", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+
+			yield* followFeed(
+				replay(printStart(oneColour)).pipe(
+					Stream.concat(meanwhile(() => store.plates.splice(0, 1, slicedAgain(new Date(400_000))))),
+					Stream.concat(replay([later("1 hour", finished)])),
+				),
+				store,
+			)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+		}),
+	)
+
+	it.effect("takes the grams of a readable file over the plate's", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.plates.push(hookPlate())
+
+			yield* follow([...printStart(oneColour), later("1 hour", finished)], store)
+
+			// The fixture's file holds two filaments, and this print maps only the first to a tray.
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28 })
+			expect(store.jobs[0]?.gramsEstimate).toEqual(Option.none())
+		}),
+	)
+
+	it.effect.each([
+		{ plate: "no plate", plates: [], why: 'no plate is recorded under the name "cable-clips"' },
+		{
+			plate: "an old slice",
+			plates: [
+				hookPlate({
+					slice: Option.some({ current: false, changed: ["hook.step"], checkedAt: new Date(0) }),
+				}),
+			],
+			why: "was not current when the print started",
+		},
+		{
+			plate: "a plate listing another filament than the slot holds",
+			plates: [
+				hookPlate({
+					filaments: [
+						{ filamentKey: supportKey, grams: PositiveGrams.make(5), temperatures: Option.none() },
+					],
+				}),
+			],
+			why: "The slot ams1-3 holds elegoo-rapid-petg-white, which the plate does not list.",
+		},
+		{
+			plate: "a plate changed after the print started",
+			plates: [slicedAgain(new Date(90_000))],
+			why: 'the plate "cable-clips" was changed after this print started',
+		},
+	])("charges nothing and asks for review with $plate", ({ plates, why }) =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[...printStart(oneColour), later("1 hour", finished)],
+				unreadableStore(plates),
+			)
+
+			expectNothingCharged(store, why)
+		}),
+	)
+
+	it.effect("records the print without grams when the plate cannot be read at the start", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+			store.platesUnreadable = true
+
+			yield* followFeed(
+				replay(printStart(oneColour)).pipe(
+					Stream.concat(
+						meanwhile(() => {
+							store.platesUnreadable = false
+						}),
+					),
+					Stream.concat(replay([later("1 hour", finished)])),
+				),
+				store,
+			)
+
+			expectNothingCharged(store, "spooled could not read the plate when the print started")
+		}),
+	)
+
+	// A restarted spooled joins the print twenty minutes in. The printer says it started at ten.
+	const joinedPartway = (startTime: Record<string, unknown>) => [
+		later("20 minutes", PrinterEvent.Connected()),
+		later(0, message({ ...recorded.print, mapping: oneColour, ...startTime })),
+		later("1 hour", finished),
+	]
+	const startedAtTen = { gcode_start_time: "600" }
+
+	it.effect("charges a print it joined partway when the plate is older than its start", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(joinedPartway(startedAtTen), unreadableStore([hookPlate()]))
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+			expect(store.jobs[0]).toMatchObject({
+				needsReview: false,
+				gramsEstimate: Option.some("plate"),
+			})
+		}),
+	)
+
+	it.effect.each([
+		{
+			case: "the plate changed since the printer's start",
+			plate: slicedAgain(new Date(900_000)),
+			startTime: startedAtTen,
+			why: "was not last changed clearly before the start the printer gave",
+		},
+		{
+			case: "the printer gives no start time",
+			plate: hookPlate(),
+			startTime: {},
+			why: "the printer gave no start time",
+		},
+	])("charges nothing for a print it joined partway when $case", ({ plate, startTime, why }) =>
+		Effect.gen(function* () {
+			const store = yield* follow(joinedPartway(startTime), unreadableStore([plate]))
+
+			expectNothingCharged(store, why)
+		}),
+	)
+
+	const expectWithheld = (store: ReturnType<typeof makeStore>, why: string) => {
+		const [job] = store.jobs
+
+		expect(store.jobs).toHaveLength(1)
+		expect(job).toMatchObject({ needsReview: true, gramsEstimate: Option.none() })
+		expect(gramsBySpool(job)).toEqual({})
+		expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		expect(noteOf(job)).toContain(why)
+	}
+
+	it.effect.each([
+		{
+			evidence: "the plate number is above one, in a file that holds plate one",
+			plateNumber: 2,
+			holds: 1,
+		},
+		{ evidence: "the file holds another plate than the one printed", plateNumber: 1, holds: 3 },
+	])("charges nothing from the plate when $evidence", ({ plateNumber, holds }) =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			store.archive = archiveOfPlate(holds)
+			store.plates.push(hookPlate())
+
+			yield* follow(
+				[
+					...printStart(oneColour),
+					later(
+						"1 hour",
+						delta({
+							gcode_state: "FINISH",
+							plate_idx: plateNumber,
+							gcode_file: `/data/Metadata/plate_${plateNumber}.gcode`,
+						}),
+					),
+				],
+				store,
+			)
+
+			expectWithheld(store, "does not hold the plate that was printed")
+		}),
+	)
+
+	it.effect("charges nothing for a plate number above one when no file can be read", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[...printStart(oneColour), later("1 hour", delta({ gcode_state: "FINISH", plate_idx: 2 }))],
+				unreadableStore([hookPlate()]),
+			)
+
+			expectNothingCharged(store, "the printer reported plate 2")
+		}),
+	)
+
+	it.effect("charges nothing when a filament changed after the slice was checked", () =>
+		Effect.gen(function* () {
+			const store = unreadableStore([hookPlate()])
+			store.filaments.push(whiteFilament(new Date(1_000)))
+
+			yield* follow([...printStart(oneColour), later("1 hour", finished)], store)
+
+			expectNothingCharged(store, "Rapid PETG white changed in spooled after the slice")
+		}),
+	)
+
+	// A report with every field, as the printer answers a request for one. The print started at minute one.
+	const full = (fields: Record<string, unknown> = {}) =>
+		message({ ...recorded.print, mapping: oneColour, gcode_start_time: "60", ...fields })
+
+	// The print is running at 30 percent when the connection drops, and the plate is sliced again before it returns.
+	const followAcrossReconnect = (
+		after: ReadonlyArray<PrinterEvent>,
+		before: Record<string, unknown> = {},
+	) => {
+		const store = unreadableStore([hookPlate()])
+
+		return followFeed(
+			replay([
+				...printStart(oneColour).slice(0, 3),
+				later("2 minutes", full(before)),
+				later("20 minutes", delta({ mc_percent: 30 })),
+			]).pipe(
+				Stream.concat(meanwhile(() => store.plates.splice(0, 1, slicedAgain(new Date(1_400_000))))),
+				Stream.concat(
+					replay([
+						later("10 minutes", PrinterEvent.Connected()),
+						...after.map((event) => later("1 second", event)),
+					]),
+				),
+			),
+			store,
+		)
+	}
+
+	const stillGoing = delta({ gcode_state: "RUNNING" })
+	const anotherStart = { gcode_start_time: "1800" }
+
+	it.effect.each([
+		{
+			reports: "a full report of the same run",
+			after: [full({ mc_percent: 35 }), finished],
+		},
+		{
+			reports: "partial reports and then a full report of the same run",
+			after: [delta({ mc_percent: 31 }), stillGoing, full({ mc_percent: 31 }), finished],
+		},
+	])("keeps the grams of the start after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+		}),
+	)
+
+	const lostNote = "spooled did not see this print end"
+
+	const expectLost = (job: PrintJobRecord | undefined) => {
+		expect(job).toMatchObject({
+			outcome: "failed",
+			needsReview: true,
+			minutes: Option.none(),
+			finishedAt: Option.none(),
+		})
+		expect(gramsBySpool(job)).toEqual({})
+		expect(noteOf(job)).toContain(lostNote)
+	}
+
+	it.effect.each([
+		{
+			reports: "a full report that shows the print ended",
+			after: [full({ gcode_state: "FINISH", mc_percent: 100 })],
+		},
+		{
+			reports: "a full report without a start time",
+			after: [full({ gcode_start_time: undefined, mc_percent: 35 }), finished],
+		},
+		{
+			reports: "a full report of the same job with less progress",
+			after: [full({ mc_percent: 29 }), finished],
+		},
+	])("charges nothing after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expectWithheld(store, "do not prove that this is the same print")
+		}),
+	)
+
+	it.effect.each([
+		{
+			reports: "a stateless report with another start time, then that print running",
+			after: [
+				delta({ ...anotherStart, mc_percent: 5 }),
+				delta({
+					...anotherStart,
+					gcode_state: "RUNNING",
+					subtask_name: recorded.print.subtask_name,
+					mc_percent: 31,
+				}),
+				finished,
+			],
+		},
+		{
+			reports: "a state alone, then a full report with another start time",
+			after: [stillGoing, full({ ...anotherStart, mc_percent: 5 }), finished],
+		},
+		{
+			reports: "a second drop after a partial report that disagreed",
+			after: [
+				delta(anotherStart),
+				PrinterEvent.Connected(),
+				full({ ...anotherStart, mc_percent: 35 }),
+				finished,
+			],
+		},
+	])("records two prints after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+			const [lost, next] = store.jobs
+
+			expect(store.jobs).toHaveLength(2)
+			expectLost(lost)
+			expect(gramsBySpool(next)).toEqual({ [whiteId]: 27.84 })
+		}),
+	)
+
+	// The second print gives no start after the plate was sliced again.
+	it.effect.each([
+		{
+			reports: "a state alone, then a full report with another task id",
+			after: [stillGoing, full({ task_id: "2907", mc_percent: 35 }), finished],
+		},
+		{
+			reports: "a full report with less progress and no start time",
+			after: [full({ gcode_start_time: undefined, mc_percent: 29 }), finished],
+			before: { gcode_start_time: undefined },
+		},
+	])("charges neither of two prints after $reports", ({ after, before }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after, before)
+			const [lost, next] = store.jobs
+
+			expect(store.jobs).toHaveLength(2)
+			expectLost(lost)
+			expect(next).toMatchObject({ outcome: "success", needsReview: true })
+			expect(gramsBySpool(next)).toEqual({})
+		}),
+	)
+
+	it.effect.each([
+		{
+			reports: "an end with another start time",
+			after: [delta({ ...anotherStart, gcode_state: "FINISH" })],
+		},
+		{
+			reports: "a failure with another start time",
+			after: [delta({ ...anotherStart, gcode_state: "FAILED", mc_percent: 10 })],
+		},
+	])("records only the lost print after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expect(store.jobs).toHaveLength(1)
+			expectLost(store.jobs[0])
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		}),
+	)
+
+	it.effect.each([
+		{ reports: "an end without a full report", after: [finished] },
+		{ reports: "partial reports alone", after: [stillGoing, finished] },
+	])("keeps the print open after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expect(store.jobs).toEqual([])
+			expect(store.runningPrints.size).toBe(1)
+		}),
+	)
+
+	it.effect("charges nothing after a reconnection when the run had no task id", () =>
+		Effect.gen(function* () {
+			const before = { task_id: "0" }
+			const store = yield* followAcrossReconnect(
+				[full({ ...before, mc_percent: 35 }), finished],
+				before,
+			)
+
+			expectWithheld(store, "do not prove that this is the same print")
+		}),
+	)
+
+	// The X2D gives no start time, and its job id stays the same for the whole print.
+	it.effect("keeps the grams after a reconnection when the job id alone names the print", () =>
+		Effect.gen(function* () {
+			const before = { gcode_start_time: undefined }
+			const store = yield* followAcrossReconnect(
+				[full({ ...before, mc_percent: 35 }), finished],
+				before,
+			)
+
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 53.22 })
+		}),
+	)
+
+	// A value learned after the drop may belong to a later print, so it proves nothing at the next one.
+	it.effect("takes no proof from a start time first heard after the drop", () =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(
+				[
+					delta(anotherStart),
+					PrinterEvent.Connected(),
+					full({ ...anotherStart, mc_percent: 35 }),
+					finished,
+				],
+				{ gcode_start_time: undefined },
+			)
+
+			expectWithheld(store, "do not prove that this is the same print")
 		}),
 	)
 })
@@ -1059,6 +1717,83 @@ describe("printer listener, nozzles and build plate", () => {
 		}),
 	)
 
+	it.effect("saves the plate id at the first layer and records the print on that plate", () =>
+		Effect.gen(function* () {
+			// Another build plate has the reported id, so the choice reads as contradicted until the id is saved.
+			const second = bed(815, "second")
+			const store = { ...makeStore(), fitted: makeFittedStore([], [textured, second]) }
+			store.fitted.bedPositions.push(
+				new StoredBedPosition({
+					...manualBed(second.id),
+					reportedId: Option.some("P0101"),
+					reportedAt: Option.some(new Date(0)),
+				}),
+			)
+
+			yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					...printStart(bothMapped).slice(1),
+					later("1 hour", finished),
+				],
+				store,
+			)
+
+			expect(store.fitted.beds.map(({ reportedId }) => reportedId)).toEqual([
+				Option.some("P0101"),
+				Option.some("P0101"),
+			])
+			expect(store.jobs[0]).toMatchObject({ bedId: Option.some(second.id) })
+		}),
+	)
+
+	it.effect.each([
+		{ when: "in the report that starts the run", startLayer: 1 },
+		{ when: "in a later report", startLayer: 0 },
+	])("links the plate id $when, and still charges the plate read at the start", ({ startLayer }) =>
+		Effect.gen(function* () {
+			const chosen = bed(815, "chosen")
+			const store = { ...unreadableStore([hookPlate()]), fitted: makeFittedStore([], [chosen]) }
+			store.fitted.bedPositions.push(
+				new StoredBedPosition({
+					...manualBed(chosen.id),
+					reportedId: Option.some("P0101"),
+					reportedAt: Option.some(new Date(0)),
+				}),
+			)
+			const slicedAgain = hookPlate({
+				filaments: [
+					{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+				],
+				updatedAt: new Date(400_000),
+			})
+			const feed = replay([
+				...printStart(oneColour).slice(0, -1),
+				later(
+					"2 minutes",
+					message({ ...recorded.print, mapping: oneColour, layer_num: startLayer }),
+				),
+			]).pipe(
+				Stream.concat(
+					Stream.fromEffectDrain(Effect.sync(() => store.plates.splice(0, 1, slicedAgain))),
+				),
+				Stream.concat(
+					replay([later("5 minutes", delta({ layer_num: 1 })), later("1 hour", finished)]),
+				),
+			)
+
+			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, feed)))
+
+			expect(store.fitted.beds.map(({ reportedId }) => reportedId)).toEqual([Option.some("P0101")])
+			expect(store.jobs).toHaveLength(1)
+			expect(store.jobs[0]).toMatchObject({
+				bedId: Option.some(chosen.id),
+				gramsEstimate: Option.some("plate"),
+			})
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: hookGrams })
+		}),
+	)
+
 	it.effect("records no nozzle that the report contradicts", () =>
 		Effect.gen(function* () {
 			const store = { ...makeStore(), fitted: makeFittedStore([left06]) }
@@ -1079,6 +1814,295 @@ describe("printer listener, nozzles and build plate", () => {
 				rightNozzleId: Option.none(),
 				bedId: Option.none(),
 			})
+		}),
+	)
+})
+
+const alertSubjects = (store: ReturnType<typeof makeStore>) =>
+	[...store.alerts.alerts.values()].map((alert) => alert.subject)
+
+// The full report a printer sends when the server connects after the print has ended.
+const foundFinished = message({
+	...recorded.print,
+	mapping: bothMapped,
+	gcode_state: "FINISH",
+	mc_percent: 100,
+})
+
+const reconnected = [later(0, PrinterEvent.Connected()), later(0, foundFinished)]
+
+describe("printer listener, alerts", () => {
+	it.effect("announces a finished print once, with what its job recorded", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 hour", finished),
+				later("1 minute", finished),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([
+				{
+					_tag: "PrintEnded",
+					outcome: "success",
+					reportedLate: false,
+					recorded: Option.some({ printJobId: store.jobs[0]?.id, gramsEstimated: false }),
+				},
+			])
+		}),
+	)
+
+	it.effect("announces a failed print with the progress it reached", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("20 minutes", delta({ mc_percent: 43 })),
+				later("1 second", delta({ gcode_state: "FAILED" })),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([
+				{ _tag: "PrintEnded", outcome: "failed", progressPercent: Option.some(43) },
+			])
+		}),
+	)
+
+	it.effect("announces an end it finds after a restart, once over further restarts", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(printStart(bothMapped))
+
+			yield* TestClock.adjust("1 hour")
+			yield* follow(reconnected, store)
+			yield* follow(reconnected, store)
+
+			expect(alertSubjects(store)).toMatchObject([
+				{ _tag: "PrintEnded", outcome: "success", reportedLate: true },
+			])
+		}),
+	)
+
+	it.effect("says nothing of an end found long after the print was last heard of", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(printStart(bothMapped))
+
+			yield* TestClock.adjust("7 hours")
+			yield* follow(reconnected, store)
+
+			expect(store.jobs).toHaveLength(1)
+			expect(alertSubjects(store)).toEqual([])
+		}),
+	)
+
+	it.effect("announces an error that pauses the print, once over repeated reports", () =>
+		Effect.gen(function* () {
+			const paused = delta({ gcode_state: "PAUSE", print_error: 0x03008004 })
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 minute", paused),
+				later("1 second", paused),
+				later("1 second", PrinterEvent.Connected()),
+				later("1 second", paused),
+			])
+
+			expect(alertSubjects(store)).toMatchObject([{ _tag: "PrinterProblem", code: 0x03008004 }])
+		}),
+	)
+
+	it.effect("says nothing of a pause the owner asked for", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later("1 minute", delta({ gcode_state: "PAUSE", print_error: 0 })),
+			])
+
+			expect(alertSubjects(store)).toEqual([])
+		}),
+	)
+})
+
+// Tray 2 is the slot ams1-3, which the store holds the white spool in. The printer sends the full AMS block about once a second.
+const trayTwo = (tray: Record<string, unknown>, present: boolean) =>
+	delta({
+		ams: {
+			ams: [{ id: "0", tray: [{ id: "2", ...tray }] }],
+			ams_exist_bits: "1",
+			tray_exist_bits: present ? "4" : "0",
+			power_on_flag: true,
+		},
+	})
+
+const whiteTray = trayTwo(
+	{ state: 11, tray_type: "PETG", tray_color: "FFFFFFFF", tray_info_idx: "GFG99" },
+	true,
+)
+const blackTray = trayTwo(
+	{ state: 11, tray_type: "PETG", tray_color: "000000FF", tray_info_idx: "GFG99" },
+	true,
+)
+const noTray = trayTwo({ state: 10 }, false)
+
+const gapOf = (seconds: number): ReadonlyArray<Moment> =>
+	Array.from({ length: seconds }, () => later("1 second", noTray))
+
+describe("printer listener, which spool a print is charged to", () => {
+	it.effect("charges a print that starts during a short gap in its slot to the spool there", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, whiteTray),
+				...gapOf(5),
+				later("1 second", delta({ gcode_state: "PREPARE", mc_percent: 0 })),
+				later("2 minutes", running(bothMapped)),
+				later("1 hour", finished),
+			])
+
+			expect(store.jobs).toHaveLength(1)
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
+			expect(store.jobs[0]?.needsReview).toBe(false)
+		}),
+	)
+
+	it.effect("charges the spool once when the slot goes empty and comes back during a print", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later(0, whiteTray),
+				later("10 minutes", noTray),
+				...gapOf(20),
+				later("1 second", whiteTray),
+				later("1 hour", finished),
+				later("1 second", finished),
+			])
+
+			expect(store.jobs).toHaveLength(1)
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(962.72)
+		}),
+	)
+
+	it.effect("keeps the spool of a slot through a restart in the middle of a gap", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later(0, whiteTray),
+				later("10 minutes", noTray),
+			])
+
+			yield* TestClock.adjust("5 minutes")
+			yield* follow(
+				[later(0, PrinterEvent.Connected()), later(0, noTray), later("1 hour", foundFinished)],
+				store,
+			)
+			yield* follow(reconnected, store)
+
+			expect(store.jobs).toHaveLength(1)
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(962.72)
+		}),
+	)
+
+	it.effect("charges nothing to a spool taken out for good before the print starts", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, whiteTray),
+				...gapOf(130),
+				later("1 second", delta({ gcode_state: "PREPARE", mc_percent: 0 })),
+				later("2 minutes", running(bothMapped)),
+				later("1 hour", finished),
+			])
+
+			expect(store.jobs).toHaveLength(1)
+			expect(gramsBySpool(store.jobs[0])).toEqual({ [supportId]: 8.39 })
+			expect(store.jobs[0]?.needsReview).toBe(true)
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		}),
+	)
+
+	it.effect("does not charge the spool that was swapped out before the print starts", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				later(0, PrinterEvent.Connected()),
+				later(0, whiteTray),
+				later("1 second", blackTray),
+				later("1 second", delta({ gcode_state: "PREPARE", mc_percent: 0 })),
+				later("2 minutes", running(bothMapped)),
+				later("1 hour", finished),
+			])
+
+			expect(gramsBySpool(store.jobs[0])[whiteId]).toBeUndefined()
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		}),
+	)
+
+	it.effect("flags a print whose tray was swapped for filament nobody matched", () =>
+		Effect.gen(function* () {
+			const store = yield* follow([
+				...printStart(bothMapped),
+				later(0, whiteTray),
+				later("10 minutes", blackTray),
+				later("1 hour", finished),
+			])
+			const [job] = store.jobs
+
+			expect(store.jobs).toHaveLength(1)
+			expect(job?.needsReview).toBe(true)
+			expect(gramsBySpool(job)).toEqual({ [supportId]: 8.39 })
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		}),
+	)
+})
+
+describe("printer listener, a spool that does not match its slot", () => {
+	const recordedAsPla = new Filament({
+		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
+		key: whiteKey,
+		name: "PLA white",
+		brand: "Elegoo",
+		material: Material.make("PLA"),
+		colourHex: Option.some("#ffffff"),
+		diameterMm: 1.75,
+		nozzleSettings: [],
+		speckleColourHex: Option.none(),
+		notes: Option.none(),
+		bedSettings: [],
+		limits: Option.none(),
+		tests: [],
+		createdAt: new Date(0),
+		updatedAt: new Date(0),
+	})
+
+	const storeWith = (slotMismatch: boolean) => {
+		const store = makeStore()
+
+		store.filaments.push(recordedAsPla)
+		store.alerts.settings = new AlertSettings({ ...defaultAlertSettings, slotMismatch })
+
+		return store
+	}
+
+	it.effect("stays quiet while the alert is off", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[later(0, PrinterEvent.Connected()), later(0, whiteTray)],
+				storeWith(false),
+			)
+
+			expect(alertSubjects(store)).toEqual([])
+		}),
+	)
+
+	it.effect("warns once when the printer reports another material than the spool is", () =>
+		Effect.gen(function* () {
+			const store = yield* follow(
+				[
+					later(0, PrinterEvent.Connected()),
+					later(0, whiteTray),
+					later("1 second", whiteTray),
+					later("1 second", whiteTray),
+				],
+				storeWith(true),
+			)
+
+			expect(alertSubjects(store)).toMatchObject([{ _tag: "SlotMismatch" }])
 		}),
 	)
 })

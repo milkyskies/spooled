@@ -1,13 +1,16 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
 import type { ReactNode } from "react"
+import { AddPart } from "@/features/shared/components/add-part"
 import { Panel } from "@/features/shared/components/panel"
 import {
 	fitsLabels,
 	isRefusedOnX2d,
+	linkedCodeText,
+	linkedSerialText,
 	nozzleFacts,
 	positionLabels,
 } from "@/features/shared/printer-setup"
-import { cn } from "@/lib/utils"
+import { PartRow } from "@/features/workshop/components/part-row"
 import type { Bed } from "@/models/bed"
 import type { Fitted, FittedPosition } from "@/models/fitted"
 import type { Nozzle } from "@/models/nozzle"
@@ -19,6 +22,7 @@ interface PartSectionProps {
 	title: string
 	count: number
 	empty: string
+	add: ReactNode
 	children: ReactNode
 }
 
@@ -30,31 +34,8 @@ function PartSection(props: PartSectionProps) {
 			) : (
 				<ul className="divide-y tile px-3 py-1">{props.children}</ul>
 			)}
+			<div className="flex flex-col items-start">{props.add}</div>
 		</Panel>
-	)
-}
-
-interface PartRowProps {
-	part: Nozzle | Bed
-	facts: string
-	notes: ReadonlyArray<string>
-	place: string | undefined
-}
-
-function PartRow(props: PartRowProps) {
-	return (
-		<li className={cn("py-1.5 wrap-anywhere", props.part.retired && "text-muted-foreground")}>
-			<div className="flex flex-wrap items-baseline justify-between gap-x-3">
-				<h3 className="type-heading">{props.part.name}</h3>
-				{props.place && <p className="text-xs">{props.place}</p>}
-			</div>
-			<p className="text-sm">{props.facts}</p>
-			{props.notes.map((note) => (
-				<p key={note} className="text-xs whitespace-pre-wrap text-muted-foreground">
-					{note}
-				</p>
-			))}
-		</li>
 	)
 }
 
@@ -83,16 +64,18 @@ export function PrinterParts() {
 			<PartSection
 				title="Nozzles"
 				count={nozzles.data.length}
-				empty="No nozzles listed yet. Claude adds them through MCP."
+				empty="No nozzles listed yet."
+				add={<AddPart for="nozzle" />}
 			>
 				{retiredLast(nozzles.data).map((nozzle) => (
 					<PartRow
 						key={nozzle.key}
+						kind="nozzle"
 						part={nozzle}
 						facts={nozzleFacts(nozzle)}
 						notes={present([
 							fitsLabels[nozzle.fits],
-							nozzle.serial && `Serial ${nozzle.serial}`,
+							nozzle.serial && linkedSerialText(nozzle.serial),
 							nozzle.notes,
 						])}
 						place={placeOf(nozzle, nozzlePosition(fitted.data, nozzle.key))}
@@ -102,16 +85,18 @@ export function PrinterParts() {
 			<PartSection
 				title="Build plates"
 				count={beds.data.length}
-				empty="No build plates listed yet. Claude adds them through MCP."
+				empty="No build plates listed yet."
+				add={<AddPart for="bed" />}
 			>
 				{retiredLast(beds.data).map((bed) => (
 					<PartRow
 						key={bed.key}
+						kind="bed"
 						part={bed}
 						facts={bed.bedType}
 						notes={present([
 							isRefusedOnX2d(bed.bedType) && "Bambu Studio refuses this type on the X2D.",
-							bed.reportedId && `The printer reports it as ${bed.reportedId}`,
+							bed.reportedId && linkedCodeText(bed.reportedId),
 							bed.notes,
 						])}
 						place={placeOf(bed, fitted.data.bed.bed?.key === bed.key ? "bed" : undefined)}

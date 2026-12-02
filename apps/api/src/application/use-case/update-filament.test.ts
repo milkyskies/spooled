@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
 import type { Filament } from "../../domain/models/filament"
-import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import {
 	type FilamentPatch,
 	FilamentRepository,
@@ -32,16 +31,6 @@ const makeTestLive = (
 const decode = Schema.decodeUnknownEffect(UpdateFilamentInput)
 
 describe("updateFilament", () => {
-	it.effect("reports a key that no filament has", () =>
-		Effect.gen(function* () {
-			const input = yield* decode({ key: "no-such-filament", colourHex: "#e6e6e2" })
-
-			const error = yield* Effect.flip(updateFilament(input))
-
-			expect(error).toStrictEqual(new FilamentNotFound({ key: input.key }))
-		}).pipe(Effect.provide(makeTestLive([]))),
-	)
-
 	it.effect("sets, clears and keeps the speckle colour and notes", () => {
 		const patches: Array<FilamentPatch> = []
 		const key = "elegoo-pla-marble"

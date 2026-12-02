@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import type { Bed } from "@/models/bed"
+import { Bed } from "@/models/bed"
 import { FittedBed, FittedNozzle } from "@/models/fitted"
 import { Nozzle } from "@/models/nozzle"
 import { bedView, nozzleView } from "./fitted-wording"
@@ -26,7 +26,6 @@ const fittedNozzle = (changes: Partial<FittedNozzle> = {}) =>
 		assignment: "asked",
 		mismatches: [],
 		contradicted: false,
-		canRemember: false,
 		candidateKeys: [],
 		...changes,
 	})
@@ -72,15 +71,6 @@ describe("nozzleView", () => {
 
 		expect(view.mismatches).toEqual(["The printer reports diameter 0.4 mm, recorded is 0.6 mm."])
 	})
-
-	it("offers the serial to remember only when the API allows it", () => {
-		const reported = { diameterMm: 0.4, type: "HS01", flow: undefined, serial: "N-1" }
-
-		expect(nozzleView(fittedNozzle({ reported }), []).rememberedValue).toBeUndefined()
-		expect(nozzleView(fittedNozzle({ reported, canRemember: true }), []).rememberedValue).toBe(
-			"N-1",
-		)
-	})
 })
 
 describe("bedView", () => {
@@ -91,12 +81,41 @@ describe("bedView", () => {
 			reportedId: undefined,
 			mismatches: [],
 			contradicted: false,
-			canRemember: false,
 			candidateKeys: [],
 		} as const
 		const beds: ReadonlyArray<Bed> = []
 
 		expect(bedView(new FittedBed({ ...fitted, assignment: "manual" }), beds).emptied).toBe(true)
 		expect(bedView(new FittedBed({ ...fitted, assignment: "auto" }), beds).emptied).toBe(false)
+	})
+
+	it("says a saved code is linked, and repeats the report only when it differs", () => {
+		const bed = new Bed({
+			key: "smooth",
+			name: "Smooth",
+			bedType: "High Temp Plate",
+			reportedId: "P0101",
+			notes: undefined,
+			retired: false,
+		})
+		const view = (reportedId: string) =>
+			bedView(
+				new FittedBed({
+					position: "bed",
+					bed,
+					reportedId,
+					assignment: "manual",
+					mismatches: [],
+					contradicted: false,
+					candidateKeys: [],
+				}),
+				[bed],
+			)
+
+		expect(view("P0101")).toMatchObject({
+			linked: "The printer's code P0101 is linked",
+			reports: undefined,
+		})
+		expect(view("P0202").reports).toBe("plate id P0202")
 	})
 })

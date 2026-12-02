@@ -4,7 +4,7 @@ import { DesignId } from "./design"
 import { NozzleDiameterMm } from "./nozzle"
 import { PlateId } from "./plate-id"
 import { PlateSlice } from "./plate-slice"
-import { PrintJobOutput, PrintMinutes } from "./print-job"
+import { PlateOutput, PrintMinutes } from "./print-job"
 import { PrintTemperatures } from "./print-temperatures"
 import { Readiness } from "./readiness"
 import { FilamentKey, Name, PositiveGrams, Slug } from "./values"
@@ -33,16 +33,24 @@ export class Plate extends Schema.Class<Plate>("Plate")({
 		description:
 			"Whether the plate's finished slice is current, as last reported. Null means never reported.",
 	}),
-	// When the list of what one run prints was last changed. Null means never since the plate was created.
-	outputsChangedAt: Schema.OptionFromNullOr(Schema.Date),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
 
+// What one run of a plate prints, and since when the plate has been in the set that makes the product in this way.
+export const PlateRecordOutput = Schema.Struct({
+	...PlateOutput.fields,
+	joinedAt: Schema.optionalKey(Schema.Date).annotate({
+		description:
+			"When the plate joined the set of this product and way. Absent means since the plate was created.",
+	}),
+})
+export type PlateRecordOutput = typeof PlateRecordOutput.Type
+
 export class PlateRecord extends Plate.extend<PlateRecord>("PlateRecord")({
 	designSlug: Slug,
 	// What one run of the plate prints. For a product made from several plates, one run prints only a part of each item.
-	outputs: Schema.Array(PrintJobOutput),
+	outputs: Schema.Array(PlateRecordOutput),
 	filaments: Schema.Array(PlateFilament),
 }) {}
 

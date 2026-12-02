@@ -1,6 +1,7 @@
-import { eq, getColumns, inArray, type SQL, sql } from "drizzle-orm"
+import { eq, getColumns, inArray, or, type SQL, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Effect, Layer, Option } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
+import { PrintJobId } from "../../domain/models/print-job-id"
 import { type QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
 import {
 	type NewQueueEntry,
@@ -8,9 +9,15 @@ import {
 	QueueRepository,
 } from "../../domain/repositories/queue-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { designTable, plateTable, queueEntryTable } from "./schema"
+import { designTable, plateTable, printJobTable, queueEntryTable } from "./schema"
 
 const entries = rowReaders(QueueEntryRecord)
+const runs = rowReaders(
+	Schema.Struct({
+		createdAt: Schema.Date,
+		finishedBy: Schema.OptionFromNullOr(Schema.Struct({ id: PrintJobId, createdAt: Schema.Date })),
+	}),
+)
 
 export const QueueRepositoryLive = Layer.effect(
 	QueueRepository,
@@ -44,6 +51,23 @@ export const QueueRepositoryLive = Layer.effect(
 		const findById = (id: QueueEntryId) =>
 			findWhere(eq(queueEntryTable.id, id)).pipe(
 				Effect.map((found) => Option.fromNullishOr(found[0])),
+			)
+
+		const findRuns: QueueRepository["Service"]["findRuns"] = ({ printJobId, plateId }) =>
+			runs.many(
+				db
+					.select({
+						createdAt: queueEntryTable.createdAt,
+						finishedBy: { id: printJobTable.id, createdAt: printJobTable.createdAt },
+					})
+					.from(queueEntryTable)
+					.leftJoin(printJobTable, eq(queueEntryTable.printJobId, printJobTable.id))
+					.where(
+						or(
+							eq(queueEntryTable.printJobId, printJobId),
+							Option.getOrUndefined(Option.map(plateId, (id) => eq(queueEntryTable.plateId, id))),
+						),
+					),
 			)
 
 		const insert = (added: ReadonlyArray<NewQueueEntry>) =>
@@ -88,6 +112,6 @@ export const QueueRepositoryLive = Layer.effect(
 					.pipe(Effect.asVoid),
 			)
 
-		return QueueRepository.of({ lock, findActive, findById, insert, update })
+		return QueueRepository.of({ lock, findActive, findById, findRuns, insert, update })
 	}),
 )

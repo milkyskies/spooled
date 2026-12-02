@@ -1,6 +1,6 @@
-import { CostLine } from "@/features/designs/components/cost-line"
 import { ListingSlip } from "@/features/designs/components/listing-slip"
 import { estimateWording, type FilamentName } from "@/features/designs/cost-wording"
+import { CostLine } from "@/features/shared/components/cost-line"
 import { Panel } from "@/features/shared/components/panel"
 import { formatYen } from "@/lib/format"
 import type { ProductCosts } from "@/models/design-costs"

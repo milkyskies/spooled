@@ -4,9 +4,9 @@ A spool's price decides what every gram of filament cost. Bambuddy stored the pr
 
 spooled never had that problem for recorded prints. A job's filament cost is worked out each time it is read, from the grams taken from each spool and that spool's price today. A corrected price therefore changes every print's cost, every unit cost, every design's spending and every margin on the next read. The estimate of a plate's cost uses the price of the most recently bought spool of each filament.
 
-The gap is on the other side. spooled has no way to correct a price. The tool that adjusts a spool changes remaining grams, status and notes, and a purchase can only be recorded. A typed price of 2,980 yen instead of 1,980 stays wrong for good.
+The gap was on the other side: a price could not be corrected. A typed price of 2,980 yen instead of 1,980 stayed wrong for good. A purchase can now be corrected.
 
-**Status.** the repricing already works and needs nothing; correcting a price is not built · **Owns.** how a spool's purchase facts are corrected and what that changes · **Needs.** nothing · **Size.** small
+**Status.** built: costs follow the spool as they always did, and correcting a price is built, on the Shelf, and assistants preview it through the MCP tool `PreviewSpoolPurchase` and save it through `CorrectSpoolPurchase` · **Owns.** how a spool's purchase facts are corrected and what that changes · **Needs.** nothing · **Size.** small
 
 ## Decision
 
@@ -86,10 +86,19 @@ A change of purchase date can move a spool into another year of the year report.
 - The year report moves when the date or price moves.
 - Two correcting phones: the second is refused and shows the new figures.
 
+## As built
+
+- Costs are computed on every read, not stored. There is no cost to reprice and no Recalculate.
+- The effect is the sum over the spool's recorded prints of the new filament cost minus the old, each print rounded to whole yen as shown. The preview and the saved correction compute it the same way. A correction that changes nothing writes nothing.
+- The confirmation names each year report that changes. A year before the current Japan year is marked closed, because it may already have been reported.
+- A stale save answers 409 with the current figures unless the stored facts already equal the requested ones, which is what makes a repeated tap harmless. A change of net grams to below the remaining grams answers 422 with both numbers. A price alone is saved even when the spool was weighed above its net grams.
+- A save sends only the fields the owner changed, and names the four facts it saw as the ones it replaces. A spool that changed meanwhile shows the newer figures with Reload, which keeps what was typed.
+- The owner saves in the app. An assistant saves through `CorrectSpoolPurchase`, which takes the same body, refuses a spool whose purchase changed since `replaces`, and is kept in the agent-write log under the key's name. `PreviewSpoolPurchase` still only previews.
+- Zero is accepted as a price.
+
 ## Open
 
-- Should a log of price corrections be kept? The owner decides.
-- Does the owner want the confirmation to name the reports that change? The proposal says yes.
+- Should a log of price corrections be kept? The owner decides. Nothing keeps one now.
 
 ## Sources
 

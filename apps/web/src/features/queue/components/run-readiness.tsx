@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react"
 import { PrintAnywayMark } from "@/features/shared/components/print-anyway-mark"
 import { ReadinessMark } from "@/features/shared/components/readiness-mark"
+import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { printAnywayQuestion } from "@/features/shared/readiness"
 import { Button } from "@/features/shared/ui/button"
 import { type QueueEntry, RunChange } from "@/models/queue-entry"
@@ -54,6 +55,7 @@ export function RunReadiness(props: RunReadinessProps) {
 
 	return (
 		<div className="px-3">
+			<SlotWarning lines={entry.slotLines} className="mb-2" />
 			<ReadinessMark readiness={entry.readiness} name={entry.title} buttonRef={mark}>
 				{entry.status === "queued" && !entry.printAnyway && (
 					<PrintAnyway readiness={entry.readiness} onConfirm={() => setPrintAnyway(true)} />

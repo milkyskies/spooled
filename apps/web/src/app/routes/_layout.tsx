@@ -1,4 +1,5 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router"
+import { LostPhoneNotice } from "@/features/alerts/components/lost-phone-notice"
 import { AppNav } from "@/features/shared/components/app-nav"
 import { Button } from "@/features/shared/ui/button"
 import { apiKeyStore } from "@/services/api/api-key"
@@ -24,6 +25,7 @@ function LayoutComponent() {
 				</div>
 			</header>
 			<main className="mx-auto w-full max-w-[1680px] flex-1 px-4 pt-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] lg:px-6">
+				<LostPhoneNotice />
 				<Outlet />
 			</main>
 		</div>

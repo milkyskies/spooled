@@ -1,7 +1,26 @@
 import { Data } from "effect"
+import type { SlotLine } from "@/models/slot-line"
 import type { LivePrinterStatus } from "@/services/api/_generated/spooled"
 
 export type PrinterState = "offline" | "idle" | "printing" | "paused" | "finished" | "failed"
+
+export interface PrinterFault {
+	readonly code: string
+	readonly text: string | undefined
+}
+
+export interface Heater {
+	readonly current: number
+	readonly target: number | undefined
+}
+
+export interface Fan {
+	readonly name: string
+	readonly percent: number
+}
+
+const heaterOf = (dto: { current: number; target: number | null } | null): Heater | undefined =>
+	dto === null ? undefined : { current: dto.current, target: dto.target ?? undefined }
 
 export class PrinterStatus extends Data.Class<{
 	readonly connected: boolean
@@ -13,7 +32,17 @@ export class PrinterStatus extends Data.Class<{
 	readonly totalLayers: number | undefined
 	readonly startedAt: Date | undefined
 	readonly updatedAt: Date | undefined
+	readonly faults: ReadonlyArray<PrinterFault>
+	// The printer's stage in words, such as "Heating the nozzle". Undefined when it is in none.
+	readonly stage: string | undefined
+	readonly nozzle: Heater | undefined
+	readonly bed: Heater | undefined
+	readonly chamber: Heater | undefined
+	// Undefined until the printer has reported its door.
+	readonly doorOpen: boolean | undefined
+	readonly fans: ReadonlyArray<Fan>
 	readonly queueEntryId: string | undefined
+	readonly slotLines: ReadonlyArray<SlotLine>
 }> {
 	static fromApi(dto: LivePrinterStatus): PrinterStatus {
 		return new PrinterStatus({
@@ -26,7 +55,15 @@ export class PrinterStatus extends Data.Class<{
 			totalLayers: dto.totalLayers ?? undefined,
 			startedAt: dto.startedAt ? new Date(dto.startedAt) : undefined,
 			updatedAt: dto.updatedAt ? new Date(dto.updatedAt) : undefined,
+			stage: dto.stage ?? undefined,
+			nozzle: heaterOf(dto.nozzle),
+			bed: heaterOf(dto.bed),
+			chamber: heaterOf(dto.chamber),
+			doorOpen: dto.doorOpen ?? undefined,
+			fans: dto.fans,
+			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),
 			queueEntryId: dto.queueEntryId ?? undefined,
+			slotLines: dto.slotLines,
 		})
 	}
 }

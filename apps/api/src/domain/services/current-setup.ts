@@ -54,6 +54,13 @@ type SlicedSetup = {
 	readonly bedType: Option.Option<BedType>
 }
 
+// An item that was contradicted as the run started can be known to be on it later.
+export const completeSetup = (setup: PrintSetup, later: PrintSetup): PrintSetup => ({
+	leftNozzleId: Option.orElse(setup.leftNozzleId, () => later.leftNozzleId),
+	rightNozzleId: Option.orElse(setup.rightNozzleId, () => later.rightNozzleId),
+	bedId: Option.orElse(setup.bedId, () => later.bedId),
+})
+
 // What to change before a plate can be printed as it was sliced. Unknown on either side asks for no change.
 export const setupChanges = (
 	needed: SlicedSetup,

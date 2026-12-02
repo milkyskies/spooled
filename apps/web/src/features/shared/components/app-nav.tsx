@@ -4,12 +4,14 @@ import { useEffect, useRef } from "react"
 const screens = [
 	{ to: "/", label: "Now" },
 	{ to: "/day", label: "Day strip" },
+	{ to: "/prints", label: "Prints" },
 	{ to: "/shelf", label: "Shelf" },
 	{ to: "/designs", label: "Designs" },
 	{ to: "/listings", label: "Listings" },
 	{ to: "/tasks", label: "Tasks" },
 	{ to: "/money", label: "Money" },
 	{ to: "/tools", label: "Tools" },
+	{ to: "/settings", label: "Settings" },
 ] as const
 
 export function AppNav() {

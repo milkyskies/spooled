@@ -1,12 +1,14 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { DesignId } from "../../domain/models/design"
+import { PackagingItemId, type PackagingLine } from "../../domain/models/packaging"
 import { PlateId } from "../../domain/models/plate-id"
 import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { Product, ProductId } from "../../domain/models/product"
 import { SpoolId } from "../../domain/models/spool"
 import { FilamentKey, PositiveGrams, Sku, Yen } from "../../domain/models/values"
+import { PackagingRepository } from "../../domain/repositories/packaging-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
@@ -62,6 +64,7 @@ const job = (fields: {
 		printerJobId: Option.none(),
 		needsReview: false,
 		reviewNote: Option.none(),
+		gramsEstimate: Option.none(),
 		filaments: [
 			{
 				spoolId: SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b13"),
@@ -89,7 +92,11 @@ const job = (fields: {
 
 const unused = () => Effect.die("not used")
 
-const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
+const costOf = (
+	target: Product,
+	jobs: ReadonlyArray<PrintJobRecord>,
+	bought: ReadonlyArray<PackagingLine> = [],
+) =>
 	getProductCost({ sku: target.sku }).pipe(
 		Effect.provide(
 			Layer.mergeAll(
@@ -109,6 +116,13 @@ const costOf = (target: Product, jobs: ReadonlyArray<PrintJobRecord>) =>
 					findById: unused,
 					findByPrinterJobId: unused,
 					insert: unused,
+				}),
+				Layer.succeed(PackagingRepository, {
+					findItems: unused,
+					insertItem: unused,
+					replaceForProduct: unused,
+					findLines: (filter) =>
+						Effect.succeed(bought.filter((line) => line.productId === filter.productId)),
 				}),
 				Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 			),
@@ -221,6 +235,70 @@ describe("getProductCost", () => {
 				failureShareYen: 0,
 				unitCostYen: Option.none(),
 			})
+		}),
+	)
+
+	it.effect("shows what each filament and the failures add to one item", () =>
+		Effect.gen(function* () {
+			const cost = yield* costOf(white, [
+				job({ yen: 300, made: [[white, 3]] }),
+				job({ yen: 500, made: [[marble, 5]] }),
+				job({ yen: 100, designId: hotelId, outcome: "failed" }),
+			])
+
+			// 300 yen of petg over 3 items is 100 each, and the 100 lost carries 3 eighths over 3 items, 12.5 each.
+			expect(cost.unitCostYen).toStrictEqual(Option.some(113))
+			expect(cost.madeOf).toStrictEqual([
+				{
+					kind: "filament",
+					name: "elegoo-rapid-petg-white",
+					grams: Option.some(100),
+					quantity: Option.none(),
+					costYen: 100,
+				},
+				{
+					kind: "failures",
+					name: "failures",
+					grams: Option.none(),
+					quantity: Option.none(),
+					costYen: 13,
+				},
+			])
+		}),
+	)
+
+	it.effect("lets the lines of a cost add up to its unit cost when the yen are rounded", () =>
+		Effect.gen(function* () {
+			const jobs = [
+				job({ yen: 100, made: [[white, 3]] }),
+				job({ yen: 1, designId: hotelId, outcome: "failed" }),
+			]
+			const cost = yield* costOf(white, jobs)
+			const lines = cost.madeOf.reduce((total, part) => total + part.costYen, 0)
+
+			expect(Option.getOrThrow(cost.unitCostYen)).toBe(lines)
+		}),
+	)
+
+	it.effect("has no total while no item was produced", () =>
+		Effect.gen(function* () {
+			const cost = yield* costOf(
+				white,
+				[],
+				[
+					{
+						productId: white.id,
+						packagingItemId: PackagingItemId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b21"),
+						name: "ESP32",
+						kind: "part",
+						quantity: 1,
+						unitCostYen: Yen.make(650),
+					},
+				],
+			)
+
+			expect(cost.totalYen).toStrictEqual(Option.none())
+			expect(cost.boughtWith).toHaveLength(1)
 		}),
 	)
 })

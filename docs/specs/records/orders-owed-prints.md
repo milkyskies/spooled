@@ -6,7 +6,7 @@ spooled already does most of this, in a different shape. Demand is counted in it
 
 What spooled lacks is a button on the phone. The planner is reachable only through the assistants' tools and the server's interface. The owner cannot see what is owed, and cannot queue it, without asking an assistant.
 
-**Status.** mostly built, the phone button and the preview are not · **Owns.** what counts as owed and how the owner queues it · **Needs.** nothing · **Size.** small
+**Status.** built · **Owns.** what counts as owed and how the owner queues it · **Needs.** nothing · **Size.** small
 
 ## Decision
 
@@ -91,10 +91,18 @@ Bambuddy's per-plate target suits a batch of identical plates. The owner sells i
 - A retired product with a stock target adds nothing for stock.
 - With the real printer: a print that fails leaves one owed run in the preview.
 
+## As built
+
+- `GET /api/queue/owed` and the `ListOwedPrints` tool return the runs the planner would add (plate, order, due date) and the products no plate makes. Both read the same books as `PlanQueue`, so the preview equals what the button adds.
+- The Owed panel sits on the Now page under the queue. It counts runs by plate, shows the first due date and the unplanned items, and asks once inline ("Queue 2 runs?") because the app has no dialog component.
+- Each order under To ship lists the plates still to print for it.
+- A deliberate cancel is re-added, as proposed. The panel says so in a fixed note under the runs: "A run you cancelled is offered again while its order still needs the item. To stop it, cancel or ship the order, or lower the stock target." The note shows whenever runs are owed.
+- The headline says "Nothing is owed" only when no run is owed and every product has a plate. With only products that no plate makes it says "Nothing to queue".
+
 ## Open
 
-- Should a deliberate cancel stop the planner from re-adding the run? The owner decides. The proposal says no.
-- Should the panel also show on the Now page? The owner decides.
+- Should a deliberate cancel stop the planner from re-adding the run? The owner decides. Built as the proposal says: no.
+- Should the panel also show on the Queue tab? It is on the Now page only.
 
 ## Sources
 

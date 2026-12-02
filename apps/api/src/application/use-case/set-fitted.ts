@@ -3,16 +3,15 @@ import type { BedNotFound } from "../../domain/models/bed-not-found"
 import type { BedRetired } from "../../domain/models/bed-retired"
 import { type Fitted, StoredBedPosition, StoredNozzlePosition } from "../../domain/models/fitted"
 import { FittedPosition, type NozzlePosition } from "../../domain/models/fitted-position"
-import { NothingToRemember } from "../../domain/models/nothing-to-remember"
 import type { Nozzle } from "../../domain/models/nozzle"
 import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import type { NozzleRetired } from "../../domain/models/nozzle-retired"
 import { BedKey, FittedItemKey, NozzleKey } from "../../domain/models/values"
-import { BedRepository } from "../../domain/repositories/bed-repository"
+import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { DbError } from "../../domain/repositories/db-error"
 import { FittedRepository } from "../../domain/repositories/fitted-repository"
-import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
+import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { allNozzlePositions, bedPosition } from "../../domain/services/match-fitted"
 import { bedToFit, nozzleToFit } from "./find-item-to-fit"
@@ -24,12 +23,6 @@ export const SetFittedChanges = Schema.Struct({
 		FittedItemKey.annotate({
 			description:
 				"The key of the nozzle or build plate now in the position. Pass null when the position is empty. An item fitted in another position moves.",
-		}),
-	),
-	remember: Schema.optionalKey(
-		Schema.Boolean.annotate({
-			description:
-				"True also writes the serial or plate id the printer reports for this position onto the item, so the printer's report finds it next time. Ask the owner first, and only when canRemember is true.",
 		}),
 	),
 })
@@ -70,39 +63,6 @@ const fitNozzle = (position: NozzlePosition, nozzle: Option.Option<Nozzle>) =>
 		)
 	})
 
-const rememberSerial = (position: NozzlePosition) =>
-	Effect.gen(function* () {
-		const nozzles = yield* NozzleRepository
-		const fitted = yield* readFitted
-		const at = position === "left-nozzle" ? fitted.leftNozzle : fitted.rightNozzle
-		const serial = Option.flatMap(at.reported, (reported) => reported.serial)
-
-		if (!at.canRemember || Option.isNone(at.nozzle) || Option.isNone(serial)) {
-			return yield* new NothingToRemember({ position })
-		}
-
-		// The lock is held and the serial is free, and the patch names no workshop item.
-		yield* nozzles.update(at.nozzle.value.key, { serial }).pipe(
-			Effect.catchTags({
-				DuplicateNozzleSerial: (error) => Effect.die(error),
-				WorkshopItemNotFound: (error) => Effect.die(error),
-			}),
-		)
-	})
-
-const rememberBedId = Effect.gen(function* () {
-	const beds = yield* BedRepository
-	const { bed } = yield* readFitted
-
-	if (!bed.canRemember || Option.isNone(bed.bed)) {
-		return yield* new NothingToRemember({ position: "bed" })
-	}
-
-	yield* beds
-		.update(bed.bed.value.key, { reportedId: bed.reportedId })
-		.pipe(Effect.catchTag("WorkshopItemNotFound", (error) => Effect.die(error)))
-})
-
 const setNozzle = (position: NozzlePosition, input: SetFittedInput) =>
 	Effect.gen(function* () {
 		const nozzle = yield* Effect.transposeOption(
@@ -110,9 +70,6 @@ const setNozzle = (position: NozzlePosition, input: SetFittedInput) =>
 		)
 
 		yield* fitNozzle(position, nozzle)
-
-		if (input.remember === true) yield* rememberSerial(position)
-
 		yield* refitOpenNozzles
 	})
 
@@ -131,8 +88,6 @@ const setBed = (input: SetFittedInput) =>
 				candidateBedIds: [],
 			}),
 		)
-
-		if (input.remember === true) yield* rememberBedId
 	})
 
 const store = (input: SetFittedInput) =>
@@ -150,13 +105,7 @@ export const setFitted = (
 	input: SetFittedInput,
 ): Effect.Effect<
 	Fitted,
-	| DbError
-	| NozzleNotFound
-	| NozzleRetired
-	| NozzleDoesNotFit
-	| BedNotFound
-	| BedRetired
-	| NothingToRemember,
+	DbError | NozzleNotFound | NozzleRetired | NozzleDoesNotFit | BedNotFound | BedRetired,
 	FittedRepository | NozzleRepository | BedRepository | Transactor
 > =>
 	Effect.gen(function* () {

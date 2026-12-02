@@ -20,7 +20,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreatePackagingItemTool = Tool.make("CreatePackagingItem", {
 	description:
-		"Record a kind of packaging, such as an envelope or a thank-you card, with what one piece costs in yen. This does not record a purchase: use RecordExpense for the money spent.",
+		"Record a kind of packaging, such as an envelope or a thank-you card, or a bought part that goes into a product, such as an ESP32 (kind part), with what one piece costs in yen. This does not record a purchase: use RecordExpense for the money spent.",
 	parameters: CreatePackagingItemInput,
 	success: PackagingItem,
 	failure: DuplicatePackagingItemName,
@@ -33,7 +33,7 @@ const ListPackagingItemsTool = Tool.make("ListPackagingItems", {
 
 const SetProductPackagingTool = Tool.make("SetProductPackaging", {
 	description:
-		"Set what one item of a product, by SKU, ships with. The list replaces what was set before. Returns the packaging and its cost per item, which order margins subtract for every item sold, past orders included.",
+		"Set what one item of a product, by SKU, ships with and the bought parts that go into it, each named once from ListPackagingItems. The list replaces what was set before. Returns the packaging and its cost per item, which order margins subtract for every item sold, past orders included.",
 	parameters: SetProductPackagingInput,
 	success: ProductPackaging,
 	failure: Schema.Union([ProductNotFound, PackagingItemNotFound]),

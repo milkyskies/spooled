@@ -1,5 +1,7 @@
 import { Option, Schema } from "effect"
+import { PrinterFault } from "./printer-fault"
 import { QueueEntryId } from "./queue-entry"
+import { SlotLine } from "./slot-line"
 
 export const PrinterState = Schema.Literals([
 	"offline",
@@ -11,7 +13,39 @@ export const PrinterState = Schema.Literals([
 ])
 export type PrinterState = typeof PrinterState.Type
 
-// What the latest report from the printer says. Nothing of it is stored.
+// A heater's temperature in degrees, and the one it is heating to. The target is None when the printer has not reported one.
+export const Heater = Schema.Struct({
+	current: Schema.Finite,
+	target: Schema.OptionFromNullOr(Schema.Finite),
+})
+export type Heater = typeof Heater.Type
+
+export const Fan = Schema.Struct({ name: Schema.String, percent: Schema.Int })
+export type Fan = typeof Fan.Type
+
+// The live facts of the printer beyond the print. A fact the printer never reported is None, not zero.
+export const detailFields = {
+	// The printer's stage in words, or None when it is in no stage.
+	stage: Schema.OptionFromNullOr(Schema.String),
+	nozzle: Schema.OptionFromNullOr(Heater),
+	bed: Schema.OptionFromNullOr(Heater),
+	chamber: Schema.OptionFromNullOr(Heater),
+	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
+	fans: Schema.Array(Fan),
+}
+
+export type PrinterDetails = Schema.Struct.Type<typeof detailFields>
+
+export const noDetails: PrinterDetails = {
+	stage: Option.none(),
+	nozzle: Option.none(),
+	bed: Option.none(),
+	chamber: Option.none(),
+	doorOpen: Option.none(),
+	fans: [],
+}
+
+// What the latest report from the printer says. Only the temperatures are kept, as history.
 export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading")({
 	connected: Schema.Boolean,
 	state: PrinterState,
@@ -22,19 +56,33 @@ export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading
 	totalLayers: Schema.OptionFromNullOr(Schema.Int),
 	startedAt: Schema.OptionFromNullOr(Schema.Date),
 	updatedAt: Schema.OptionFromNullOr(Schema.Date),
+	faults: Schema.Array(PrinterFault),
+	...detailFields,
 }) {}
 
 export class LivePrinterStatus extends PrinterReading.extend<LivePrinterStatus>(
 	"LivePrinterStatus",
-)({ queueEntryId: Schema.OptionFromNullOr(QueueEntryId) }) {}
+)({
+	queueEntryId: Schema.OptionFromNullOr(QueueEntryId),
+	slotLines: Schema.Array(SlotLine).annotate({
+		description:
+			"While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate.",
+	}),
+}) {}
 
 // A reading with nothing to say about a print, as when the printer is offline or idle.
 export const blankReading = ({
 	connected,
 	state,
 	updatedAt,
-}: Pick<PrinterReading, "connected" | "state" | "updatedAt">) =>
+	faults = [],
+	details = noDetails,
+}: Pick<PrinterReading, "connected" | "state" | "updatedAt"> &
+	Partial<Pick<PrinterReading, "faults">> & {
+		readonly details?: PrinterDetails
+	}) =>
 	new PrinterReading({
+		...details,
 		connected,
 		state,
 		updatedAt,
@@ -44,4 +92,5 @@ export const blankReading = ({
 		layer: Option.none(),
 		totalLayers: Option.none(),
 		startedAt: Option.none(),
+		faults,
 	})

@@ -96,4 +96,4 @@ After a stop, the printer runs its own cancel routine and reports the print as e
 ## Sources
 
 - Bambuddy: backend/app/services/bambu_mqtt.py (pause, resume and stop), backend/app/services/print_control.py (the stopped-by-user mark), backend/app/main.py (marking a stopped print as cancelled), CHANGELOG.md (issue 3511)
-- spooled: apps/api/src/domain/services/print-tracker.ts (cancel codes), apps/api/src/application/use-case/record-finished-print.ts, docs/data-model-phase-2.md (queue entries after a failed or cancelled run), docs/frontend.md (Now screen)
+- spooled: apps/api/src/domain/services/print-tracker.ts (cancel codes), apps/api/src/application/use-case/report-of-print.ts, docs/data-model-phase-2.md (queue entries after a failed or cancelled run), docs/frontend.md (Now screen)

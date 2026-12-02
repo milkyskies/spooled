@@ -8,15 +8,16 @@ import { plateSet, setStartedAt } from "../../domain/services/plate-set"
 export const readPlateRuns = (
 	plates: ReadonlyArray<PlateRecord>,
 	productId: ProductId,
+	way: number,
 	{ forStock }: { readonly forStock: boolean },
 ) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
-		const set = plateSet(plates, productId)
+		const set = plateSet(plates, productId, way)
 
 		return yield* printJobs.countPlateRuns({
 			plateIds: set.map((plate) => plate.id),
-			recordedFrom: setStartedAt(set),
+			recordedFrom: setStartedAt(set, productId),
 			forStock,
 		})
 	})

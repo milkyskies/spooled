@@ -5,6 +5,7 @@ import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import {
+	type GramsEstimate,
 	PrinterJobId,
 	type PrintJobDetail,
 	PrintMinutes,
@@ -34,6 +35,7 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -45,10 +47,12 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { PlateMatch } from "../../domain/services/match-plate"
 import { stockedOutputs } from "../../domain/services/print-job-stock"
+import { recordedCharge } from "../../domain/services/spool-charge"
 import { advanceQueue } from "./advance-queue"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { getProductBySku } from "./get-product-by-sku"
 import { getSettings } from "./get-settings"
+import { joinPlateVersion } from "./join-plate-version"
 import { matchPrintedPlate } from "./match-printed-plate"
 import { matchRunEntry } from "./match-run-entry"
 import { readPlateOutputs } from "./read-plate-outputs"
@@ -149,8 +153,12 @@ export type RecordPrintJobInput = typeof RecordPrintJobInput.Type
 type SetupKey = "leftNozzleKey" | "rightNozzleKey" | "bedKey"
 
 // What the printer reports about a print. It names no purpose, and its setup is what spooled had stored as fitted.
-type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
+export type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	readonly setup: PrintSetup
+	// Only the listener estimates grams, so a job entered by hand is never marked.
+	readonly gramsEstimate: Option.Option<GramsEstimate>
+	// False for a print whose end nobody saw, so its queue entry is left to the owner.
+	readonly advancesQueue: boolean
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -259,10 +267,11 @@ const storePrintJob = (input: PrintJobToStore) =>
 				source: Option.getOrElse(input.source, () => "manual" as const),
 				printerJobId: input.printerJobId,
 				...reviewOf(input, match),
+				gramsEstimate: input.gramsEstimate,
 				plateId: Option.map(printedPlate, (plate) => plate.id),
 				...input.setup,
 			},
-			usages.map(({ spool, grams }) => ({ spoolId: spool.id, grams })),
+			usages.map(({ spool, grams }) => ({ grams, ...recordedCharge(spool, grams) })),
 			outputs,
 		)
 
@@ -292,7 +301,13 @@ const storePrintJob = (input: PrintJobToStore) =>
 
 			yield* stock.insert(printed)
 
-			if (Option.isSome(entry)) {
+			yield* Option.match(matchedPlate, {
+				onNone: () => Effect.void,
+				onSome: (plate) =>
+					joinPlateVersion({ plateId: plate.id, printJobId: id, startedAt: input.startedAt }),
+			})
+
+			if (input.advancesQueue && Option.isSome(entry)) {
 				yield* advanceQueue({ entry: entry.value, outcome: input.outcome, printJobId: id })
 			}
 		}
@@ -323,6 +338,7 @@ type RecordServices =
 	| SettingRepository
 	| StockRepository
 	| PlateRepository
+	| PlateVersionRepository
 	| QueueRepository
 	| OrderRepository
 	| Transactor
@@ -359,7 +375,13 @@ export const recordPrintJob = (
 			bedId: yield* resolvePrintBed(input.bedKey),
 		}
 
-		return yield* record({ ...input, setup, purpose: Option.some(input.purpose) })
+		return yield* record({
+			...input,
+			setup,
+			gramsEstimate: Option.none(),
+			advancesQueue: true,
+			purpose: Option.some(input.purpose),
+		})
 	})
 
 // The printer cannot say why it printed, so the job takes the purpose of the queue entry of its run, and is stock without one.

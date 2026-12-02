@@ -2,6 +2,7 @@ import { Option, Result, Schema } from "effect"
 import { XMLParser } from "fast-xml-parser"
 import { strFromU8, unzipSync } from "fflate"
 import { SlicedFilament } from "../../domain/models/sliced-filament"
+import { SliceUnavailable } from "../../domain/services/printer-files"
 
 const entry = "Metadata/slice_info.config"
 
@@ -89,3 +90,33 @@ export const printedPlate = (
 		onNone: () => Option.fromNullishOr(plates.length === 1 ? plates[0] : undefined),
 		onSome: (index) => Option.fromNullishOr(plates.find((plate) => plate.index === index)),
 	})
+
+const plateInDoubt = (
+	path: string,
+	plates: ReadonlyArray<SlicedPlate>,
+	plateIndex: Option.Option<number>,
+) => {
+	const reason = Option.match(plateIndex, {
+		onNone: () => `${path} holds ${plates.length} plates and the printer gave no plate number`,
+		onSome: () => `${path} does not hold the plate that was printed`,
+	})
+
+	// A file with no sliced plate says nothing about which one ran.
+	return new SliceUnavailable({ kind: plates.length === 0 ? "unread" : "plate-in-doubt", reason })
+}
+
+export const readPrintedPlate = (
+	path: string,
+	archive: Uint8Array,
+	plateIndex: Option.Option<number>,
+): Result.Result<SlicedPlate, SliceUnavailable> =>
+	readSlicedPlates(archive).pipe(
+		Result.mapError(
+			(reason) => new SliceUnavailable({ kind: "unread", reason: `${reason} (${path})` }),
+		),
+		Result.flatMap((plates) =>
+			printedPlate(plates, plateIndex).pipe(
+				Result.fromOption(() => plateInDoubt(path, plates, plateIndex)),
+			),
+		),
+	)

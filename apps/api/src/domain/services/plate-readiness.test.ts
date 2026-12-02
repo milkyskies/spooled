@@ -10,6 +10,7 @@ import { type PlateFilament, PlateRecord } from "../models/plate"
 import { PlateId } from "../models/plate-id"
 import type { PrintTemperatures } from "../models/print-temperatures"
 import type { ReadinessCheckKind } from "../models/readiness"
+import { SpoolId } from "../models/spool"
 import { BedKey, Grams, NozzleKey, PositiveGrams, Slug } from "../models/values"
 import { exampleFilament } from "./example-filament"
 import { describeTests } from "./filament-tests"
@@ -56,7 +57,6 @@ const unreported = {
 	reportedAt: Option.none(),
 	mismatches: [],
 	contradicted: false,
-	canRemember: false,
 	candidateKeys: [],
 } as const
 
@@ -155,7 +155,6 @@ const plate = (fields: Partial<PlateRecord> = {}) =>
 		nozzleDiameterMm: Option.some(0.4),
 		bedType: Option.some("Textured PEI Plate"),
 		slice: Option.some({ current: true, changed: [], checkedAt }),
-		outputsChangedAt: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 		outputs: [],
@@ -164,6 +163,7 @@ const plate = (fields: Partial<PlateRecord> = {}) =>
 	})
 
 const spool = (remainingGrams: number, status: "sealed" | "open" | "empty" = "open") => ({
+	id: SpoolId.make(uuid("c1")),
 	filamentKey: tested.key,
 	remainingGrams: Grams.make(remainingGrams),
 	status,
@@ -185,6 +185,7 @@ const books = (fields: Partial<ReadinessBooks> = {}, filament: Filament = tested
 	fitted: fittedWith(),
 	filaments: new Map([[filament.key, filament]]),
 	spools: [spool(500)],
+	slots: [],
 	tasks: [],
 	...fields,
 })

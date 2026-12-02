@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Schema, Struct } from "effect"
 import { Plate, PlateFilament, PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import type { SliceReport } from "../../domain/models/plate-slice"
-import { PrintJobOutput } from "../../domain/models/print-job"
+import { PlateOutput } from "../../domain/models/print-job"
 import { Slug } from "../../domain/models/values"
 import {
 	type NewPlate,
@@ -27,7 +27,9 @@ import {
 } from "./schema"
 
 const plates = rowReaders(Schema.Struct({ ...Plate.fields, designSlug: Slug }))
-const plateOutputs = rowReaders(Schema.Struct({ plateId: PlateId, ...PrintJobOutput.fields }))
+const plateOutputs = rowReaders(
+	Schema.Struct({ plateId: PlateId, ...PlateOutput.fields, joinedAt: Schema.NullOr(Schema.Date) }),
+)
 const plateFilaments = rowReaders(Schema.Struct({ plateId: PlateId, ...PlateFilament.fields }))
 
 // The slice report and the temperatures are flat columns in the table and one value each in the domain.
@@ -57,6 +59,8 @@ const nestTemperatures = <
 })
 
 // Postgres stamps the report, on the same clock that stamps a filament's updatedAt.
+type StoredPlateOutput = NewPlateOutput & { readonly joinedAt?: Date | null | SQL }
+
 const sliceColumns = (slice: SliceReport) => ({
 	sliceCurrent: slice.current,
 	sliceChanged: [...slice.changed],
@@ -99,6 +103,8 @@ export const PlateRepositoryLive = Layer.effect(
 							productId: plateOutputTable.productId,
 							productSku: productTable.sku,
 							quantity: plateOutputTable.quantity,
+							way: plateOutputTable.way,
+							joinedAt: plateOutputTable.joinedAt,
 						})
 						.from(plateOutputTable)
 						.innerJoin(productTable, eq(plateOutputTable.productId, productTable.id))
@@ -138,7 +144,9 @@ export const PlateRepositoryLive = Layer.effect(
 							...plate,
 							outputs: outputs
 								.filter((output) => output.plateId === plate.id)
-								.map(Struct.omit(["plateId"])),
+								.map(({ plateId: _plateId, joinedAt, ...output }) =>
+									joinedAt === null ? output : { ...output, joinedAt },
+								),
 							filaments: filaments
 								.filter((filament) => filament.plateId === plate.id)
 								.map(Struct.omit(["plateId"])),
@@ -158,7 +166,7 @@ export const PlateRepositoryLive = Layer.effect(
 			findWhere(eq(plateTable.id, id)).pipe(Effect.map((found) => Option.fromNullishOr(found[0])))
 
 		// Drizzle rejects an insert with no rows.
-		const insertOutputs = (plateId: PlateId, outputs: ReadonlyArray<NewPlateOutput>) =>
+		const insertOutputs = (plateId: PlateId, outputs: ReadonlyArray<StoredPlateOutput>) =>
 			outputs.length === 0
 				? Effect.void
 				: db.insert(plateOutputTable).values(outputs.map((output) => ({ ...output, plateId })))
@@ -211,15 +219,32 @@ export const PlateRepositoryLive = Layer.effect(
 							notes: patch.notes && Option.getOrNull(patch.notes),
 							nozzleDiameterMm: patch.nozzleDiameterMm && Option.getOrNull(patch.nozzleDiameterMm),
 							bedType: patch.bedType && Option.getOrNull(patch.bedType),
-							outputsChangedAt: patch.outputs && sql`now()`,
 							...(patch.slice && sliceColumns(patch.slice)),
 							updatedAt: sql`now()`,
 						})
 						.where(eq(plateTable.id, id))
 
 					if (patch.outputs !== undefined) {
+						const before = yield* db
+							.select({
+								productId: plateOutputTable.productId,
+								way: plateOutputTable.way,
+								joinedAt: plateOutputTable.joinedAt,
+							})
+							.from(plateOutputTable)
+							.where(eq(plateOutputTable.plateId, id))
+
 						yield* db.delete(plateOutputTable).where(eq(plateOutputTable.plateId, id))
-						yield* insertOutputs(id, patch.outputs)
+						yield* insertOutputs(
+							id,
+							patch.outputs.map((output) => {
+								const stayed = before.find(
+									(old) => old.productId === output.productId && old.way === output.way,
+								)
+
+								return { ...output, joinedAt: stayed ? stayed.joinedAt : sql`now()` }
+							}),
+						)
 					}
 
 					if (patch.filaments !== undefined) {

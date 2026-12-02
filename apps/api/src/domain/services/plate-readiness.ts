@@ -5,17 +5,22 @@ import type { PlateFilament, PlateRecord } from "../models/plate"
 import type { PrintPurpose } from "../models/print-job"
 import type { SetupChange } from "../models/print-setup"
 import type { PrintTemperatures } from "../models/print-temperatures"
+import type { ListedPrinterSlot } from "../models/printer-slot"
 import type { Readiness, ReadinessCheck, ReadinessCheckKind } from "../models/readiness"
 import type { ListedSpool } from "../models/spool"
 import type { Task } from "../models/task"
 import { currentSetup, fittedSetups, setupChanges } from "./current-setup"
 import { filamentWarnings } from "./filament-warnings"
+import { SliceState, sliceState } from "./slice-state"
 
 // Everything but the plate that decides whether it is ready.
 export type ReadinessBooks = {
 	readonly fitted: Fitted
 	readonly filaments: ReadonlyMap<string, Filament>
-	readonly spools: ReadonlyArray<Pick<ListedSpool, "filamentKey" | "status" | "remainingGrams">>
+	readonly spools: ReadonlyArray<
+		Pick<ListedSpool, "id" | "filamentKey" | "status" | "remainingGrams">
+	>
+	readonly slots: ReadonlyArray<ListedPrinterSlot>
 	readonly tasks: ReadonlyArray<Pick<Task, "text" | "doneAt" | "neededBeforePlates">>
 }
 
@@ -59,23 +64,16 @@ const eachFilament = (
 	})
 }
 
-const sliceFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray<Finding> => {
-	if (Option.isNone(plate.slice)) {
-		return [unknown("Whether the slice is current has not been reported.")]
-	}
-
-	const { current, changed, checkedAt } = plate.slice.value
-
-	if (!current) return [fail(`Changed since the plate was sliced: ${changed.join(", ")}.`)]
-
-	return plate.filaments.flatMap(({ filamentKey }) => {
-		const filament = books.filaments.get(filamentKey)
-
-		return filament !== undefined && filament.updatedAt > checkedAt
-			? [unknown(`${filament.name} changed in spooled after the slice was checked.`)]
-			: []
+const sliceFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray<Finding> =>
+	SliceState.$match(sliceState(plate, books.filaments), {
+		Unreported: () => [unknown("Whether the slice is current has not been reported.")],
+		Stale: ({ changed }) => [fail(`Changed since the plate was sliced: ${changed.join(", ")}.`)],
+		Outdated: ({ filamentNames }) =>
+			filamentNames.map((name) =>
+				unknown(`${name} changed in spooled after the slice was checked.`),
+			),
+		Current: () => [],
 	})
-}
 
 const describeChange = (change: SetupChange): string => {
 	if (change.position === "bed") {

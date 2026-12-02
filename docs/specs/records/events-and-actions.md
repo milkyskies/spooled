@@ -4,9 +4,19 @@ A print that ends sets off several pieces of work. The print is recorded, the gr
 
 With this feature, spooled saves what happened as an event, and saves the work that follows as actions. An action that fails is tried again by its own rule, survives a restart, and ends in a state the owner can see. Example: the hook-coupon plate ends while the internet is down. spooled saves "print ended" with three actions. The grams are settled at once, the alert waits and is sent when the internet returns, and neither holds up the other.
 
-Today spooled handles printer events in order and in memory. The listener hands each start and end to one handler, which tries ten times with growing waits. After ten failures the print is only written to the server's log. A restart loses whatever was waiting. Every merge to main deploys, so restarts are normal.
+Today spooled stores a print at its start and its end in one table, and one handler settles ended prints in order, with retries that survive a restart ([running prints](../../data-model-phase-2.md#running-prints)). Nothing else that follows an event is saved or shown. Every merge to main deploys, so restarts are normal.
 
-**Status.** proposed, not built · **Owns.** how an event is saved, how the work that follows is run, tried again, given up and shown · **Needs.** nothing · **Size.** medium
+**Status.** built in part, see [As built](#as-built) · **Owns.** how an event is saved, how the work that follows is run, tried again, given up and shown · **Needs.** nothing · **Size.** medium
+
+## As built
+
+- Two events are saved, `print_started` and `print_ended`, each in the transaction of the change it reports. [Events, actions and kept sliced files](../../data-model-phase-2.md#w-events-actions-and-kept-sliced-files) owns the tables, the claim and the waits.
+- One kind of action exists, `move_queue_entry`, which moves the queue entry of a started plate to printing. It replaces the direct call the listener made.
+- Grams of an ended print are still settled by the handler of [running prints](../../data-model-phase-2.md#running-prints), not as an action. Alerts, photos and videos are not actions either.
+- The only "too late" rule is that an action ends as too late when its print is no longer on the printer. It is not shown to the owner. No deadline is built.
+- Nothing deletes events or actions.
+- The owner sees the actions that gave up on the Now page, with Try again and Skip. The assistants read actions and events and cannot change them.
+- Nobody has run this against the real X2D.
 
 ## Decision
 
@@ -170,5 +180,5 @@ No failure is only written to the log. Every failure is an attempt on a record, 
 ## Sources
 
 - Bambuddy: CHANGELOG.md (issue 3454 on commands sent again after a reconnect), backend/app/services/hms_notified.py (alerts remembered across restarts)
-- spooled: apps/api/src/application/use-case/follow-printer.ts, record-finished-print.ts, record-print-job.ts, start-queued-plate.ts, apps/api/src/domain/services/print-tracker.ts, apps/api/src/domain/repositories/transactor.ts, apps/api/src/presentation/printer/server.ts, Dockerfile
+- spooled: apps/api/src/application/use-case/follow-printer.ts, settle-prints.ts, report-of-print.ts, record-print-job.ts, start-queued-plate.ts, apps/api/src/domain/services/print-tracker.ts, apps/api/src/domain/repositories/transactor.ts, apps/api/src/presentation/printer/server.ts, Dockerfile
 - Effect 4.1.7, as installed: src/persistence/PersistedQueue.ts
