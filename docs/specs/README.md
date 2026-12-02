@@ -45,7 +45,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 | Group | Specs |
 |---|---|
 | records | events-and-actions, save-print-at-start, editable-print-results, failure-reasons, grams-by-layer, spool-per-layer, stored-sliced-file, outcome-question, print-photos, print-history, print-statistics, orders-owed-prints, cost-follows-price, design-versions |
-| spools | slot-release-wait, wrong-material-warning, slot-write-back, filament-backup, load-unload, humidity-and-drying, pressure-advance, filament-shortfall, reorder-forecast, spool-labels, spool-import-export, colour-names, spool-search |
+| spools | slot-release-wait, wrong-material-warning, slot-write-back, filament-backup, load-unload, humidity-and-drying, pressure-advance, filament-shortfall, reorder-forecast, spool-labels, spool-import-export, colour-names, spool-search, filament-recipes, spool-history |
 | control | printer-commands, pause-resume-stop, speed-light-temperatures-fans, skip-object, printer-errors, start-print, plate-clear, queue-times |
 | eyes | camera, phone-alerts, lock-screen-countdown, timelapse, failure-spotting, live-details |
 | upkeep | maintenance, phone-app, gcode-preview, phone-slicing |
