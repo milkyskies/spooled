@@ -1,8 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "0a060d3a-146c-4106-b0f6-c98d00e29161",
+  "id": "6ac99107-2c95-4b02-93bf-9b84de1cc649",
   "prevIds": [
+    "1e06f63b-a514-4d37-9a87-b93a804a7df2",
     "adced557-7bbe-4f70-8537-79a553a406ca"
   ],
   "ddl": [
@@ -57,6 +58,12 @@
     {
       "isRlsEnabled": false,
       "name": "design_size",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "design_slug_alias",
       "entityType": "tables",
       "schema": "public"
     },
@@ -273,6 +280,12 @@
     {
       "isRlsEnabled": false,
       "name": "product_packaging",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "product_sku_alias",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1378,6 +1391,58 @@
       "entityType": "columns",
       "schema": "public",
       "table": "design_size"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "slug",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "design_slug_alias"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "design_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "design_slug_alias"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "design_slug_alias"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "design_slug_alias"
     },
     {
       "type": "uuid",
@@ -5462,6 +5527,58 @@
       "table": "product_packaging"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "sku",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "product_sku_alias"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "product_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "product_sku_alias"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "product_sku_alias"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "product_sku_alias"
+    },
+    {
       "type": "uuid",
       "typeSchema": null,
       "notNull": true,
@@ -8156,6 +8273,23 @@
     {
       "nameExplicit": false,
       "columns": [
+        "design_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "design",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "design_slug_alias_design_id_design_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "design_slug_alias"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "filament_id"
       ],
       "schemaTo": "public",
@@ -8955,6 +9089,23 @@
     {
       "nameExplicit": false,
       "columns": [
+        "product_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "product",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
+      "name": "product_sku_alias_product_id_product_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "product_sku_alias"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "design_id"
       ],
       "schemaTo": "public",
@@ -9568,6 +9719,16 @@
     },
     {
       "columns": [
+        "slug"
+      ],
+      "nameExplicit": false,
+      "name": "design_slug_alias_pkey",
+      "schema": "public",
+      "table": "design_slug_alias",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
         "id"
       ],
       "nameExplicit": false,
@@ -9814,6 +9975,16 @@
       "name": "printer_slot_pkey",
       "schema": "public",
       "table": "printer_slot",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "sku"
+      ],
+      "nameExplicit": false,
+      "name": "product_sku_alias_pkey",
+      "schema": "public",
+      "table": "product_sku_alias",
       "entityType": "pks"
     },
     {
