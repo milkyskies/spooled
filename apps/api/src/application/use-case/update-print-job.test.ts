@@ -30,6 +30,7 @@ import {
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { QueueRepository, type QueueRun } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
@@ -299,6 +300,14 @@ const makeTestLive = (store: Store) => {
 						updatedAt: new Date(store.job.updatedAt.getTime() + 1),
 					})
 				}),
+		}),
+		Layer.succeed(PrintQuestionRepository, {
+			insert: unused,
+			find: unused,
+			findForUpdate: () => Effect.succeed(Option.none()),
+			tokenOf: unused,
+			findOpen: unused,
+			answer: unused,
 		}),
 		Layer.succeed(PrintJobEditRepository, {
 			findByPrintJob: () => Effect.sync(() => store.edits.toReversed()),

@@ -29,11 +29,18 @@ export const AlertSubject = Schema.TaggedUnion({
 				printJobId: PrintJobId,
 				grams: Schema.OptionFromNullOr(Schema.Finite),
 				gramsEstimated: Schema.Boolean,
+				// The token of the print's question, which the link of an alert for a finished print carries. An alert stored before the question existed has none.
+				answerToken: Schema.OptionFromOptionalKey(Schema.String),
 			}),
 		),
 	},
 	// The code is the printer's own number for the error.
-	PrinterProblem: { plate, code: Schema.Int },
+	PrinterProblem: {
+		plate,
+		code: Schema.Int,
+		// Bambu's sentence for the code, when the table had one as the alert was written.
+		text: Schema.OptionFromOptionalNullOr(Schema.String),
+	},
 	PrinterLost: { plate },
 	// The lines name the slots whose spool holds less than the plate needs, in words.
 	FilamentShort: { plate, lines: Schema.Array(Schema.String) },
