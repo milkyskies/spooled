@@ -1,6 +1,7 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query"
 import { Option } from "effect"
 import { useState } from "react"
+import { WrittenBy } from "@/features/assistants/components/written-by"
 import { BackToPrints } from "@/features/prints/components/back-to-prints"
 import { CorrectPrintForm } from "@/features/prints/components/correct-print"
 import { FinishedItemsPanel } from "@/features/prints/components/finished-items-panel"
@@ -81,6 +82,7 @@ function PrintDetails(props: PrintDetailsProps) {
 	return (
 		<>
 			<PrintHeading job={job} designs={designs.data} editing={editing} onEdit={edit} />
+			<WrittenBy kind="printJob" reference={job.id} />
 			{editing ? (
 				<PanelBoundary>
 					<CorrectPrintForm

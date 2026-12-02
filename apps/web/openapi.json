@@ -2598,6 +2598,142 @@
 				}
 			}
 		},
+		"/api/spools/export": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.exportSpools",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"text/csv; charset=utf-8": {
+								"schema": {
+									"type": "string"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/spools/import/preview": {
+			"post": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.previewSpoolImport",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "SpoolImportPreview",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolImportPreviewEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "SpoolFileInvalid",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolFileInvalidEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"csv": {
+										"type": "string",
+										"description": "The text of the file, read as UTF-8, with the header on the first line."
+									}
+								},
+								"required": [
+									"csv"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools/import": {
+			"post": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.confirmSpoolImport",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "SpoolImportResult",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolImportResultEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "SpoolFileInvalid",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolFileInvalidEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"csv": {
+										"type": "string",
+										"description": "The same text that was previewed. It is read again, so rows recorded meanwhile are skipped."
+									},
+									"skipLines": {
+										"type": "array",
+										"items": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"description": "Lines of the file that the owner chose not to add, such as a possible duplicate."
+									}
+								},
+								"required": [
+									"csv",
+									"skipLines"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/spools/{id}": {
 			"patch": {
 				"tags": [
@@ -10094,6 +10230,323 @@
 				}
 			}
 		},
+		"/api/listings/{listingId}/competitors": {
+			"get": {
+				"tags": [
+					"competitors"
+				],
+				"operationId": "competitors.listCompetitorSnapshots",
+				"parameters": [
+					{
+						"name": "listingId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid",
+							"description": "The id of our listing, from ListListings."
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/CompetitorSnapshotEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"competitors"
+				],
+				"operationId": "competitors.saveCompetitorSnapshot",
+				"parameters": [
+					{
+						"name": "listingId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid",
+							"description": "The id of our listing, from ListListings."
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "CompetitorSnapshot",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CompetitorSnapshotEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ListingNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ListingNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"shopName": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200,
+										"description": "The competitor's shop name on the marketplace."
+									},
+									"url": {
+										"type": "string",
+										"pattern": "^https?:\\/\\/\\S+$",
+										"maxLength": 2000,
+										"description": "The web address of the competitor's listing. Snapshots with the same address make one history."
+									},
+									"title": {
+										"type": "string",
+										"minLength": 1,
+										"maxLength": 500,
+										"description": "The title as the page showed it."
+									},
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "The price the page showed, in yen, without shipping."
+									},
+									"imageUrls": {
+										"anyOf": [
+											{
+												"type": "array",
+												"items": {
+													"type": "string",
+													"pattern": "^https?:\\/\\/\\S+$",
+													"maxLength": 2000
+												},
+												"maxItems": 20,
+												"description": "Web addresses of the images the competitor's page showed."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"takenAt": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+												"format": "date-time"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Anything worth knowing, such as sold out or on sale."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"shopName",
+									"url",
+									"title",
+									"priceYen"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/competitors/{id}": {
+			"delete": {
+				"tags": [
+					"competitors"
+				],
+				"operationId": "competitors.deleteCompetitorSnapshot",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "CompetitorSnapshot",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CompetitorSnapshotEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "CompetitorSnapshotNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CompetitorSnapshotNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/assistants": {
+			"get": {
+				"tags": [
+					"assistants"
+				],
+				"operationId": "assistants.listAssistants",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/AssistantEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/agent-writes": {
+			"get": {
+				"tags": [
+					"assistants"
+				],
+				"operationId": "assistants.listAgentWrites",
+				"parameters": [
+					{
+						"name": "actor",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "Only the writes of the API key with this name."
+						},
+						"required": false
+					},
+					{
+						"name": "subjectKind",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"design",
+								"product",
+								"listing",
+								"order",
+								"spool",
+								"plate",
+								"printJob",
+								"task",
+								"filament",
+								"workshopItem",
+								"expense"
+							],
+							"description": "The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind."
+						},
+						"required": false
+					},
+					{
+						"name": "subjectRef",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "The identifier of the record, such as a design's slug. Sent with subjectKind."
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/AgentWriteEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/upkeep": {
 			"get": {
 				"tags": [
@@ -10806,6 +11259,220 @@
 					"minutesSinceDone",
 					"lastDoneAt",
 					"runsWithoutMinutes"
+				],
+				"additionalProperties": false
+			},
+			"AgentWriteEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"actor": {
+						"type": "string",
+						"description": "The name of the API key that made the call."
+					},
+					"tool": {
+						"type": "string"
+					},
+					"subjectKind": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"design",
+									"product",
+									"listing",
+									"order",
+									"spool",
+									"plate",
+									"printJob",
+									"task",
+									"filament",
+									"workshopItem",
+									"expense"
+								],
+								"description": "The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"subjectRef": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"at": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"actor",
+					"tool",
+					"subjectKind",
+					"subjectRef",
+					"at"
+				],
+				"additionalProperties": false
+			},
+			"AssistantEncoded": {
+				"type": "object",
+				"properties": {
+					"name": {
+						"type": "string",
+						"description": "The name of an API key."
+					},
+					"writeCount": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"lastWriteAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"name",
+					"writeCount",
+					"lastWriteAt"
+				],
+				"additionalProperties": false
+			},
+			"CompetitorSnapshotNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CompetitorSnapshotNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"CompetitorSnapshotEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"listingId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"shopName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200,
+						"description": "The competitor's shop name on the marketplace."
+					},
+					"url": {
+						"type": "string",
+						"pattern": "^https?:\\/\\/\\S+$",
+						"maxLength": 2000,
+						"description": "The web address of the competitor's listing. It ties snapshots into one history."
+					},
+					"title": {
+						"type": "string",
+						"minLength": 1,
+						"maxLength": 500
+					},
+					"priceYen": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 2147483647
+					},
+					"imageUrls": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^https?:\\/\\/\\S+$",
+							"maxLength": 2000
+						},
+						"maxItems": 20,
+						"description": "Web addresses of the images the competitor's page showed."
+					},
+					"takenAt": {
+						"type": "string"
+					},
+					"note": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"savedBy": {
+						"type": "string",
+						"description": "The name of the API key that saved it."
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"listingId",
+					"shopName",
+					"url",
+					"title",
+					"priceYen",
+					"imageUrls",
+					"takenAt",
+					"note",
+					"savedBy",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"ListingNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ListingNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
 				],
 				"additionalProperties": false
 			},
@@ -15632,27 +16299,6 @@
 				],
 				"additionalProperties": false
 			},
-			"ListingNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"ListingNotFound"
-						]
-					},
-					"id": {
-						"type": "string",
-						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-						"format": "uuid"
-					}
-				},
-				"required": [
-					"_tag",
-					"id"
-				],
-				"additionalProperties": false
-			},
 			"UnsupportedPictureEncoded": {
 				"type": "object",
 				"properties": {
@@ -19388,6 +20034,122 @@
 				],
 				"additionalProperties": false
 			},
+			"SpoolFileInvalidEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SpoolFileInvalid"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportResultEncoded": {
+				"type": "object",
+				"properties": {
+					"added": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"added"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportPreviewEncoded": {
+				"type": "object",
+				"properties": {
+					"rows": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SpoolImportRowEncoded"
+						}
+					},
+					"unknownColumns": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Columns of the file that import does not use. They are ignored."
+					}
+				},
+				"required": [
+					"rows",
+					"unknownColumns"
+				],
+				"additionalProperties": false
+			},
+			"SpoolImportRowEncoded": {
+				"type": "object",
+				"properties": {
+					"line": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The line of the file, counting the header as line 1."
+					},
+					"outcome": {
+						"type": "string",
+						"enum": [
+							"ready",
+							"skipped",
+							"error"
+						]
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"possibleDuplicate": {
+						"type": "boolean",
+						"description": "True when a row without an id repeats the filament, shop, date and price of a spool that exists. The owner may skip it."
+					},
+					"filamentKey": {
+						"type": "string"
+					},
+					"shop": {
+						"type": "string"
+					},
+					"purchasedOn": {
+						"type": "string"
+					},
+					"priceYen": {
+						"type": "string"
+					},
+					"netGrams": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"line",
+					"outcome",
+					"reason",
+					"possibleDuplicate",
+					"filamentKey",
+					"shop",
+					"purchasedOn",
+					"priceYen",
+					"netGrams"
+				],
+				"additionalProperties": false
+			},
 			"ListedSpool": {
 				"type": "object",
 				"properties": {
@@ -21139,6 +21901,12 @@
 		},
 		{
 			"name": "alerts"
+		},
+		{
+			"name": "competitors"
+		},
+		{
+			"name": "assistants"
 		},
 		{
 			"name": "upkeep"

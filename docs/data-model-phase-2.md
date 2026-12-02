@@ -622,3 +622,24 @@ A reported print that is stored brings its alert in the same transaction. A task
 
 ### Routes
 `GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.
+
+## T. Who wrote what
+
+### agent_write
+- `id`, `actor` (the name of the API key, never the key), `tool`, `subjectKind` and `subjectRef` (both set or both null), `at`.
+- One row per successful MCP call of a tool that is not read-only, written by a global MCP middleware after the call. A call the tool refused or that failed writes no row, and a row that cannot be saved is logged and does not fail the call.
+- The subject is read from the call's arguments by one pure function. A named field wins first (`printJobId`, `listingId`, `orderId`, `plateId`, `spoolId`, `taskId`, `workshopItemId`, `expenseId`, `productSku`, `designSlug`, `filamentKey`, then a record's own `sku` or `slug`). A bare `id` takes its kind from the tool's name. A call that names no record has no subject, such as a create that sends no slug.
+- Only MCP writes are kept. A change made in the app or through the REST API has no row.
+
+### Routes
+`GET /api/assistants` (each key that wrote, with its count and last time, most recent first) and `GET /api/agent-writes` (newest 100, filtered by `actor` or by `subjectKind` with `subjectRef`).
+
+## U. Competitor snapshots
+
+### competitor_snapshot
+- `id`, `listingId` (our listing the competitor is compared with), `shopName`, `url`, `title`, `priceYen`, `imageUrls` (addresses only, spooled stores no image), `takenAt` (when the page looked like this, default now), `note`, `savedBy` (the key name).
+- Snapshots with the same `url` under one listing are one competitor listing's history. A snapshot is never changed. The owner can delete one saved by mistake.
+- spooled never opens a marketplace page. An assistant reads the page and sends what it showed, or the owner pastes it into the form.
+
+### Routes and tools
+`GET` and `POST /api/listings/:listingId/competitors`, `DELETE /api/competitors/:id`. MCP: `SaveCompetitorSnapshot` and `ListCompetitorSnapshots`. Deleting is not an MCP tool.
