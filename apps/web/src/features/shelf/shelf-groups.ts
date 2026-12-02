@@ -33,6 +33,7 @@ export const groupShelf = (
 	spools: ReadonlyArray<Spool>,
 	filaments: ReadonlyArray<Filament>,
 	slots: ReadonlyArray<PrinterSlot>,
+	includeEmpty = false,
 ): ReadonlyArray<MaterialGroup> => {
 	const filamentsByKey = new Map(filaments.map((filament) => [filament.key, filament]))
 	const slotsBySpool = new Map(
@@ -40,7 +41,7 @@ export const groupShelf = (
 	)
 
 	const shelf = spools
-		.filter((spool) => spool.status !== "empty")
+		.filter((spool) => includeEmpty || spool.status !== "empty")
 		.map((spool) => ({
 			spool,
 			filament: filamentsByKey.get(spool.filamentKey),

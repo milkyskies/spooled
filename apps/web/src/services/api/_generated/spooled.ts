@@ -3612,6 +3612,121 @@ export interface SpoolPurchaseChangedEncoded {
   current: SpoolPurchaseChangedEncodedCurrent;
 }
 
+export interface ReorderSettingsEncoded {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays: number;
+  /**
+     * Filaments the owner stopped watching. They stay off the forecast until switched back.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  unwatched: string[];
+}
+
+export type ReorderForecastEncodedUnwatchedItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+};
+
+/**
+ * outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate.
+ */
+export type ReorderRowEncodedState = typeof ReorderRowEncodedState[keyof typeof ReorderRowEncodedState];
+
+
+export const ReorderRowEncodedState = {
+  outSoon: 'outSoon',
+  low: 'low',
+  ok: 'ok',
+  noForecast: 'noForecast',
+} as const;
+
+export interface ReorderRowEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  filamentName: string;
+  /**
+     * Remaining grams of every spool of the filament that is not empty, sealed spools included.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  stockGrams: number;
+  gramsPerDay: number | null;
+  daysLeft: number | null;
+  reorderBy: string | null;
+  /**
+     * What the queued runs need of this filament, from the plates' estimates.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueNeedGrams: number;
+  /**
+     * How much of the queue's need the stock does not cover.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  queueShortGrams: number;
+  /** outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate. */
+  state: ReorderRowEncodedState;
+}
+
+export interface ReorderForecastEncoded {
+  settings: ReorderSettingsEncoded;
+  /** The watched filaments that have stock and some use or queue need, most urgent first. */
+  rows: ReorderRowEncoded[];
+  unwatched: ReorderForecastEncodedUnwatchedItem[];
+}
+
+export interface FilamentColourNameEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /** The plain colour word of the filament's colour, such as light grey, with flecks added for a flecked filament. */
+  name: string;
+}
+
+export interface SlotColourNameEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** Names the colour the printer reports for a slot with no chosen spool: like and the name of the owner's nearest filament when one is near enough, otherwise about and a plain colour word. */
+  name: string;
+}
+
+export interface ColourNamesEncoded {
+  /** One entry for each filament that has a colour. The names are worked out when asked and stored nowhere. */
+  filaments: FilamentColourNameEncoded[];
+  slots: SlotColourNameEncoded[];
+}
+
 export type SpoolEncodedStatus = typeof SpoolEncodedStatus[keyof typeof SpoolEncodedStatus];
 
 
@@ -5066,6 +5181,8 @@ export type SpoolsListSpoolsParams = {
    * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
    */
   filamentKey?: string;
+  /** Words to find, such as white or elegoo petg. A spool matches when every word is in its filament name, key, brand, material, colour word, shop, notes or the name of its slot, such as slot 2. Case, full-width letters and hiragana against katakana make no difference. Words past the tenth are ignored. */
+  search?: string;
 };
 
 export type SpoolsListSpoolsStatus = typeof SpoolsListSpoolsStatus[keyof typeof SpoolsListSpoolsStatus];
@@ -5224,6 +5341,33 @@ export type SpoolsCorrectSpoolPurchase200Effect = {
 export type SpoolsCorrectSpoolPurchase200 = {
   spool: SpoolEncoded;
   effect: SpoolsCorrectSpoolPurchase200Effect;
+};
+
+export type SpoolsUpdateReorderSettingsBody = {
+  /**
+     * Days a spool takes to arrive after it is ordered.
+     * @minimum 0
+     * @maximum 365
+     */
+  deliveryDays?: number;
+  /**
+     * Days of use to keep on hand besides the delivery time.
+     * @minimum 0
+     * @maximum 365
+     */
+  marginDays?: number;
+  /**
+     * Filaments to leave off the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  stopWatching?: string[];
+  /**
+     * Filaments to put back on the forecast.
+     * @items.maxLength 100
+     * @items.pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  startWatching?: string[];
 };
 
 /**
@@ -8237,6 +8381,105 @@ export const spoolsCorrectSpoolPurchase = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(spoolsCorrectSpoolPurchaseBody)
+  }
+);}
+
+
+
+export type spoolsGetColourNamesResponse200 = {
+  data: ColourNamesEncoded
+  status: 200
+}
+
+export type spoolsGetColourNamesResponseSuccess = (spoolsGetColourNamesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetColourNamesResponse = (spoolsGetColourNamesResponseSuccess)
+
+export const getSpoolsGetColourNamesUrl = () => {
+
+
+
+
+  return `/api/colour-names`
+}
+
+export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetColourNamesResponse> => {
+
+  return apiFetch<spoolsGetColourNamesResponse>(getSpoolsGetColourNamesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsGetReorderForecastResponse200 = {
+  data: ReorderForecastEncoded
+  status: 200
+}
+
+export type spoolsGetReorderForecastResponseSuccess = (spoolsGetReorderForecastResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsGetReorderForecastResponse = (spoolsGetReorderForecastResponseSuccess)
+
+export const getSpoolsGetReorderForecastUrl = () => {
+
+
+
+
+  return `/api/reorder`
+}
+
+export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetReorderForecastResponse> => {
+
+  return apiFetch<spoolsGetReorderForecastResponse>(getSpoolsGetReorderForecastUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type spoolsUpdateReorderSettingsResponse200 = {
+  data: ReorderSettingsEncoded
+  status: 200
+}
+
+export type spoolsUpdateReorderSettingsResponseSuccess = (spoolsUpdateReorderSettingsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type spoolsUpdateReorderSettingsResponse = (spoolsUpdateReorderSettingsResponseSuccess)
+
+export const getSpoolsUpdateReorderSettingsUrl = () => {
+
+
+
+
+  return `/api/reorder/settings`
+}
+
+export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBody: SpoolsUpdateReorderSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsUpdateReorderSettingsResponse> => {
+
+  return apiFetch<spoolsUpdateReorderSettingsResponse>(getSpoolsUpdateReorderSettingsUrl(),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(spoolsUpdateReorderSettingsBody)
   }
 );}
 

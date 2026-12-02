@@ -6,7 +6,7 @@ With this feature, spooled puts a colour word beside any colour it only knows by
 
 spooled today holds each filament's hex and shows a swatch, and the filament has a name written by the owner, such as the maker's colour name. Nothing turns a bare hex into words. spooled already measures how far apart two colours are, for matching a slot to a filament, and accepts a nearest colour under a difference of 20 that leads the runner-up by 10.
 
-**Status.** proposed, nothing built · **Owns.** how a colour gets a name · **Needs.** nothing · **Size.** small
+**Status.** built (as built below) · **Owns.** how a colour gets a name · **Needs.** nothing · **Size.** small
 
 ## Decision
 
@@ -75,10 +75,17 @@ Bambuddy's catalogue of Bambu's colours is not ported. The owner's filaments are
 - Black, white and greys get their words.
 - A clear tray shows no colour.
 
+## As built
+
+- English words only, 27 of them, chosen by the builder. The nearest by colour distance is used.
+- `GET /api/colour-names` gives the names. The shelf shows the word beside the maker on a spool card, and the Now strip and the asked slots show the name of a slot with no chosen spool.
+- A flecked filament adds " with flecks".
+- Not built: the tray colour "clear", marking a name as last seen when the printer is offline, and adding the material to tell two same-named filaments apart.
+
 ## Open
 
-- Japanese or English words, or both side by side? The owner decides.
-- Which words should the list have? The owner reviews the first list.
+- Japanese or English words, or both side by side? English only is built. The owner decides.
+- Which words should the list have? The first list of 27 is the builder's, and the owner reviews it.
 - Will the owner buy Bambu filament? Not known. If so, add the catalogue.
 
 ## Sources
