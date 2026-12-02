@@ -481,26 +481,86 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 			)
 
 			it.effect(
-				"keeps the start but not the plate's grams when the printer gave no start time",
+				"keeps the plate's grams through several restarts of a printer with no start time",
 				() =>
 					Effect.gen(function* () {
 						yield* workshop
 
-						const first = yield* server([...preparing, untimed()])
-						yield* server([connected, untimed({ progress: 60 }), finished], {
+						const first = yield* server([
+							...preparing,
+							untimed({ layer: 1, totalLayers: 100, progress: 1 }),
+						])
+						yield* server([connected, untimed({ layer: 20, totalLayers: 100, progress: 20 })], {
+							after: "10 minutes",
+						})
+						yield* server([connected, untimed({ layer: 50, totalLayers: 100, progress: 50 })], {
+							after: "20 minutes",
+						})
+						yield* server([connected, untimed({ layer: 80, totalLayers: 100, progress: 80 })], {
 							after: "30 minutes",
 						})
+						yield* server(
+							[connected, untimed({ layer: 95, totalLayers: 100, progress: 95 }), finished],
+							{
+								after: "40 minutes",
+							},
+						)
 						const state = yield* stored
 
 						expect(state).toMatchObject({
-							jobs: [{ startedAt: first, needsReview: true, filaments: [] }],
+							jobs: [{ startedAt: first, needsReview: false, filaments: [{ grams: 53.22 }] }],
 							running: [],
-							grams: [1000],
+							grams: [946.78],
 							queue: [],
 						})
-						expect(Option.isSome(state.jobs[0]?.minutes ?? Option.none())).toBe(true)
-						expect(note(state.jobs[0])).toContain("do not prove that this is the same print")
 					}),
+			)
+
+			it.effect(
+				"ignores a layer of 0 and a layer count of 0 in the report of a restarted print",
+				() =>
+					Effect.gen(function* () {
+						yield* workshop
+
+						yield* server([...preparing, untimed({ layer: 30, totalLayers: 100, progress: 30 })])
+						yield* server(
+							[connected, untimed({ layer: 0, totalLayers: 0, progress: 40 }), finished],
+							{ after: "30 minutes" },
+						)
+						const state = yield* stored
+
+						expect(state).toMatchObject({
+							jobs: [{ needsReview: false, filaments: [{ grams: 53.22 }] }],
+							grams: [946.78],
+						})
+					}),
+			)
+
+			it.effect.each([
+				{ identity: "no job id", report: unnamed },
+				{
+					identity: "another job id",
+					report: (status: PrinterStatus) => untimed({ taskId: "8", ...status }),
+				},
+				{
+					identity: "layers going backwards",
+					report: (status: PrinterStatus) => untimed({ layer: 5, ...status }),
+				},
+			])("charges no grams when a restart shows $identity", ({ report: after }) =>
+				Effect.gen(function* () {
+					yield* workshop
+
+					yield* server([...preparing, untimed({ layer: 30 })])
+					yield* server([connected, after({ progress: 60 }), finished], {
+						after: "30 minutes",
+					})
+					const state = yield* stored
+
+					expect(state.jobs.every((job) => job.needsReview && job.filaments.length === 0)).toBe(
+						true,
+					)
+					expect(state.grams).toStrictEqual([1000])
+				}),
 			)
 
 			it.effect("resumes a print that was paused when the server stopped", () =>
