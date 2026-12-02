@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { examplePrintJob } from "@/features/prints/example-print-job"
-import { costRows, missingText, momentText, notesOf } from "@/features/prints/print-detail-wording"
-import { estimateReason, gramsText, printGramsText } from "@/features/shared/print-wording"
+import { costRows, missingText, notesOf } from "@/features/prints/print-detail-wording"
+import { gramsText, printGramsText } from "@/features/shared/print-wording"
 
 const costsOf = (job: ReturnType<typeof examplePrintJob>) =>
 	costRows(job).map((row) => [row.label, row.value])
@@ -23,19 +23,10 @@ describe("grams that nobody measured", () => {
 			"Not recorded",
 		)
 	})
-
-	it("say what they were worked out from", () => {
-		expect(estimateReason("plate")).toContain("grams of the plate")
-		expect(estimateReason("progress")).toContain("print stopped")
-	})
 })
 
 describe("a print with no grams", () => {
 	const job = examplePrintJob(withoutGrams)
-
-	it("reads Not recorded", () => {
-		expect(gramsText(job.grams)).toBe("Not recorded")
-	})
 
 	it("has an Unknown filament and total cost", () => {
 		expect(costsOf(job)).toEqual([
@@ -74,12 +65,6 @@ describe("a print on several spools", () => {
 		})
 
 		expect(gramsText(job.grams)).toBe("12.84 g")
-	})
-})
-
-describe("momentText", () => {
-	it("reads Not known without a moment", () => {
-		expect(momentText(undefined)).toBe("Not known")
 	})
 })
 

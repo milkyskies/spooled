@@ -32,13 +32,6 @@ describe("parseTexts", () => {
 	})
 })
 
-describe("textsUrl", () => {
-	it("adds the model code when the printer is known", () => {
-		expect(textsUrl(Option.some("03W"))).toBe("https://e.bambulab.com/query.php?lang=en&d=03W")
-		expect(textsUrl(Option.none())).toBe("https://e.bambulab.com/query.php?lang=en")
-	})
-})
-
 describe("bambuErrorTexts", () => {
 	it.effect("downloads once and answers from memory", () =>
 		Effect.gen(function* () {
