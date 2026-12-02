@@ -5,6 +5,7 @@ import { Deferred, Duration, Effect, Fiber, Layer, Option, Schema, Stream } from
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
 import { applyFittedReport } from "../../application/use-case/apply-fitted-report"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
@@ -23,6 +24,7 @@ import {
 import { runDueActions } from "../../application/use-case/run-due-actions"
 import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
+import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
@@ -35,6 +37,7 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { AlertChannel } from "../../domain/services/alert-channel"
+import { printerErrorTextsOf } from "../../domain/services/printer-error-texts"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
@@ -46,6 +49,7 @@ const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
 const addPlate = decoded(CreatePlateInput, createPlate)
 const changePlate = decoded(UpdatePlateInput, updatePlate)
 const load = decoded(LoadSpoolInput, loadSpool)
+const adjust = decoded(AdjustSpoolInput, adjustSpool)
 const queuePlate = decoded(AddQueueEntryInput, addQueueEntry)
 const addNozzle = decoded(CreateNozzleInput, createNozzle)
 const addBed = decoded(CreateBedInput, createBed)
@@ -77,7 +81,7 @@ const workshop = Effect.gen(function* () {
 	})
 	yield* queuePlate({ plateId: plate.id, purpose: "personal", printAnyway: true })
 
-	return { plate }
+	return { plate, spool }
 })
 
 // The owner has chosen a nozzle and a build plate that have no code yet. Another build plate holds the reported plate id, so the choice reads as contradicted until the id is saved on the chosen one too.
@@ -213,7 +217,15 @@ const fromFile = Effect.succeed([{ id: 1, grams: 50, type: "PETG", colour: "#FFF
 
 type File = Effect.Effect<ReadonlyArray<SlicedFilament>, SliceUnavailable>
 
-const printerFiles = (file: File) => Layer.succeed(PrinterFiles, { slicedFilaments: () => file })
+const printerFiles = (file: File, texts: Readonly<Record<string, string>> = {}) =>
+	Layer.mergeAll(
+		Layer.succeed(PrinterFiles, {
+			slicedFilaments: () => file,
+			slicedLayers: () =>
+				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
+		}),
+		printerErrorTextsOf(texts),
+	)
 
 // The database stamps each change of a plate, so a server's clock is set from the database's.
 const databaseNow = Effect.gen(function* () {
@@ -238,6 +250,7 @@ const resliced = (plateId: string) =>
 
 type Server = {
 	readonly file?: File
+	readonly texts?: Readonly<Record<string, string>>
 	// How long after the database's present the server starts.
 	readonly after?: Duration.Input
 	// How long passes before each report. Two runs are told apart by the moment each appears.
@@ -247,7 +260,7 @@ type Server = {
 // One life of the server, from its start until the reports run out. Nothing in memory outlives it.
 const server = (
 	events: ReadonlyArray<PrinterEvent>,
-	{ file = noFile, after = 0, apart = 0 }: Server = {},
+	{ file = noFile, texts = {}, after = 0, apart = 0 }: Server = {},
 ) =>
 	Effect.gen(function* () {
 		const startedAt = (yield* databaseNow) + Duration.toMillis(Duration.fromInputUnsafe(after))
@@ -262,7 +275,7 @@ const server = (
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
-					printerFiles(file),
+					printerFiles(file, texts),
 					PrinterMonitorLive,
 					TestClock.layer(),
 				),
@@ -532,6 +545,95 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				}),
 			)
 
+			describe("the reason a print failed", () => {
+				const shift = { attr: 0x05008000, code: 0x00020099 }
+				const texts = { "0500800000020099": "AI detected potential print shift or collapse." }
+				const settleWithTexts = settlePrints({ everyOne: true }).pipe(
+					Effect.provide(printerFiles(fromFile, texts)),
+				)
+				const reasonOf = (events: ReadonlyArray<PrinterEvent>) =>
+					Effect.gen(function* () {
+						yield* workshop
+						yield* server(events, { file: fromFile, texts })
+						yield* settleWithTexts
+
+						return (yield* stored).jobs.map((job) => job.failureReason)
+					})
+
+				it.effect("is the printer's sentence and code when the print failed on a fault", () =>
+					Effect.gen(function* () {
+						const reasons = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "RUNNING", layer: 350, hms: [shift] }),
+							full({ gcodeState: "FAILED", layer: 350, hms: [shift], progress: 40 }),
+						])
+
+						expect(reasons).toEqual([
+							Option.some("AI detected potential print shift or collapse. (0500-8000-0002-0099)"),
+						])
+					}),
+				)
+
+				it.effect("still holds the fault when the end report no longer lists it", () =>
+					Effect.gen(function* () {
+						const reasons = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "RUNNING", hms: [shift] }),
+							full({ gcodeState: "FAILED", hms: [], progress: 40 }),
+						])
+
+						expect(reasons).toEqual([
+							Option.some("AI detected potential print shift or collapse. (0500-8000-0002-0099)"),
+						])
+					}),
+				)
+
+				it.effect("is the code alone when Bambu's table has no sentence", () =>
+					Effect.gen(function* () {
+						const reasons = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "FAILED", printError: 0x07008001, progress: 40 }),
+						])
+
+						expect(reasons).toEqual([Option.some("Printer code 0700-8001")])
+					}),
+				)
+
+				it.effect("says the owner cancelled a print that ended on a cancel code", () =>
+					Effect.gen(function* () {
+						const reasons = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "FAILED", printError: 0x0300400c, progress: 40 }),
+						])
+
+						expect(reasons).toEqual([Option.some("Cancelled by the owner")])
+					}),
+				)
+
+				it.effect("stays empty for a failure with no fault", () =>
+					Effect.gen(function* () {
+						const plain = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "FAILED", progress: 40 }),
+						])
+
+						expect(plain).toEqual([Option.none()])
+					}),
+				)
+
+				it.effect("stays empty for a print that finished", () =>
+					Effect.gen(function* () {
+						const reasons = yield* reasonOf([
+							...started(),
+							full({ gcodeState: "RUNNING", hms: [shift] }),
+							finished,
+						])
+
+						expect(reasons).toEqual([Option.none()])
+					}),
+				)
+			})
+
 			it.effect("flags a print the idle printer no longer shows, and leaves its queue entry", () =>
 				Effect.gen(function* () {
 					yield* workshop
@@ -656,6 +758,41 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						},
 					])
 				}),
+			)
+
+			it.effect.each([
+				{ name: "stays quiet while the alert is off", on: false, expected: 0 },
+				{ name: "warns once the owner switches the alert on", on: true, expected: 1 },
+			])(
+				"$name when a print starts on a spool holding less than the plate needs",
+				({ on, expected }) =>
+					Effect.gen(function* () {
+						const { spool } = yield* workshop
+						const alerts = yield* AlertRepository
+						const announcing = Effect.provideService(AlertChannel, {
+							publicKey: Option.some("public-key"),
+							send: () => Effect.void,
+						})
+
+						yield* adjust({ id: spool.id, remainingGrams: 20 })
+
+						if (on) yield* updateAlertSettings({ filamentShort: true })
+
+						yield* announcing(server(started()))
+
+						const found = yield* alerts.findLatest(10)
+
+						expect(found).toHaveLength(expected)
+
+						if (on) {
+							expect(found[0]?.subject).toMatchObject({
+								_tag: "FilamentShort",
+								lines: ["ams1-3, PETG white: 20 g left, 53.2 g needed"],
+							})
+						}
+
+						yield* updateAlertSettings({ filamentShort: false })
+					}),
 			)
 
 			it.effect("tries a print again after a restart when recording it failed", () =>

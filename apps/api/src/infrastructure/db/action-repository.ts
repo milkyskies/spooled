@@ -10,8 +10,6 @@ import { actionTable, printEventTable } from "./schema"
 const actions = rowReaders(Action)
 const events = rowReaders(PrintEvent)
 
-const ended = ["done", "gave_up", "too_late", "cancelled"] as const
-
 export const ActionRepositoryLive = Layer.effect(
 	ActionRepository,
 	Effect.gen(function* () {

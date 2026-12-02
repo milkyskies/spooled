@@ -24,6 +24,7 @@ import type { FilamentRepository } from "../../domain/repositories/filament-repo
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
@@ -96,6 +97,7 @@ export const PlatesToolkit = Toolkit.make(
 export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
+			| PrinterSlotRepository
 			| DesignRepository
 			| ProductRepository
 			| FilamentRepository

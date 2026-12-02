@@ -66,6 +66,7 @@ export const alertPrintEnd = ({
 export const completePrintAlert = (
 	printerJobId: RunRecord["printerJobId"],
 	job: Pick<PrintJobDetail, "id" | "gramsEstimate" | "filaments">,
+	answerToken: Option.Option<string>,
 ) =>
 	Effect.gen(function* () {
 		const channel = yield* AlertChannel
@@ -88,6 +89,7 @@ export const completePrintAlert = (
 				Option.map((used) => used.reduce((total, filament) => total + filament.grams, 0)),
 			),
 			gramsEstimated: Option.isSome(job.gramsEstimate),
+			answerToken,
 		})
 
 		yield* alerts.saveSubject(id, { ...subject, recorded }, now)

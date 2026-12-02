@@ -1,5 +1,4 @@
 import { Schema } from "effect"
-import { PlateId } from "./plate-id"
 import { SlicedFileId } from "./sliced-file"
 
 export class SlicedFileTooLarge extends Schema.TaggedError<SlicedFileTooLarge>()(
@@ -26,14 +25,5 @@ export class SlicedFileNotFound extends Schema.TaggedError<SlicedFileNotFound>()
 ) {
 	override get message() {
 		return `No sliced file has the id "${this.id}".`
-	}
-}
-
-export class PlateHasNoSlicedFile extends Schema.TaggedError<PlateHasNoSlicedFile>()(
-	"PlateHasNoSlicedFile",
-	{ plateId: PlateId },
-) {
-	override get message() {
-		return `The plate "${this.plateId}" has no stored sliced file.`
 	}
 }

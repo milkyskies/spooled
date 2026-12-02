@@ -3,12 +3,14 @@ import type { FinishedPrint } from "../models/finished-print"
 import { HeldValue } from "../models/held-value"
 import { distrusted, type PlateAtStart } from "../models/plate-at-start"
 import { PrinterJobId } from "../models/print-job"
+import type { SeenFault } from "../models/printer-fault"
 import { PrinterEvent, type PrinterStatus } from "../models/printer-report"
 import { RunStart } from "../models/run-start"
 import type { RunRecord, ShownIds } from "../models/running-print"
 import { Name } from "../models/values"
 import { ownValue, provisional, shownOwnValue, takeIn, valueIn } from "./held-value"
 import { printedPlateName } from "./printed-plate-name"
+import { faultsOf } from "./printer-faults"
 import {
 	interrupted,
 	Judgement,
@@ -65,6 +67,8 @@ type Run = {
 	// None until the run has been printing under a plate name.
 	readonly plateName: Option.Option<string>
 	readonly progress: Option.Option<number>
+	readonly lastLayer: Option.Option<number>
+	readonly layerCount: Option.Option<number>
 	readonly trayMapping: Option.Option<ReadonlyArray<number>>
 	readonly earlierFailReason: Option.Option<number>
 	readonly cancelled: boolean
@@ -75,6 +79,10 @@ type Run = {
 	readonly firstLayerAnnounced: boolean
 	readonly plate: Option.Option<PlateAtStart>
 	readonly continuity: RunContinuity
+	// Faults the printer already listed when the run appeared, which are older than the print and are not its reason.
+	readonly olderFaults: ReadonlySet<string>
+	// The faults listed during the run, oldest first. Kept in memory only, so a restart forgets them.
+	readonly faults: ReadonlyArray<SeenFault>
 }
 
 export type PrintTracker = {
@@ -135,6 +143,16 @@ const isSameJob = (run: Run, status: PrinterStatus, unseen: boolean) => {
 }
 
 // The status is the message just received, and latest is every field received so far including it.
+// A fault stays in the list once it has been listed, because the printer drops it when it is resolved or when the print ends.
+const faultsDuring = (run: Run, latest: PrinterStatus): ReadonlyArray<SeenFault> => {
+	const known = new Set(run.faults.map(({ key }) => key))
+	const fresh = faultsOf(latest)
+		.filter(({ key }) => !run.olderFaults.has(key) && !known.has(key))
+		.map(({ key, code }) => ({ key, code }))
+
+	return [...run.faults, ...fresh]
+}
+
 const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run => {
 	// A cancel can reset the percentage to zero as the print ends, so a zero then is ignored.
 	const isFinalProgress = phaseOf(latest.gcodeState) === "ended" && (status.progress ?? 0) > 0
@@ -158,6 +176,30 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 			before: Option.map(run.shownBefore, (shown) => shown[key]),
 			same: sameId,
 		})
+	const layerCount = Option.orElse(
+		Option.fromNullishOr(latest.totalLayers).pipe(Option.filter((count) => count > 0)),
+		() => run.layerCount,
+	)
+	// The layer shown before a print begins can be the one the print before ended on, so a layer counts only between 0 and 100 percent.
+	const reportedLayer = Option.fromNullishOr(status.layer).pipe(
+		Option.filter(
+			(layer) =>
+				isRunning &&
+				layer >= 1 &&
+				Option.exists(progress, (percent) => percent > 0 && percent < 100) &&
+				Option.match(layerCount, { onNone: () => true, onSome: (count) => layer <= count }),
+		),
+	)
+	const lastLayer = Option.match(reportedLayer, {
+		onNone: () => run.lastLayer,
+		onSome: (layer) =>
+			Option.some(
+				Math.max(
+					layer,
+					Option.getOrElse(run.lastLayer, () => 0),
+				),
+			),
+	})
 	// The mapping is kept from early in the print, because an AMS that switches to a backup spool rewrites it.
 	const trayMapping = Option.orElse(run.trayMapping, () =>
 		isRunning && Option.exists(progress, (percent) => percent >= 1)
@@ -176,6 +218,7 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 
 	return rename({
 		...run,
+		faults: faultsDuring(run, latest),
 		taskId: takeId(run.taskId, "taskId"),
 		jobId: takeId(run.jobId, "jobId"),
 		subtaskId: takeId(run.subtaskId, "subtaskId"),
@@ -189,6 +232,8 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 		pastFirstLayer: isPastFirstLayer,
 		plateName: Option.orElse(printedName, () => run.plateName),
 		progress,
+		lastLayer,
+		layerCount,
 		trayMapping,
 		cancelled,
 	})
@@ -288,6 +333,8 @@ const recordOf = (run: Run): RunRecord => {
 		seenRunning: run.seenRunning,
 		pastFirstLayer: run.pastFirstLayer,
 		progress: run.progress,
+		lastLayer: run.lastLayer,
+		layerCount: run.layerCount,
 		trayMapping: run.trayMapping,
 		earlierFailReason: run.earlierFailReason,
 		cancelled: run.cancelled,
@@ -316,6 +363,8 @@ const runOf = (record: RunRecord): Run => ({
 	pastFirstLayer: record.pastFirstLayer,
 	plateName: record.plateName,
 	progress: record.progress,
+	lastLayer: record.lastLayer,
+	layerCount: record.layerCount,
 	trayMapping: record.trayMapping,
 	earlierFailReason: record.earlierFailReason,
 	cancelled: record.cancelled,
@@ -327,6 +376,8 @@ const runOf = (record: RunRecord): Run => ({
 		plateProvable: record.plateProvable,
 		endHeard: false,
 	}),
+	olderFaults: new Set(),
+	faults: [],
 })
 
 export const resumedTracker = (record: RunRecord): PrintTracker => ({
@@ -354,6 +405,8 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 		startKnown: Option.isSome(knownStart(run)),
 		finishedAt: endedAt,
 		progress: run.progress,
+		lastLayer: run.lastLayer,
+		layerCount: run.layerCount,
 		trayMapping: Option.orElse(run.trayMapping, () => Option.fromNullishOr(latest.trayMapping)),
 		file: {
 			url: run.fileUrl,
@@ -364,6 +417,7 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 			),
 		},
 		plate: provenPlate(run),
+		faults: Option.some(run.faults),
 	}
 
 	return PrintChange.Finished({ run: record, print })
@@ -444,6 +498,8 @@ const appearingRun = (
 		pastFirstLayer: false,
 		plateName: Option.none(),
 		progress: Option.none(),
+		lastLayer: Option.none(),
+		layerCount: Option.none(),
 		trayMapping: Option.none(),
 		earlierFailReason: Option.fromNullishOr(latest.failReason),
 		cancelled: false,
@@ -452,6 +508,8 @@ const appearingRun = (
 		firstLayerAnnounced: false,
 		plate: Option.none(),
 		continuity: RunContinuity.Unbroken(),
+		olderFaults: new Set(faultsOf(latest).map(({ key }) => key)),
+		faults: [],
 	}
 }
 
@@ -578,7 +636,8 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 
 // The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
 const reconnect = (tracker: PrintTracker): Step => {
-	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, ...latest } = tracker.latest
+	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, hms, ...latest } =
+		tracker.latest
 	const run = Option.map(tracker.run, (current) => ({
 		...current,
 		continuity: interrupted(current.continuity),

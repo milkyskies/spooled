@@ -22,9 +22,11 @@ import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrintQuestionRepositoryLive } from "./print-question-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
+import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { SlicedFileRepositoryLive } from "./sliced-file-repository"
@@ -50,6 +52,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	SpoolChargeRepositoryLive,
 	PrintJobRepositoryLive,
 	PrintJobEditRepositoryLive,
+	PrintQuestionRepositoryLive,
 	SettingRepositoryLive,
 	PlatformRepositoryLive,
 	PlatformRuleRepositoryLive,
@@ -72,5 +75,6 @@ export const RepositoriesLive = Layer.mergeAll(
 	AlertRepositoryLive,
 	AlertPhoneRepositoryLive,
 	AlertSettingsRepositoryLive,
+	ReorderSettingsRepositoryLive,
 	TransactorLive,
 )

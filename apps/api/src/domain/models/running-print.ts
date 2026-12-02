@@ -42,6 +42,10 @@ export const RunRecord = Schema.Struct({
 	seenRunning: Schema.Boolean,
 	pastFirstLayer: Schema.Boolean,
 	progress: Schema.OptionFromNullOr(Schema.Finite),
+	// The highest layer reported while the run printed. A printer can reset the layer to 0 as a print ends, so the last report is not kept.
+	lastLayer: Schema.OptionFromOptionalKey(Schema.Int),
+	// The number of layers the printer said the print has.
+	layerCount: Schema.OptionFromOptionalKey(Schema.Int),
 	trayMapping: Schema.OptionFromNullOr(Schema.Array(Schema.Int)),
 	// The fail reason the printer already showed before this run.
 	earlierFailReason: Schema.OptionFromNullOr(Schema.Finite),

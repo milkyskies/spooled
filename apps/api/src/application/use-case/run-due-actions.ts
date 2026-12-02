@@ -1,7 +1,6 @@
 import { Cause, DateTime, Effect, Option } from "effect"
 import type { Action } from "../../domain/models/action"
 import { ActionRepository } from "../../domain/repositories/action-repository"
-import type { DbError } from "../../domain/repositories/db-error"
 import { afterFailure } from "../../domain/services/action-outcome"
 import { reasonOf } from "./reason-of"
 import { startQueuedPlate } from "./start-queued-plate"
@@ -62,5 +61,3 @@ export const runDueActions = Effect.gen(function* () {
 
 	yield* Effect.forEach(due, attempt, { discard: true })
 }).pipe(Effect.withSpan("runDueActions"))
-
-export type RunDueActionsError = DbError
