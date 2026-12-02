@@ -7644,6 +7644,38 @@
 				}
 			}
 		},
+		"/api/reports/print-statistics": {
+			"get": {
+				"tags": [
+					"reports"
+				],
+				"operationId": "reports.getPrintStatistics",
+				"parameters": [
+					{
+						"name": "year",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?$"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintStatistics",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintStatisticsEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/reports/year/{year}": {
 			"get": {
 				"tags": [
@@ -9717,6 +9749,9 @@
 									"printerLost": {
 										"type": "boolean"
 									},
+									"upkeepDue": {
+										"type": "boolean"
+									},
 									"filamentShort": {
 										"type": "boolean"
 									},
@@ -9900,10 +9935,722 @@
 					}
 				}
 			}
+		},
+		"/api/upkeep": {
+			"get": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.getUpkeep",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "UpkeepOverview",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepOverviewEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/tasks": {
+			"post": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.createUpkeepTask",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"id"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "NozzleNotFound | BedNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "UpkeepOwnerMissing | UpkeepIntervalNeedsSource",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/UpkeepOwnerMissingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/UpkeepIntervalNeedsSourceEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"ownerKind": {
+										"type": "string",
+										"enum": [
+											"printer",
+											"nozzle",
+											"bed"
+										],
+										"description": "What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted."
+									},
+									"nozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"intervalHours": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000,
+												"description": "Print hours after which the task is due, such as 200."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"intervalSource": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Where the interval comes from. Required with an interval. spooled ships no intervals, because none is known for the X2D."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"name",
+									"ownerKind"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/upkeep/tasks/{id}": {
+			"delete": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.deleteUpkeepTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "UpkeepTaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepTaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/tasks/{id}/done": {
+			"post": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.markUpkeepDone",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "UpkeepLogEntry",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepLogEntryEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "UpkeepTaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepTaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"comment": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "What was done, such as a cold pull with Elegoo PETG."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/upkeep/log/{id}": {
+			"delete": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.deleteUpkeepLogEntry",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "UpkeepLogEntryNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepLogEntryNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/printer-baseline": {
+			"put": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.setPrinterBaseline",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"hours": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 1000000,
+										"description": "Whole hours the printer ran before spooled counted. It is added to the printer's total."
+									}
+								},
+								"required": [
+									"hours"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
 		}
 	},
 	"components": {
 		"schemas": {
+			"UpkeepLogEntryNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepLogEntryNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepTaskNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepTaskNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepLogEntryEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"taskId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"taskName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"ownerName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"doneAt": {
+						"type": "string"
+					},
+					"minutesAtDone": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"comment": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"doneBy": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": [
+					"id",
+					"taskId",
+					"taskName",
+					"ownerName",
+					"doneAt",
+					"minutesAtDone",
+					"comment",
+					"doneBy"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepIntervalNeedsSourceEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepIntervalNeedsSource"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepOwnerMissingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepOwnerMissing"
+						]
+					},
+					"ownerKind": {
+						"type": "string",
+						"enum": [
+							"nozzle",
+							"bed"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"ownerKind"
+				],
+				"additionalProperties": false
+			},
+			"BedNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"BedNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"NozzleNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NozzleNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepOverviewEncoded": {
+				"type": "object",
+				"properties": {
+					"printerBaselineMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"printerMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Printer print minutes, the recorded runs plus the baseline."
+					},
+					"tasks": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/UpkeepTaskStatusEncoded"
+						}
+					},
+					"log": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/UpkeepLogEntryEncoded"
+						}
+					}
+				},
+				"required": [
+					"printerBaselineMinutes",
+					"printerMinutes",
+					"tasks",
+					"log"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepTaskStatusEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"note": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"ownerKind": {
+						"type": "string",
+						"enum": [
+							"printer",
+							"nozzle",
+							"bed"
+						],
+						"description": "What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted."
+					},
+					"ownerName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"intervalHours": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 100000,
+								"description": "Print hours after which the task is due, such as 200."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"intervalSource": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"ok",
+							"due",
+							"noInterval"
+						]
+					},
+					"minutesSinceDone": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"lastDoneAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"runsWithoutMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Runs of the owner that have no recorded minutes, so the hours are at least this."
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"note",
+					"ownerKind",
+					"ownerName",
+					"intervalHours",
+					"intervalSource",
+					"state",
+					"minutesSinceDone",
+					"lastDoneAt",
+					"runsWithoutMinutes"
+				],
+				"additionalProperties": false
+			},
 			"AlertsNotSetUpEncoded": {
 				"type": "object",
 				"properties": {
@@ -9977,6 +10724,9 @@
 					"printerLost": {
 						"type": "boolean"
 					},
+					"upkeepDue": {
+						"type": "boolean"
+					},
 					"filamentShort": {
 						"type": "boolean"
 					},
@@ -10011,6 +10761,7 @@
 					"printFailed",
 					"printerProblem",
 					"printerLost",
+					"upkeepDue",
 					"quietHours"
 				],
 				"additionalProperties": false
@@ -12572,48 +13323,6 @@
 				],
 				"additionalProperties": false
 			},
-			"BedNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"BedNotFound"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
-			"NozzleNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"NozzleNotFound"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
 			"FittedEncoded": {
 				"type": "object",
 				"properties": {
@@ -13522,6 +14231,201 @@
 					"expensesYen",
 					"depreciationYen",
 					"profitYen"
+				],
+				"additionalProperties": false
+			},
+			"PrintStatisticsEncoded": {
+				"type": "object",
+				"properties": {
+					"stock": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					},
+					"apart": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ApartTotalsEncoded"
+						},
+						"description": "Every other recorded print, kept apart and never mixed into stock. Only kinds that have a print are listed."
+					},
+					"months": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/MonthTotalsEncoded"
+						}
+					},
+					"designs": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DesignTotalsEncoded"
+						}
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/FilamentGramsEncoded"
+						}
+					}
+				},
+				"required": [
+					"stock",
+					"apart",
+					"months",
+					"designs",
+					"filaments"
+				],
+				"additionalProperties": false
+			},
+			"FilamentGramsEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"grams": {
+						"type": "number"
+					},
+					"runs": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"filamentKey",
+					"grams",
+					"runs"
+				],
+				"additionalProperties": false
+			},
+			"DesignTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"designSlug",
+					"totals"
+				],
+				"additionalProperties": false
+			},
+			"RunTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"runs": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"completed": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"cancelled": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"successRatePercent": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"grams": {
+						"type": "number"
+					},
+					"runsWithoutMinutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"runsWithoutGrams": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"runs",
+					"completed",
+					"failed",
+					"cancelled",
+					"successRatePercent",
+					"minutes",
+					"grams",
+					"runsWithoutMinutes",
+					"runsWithoutGrams"
+				],
+				"additionalProperties": false
+			},
+			"MonthTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"month": {
+						"type": "string",
+						"description": "A month in Japan, such as 2026-11."
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"month",
+					"totals"
+				],
+				"additionalProperties": false
+			},
+			"ApartTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"review",
+							"test",
+							"personal",
+							"gift"
+						],
+						"description": "Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose."
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"kind",
+					"totals"
 				],
 				"additionalProperties": false
 			},
@@ -19823,6 +20727,9 @@
 		},
 		{
 			"name": "alerts"
+		},
+		{
+			"name": "upkeep"
 		}
 	]
 }
