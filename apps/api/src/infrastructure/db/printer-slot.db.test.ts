@@ -24,6 +24,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("a slot that looks empty, agains
 				yield* emptyDatabase
 				yield* addFilament({
 					key: "petg-black",
+					productLine: "petg-black",
 					name: "PETG black",
 					brand: "ELEGOO",
 					material: "PETG",

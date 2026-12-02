@@ -1632,6 +1632,12 @@
 										"maxLength": 100,
 										"description": "The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament."
 									},
+									"productLine": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic."
+									},
 									"name": {
 										"type": "string",
 										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -2002,6 +2008,7 @@
 								},
 								"required": [
 									"key",
+									"productLine",
 									"name",
 									"brand",
 									"material"
@@ -2096,6 +2103,12 @@
 							"schema": {
 								"type": "object",
 								"properties": {
+									"productLine": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic."
+									},
 									"name": {
 										"type": "string",
 										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
@@ -22956,6 +22969,12 @@
 						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
 						"maxLength": 100
 					},
+					"productLine": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100,
+						"description": "The product the filament is one colour of, lowercase with hyphens, such as elegoo-rapid-petg. Every colour of one product as the maker sells it shares one line, and the joint check treats the colours of one line as the same plastic."
+					},
 					"studioId": {
 						"type": "string",
 						"description": "The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.",
@@ -23321,6 +23340,7 @@
 				"required": [
 					"id",
 					"key",
+					"productLine",
 					"studioId",
 					"name",
 					"brand",

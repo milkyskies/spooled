@@ -25,7 +25,13 @@ const slice = (gcode: string, wrapper = "w") =>
 const setUp = Effect.gen(function* () {
 	yield* emptyDatabase
 	yield* addDesign({ slug: "hooks", name: "Hooks" })
-	yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+	yield* addFilament({
+		key: "petg-white",
+		productLine: "petg-white",
+		name: "PETG white",
+		brand: "ELEGOO",
+		material: "PETG",
+	})
 
 	return yield* addPlate({ designSlug: "hooks", name: "body", outputs: [], filaments: [] })
 })

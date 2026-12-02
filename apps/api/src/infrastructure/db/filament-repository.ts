@@ -185,6 +185,7 @@ export const FilamentRepositoryLive = Layer.effect(
 						.values({
 							id: filament.id,
 							key: filament.key,
+							productLine: filament.productLine,
 							studioId: filament.studioId,
 							name: filament.name,
 							brand: filament.brand,
@@ -218,6 +219,7 @@ export const FilamentRepositoryLive = Layer.effect(
 						.update(filamentTable)
 						.set({
 							name: patch.name,
+							productLine: patch.productLine,
 							brand: patch.brand,
 							material: patch.material,
 							colourHex: patch.colourHex && Option.getOrNull(patch.colourHex),

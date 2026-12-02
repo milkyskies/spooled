@@ -61,6 +61,8 @@ export interface FilamentTest {
 
 export class Filament extends Data.Class<{
 	readonly key: string
+	// Shared by every colour of one product, so the joint check counts them as one plastic.
+	readonly productLine: string
 	// The filament's identifier in Bambu Studio and on the AMS slot.
 	readonly studioId: string
 	readonly name: string
@@ -78,6 +80,7 @@ export class Filament extends Data.Class<{
 	static fromApi(dto: FilamentEncoded): Filament {
 		return new Filament({
 			key: dto.key,
+			productLine: dto.productLine,
 			studioId: dto.studioId,
 			name: dto.name,
 			brand: dto.brand,

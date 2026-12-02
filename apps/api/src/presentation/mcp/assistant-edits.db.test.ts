@@ -29,7 +29,13 @@ const recordedPrint = Effect.gen(function* () {
 	yield* emptyDatabase
 	yield* (yield* makeWithDefaults()).execute(sql`truncate agent_write`)
 	yield* addDesign({ slug: "hooks", name: "Hooks" })
-	yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+	yield* addFilament({
+		key: "petg-white",
+		productLine: "petg-white",
+		name: "PETG white",
+		brand: "ELEGOO",
+		material: "PETG",
+	})
 
 	const spool = yield* buySpool({
 		filamentKey: "petg-white",

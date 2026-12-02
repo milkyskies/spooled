@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../models/filament"
 import { Spool, SpoolId } from "../models/spool"
-import { CalendarDate, FilamentKey, Grams, PositiveGrams, Yen } from "../models/values"
+import { CalendarDate, FilamentKey, Grams, PositiveGrams, ProductLine, Yen } from "../models/values"
 import { deltaE76 } from "./colour-distance"
 import { filamentsOfTray, matchSpool, materialOfTray, nearestFilament } from "./match-tray"
 
@@ -11,6 +11,7 @@ const filament = (n: number, colourHex: string | null, material = "PETG") =>
 		id: FilamentId.make(`01902d4e-7a1c-7c3f-bf2a-00000000000${n}`),
 		studioId: StudioFilamentId.make(`P000000${n}`),
 		key: FilamentKey.make(`filament-${n}`),
+		productLine: ProductLine.make(`filament-${n}`),
 		name: `Filament ${n}`,
 		brand: "Elegoo",
 		material: Material.make(material),

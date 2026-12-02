@@ -1,12 +1,13 @@
 import { Option } from "effect"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../models/filament"
 import { noRecipe } from "../models/filament-recipe"
-import { FilamentKey } from "../models/values"
+import { FilamentKey, ProductLine } from "../models/values"
 
 export const exampleFilament = (fields: Partial<Filament> = {}) =>
 	new Filament({
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-00000000f001"),
 		key: FilamentKey.make("elegoo-petg-white"),
+		productLine: ProductLine.make("elegoo-petg-white"),
 		studioId: StudioFilamentId.make("P0000001"),
 		name: "PETG white",
 		brand: "ELEGOO",

@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { Button } from "@/features/shared/ui/button"
+import { EditProductLine } from "@/features/shelf/components/edit-product-line"
 import { RecordTestForm } from "@/features/shelf/components/record-test-form"
 import { basisText, type SetupCheck, setupChecks } from "@/features/shelf/filament-checks"
 import { nozzleSettingText } from "@/features/shelf/filament-settings"
@@ -126,6 +127,7 @@ export function FilamentRow(props: FilamentRowProps) {
 						<p className="text-sm text-muted-foreground">
 							{filament.brand}, Studio {filament.studioId}
 						</p>
+						<EditProductLine filament={filament} />
 						<ul className="mt-1 text-xs leading-snug text-muted-foreground">
 							{filament.nozzleSettings.map((setting) => (
 								<li key={setting.diameterMm}>{nozzleSettingText(setting)}</li>

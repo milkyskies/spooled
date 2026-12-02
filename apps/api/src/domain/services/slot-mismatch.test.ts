@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../models/filament"
 import { ListedPrinterSlot, SlotName } from "../models/printer-slot"
 import { SpoolId } from "../models/spool"
-import { FilamentKey } from "../models/values"
+import { FilamentKey, ProductLine } from "../models/values"
 import { slotMismatches } from "./slot-mismatch"
 
 const at = new Date(0)
@@ -13,6 +13,7 @@ const filament = (key: string, material: string, colourHex: string | undefined) 
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
 		studioId: StudioFilamentId.make("P0000000"),
 		key: FilamentKey.make(key),
+		productLine: ProductLine.make(key),
 		name: key,
 		brand: "Elegoo",
 		material: Material.make(material),

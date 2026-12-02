@@ -12,7 +12,7 @@ import {
 } from "../../domain/models/filament"
 import { FilamentLimits } from "../../domain/models/filament-limits"
 import type { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
-import { FilamentKey, Name } from "../../domain/models/values"
+import { FilamentKey, Name, ProductLine } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -26,6 +26,7 @@ export const CreateFilamentInput = Schema.Struct({
 		description:
 			"The filament's lasting short name, lowercase with hyphens, such as elegoo-rapid-petg-white. Designs use it to name the filament.",
 	}),
+	productLine: ProductLine,
 	name: Name,
 	brand: Name,
 	material: MaterialInput,
@@ -60,6 +61,7 @@ export const createFilament = (
 		const filament = {
 			id,
 			key: input.key,
+			productLine: input.productLine,
 			studioId: studioIdOf(id),
 			name: input.name,
 			brand: input.brand,

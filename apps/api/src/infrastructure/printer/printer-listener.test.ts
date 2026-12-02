@@ -56,7 +56,15 @@ import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/m
 import type { RunningPrint } from "../../domain/models/running-print"
 import { defaultSettings } from "../../domain/models/settings"
 import { Spool, SpoolId } from "../../domain/models/spool"
-import { FilamentKey, Name, PositiveGrams, Sku, Slug, Yen } from "../../domain/models/values"
+import {
+	FilamentKey,
+	Name,
+	PositiveGrams,
+	ProductLine,
+	Sku,
+	Slug,
+	Yen,
+} from "../../domain/models/values"
 import { ActionRepository } from "../../domain/repositories/action-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { DesignRepository } from "../../domain/repositories/design-repository"
@@ -965,6 +973,7 @@ const whiteFilament = (updatedAt: Date) =>
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
 		studioId: StudioFilamentId.make("P0000000"),
 		key: whiteKey,
+		productLine: ProductLine.make(whiteKey),
 		name: Name.make("Rapid PETG white"),
 		brand: Name.make("ELEGOO"),
 		material: Material.make("PETG"),
@@ -2071,6 +2080,7 @@ describe("printer listener, a spool that does not match its slot", () => {
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
 		studioId: StudioFilamentId.make("P0000000"),
 		key: whiteKey,
+		productLine: ProductLine.make(whiteKey),
 		name: "PLA white",
 		brand: "Elegoo",
 		material: Material.make("PLA"),

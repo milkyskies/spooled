@@ -22,6 +22,7 @@ const blackNozzle = {
 
 const black = {
 	key: "elegoo-petg-black",
+	productLine: "elegoo-petg",
 	name: "PETG black",
 	brand: "ELEGOO",
 	material: "PETG",

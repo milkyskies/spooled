@@ -236,6 +236,7 @@ export const filamentTable = pgTable(
 	{
 		id: uuid("id").primaryKey(),
 		key: text("key").notNull().unique(),
+		productLine: text("product_line").notNull(),
 		studioId: text("studio_id").unique(),
 		name: text("name").notNull(),
 		brand: text("brand").notNull(),
