@@ -8,7 +8,9 @@ import { McpServerHttpLive } from "../mcp/server"
 import { AlertsHandlersLive } from "./alert-handlers"
 import { Api } from "./api"
 import { apiKeyAuthLive } from "./api-key-auth"
+import { AssistantsHandlersLive } from "./assistant-handlers"
 import { BedsHandlersLive } from "./bed-handlers"
+import { CompetitorsHandlersLive } from "./competitor-handlers"
 import { DesignsHandlersLive } from "./design-handlers"
 import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
@@ -30,6 +32,7 @@ import { SettingsHandlersLive } from "./settings-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
 import { TasksHandlersLive } from "./task-handlers"
+import { UpkeepHandlersLive } from "./upkeep-handlers"
 import { WorkshopItemsHandlersLive } from "./workshop-item-handlers"
 
 const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }).pipe(
@@ -43,6 +46,8 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PrintJobsHandlersLive,
 		SettingsHandlersLive,
 		PlatformsHandlersLive,
+		CompetitorsHandlersLive,
+		AssistantsHandlersLive,
 		ListingsHandlersLive,
 		OrdersHandlersLive,
 		StockHandlersLive,
@@ -58,6 +63,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		QueueHandlersLive,
 		PrinterHandlersLive,
 		AlertsHandlersLive,
+		UpkeepHandlersLive,
 	]),
 )
 

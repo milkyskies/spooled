@@ -38,6 +38,7 @@ export const PackagingRepositoryLive = Layer.effect(
 						productId: productPackagingTable.productId,
 						packagingItemId: productPackagingTable.packagingItemId,
 						name: packagingItemTable.name,
+						kind: packagingItemTable.kind,
 						quantity: productPackagingTable.quantity,
 						unitCostYen: packagingItemTable.unitCostYen,
 					})

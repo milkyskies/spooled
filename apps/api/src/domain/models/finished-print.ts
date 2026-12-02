@@ -22,6 +22,9 @@ export const FinishedPrint = Schema.Struct({
 	finishedAt: Schema.OptionFromNullOr(Schema.Date),
 	// The last percentage reported while the print ran.
 	progress: Schema.OptionFromNullOr(Schema.Finite),
+	// The highest layer reported while the print ran, and the printer's own count of layers.
+	lastLayer: Schema.OptionFromOptionalKey(Schema.Int),
+	layerCount: Schema.OptionFromOptionalKey(Schema.Int),
 	trayMapping: Schema.OptionFromNullOr(Schema.Array(Schema.Int)),
 	file: PrintFile,
 	// None when spooled never saw this run printing under a plate name.

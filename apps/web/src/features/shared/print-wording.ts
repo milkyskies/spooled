@@ -39,6 +39,10 @@ export const estimateReason = (estimate: GramsEstimate) => {
 			return "An estimate. These are the grams of the plate, because the file of this print was not read."
 		case "progress":
 			return "An estimate. The print stopped, so these are the grams of the file scaled to how far the print got."
+		case "layers":
+			return "An estimate. The print stopped, so these are the grams the file feeds up to the layer the print reached."
+		case "layer-count":
+			return "An estimate. The print stopped, so these are the grams of the plate times the share of layers printed."
 		default: {
 			const exhaustive: never = estimate
 

@@ -6,6 +6,11 @@ With this feature, the owner can correct a recorded print: grams per spool, whic
 
 Today the server accepts every correction below and keeps a history of each one. The print's page in the app makes the corrections and shows the history. The assistants can change the purpose, the nozzles and build plate, the notes and the failure reason. No print can be deleted. Costs are never stored, so they follow whatever the print says.
 
+## As built
+
+- A print on two spools is split by the owner in the app: the owner adds a spool and types the grams of each, and the page shows the total beside the grams the print had. Every spool is charged once, through the same correction that changes one spool, so a split, a move back, a changed amount, a removed spool and a weighing in between never charge a gram twice. An assistant cannot split, as before.
+- The items of a product made from several plates move once, on the run that completed the set, by the rules of the stock correction. The order is the order the runs were recorded. A change of purpose counts the sets again too.
+
 **Status.** built · **Owns.** which fields of a print can change, and what a change does to spools, stock, cost and queue · **Needs.** nothing · **Size.** medium
 
 ## Decision
@@ -61,8 +66,8 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | The result changes from failed to success | A print that was successful before gets its finished items back. A print that was never successful gets the items its plate lists. Stock gets the missing movement, and the history says why |
 | A print becomes successful and names no plate that spooled knows | The result changes, stock does not, and the owner is told that no finished items are known |
 | The result changes from success to failed | The stock movement of that print is reversed with a correction movement. Spools and cost are not changed |
-| The result changes between success and not success, and the print's plate or items belong to a product made from several plates | Refused: "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates", with the products named. Failed and cancelled can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) |
-| The purpose changes on a run of a product made from several plates | The items sit on the run that completed the set, so the owner changes every run of that item |
+| The result changes between success and not success on a run of a product made from several plates | The items of the product follow the complete sets over all its runs, counted in the order the runs were recorded. The run that completes a set holds the item, so the items can move to or from another run, and that run gets its own history row and the notice `ItemsMoved`. The change is refused when an item is already sold, or when the run was recorded before the product had all its plates (the products are named) |
+| The purpose changes on a run of a product made from several plates | The run counts in or out of the stock count of its set, so the items are counted again over the runs for stock, as for a result change. A part moved to a test takes the item away, and moving it back brings it back |
 | The purpose or the result changes after sales used the stock | The change is refused when it would take stock below zero. The owner is told how many are missing |
 | A print is still running | Only notes can be edited. The record is not finished yet ([save a print when it starts](save-print-at-start.md)) |
 | The printer repeats its end report after an edit | The edit stays. A repeated report never overwrites a field the owner changed |
@@ -79,7 +84,7 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 | The save fails halfway | "Not saved" | Nothing changes, because the print, spools and stock are saved in one step |
 | A stale value | "This print changed since you opened it" | The newer values, shown beside the owner's |
 | A refused stock correction | The number of missing items | The print as it was |
-| A changed result on a product made from several plates | The sentence above, naming the products | The print as it was |
+| A run recorded before its product had all its plates changes its result | "Nothing was saved. This print was recorded before the product had all its plates", naming the products | The print as it was |
 
 ## Alternatives
 
@@ -95,7 +100,6 @@ Bambuddy's archive edit changes grams and cost on the archive and its log entry 
 
 ## Not in this feature
 
-- Changing whether a run of a product made from several plates succeeded: [issue 95](https://github.com/milkyskies/spooled/issues/95).
 - Deleting a print. Open below.
 - Changing a price: [cost follows price](cost-follows-price.md).
 - Estimating grams of a failed print: [grams by layer](grams-by-layer.md).

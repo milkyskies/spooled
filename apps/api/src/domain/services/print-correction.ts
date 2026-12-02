@@ -6,7 +6,7 @@ import type { ProductId } from "../models/product"
 import type { ProductStock } from "../models/stock"
 import type { StockShortage } from "../models/stock-already-gone"
 import { gramsMoved, type Usage } from "./grams"
-import { plateSet } from "./plate-set"
+import { plateSet, waysOf } from "./plate-set"
 
 // What a correction can change about a print, apart from its finished items.
 export type CorrectablePrint = Pick<
@@ -127,7 +127,11 @@ export const setProducts = (
 	Array.from(
 		new Set(
 			items
-				.filter((item) => plateSet(plates, item.productId).length > 1)
+				.filter((item) =>
+					waysOf(plates, item.productId).some(
+						(way) => plateSet(plates, item.productId, way).length > 1,
+					),
+				)
 				.map((item) => item.productSku),
 		),
 	).toSorted((a, b) => a.localeCompare(b))

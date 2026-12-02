@@ -6,7 +6,7 @@ With this feature, spooled prints a label for a spool. A phone's camera app scan
 
 spooled today has nothing like it. A spool has an identifier no person reads, and the owner finds a spool by scrolling a list grouped by material. Choosing which spool sits in a slot is a record in spooled and nothing more, since spooled sends no command to the printer for it.
 
-**Status.** proposed, nothing built · **Owns.** what a label shows, what its code holds, and what a scan does · **Needs.** nothing · **Size.** medium
+**Status.** built, first step only · **Owns.** what a label shows, what its code holds, and what a scan does · **Needs.** nothing · **Size.** medium
 
 ## Decision
 
@@ -70,6 +70,15 @@ Label size and the printer for labels are not chosen. Nothing is known about wha
 - A scan finds a spool in seconds.
 - Printing a label for a purchase becomes a small chore. A batch for every spool without one removes it.
 - Labels outlive renames and survive restarts, and break when the address changes.
+
+## As built
+
+- The first step is built. A spool's page is `/spools/<id>` and its label is `/spools/<id>/label`. `/spools/labels` holds the labels of every spool that is not empty.
+- The label is 60 by 30 mm, with a 22 mm code, the filament name, the material, a colour swatch and the shop with the month. It never shows grams. The browser draws it and the phone's print dialog prints it.
+- The code holds `<address of spooled>/spools/<id>`. The label page shows the address.
+- The spool page has a button per slot. It asks first when the slot holds another spool or the spool is empty.
+- Not built: Save image, the Scan button inside the app, a short number per spool, and a record of which spools already have a label.
+- Not checked: a scan from a phone camera, and the printed size on the owner's label printer.
 
 ## Not in this feature
 

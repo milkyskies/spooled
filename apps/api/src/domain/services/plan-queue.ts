@@ -6,7 +6,7 @@ import type { Product, ProductId } from "../models/product"
 import type { QueueEntryRecord } from "../models/queue-entry"
 import type { ProductStock } from "../models/stock"
 import type { Sku } from "../models/values"
-import { itemsWaiting, type PlateRuns, plateSet } from "./plate-set"
+import { itemsWaiting, type PlateRuns, plateSet, waysOf } from "./plate-set"
 import { byDueDate } from "./queue-order"
 import { shipByOf } from "./ship-by"
 
@@ -74,19 +74,39 @@ const owedOrders = (
 		.toReversed()
 }
 
-// How many new runs of one plate cover every product it makes, and which orders they are for.
+type WayOf = (productId: ProductId) => number | undefined
+
+// A product with alternative plates is planned from one way at a time. A way that already has parts printed or queued is finished first, so a run is never wasted. Otherwise the lowest way wins, which is the one the owner listed first.
+const chooseWay = (books: PlanningBooks, productId: ProductId): number | undefined => {
+	const ways = waysOf(books.plates, productId)
+	const runs = books.runs.get(productId) ?? new Map<PlateId, number>()
+	const underway = (way: number) =>
+		plateSet(books.plates, productId, way).some(
+			(plate) =>
+				(runs.get(plate.id) ?? 0) > 0 ||
+				books.entries.some(
+					(entry) => entry.purpose === "stock" && Option.contains(entry.plateId, plate.id),
+				),
+		)
+
+	return ways.find(underway) ?? ways[0]
+}
+
+// How many new runs of one plate cover every product it makes in the chosen way, and which orders they are for.
 const planPlate = (
 	plate: PlateRecord,
+	wayOf: WayOf,
 	books: PlanningBooks,
 	short: (id: ProductId) => number,
 	owed: ReadonlyArray<OwedOrder>,
 ): ReadonlyArray<PlannedRun> => {
+	const outputs = plate.outputs.filter((output) => output.way === wayOf(output.productId))
 	const waiting = new Map(
-		plate.outputs.map(({ productId, quantity }) => [
+		outputs.map(({ productId, quantity, way }) => [
 			productId,
 			itemsWaiting({
 				plateId: plate.id,
-				set: plateSet(books.plates, productId),
+				set: plateSet(books.plates, productId, way),
 				quantity,
 				runs: books.runs.get(productId) ?? new Map<PlateId, number>(),
 			}),
@@ -98,14 +118,14 @@ const planPlate = (
 	)
 	const needed = Math.max(
 		0,
-		...plate.outputs.map(({ productId, quantity }) =>
+		...outputs.map(({ productId, quantity }) =>
 			Math.ceil((short(productId) - (waiting.get(productId) ?? 0)) / quantity),
 		),
 	)
 	const fresh = Math.max(0, needed - queued.length)
 	const available = new Map(waiting)
 	const print = () => {
-		for (const { productId, quantity } of plate.outputs) {
+		for (const { productId, quantity } of outputs) {
 			available.set(productId, (available.get(productId) ?? 0) + quantity)
 		}
 	}
@@ -116,7 +136,7 @@ const planPlate = (
 			if (Option.contains(entry.orderId, order.orderId)) print()
 		}
 
-		for (const { productId } of plate.outputs) {
+		for (const { productId } of outputs) {
 			const units = order.items.get(productId) ?? 0
 
 			while ((available.get(productId) ?? 0) < units && planned.length < fresh) {
@@ -155,15 +175,19 @@ export const planQueue = (books: PlanningBooks): QueuePlan => {
 	const dueOf = (run: PlannedRun) =>
 		Option.flatMap(run.orderId, (id) => dueDates.get(id) ?? Option.none())
 
+	const chosen = new Map(
+		books.products.map((product) => [product.id, chooseWay(books, product.id)]),
+	)
+	const wayOf: WayOf = (productId) => chosen.get(productId)
 	const runs = books.plates
-		.flatMap((plate) => planPlate(plate, books, short, owed))
+		.flatMap((plate) => planPlate(plate, wayOf, books, short, owed))
 		.toSorted(
 			(a, b) =>
 				Number(Option.isNone(a.orderId)) - Number(Option.isNone(b.orderId)) ||
 				byDueDate(dueOf(a), dueOf(b)),
 		)
 	const unplanned = books.products
-		.filter((product) => short(product.id) > 0 && plateSet(books.plates, product.id).length === 0)
+		.filter((product) => short(product.id) > 0 && waysOf(books.plates, product.id).length === 0)
 		.map((product) => ({ productSku: product.sku, short: short(product.id) }))
 
 	return { runs, unplanned }

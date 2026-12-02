@@ -504,6 +504,67 @@ describe("rememberPlate", () => {
 		expect(start).toEqual(RunStart.Unknown())
 	})
 
+	describe("the layer a print reached", () => {
+		const layered = (layer: number, progress: number, totalLayers = 355) =>
+			reported({
+				gcodeState: "RUNNING",
+				taskId: "7",
+				subtaskName: "hotel",
+				progress,
+				layer,
+				totalLayers,
+			})
+
+		it("keeps the highest layer of a print that failed at layer 350 of 355", () => {
+			const [print] = endedPrints([
+				connected,
+				idle,
+				layered(1, 1),
+				layered(120, 40),
+				layered(350, 99),
+				reported({ gcodeState: "FAILED" }),
+			])
+
+			expect(print).toMatchObject({ lastLayer: Option.some(350), layerCount: Option.some(355) })
+		})
+
+		it("does not take a layer the printer reset to 0 as the print ended", () => {
+			const [print] = endedPrints([
+				connected,
+				idle,
+				layered(1, 1),
+				layered(350, 99),
+				reported({ gcodeState: "FAILED", layer: 0 }),
+			])
+
+			expect(print?.lastLayer).toEqual(Option.some(350))
+		})
+
+		it("ignores the layer of the print before, shown at 0 or 100 percent as the new print starts", () => {
+			const [print] = endedPrints([
+				connected,
+				idle,
+				layered(357, 0, 357),
+				layered(357, 100, 357),
+				layered(2, 3),
+				reported({ gcodeState: "FAILED" }),
+			])
+
+			expect(print).toMatchObject({ lastLayer: Option.some(2), layerCount: Option.some(355) })
+		})
+
+		it("knows no layer for a print that never reported one", () => {
+			const [print] = endedPrints([
+				connected,
+				idle,
+				printing("7"),
+				reported({ gcodeState: "FAILED" }),
+			])
+
+			expect(print?.lastLayer).toEqual(Option.none())
+		})
+	})
+
 	describe("faults of a run", () => {
 		const shift = { attr: 0x05008000, code: 0x00020099 }
 		const keys = (events: ReadonlyArray<PrinterEvent>) =>

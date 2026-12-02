@@ -29,6 +29,7 @@ const slot = (
 		reportedColourHex: Option.none(),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
+		emptySince: Option.none(),
 		assignment,
 		candidateSpoolIds: [],
 		createdAt: new Date(0),
@@ -64,6 +65,8 @@ const finishedPrint = (changes: Partial<FinishedPrint> = {}): FinishedPrint => (
 	startKnown: true,
 	finishedAt: Option.some(new Date(60_000)),
 	progress: Option.some(100),
+	lastLayer: Option.none(),
+	layerCount: Option.none(),
 	// Tray codes 0 and 1 are ams1-1 and ams1-2.
 	trayMapping: Option.some([0, 1]),
 	file: {
@@ -77,6 +80,8 @@ const finishedPrint = (changes: Partial<FinishedPrint> = {}): FinishedPrint => (
 	...changes,
 })
 
+const noLayers = Result.fail("the print reported no layer")
+
 const unread = Result.fail(new SliceUnavailable({ kind: "unread", reason: "no file was found" }))
 
 const gramsOf = ({ filaments }: ReturnType<typeof attributePrint>) =>
@@ -88,6 +93,7 @@ describe("attributePrint with a file that was not read", () => {
 			finishedPrint({ plate: trusted([white, 10], [black, 40]) }),
 			unread,
 			blackAndWhite,
+			noLayers,
 		)
 
 		expect(gramsOf(result)).toEqual({ [first]: 40, [second]: 10 })
@@ -100,6 +106,7 @@ describe("attributePrint with a file that was not read", () => {
 			finishedPrint({ trayMapping: Option.some([65535, 0, 0]), plate: trusted([black, 40]) }),
 			unread,
 			blackAndWhite,
+			noLayers,
 		)
 
 		expect(gramsOf(result)).toEqual({ [first]: 40 })
@@ -175,7 +182,7 @@ describe("attributePrint with a file that was not read", () => {
 			note: "The plate's grams were not used: it lists no filament grams.",
 		},
 	])("charges nothing and asks for review when $case", ({ print, slots, note }) => {
-		const result = attributePrint(finishedPrint(print), unread, slots ?? blackAndWhite)
+		const result = attributePrint(finishedPrint(print), unread, slots ?? blackAndWhite, noLayers)
 
 		expect(result).toMatchObject({
 			filaments: [],
@@ -189,7 +196,7 @@ describe("attributePrint with a file that was not read", () => {
 	})
 
 	it("says in the note of an estimate that an older slice may have used other grams", () => {
-		const result = attributePrint(finishedPrint(), unread, blackAndWhite)
+		const result = attributePrint(finishedPrint(), unread, blackAndWhite, noLayers)
 
 		expect(Option.getOrThrow(result.reviewNote)).toContain(
 			"If this was an older slice, the grams may differ.",
@@ -202,6 +209,7 @@ describe("attributePrint with a file that was not read", () => {
 			finishedPrint({ finishedAt: Option.none() }),
 			unread,
 			blackAndWhite,
+			noLayers,
 		)
 
 		expect(gramsOf(result)).toEqual({ [first]: 40, [second]: 10 })
@@ -213,8 +221,86 @@ describe("attributePrint with a file that was not read", () => {
 			finishedPrint({ outcome: "cancelled", progress: Option.some(0) }),
 			unread,
 			blackAndWhite,
+			noLayers,
 		)
 
 		expect(result).toMatchObject({ filaments: [], gramsEstimate: Option.none() })
+	})
+})
+
+describe("attributePrint with the layers a stopped print reached", () => {
+	const hotel = [{ id: 1, grams: 61, type: "PETG", colour: "#FFFFFF" }]
+	const read = Result.succeed(hotel)
+	const stoppedAt = (layer: number, count = 355): Partial<FinishedPrint> => ({
+		outcome: "failed",
+		progress: Option.none(),
+		lastLayer: Option.some(layer),
+		layerCount: Option.some(count),
+		trayMapping: Option.some([0]),
+	})
+	// A heavy base: the first 10 of 355 layers hold 30 of the 60 units of filament.
+	const heavyBase = Result.succeed({
+		totalLayers: 355,
+		filaments: [
+			{ id: 1, feed: [0, ...Array.from({ length: 355 }, (_, i) => (i < 10 ? 3 : 30 / 345))] },
+		],
+	})
+
+	it("charges a print that failed at layer 350 of 355 with no progress, by the file's own layers", () => {
+		const result = attributePrint(finishedPrint(stoppedAt(350)), read, blackAndWhite, heavyBase)
+
+		expect(gramsOf(result)[first]).toBeCloseTo(61 * (1 - (5 * 30) / 345 / 60), 1)
+		expect(result).toMatchObject({ needsReview: false, gramsEstimate: Option.some("layers") })
+		expect(Option.getOrThrow(result.reviewNote)).toContain("layer 350 of 355")
+	})
+
+	it("charges more to a print stopped after the heavy base than the share of layers would", () => {
+		const result = attributePrint(finishedPrint(stoppedAt(10)), read, blackAndWhite, heavyBase)
+
+		expect(gramsOf(result)[first]).toBeCloseTo(30.5, 1)
+	})
+
+	it("falls back to the share of layers, flagged, when the file's layers are unread", () => {
+		const result = attributePrint(
+			finishedPrint(stoppedAt(350)),
+			read,
+			blackAndWhite,
+			Result.fail("the G-code has no layer markers"),
+		)
+
+		expect(gramsOf(result)[first]).toBeCloseTo((61 * 350) / 355, 2)
+		expect(result).toMatchObject({ needsReview: true, gramsEstimate: Option.some("layer-count") })
+		expect(Option.getOrThrow(result.reviewNote)).toContain("the G-code has no layer markers")
+	})
+
+	it("does not trust a file whose layer count differs from the printer's", () => {
+		const result = attributePrint(
+			finishedPrint(stoppedAt(350, 357)),
+			read,
+			blackAndWhite,
+			heavyBase,
+		)
+
+		expect(gramsOf(result)[first]).toBeCloseTo((61 * 350) / 357, 2)
+		expect(result).toMatchObject({ needsReview: true, gramsEstimate: Option.some("layer-count") })
+		expect(Option.getOrThrow(result.reviewNote)).toContain(
+			"the file has 355 layers and the printer said 357",
+		)
+	})
+
+	it("uses the plate's grams times the share of layers when the file was not read", () => {
+		const result = attributePrint(
+			finishedPrint({
+				...stoppedAt(100, 200),
+				trayMapping: Option.some([0, 1]),
+				plate: trusted([black, 40], [white, 10]),
+			}),
+			unread,
+			blackAndWhite,
+			noLayers,
+		)
+
+		expect(gramsOf(result)).toEqual({ [first]: 20, [second]: 5 })
+		expect(result).toMatchObject({ needsReview: true, gramsEstimate: Option.some("plate") })
 	})
 })

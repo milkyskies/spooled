@@ -60,7 +60,11 @@ const printEnded = ({
 		body: facts.length > 0 ? facts.join(" · ") : "Open spooled to see the print",
 		path: Option.match(recorded, {
 			onNone: () => "/prints",
-			onSome: (job) => `/prints/${job.printJobId}`,
+			// Opening the page records nothing, so a preview of the link cannot answer for the owner.
+			onSome: (job) =>
+				outcome === "success" && Option.isSome(job.answerToken)
+					? `/prints/${job.printJobId}/answer?token=${encodeURIComponent(job.answerToken.value)}`
+					: `/prints/${job.printJobId}`,
 		}),
 	}
 }
@@ -102,6 +106,21 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 		PrinterLost: ({ plate }) => ({
 			title: "Printer lost during a print",
 			body: Arr.getSomes([plate, Option.some("no report for 5 minutes")]).join(" · "),
+			path: "/",
+		}),
+		UpkeepDue: ({ taskName, ownerName }) => ({
+			title: `${taskName} is due`,
+			body: `${ownerName} has printed up to the interval.`,
+			path: "/tools",
+		}),
+		FilamentShort: ({ plate, lines }) => ({
+			title: titled(plate, "may run out of filament"),
+			body: lines.join("\n"),
+			path: "/",
+		}),
+		SlotMismatch: ({ lines }) => ({
+			title: "A spool does not match its slot",
+			body: lines.join("\n"),
 			path: "/",
 		}),
 		Summary: ({ alerts }) => summary(alerts),

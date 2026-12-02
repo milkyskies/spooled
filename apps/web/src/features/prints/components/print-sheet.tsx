@@ -1,6 +1,7 @@
 import { useSuspenseQueries, useSuspenseQuery } from "@tanstack/react-query"
 import { Option } from "effect"
 import { useState } from "react"
+import { WrittenBy } from "@/features/assistants/components/written-by"
 import { BackToPrints } from "@/features/prints/components/back-to-prints"
 import { CorrectPrintForm } from "@/features/prints/components/correct-print"
 import { FinishedItemsPanel } from "@/features/prints/components/finished-items-panel"
@@ -8,6 +9,7 @@ import { PrintHeading } from "@/features/prints/components/print-heading"
 import { PrintHistory } from "@/features/prints/components/print-history"
 import { PrintPhotos } from "@/features/prints/components/print-photos"
 import { PurposePicker } from "@/features/prints/components/purpose-picker"
+import { QuestionCard } from "@/features/prints/components/question-card"
 import { SavedNotices } from "@/features/prints/components/saved-notices"
 import { SpoolsPanel } from "@/features/prints/components/spools-panel"
 import { costRows, momentText, notesOf, sourceText } from "@/features/prints/print-detail-wording"
@@ -23,6 +25,7 @@ import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-
 import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
 import { getNozzlesQueryOptions } from "@/services/api/nozzle/get-nozzles-query-options"
 import { getPrintJobQueryOptions } from "@/services/api/print-job/get-print-job-query-options"
+import { getPrintQuestionQueryOptions } from "@/services/api/print-job/get-print-question-query-options"
 import { useCorrectPrint } from "@/services/api/print-job/use-correct-print"
 import { getProductsQueryOptions } from "@/services/api/product/get-products-query-options"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
@@ -49,6 +52,7 @@ function PrintDetails(props: PrintDetailsProps) {
 			getSpoolsQueryOptions(),
 		],
 	})
+	const { data: question } = useSuspenseQuery(getPrintQuestionQueryOptions(job.id))
 	const notes = notesOf(job)
 	const names = namesFor({
 		job,
@@ -79,6 +83,7 @@ function PrintDetails(props: PrintDetailsProps) {
 	return (
 		<>
 			<PrintHeading job={job} designs={designs.data} editing={editing} onEdit={edit} />
+			<WrittenBy kind="printJob" reference={job.id} />
 			{editing ? (
 				<PanelBoundary>
 					<CorrectPrintForm
@@ -93,6 +98,9 @@ function PrintDetails(props: PrintDetailsProps) {
 				</PanelBoundary>
 			) : (
 				<>
+					{Option.isSome(question) && question.value.answer === undefined && (
+						<QuestionCard job={job} question={question.value} names={names} />
+					)}
 					<PurposePicker job={job} names={names} correct={correct} />
 					<SavedNotices edit={correct.data?.edit} names={names} />
 					<div className="max-w-5xl">

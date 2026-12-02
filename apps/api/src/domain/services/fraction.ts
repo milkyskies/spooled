@@ -31,3 +31,27 @@ export const toHundredths = (value: number): bigint => BigInt(Math.round(value *
 
 export const roundToYen = (value: Fraction): Yen =>
 	Yen.make(Number((value.numerator * 2n + value.denominator) / (value.denominator * 2n)))
+
+const remainderOf = (value: Fraction): Fraction =>
+	fraction(value.numerator % value.denominator, value.denominator)
+
+// Splits a rounded total over parts so the rounded parts add up to it exactly. Each part is floored, then the yen left over go to the parts with the largest remainders, the earlier part first on a tie.
+export const apportion = (parts: ReadonlyArray<Fraction>, total: Yen): ReadonlyArray<Yen> => {
+	const floors = parts.map((part) => Number(part.numerator / part.denominator))
+	const leftOver = total - floors.reduce((all, floor) => all + floor, 0)
+	const winners = new Set(
+		parts
+			.map((part, index) => ({ index, remainder: remainderOf(part) }))
+			.sort(
+				(a, b) =>
+					Number(
+						b.remainder.numerator * a.remainder.denominator -
+							a.remainder.numerator * b.remainder.denominator,
+					) || a.index - b.index,
+			)
+			.slice(0, Math.max(leftOver, 0))
+			.map(({ index }) => index),
+	)
+
+	return floors.map((floor, index) => Yen.make(floor + (winners.has(index) ? 1 : 0)))
+}

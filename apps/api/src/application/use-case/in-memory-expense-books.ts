@@ -68,6 +68,7 @@ export const makeExpenseBooksLive = (stored: ReadonlyArray<Expense>) => {
 			insertShipment: unused,
 		}),
 		Layer.succeed(SpoolRepository, {
+			findById: () => Effect.die("not used"),
 			findAll: () => Effect.succeed([]),
 			findForUpdate: unused,
 			insert: unused,
