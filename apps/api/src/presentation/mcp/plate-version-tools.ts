@@ -29,6 +29,7 @@ import type { PlateRepository } from "../../domain/repositories/plate-repository
 import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 
@@ -87,6 +88,7 @@ export const PlateVersionsToolHandlersLive = PlateVersionsToolkit.toLayer(
 			| PlateVersionRepository
 			| PrintJobRepository
 			| QueueRepository
+			| RunningPrintRepository
 			| Transactor
 			| IdGenerator
 		>()

@@ -23,6 +23,11 @@ import {
 	SetPlateVersionVerdictInput,
 	setPlateVersionVerdict,
 } from "../../application/use-case/set-plate-version-verdict"
+import { HeldValue } from "../../domain/models/held-value"
+import { PrinterJobId } from "../../domain/models/print-job"
+import { Name } from "../../domain/models/values"
+import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import { unknownSetup } from "../../domain/services/current-setup"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -51,6 +56,40 @@ const workshop = Effect.gen(function* () {
 
 	return yield* addPlate({ designSlug: "banto-mount", name: "hook-coupon", outputs: [] })
 })
+
+// The printer has reported a print of the plate, and the print is not recorded yet.
+const startRun = (plateName: string) =>
+	Effect.gen(function* () {
+		const running = yield* RunningPrintRepository
+
+		yield* running.insert({
+			run: {
+				firstSeenAt: new Date(),
+				startSeen: true,
+				printerJobId: PrinterJobId.make("job-1"),
+				firstSeenPreparing: false,
+				printerJobSettled: true,
+				plateName: Option.some(Name.make(plateName)),
+				taskId: HeldValue.Unknown(),
+				jobId: HeldValue.Unknown(),
+				subtaskId: HeldValue.Unknown(),
+				startTime: HeldValue.Unknown(),
+				shownBefore: Option.none(),
+				seenRunning: true,
+				pastFirstLayer: false,
+				progress: Option.some(1),
+				trayMapping: Option.none(),
+				earlierFailReason: Option.none(),
+				cancelled: false,
+				fileUrl: Option.none(),
+				firstLayerAnnounced: false,
+				plate: Option.none(),
+				plateProvable: true,
+			},
+			setup: unknownSetup,
+			startSlots: [],
+		})
+	})
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Postgres", () => {
 	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
@@ -84,6 +123,55 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				expect(versions[1]?.uncommitted).toBe(true)
 				expect(versions[1]?.printJobIds).toStrictEqual([job.id])
 				expect(versions[0]?.printJobIds).toStrictEqual([])
+			}),
+		)
+
+		it.effect(
+			"a slice made while a print runs begins a version, so the failure stays on the old one",
+			() =>
+				Effect.gen(function* () {
+					const plate = yield* workshop
+					const first = yield* slice({ plateId: plate.id, commit: "a1" })
+
+					yield* Effect.sleep("50 millis")
+
+					const started = new Date()
+
+					yield* startRun("hook-coupon")
+					yield* Effect.sleep("50 millis")
+
+					const second = yield* slice({ plateId: plate.id, commit: "a2" })
+					const failed = yield* recordJob({
+						startedAt: started.toISOString(),
+						outcome: "failed",
+						purpose: "personal",
+						plate: "hook-coupon",
+						filaments: [],
+					})
+					const later = yield* printOf("hook-coupon", 1)
+					const versions = yield* listPlateVersions({ plateId: plate.id })
+					const old = versions.find((version) => version.id === first.version.id)
+					const newest = versions.find((version) => version.id === second.version.id)
+
+					expect(second.began).toBe(true)
+					expect(versions.map((version) => version.number)).toStrictEqual([2, 1])
+					expect(old?.commit).toStrictEqual(Option.some("a1"))
+					expect(old?.printJobIds).toStrictEqual([failed.id])
+					expect(newest?.commit).toStrictEqual(Option.some("a2"))
+					expect(newest?.printJobIds).toStrictEqual([later.id])
+				}),
+		)
+
+		it.effect("a run of another plate does not stop a slice from replacing the version", () =>
+			Effect.gen(function* () {
+				const plate = yield* workshop
+
+				yield* slice({ plateId: plate.id, commit: "a1" })
+				yield* startRun("cable-clips")
+
+				const second = yield* slice({ plateId: plate.id, commit: "a2" })
+
+				expect(second.began).toBe(false)
 			}),
 		)
 

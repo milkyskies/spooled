@@ -7,6 +7,7 @@ import { DbError } from "../../domain/repositories/db-error"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
+import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 
@@ -34,6 +35,7 @@ const storeVersion = (input: BeginPlateVersionInput) =>
 		const plates = yield* PlateRepository
 		const versions = yield* PlateVersionRepository
 		const queue = yield* QueueRepository
+		const running = yield* RunningPrintRepository
 		const ids = yield* IdGenerator
 
 		// Every change of a plate takes this lock, so two slices of one plate are told apart.
@@ -46,17 +48,22 @@ const storeVersion = (input: BeginPlateVersionInput) =>
 		}
 
 		const [newest] = yield* versions.findByPlate(input.plateId)
+		// A print the printer has reported counts as a print of the newest version before it is recorded, so a slice made while it runs cannot replace that version.
+		const underway = (yield* running.findAll()).some(
+			({ run, ended }) =>
+				Option.isNone(ended) && Option.exists(run.plateName, (name) => name === plate.value.name),
+		)
 		const fields = {
 			commit: input.commit,
 			uncommitted: input.uncommitted ?? false,
 			changed: input.changed,
 		}
 
-		// A version nobody printed is replaced, so ten tries in the slicer leave one version.
+		// A version no print started on is replaced, so ten tries in the slicer leave one version.
 		const id = yield* Option.match(Option.fromNullishOr(newest), {
 			onNone: () => Effect.succeedNone,
 			onSome: (found) =>
-				found.printJobIds.length === 0
+				found.printJobIds.length === 0 && !underway
 					? versions.update(found.id, fields).pipe(Effect.as(Option.some(found.id)))
 					: Effect.succeedNone,
 		})
