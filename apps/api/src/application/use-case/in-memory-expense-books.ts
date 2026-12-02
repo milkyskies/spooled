@@ -73,6 +73,8 @@ export const makeExpenseBooksLive = (stored: ReadonlyArray<Expense>) => {
 			findForUpdate: unused,
 			insert: unused,
 			update: unused,
+			changeGrams: unused,
+			findChanges: unused,
 		}),
 	)
 }

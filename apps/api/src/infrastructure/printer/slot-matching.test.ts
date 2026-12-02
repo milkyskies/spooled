@@ -168,6 +168,8 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 				Effect.sync(() => Option.fromNullishOr(spools.find((one) => one.id === id))),
 			insert: unused,
 			update: unused,
+			changeGrams: unused,
+			findChanges: unused,
 		}),
 		Layer.succeed(IdGenerator, { nextId: () => Effect.sync(() => uuid(900 + ++nextId)) }),
 		Layer.succeed(Transactor, { run: (effect) => effect }),

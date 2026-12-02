@@ -683,7 +683,15 @@ export const correctPrintJob = (input: UpdatePrintJobInput) =>
 
 		yield* Effect.forEach(
 			spoolPlan.weights,
-			({ spoolId, toGrams }) => spools.update(spoolId, { remainingGrams: toGrams }),
+			({ spoolId, toGrams }) =>
+				spools.changeGrams(spoolId, {
+					kind: "printCorrected",
+					toGrams,
+					at,
+					actor: actor.name,
+					reason: Option.none(),
+					printJobId: Option.some(id),
+				}),
 			{ discard: true },
 		)
 

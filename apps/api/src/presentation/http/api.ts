@@ -190,6 +190,7 @@ import {
 } from "../../domain/models/sliced-file-errors"
 import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
+import { SpoolChange } from "../../domain/models/spool-change"
 import { SpoolCharge } from "../../domain/models/spool-charge"
 import {
 	SpoolFileInvalid,
@@ -493,6 +494,11 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 		params: { id: SpoolId },
 		payload: AdjustSpoolChanges,
 		success: Spool,
+		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listSpoolChanges", "/spools/:id/changes", {
+		params: { id: SpoolId },
+		success: Schema.Array(SpoolChange),
 		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.patch("correctSpoolPurchase", "/spools/:id/purchase", {

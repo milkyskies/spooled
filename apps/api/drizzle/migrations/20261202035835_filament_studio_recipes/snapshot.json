@@ -1,10 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d0ef6a9a-0441-41e5-a7ad-49b6230da5d4",
+  "id": "adced557-7bbe-4f70-8537-79a553a406ca",
   "prevIds": [
-    "99949af5-4609-4f8e-ba83-a2722e985530",
-    "c0e99355-d1ce-4399-9aa5-97cc9669060a"
+    "83de26b6-f1b7-482a-abb9-ec7e2a7f784a"
   ],
   "ddl": [
     {
@@ -322,6 +321,12 @@
     {
       "isRlsEnabled": false,
       "name": "sliced_file",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "spool_change",
       "entityType": "tables",
       "schema": "public"
     },
@@ -6468,6 +6473,149 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "spool_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "kind",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "numeric(10,2)",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "left_grams",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "actor",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reason",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "print_job_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
       "table": "spool"
     },
     {
@@ -7789,6 +7937,34 @@
       "table": "print_question"
     },
     {
+      "nameExplicit": true,
+      "columns": [
+        {
+          "value": "spool_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "created_at",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "spool_change_spool_id_created_at_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
       "nameExplicit": false,
       "columns": [
         {
@@ -8919,6 +9095,40 @@
     {
       "nameExplicit": false,
       "columns": [
+        "spool_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "spool",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "spool_change_spool_id_spool_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
+        "print_job_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "print_job",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "spool_change_print_job_id_print_job_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "nameExplicit": false,
+      "columns": [
         "filament_id"
       ],
       "schemaTo": "public",
@@ -9661,6 +9871,16 @@
       "name": "sliced_file_pkey",
       "schema": "public",
       "table": "sliced_file",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "spool_change_pkey",
+      "schema": "public",
+      "table": "spool_change",
       "entityType": "pks"
     },
     {
@@ -10590,6 +10810,20 @@
       "entityType": "checks",
       "schema": "public",
       "table": "shipment"
+    },
+    {
+      "value": "\"kind\" in ('opening', 'bought', 'imported', 'printed', 'printCorrected', 'weighed', 'adjusted')",
+      "name": "spool_change_kind_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spool_change"
+    },
+    {
+      "value": "\"left_grams\" >= 0",
+      "name": "spool_change_left_grams_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spool_change"
     },
     {
       "value": "\"status\" in ('sealed', 'open', 'empty')",

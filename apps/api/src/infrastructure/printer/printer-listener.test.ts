@@ -504,20 +504,19 @@ const makeTestLive = (
 			findAll: () => Effect.succeed([]),
 			insert: unused,
 			findForUpdate: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),
-			update: (id, patch) =>
+			update: (id) => Effect.sync(() => Option.fromNullishOr(store.spools.get(id))),
+			changeGrams: (id, change) =>
 				Effect.sync(() => {
 					const current = store.spools.get(id)
 
 					if (current === undefined) return Option.none()
 
-					const updated = new Spool({
-						...current,
-						remainingGrams: patch.remainingGrams ?? current.remainingGrams,
-					})
+					const updated = new Spool({ ...current, remainingGrams: change.toGrams })
 					store.spools.set(id, updated)
 
 					return Option.some(updated)
 				}),
+			findChanges: () => Effect.die("not used"),
 		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,

@@ -4530,6 +4530,44 @@ export interface SpoolEncoded {
   updatedAt: string;
 }
 
+/**
+ * What changed the spool: opening (the grams it had when the list began), bought, imported (from a spool file), printed, printCorrected (a print's grams were changed), weighed (set from a scale) or adjusted (set without a scale).
+ */
+export type SpoolChangeEncodedKind = typeof SpoolChangeEncodedKind[keyof typeof SpoolChangeEncodedKind];
+
+
+export const SpoolChangeEncodedKind = {
+  opening: 'opening',
+  bought: 'bought',
+  imported: 'imported',
+  printed: 'printed',
+  printCorrected: 'printCorrected',
+  weighed: 'weighed',
+  adjusted: 'adjusted',
+} as const;
+
+export interface SpoolChangeEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /** What changed the spool: opening (the grams it had when the list began), bought, imported (from a spool file), printed, printCorrected (a print's grams were changed), weighed (set from a scale) or adjusted (set without a scale). */
+  kind: SpoolChangeEncodedKind;
+  /** What the spool gained, negative for what it lost. A print that takes more than is left takes only what was left. */
+  grams: number;
+  /**
+     * The grams left on the spool after this change.
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  leftGrams: number;
+  at: string;
+  /** The name of the API key that saved the change. */
+  actor: string;
+  reason: string | null;
+  printJobId: string | null;
+}
+
 export type _SpoolFileInvalidEncodedTag = typeof _SpoolFileInvalidEncodedTag[keyof typeof _SpoolFileInvalidEncodedTag];
 
 
@@ -6234,6 +6272,13 @@ export type SpoolsAdjustSpoolBody = {
      * @maximum 99999999.99
      */
   remainingGrams?: number;
+  /** True when remainingGrams was read from a scale, so the spool's list shows a weighing. Omit or false for a number set without a scale. */
+  weighed?: boolean;
+  /**
+     * Why the grams changed, shown in the spool's list.
+     * @pattern \S
+     */
+  reason?: string;
   status?: SpoolsAdjustSpoolBodyStatus;
   notes?: string | null;
 };
@@ -9718,6 +9763,46 @@ export const spoolsAdjustSpool = async (id: string,
     method: 'PATCH',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(spoolsAdjustSpoolBody)
+  }
+);}
+
+
+
+export type spoolsListSpoolChangesResponse200 = {
+  data: SpoolChangeEncoded[]
+  status: 200
+}
+
+export type spoolsListSpoolChangesResponse404 = {
+  data: SpoolNotFoundEncoded
+  status: 404
+}
+
+export type spoolsListSpoolChangesResponseSuccess = (spoolsListSpoolChangesResponse200) & {
+  headers: Headers;
+};
+export type spoolsListSpoolChangesResponseError = (spoolsListSpoolChangesResponse404) & {
+  headers: Headers;
+};
+
+export type spoolsListSpoolChangesResponse = (spoolsListSpoolChangesResponseSuccess | spoolsListSpoolChangesResponseError)
+
+export const getSpoolsListSpoolChangesUrl = (id: string,) => {
+
+
+
+
+  return `/api/spools/${id}/changes`
+}
+
+export const spoolsListSpoolChanges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsListSpoolChangesResponse> => {
+
+  return apiFetch<spoolsListSpoolChangesResponse>(getSpoolsListSpoolChangesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

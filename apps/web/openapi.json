@@ -3055,6 +3055,15 @@
 										"maximum": 99999999.99,
 										"description": "Filament left on the spool in grams, without the weight of the empty reel."
 									},
+									"weighed": {
+										"type": "boolean",
+										"description": "True when remainingGrams was read from a scale, so the spool's list shows a weighing. Omit or false for a number set without a scale."
+									},
+									"reason": {
+										"type": "string",
+										"pattern": "\\S",
+										"description": "Why the grams changed, shown in the spool's list."
+									},
 									"status": {
 										"type": "string",
 										"enum": [
@@ -3080,6 +3089,52 @@
 						}
 					},
 					"required": true
+				}
+			}
+		},
+		"/api/spools/{id}/changes": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.listSpoolChanges",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/SpoolChangeEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -22114,6 +22169,85 @@
 					"notes",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"SpoolChangeEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"spoolId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"opening",
+							"bought",
+							"imported",
+							"printed",
+							"printCorrected",
+							"weighed",
+							"adjusted"
+						],
+						"description": "What changed the spool: opening (the grams it had when the list began), bought, imported (from a spool file), printed, printCorrected (a print's grams were changed), weighed (set from a scale) or adjusted (set without a scale)."
+					},
+					"grams": {
+						"type": "number",
+						"description": "What the spool gained, negative for what it lost. A print that takes more than is left takes only what was left."
+					},
+					"leftGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "The grams left on the spool after this change."
+					},
+					"at": {
+						"type": "string"
+					},
+					"actor": {
+						"type": "string",
+						"description": "The name of the API key that saved the change."
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"spoolId",
+					"kind",
+					"grams",
+					"leftGrams",
+					"at",
+					"actor",
+					"reason",
+					"printJobId"
 				],
 				"additionalProperties": false
 			},

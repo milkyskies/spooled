@@ -63,6 +63,7 @@ import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
+import { SpoolChangeKind } from "../../domain/models/spool-change"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
 import { UpkeepOwnerKind } from "../../domain/models/upkeep"
@@ -607,6 +608,30 @@ export const printJobSpoolChargeTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [primaryKey({ columns: [table.printJobId, table.spoolId] })],
+)
+
+// Rows are only added. The spool's remaining grams are the sum of its rows, and the print reference survives the print's deletion as null.
+export const spoolChangeTable = pgTable(
+	"spool_change",
+	{
+		id: uuid("id").primaryKey(),
+		spoolId: uuid("spool_id")
+			.notNull()
+			.references(() => spoolTable.id),
+		kind: text("kind").notNull(),
+		grams: grams("grams").notNull(),
+		leftGrams: grams("left_grams").notNull(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		actor: text("actor").notNull(),
+		reason: text("reason"),
+		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
+		...timestamps(),
+	},
+	(table) => [
+		index("spool_change_spool_id_created_at_idx").on(table.spoolId, table.createdAt),
+		check("spool_change_kind_check", isOneOf(table.kind, SpoolChangeKind.literals)),
+		check("spool_change_left_grams_check", sql`${table.leftGrams} >= 0`),
+	],
 )
 
 export const printJobOutputTable = pgTable(
