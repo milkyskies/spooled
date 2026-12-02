@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { AlertList } from "@/features/alerts/components/alert-list"
 import { EventsPanel } from "@/features/alerts/components/events-panel"
+import { HumidityLimitPanel } from "@/features/alerts/components/humidity-limit-panel"
 import { PhonesPanel } from "@/features/alerts/components/phones-panel"
 import { QuietHoursPanel } from "@/features/alerts/components/quiet-hours-panel"
 import { ThisPhonePanel } from "@/features/alerts/components/this-phone-panel"
@@ -24,6 +25,7 @@ export function Alerts() {
 					<>
 						<ThisPhonePanel publicKey={data.publicKey} phones={data.phones} />
 						<EventsPanel settings={data.settings} />
+						<HumidityLimitPanel limit={data.settings.humidityLimitPercent} />
 						<QuietHoursPanel quietHours={data.settings.quietHours} />
 						<PhonesPanel phones={data.phones} />
 					</>

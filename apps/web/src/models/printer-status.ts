@@ -22,6 +22,25 @@ export interface Fan {
 const heaterOf = (dto: { current: number; target: number | null } | null): Heater | undefined =>
 	dto === null ? undefined : { current: dto.current, target: dto.target ?? undefined }
 
+export type DryPhase =
+	| "off"
+	| "checking"
+	| "drying"
+	| "cooling"
+	| "stopping"
+	| "error"
+	| "heaterOutOfControl"
+
+export interface AmsUnit {
+	// The name slots start with, such as ams1 or amsht1.
+	readonly unit: string
+	// Undefined for a unit that sends only the one-to-five index, which is never converted.
+	readonly humidityPercent: number | undefined
+	readonly dryPhase: DryPhase | undefined
+	readonly dryMinutesLeft: number | undefined
+	readonly dryTemperature: number | undefined
+}
+
 export class PrinterStatus extends Data.Class<{
 	readonly connected: boolean
 	readonly state: PrinterState
@@ -43,6 +62,7 @@ export class PrinterStatus extends Data.Class<{
 	readonly fans: ReadonlyArray<Fan>
 	readonly queueEntryId: string | undefined
 	readonly slotLines: ReadonlyArray<SlotLine>
+	readonly amsUnits: ReadonlyArray<AmsUnit>
 }> {
 	static fromApi(dto: LivePrinterStatus): PrinterStatus {
 		return new PrinterStatus({
@@ -64,6 +84,13 @@ export class PrinterStatus extends Data.Class<{
 			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),
 			queueEntryId: dto.queueEntryId ?? undefined,
 			slotLines: dto.slotLines,
+			amsUnits: dto.amsUnits.map((unit) => ({
+				unit: unit.unit,
+				humidityPercent: unit.humidityPercent ?? undefined,
+				dryPhase: unit.dryPhase ?? undefined,
+				dryMinutesLeft: unit.dryMinutesLeft ?? undefined,
+				dryTemperature: unit.dryTemperature ?? undefined,
+			})),
 		})
 	}
 }

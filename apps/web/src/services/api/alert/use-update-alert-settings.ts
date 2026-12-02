@@ -7,13 +7,17 @@ import {
 import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { alertKeys } from "./alert-keys"
 
-// quietHours null turns quiet hours off, and a change that leaves it out keeps them as they are.
+// A null turns quiet hours or the humidity limit off, and a change that leaves one out keeps it as it is.
 const changed = (settings: AlertSettings, changes: AlertsUpdateAlertSettingsBody) =>
 	new AlertSettings({
 		...settings,
 		...changes,
 		quietHours:
 			changes.quietHours === undefined ? settings.quietHours : (changes.quietHours ?? undefined),
+		humidityLimitPercent:
+			changes.humidityLimitPercent === undefined
+				? settings.humidityLimitPercent
+				: (changes.humidityLimitPercent ?? undefined),
 	})
 
 export const useUpdateAlertSettings = createOptimisticMutationHook<

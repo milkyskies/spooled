@@ -352,6 +352,8 @@ export interface AlertSettingsEncoded {
   upkeepDue: boolean;
   filamentShort?: boolean;
   slotMismatch?: boolean;
+  amsHumidity?: boolean;
+  humidityLimitPercent?: number | null;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -539,6 +541,28 @@ export interface PrinterFaultEncoded {
   text: string | null;
 }
 
+export type AmsUnitReadingEncodedDryPhase = typeof AmsUnitReadingEncodedDryPhase[keyof typeof AmsUnitReadingEncodedDryPhase] | null;
+
+
+export const AmsUnitReadingEncodedDryPhase = {
+  off: 'off',
+  checking: 'checking',
+  drying: 'drying',
+  cooling: 'cooling',
+  stopping: 'stopping',
+  error: 'error',
+  heaterOutOfControl: 'heaterOutOfControl',
+} as const;
+
+export interface AmsUnitReadingEncoded {
+  /** @pattern ^(ams[1-4]|amsht[1-8])$ */
+  unit: string;
+  humidityPercent: number | null;
+  dryPhase: AmsUnitReadingEncodedDryPhase;
+  dryMinutesLeft: number | null;
+  dryTemperature: number | null;
+}
+
 export interface LivePrinterStatus {
   connected: boolean;
   state: LivePrinterStatusState;
@@ -550,6 +574,7 @@ export interface LivePrinterStatus {
   startedAt: string | null;
   updatedAt: string | null;
   faults: PrinterFaultEncoded[];
+  amsUnits: AmsUnitReadingEncoded[];
   stage: string | null;
   nozzle: LivePrinterStatusNozzle;
   bed: LivePrinterStatusBed;
@@ -4526,6 +4551,7 @@ export interface SpoolEncoded {
   remainingGrams: number;
   status: SpoolEncodedStatus;
   notes: string | null;
+  lastDriedOn: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -4660,6 +4686,7 @@ export interface ListedSpool {
   remainingGrams: number;
   status: ListedSpoolStatus;
   notes: string | null;
+  lastDriedOn: string | null;
   createdAt: string;
   updatedAt: string;
   /**
@@ -8194,6 +8221,8 @@ export type AlertsUpdateAlertSettingsBody = {
   upkeepDue?: boolean;
   filamentShort?: boolean;
   slotMismatch?: boolean;
+  amsHumidity?: boolean;
+  humidityLimitPercent?: number | null;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 

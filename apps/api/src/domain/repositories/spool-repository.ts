@@ -24,6 +24,7 @@ export type SpoolPatch = {
 	readonly netGrams?: Spool["netGrams"]
 	readonly status?: SpoolStatus
 	readonly notes?: Option.Option<string>
+	readonly lastDriedOn?: Option.Option<Spool["purchasedOn"]>
 }
 
 type ChangeFacts = {

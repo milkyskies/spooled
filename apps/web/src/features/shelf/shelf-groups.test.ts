@@ -35,6 +35,7 @@ const spool = (
 		netGrams: 1000,
 		remainingGrams,
 		status,
+		lastDriedOn: undefined,
 	})
 
 const slot = (name: string, spoolId: string | undefined) =>

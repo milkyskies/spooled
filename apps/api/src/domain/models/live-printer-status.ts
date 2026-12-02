@@ -1,4 +1,5 @@
-import { Option, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
+import { AmsUnitReading } from "./ams-unit"
 import { PrinterFault } from "./printer-fault"
 import { QueueEntryId } from "./queue-entry"
 import { SlotLine } from "./slot-line"
@@ -57,6 +58,8 @@ export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading
 	startedAt: Schema.OptionFromNullOr(Schema.Date),
 	updatedAt: Schema.OptionFromNullOr(Schema.Date),
 	faults: Schema.Array(PrinterFault),
+	// The units the printer reported on this connection, empty while it is offline.
+	amsUnits: Schema.Array(AmsUnitReading).pipe(Schema.withConstructorDefault(Effect.succeed([]))),
 	...detailFields,
 }) {}
 

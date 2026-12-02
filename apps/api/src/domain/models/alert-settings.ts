@@ -13,6 +13,9 @@ export const QuietHours = Schema.Struct({ start: ClockTime, end: ClockTime }).ch
 )
 export type QuietHours = typeof QuietHours.Type
 
+export const HumidityLimit = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 99 }))
+export type HumidityLimit = typeof HumidityLimit.Type
+
 export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")({
 	printFinished: Schema.Boolean,
 	printFailed: Schema.Boolean,
@@ -26,6 +29,12 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	filamentShort: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 	// Alerts stored before this one existed hold no value, and read as off.
 	slotMismatch: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+	// Alerts stored before this one existed hold no value, and read as off.
+	amsHumidity: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
+	// The humidity percentage above which an AMS counts as wet. None means no limit, and the alert never fires.
+	humidityLimitPercent: Schema.OptionFromNullOr(HumidityLimit).pipe(
+		Schema.withDecodingDefaultKey(Effect.succeed(null)),
+	),
 	// Null when quiet hours are off.
 	quietHours: Schema.OptionFromNullOr(QuietHours),
 }) {}
@@ -39,6 +48,7 @@ export const AlertEvent = Schema.Literals([
 	"upkeepDue",
 	"filamentShort",
 	"slotMismatch",
+	"amsHumidity",
 ])
 export type AlertEvent = typeof AlertEvent.Type
 
@@ -51,5 +61,7 @@ export const defaultAlertSettings = new AlertSettings({
 	upkeepDue: false,
 	filamentShort: false,
 	slotMismatch: false,
+	amsHumidity: false,
+	humidityLimitPercent: Option.none(),
 	quietHours: Option.none(),
 })

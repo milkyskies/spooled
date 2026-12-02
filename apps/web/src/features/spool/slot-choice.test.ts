@@ -13,6 +13,7 @@ const spool = (status: "open" | "empty") =>
 		netGrams: 1000,
 		remainingGrams: status === "empty" ? 0 : 500,
 		status,
+		lastDriedOn: undefined,
 	})
 
 const slot = (spoolId: string | undefined) =>

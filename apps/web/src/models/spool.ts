@@ -12,6 +12,8 @@ export class Spool extends Data.Class<{
 	readonly netGrams: number
 	readonly remainingGrams: number
 	readonly status: SpoolStatus
+	// The Japan date of the last drying cycle seen with this spool in the AMS.
+	readonly lastDriedOn: string | undefined
 }> {
 	static fromApi(dto: ListedSpool): Spool {
 		return new Spool({
@@ -23,6 +25,7 @@ export class Spool extends Data.Class<{
 			netGrams: dto.netGrams,
 			remainingGrams: dto.remainingGrams,
 			status: dto.status,
+			lastDriedOn: dto.lastDriedOn ?? undefined,
 		})
 	}
 }

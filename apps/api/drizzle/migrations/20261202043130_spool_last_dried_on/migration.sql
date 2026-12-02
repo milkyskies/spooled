@@ -1,0 +1,1 @@
+ALTER TABLE "spool" ADD COLUMN "last_dried_on" date;

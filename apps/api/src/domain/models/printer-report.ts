@@ -1,4 +1,5 @@
 import { Data } from "effect"
+import type { AmsUnitReport } from "./ams-unit"
 import type { FittedReport } from "./fitted-report"
 import type { AmsReport } from "./tray-report"
 
@@ -46,6 +47,7 @@ export type PrinterEvent = Data.TaggedEnum<{
 		readonly status: PrinterStatus
 		readonly ams?: AmsReport
 		readonly fitted?: FittedReport
+		readonly units?: ReadonlyArray<AmsUnitReport>
 	}
 	// The printer repeating the command that starts a print, which names the file it prints.
 	PrintRequested: { readonly fileUrl: string }
