@@ -1,4 +1,4 @@
-import { desc, eq, max } from "drizzle-orm"
+import { and, desc, eq, lte, max } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
@@ -69,6 +69,19 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.orderBy(desc(max(plateSlicedFileTable.storedAt))),
 			)
 
+		const findForPlateAt = (plateId: PlateId, at: Date) =>
+			files.first(
+				db
+					.select({ ...infoColumns, bytes: slicedFileTable.bytes })
+					.from(plateSlicedFileTable)
+					.innerJoin(slicedFileTable, eq(plateSlicedFileTable.slicedFileId, slicedFileTable.id))
+					.where(
+						and(eq(plateSlicedFileTable.plateId, plateId), lte(plateSlicedFileTable.storedAt, at)),
+					)
+					.orderBy(desc(plateSlicedFileTable.storedAt))
+					.limit(1),
+			)
+
 		const find = (id: SlicedFileId) =>
 			files.first(
 				db
@@ -86,6 +99,6 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.where(eq(printJobTable.id, jobId)),
 			)
 
-		return SlicedFileRepository.of({ store, findForPlate, find, findForJob })
+		return SlicedFileRepository.of({ store, findForPlate, findForPlateAt, find, findForJob })
 	}),
 )

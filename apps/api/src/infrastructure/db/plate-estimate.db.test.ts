@@ -138,7 +138,8 @@ const follow = ({
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
 					Layer.succeed(PrinterFiles, {
-						slicedFilaments: () => file,
+						slicedFilaments: () =>
+							Effect.map(file, (filaments) => ({ filaments, keptFile: Option.none() })),
 						slicedLayers: () =>
 							Effect.fail(
 								new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" }),

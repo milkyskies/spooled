@@ -376,7 +376,8 @@ const makeTestLive = (
 				}).pipe(
 					Result.match({
 						onFailure: (unavailable) => Effect.fail(unavailable),
-						onSuccess: (plate) => Effect.succeed(plate.filaments),
+						onSuccess: (plate) =>
+							Effect.succeed({ filaments: plate.filaments, keptFile: Option.none() }),
 					}),
 				),
 		}),

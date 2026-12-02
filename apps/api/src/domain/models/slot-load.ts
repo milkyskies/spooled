@@ -9,5 +9,8 @@ export const SlotLoad = Schema.Struct({
 	assignment: SlotAssignment,
 	spoolId: Schema.OptionFromNullOr(SpoolId),
 	filamentKey: Schema.OptionFromNullOr(FilamentKey),
+	// What the printer says the tray holds. A run stored before these were kept has none.
+	reportedMaterial: Schema.OptionFromOptionalKey(Schema.String),
+	reportedColourHex: Schema.OptionFromOptionalKey(Schema.String),
 })
 export type SlotLoad = typeof SlotLoad.Type

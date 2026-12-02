@@ -10,8 +10,8 @@ import { PositiveGrams } from "../models/values"
 import { platePerSpool } from "./charge-plate"
 import { feedShare, layerCountShare } from "./layer-share"
 import { printedPlateName } from "./printed-plate-name"
-import type { SliceUnavailable } from "./printer-files"
-import { isUsedTray, spoolOfTray } from "./spool-of-tray"
+import { SliceUnavailable } from "./printer-files"
+import { isUsedTray, slotOfTray, spoolOfTray } from "./spool-of-tray"
 
 const describe = ({ id, type, colour }: SlicedFilament, grams: number) =>
 	`Filament ${id} (${type} ${colour}, ${grams.toFixed(2)} g)`
@@ -210,6 +210,67 @@ const chargeFile = (
 	}
 }
 
+// What a slicer writes for a colour can carry an alpha pair, which the printer's report does not.
+const sameColour = (sliced: string, reported: string) =>
+	sliced.slice(0, 7).toLowerCase() === reported.slice(0, 7).toLowerCase()
+
+// A kept file is only the file that ran when every filament of it is what its tray holds. The printer's own report of the tray is the witness, because the file name and plate can match an older slice of the same plate.
+const keptFileMismatch = (
+	print: FinishedPrint,
+	slots: ReadonlyArray<SlotLoad>,
+	sliced: ReadonlyArray<SlicedFilament>,
+): Option.Option<string> => {
+	const mapping = Option.getOrElse(print.trayMapping, () => [])
+	const usedTrays = mapping.filter(isUsedTray).length
+
+	if (usedTrays !== sliced.length) {
+		return Option.some(
+			`the kept file lists ${sliced.length} filaments and the printer used ${usedTrays} trays`,
+		)
+	}
+
+	for (const filament of sliced) {
+		const code = mapping[filament.id - 1]
+
+		if (code === undefined || !isUsedTray(code)) {
+			return Option.some(
+				`filament ${filament.id} of the kept file has no tray in the printer's report`,
+			)
+		}
+
+		const place = slotOfTray(code)
+
+		if (Result.isFailure(place)) {
+			return Option.some(`filament ${filament.id} of the kept file ${place.failure}`)
+		}
+
+		const held = slots.find((candidate) => candidate.slot === place.success)
+		const reported = Option.all({
+			material: Option.fromUndefinedOr(held).pipe(Option.flatMap((load) => load.reportedMaterial)),
+			colour: Option.fromUndefinedOr(held).pipe(Option.flatMap((load) => load.reportedColourHex)),
+		})
+
+		if (Option.isNone(reported)) {
+			return Option.some(
+				`${place.success} reported no material and colour to check filament ${filament.id} of the kept file against`,
+			)
+		}
+
+		const { material, colour } = reported.value
+
+		if (
+			material.toUpperCase() !== filament.type.toUpperCase() ||
+			!sameColour(filament.colour, colour)
+		) {
+			return Option.some(
+				`filament ${filament.id} of the kept file is ${filament.type} ${filament.colour} and ${place.success} reported ${material} ${colour}`,
+			)
+		}
+	}
+
+	return Option.none()
+}
+
 // What was remembered of the plate, if it is the plate the print ended as.
 const plateOfRun = ({ plate, file }: FinishedPrint): PlateAtStart => {
 	const name = printedPlateName(file.subtaskName)
@@ -310,6 +371,8 @@ export const attributePrint = (
 	slots: ReadonlyArray<SlotLoad>,
 	// The layers of the sliced file, read only for a print that did not succeed.
 	layers: Result.Result<LayerFeed, string>,
+	// The name of the kept file the filaments were read from, when the printer's copy could not be read.
+	keptFile: Option.Option<string> = Option.none(),
 ): Attribution => {
 	const timing = [
 		...(print.startKnown
@@ -320,15 +383,45 @@ export const attributePrint = (
 			: ["The print ended while the listener was disconnected, so its end time is unknown."]),
 	]
 	const used = usedShare(print, layers)
-	const charged = Result.match(sliced, {
+	const checked = Result.flatMap(sliced, (found) =>
+		Option.match(keptFile, {
+			onNone: () => Result.succeed(found),
+			onSome: (name) =>
+				Option.match(keptFileMismatch(print, slots, found), {
+					onNone: () => Result.succeed(found),
+					onSome: (difference) =>
+						Result.fail(
+							new SliceUnavailable({
+								kind: "unread",
+								reason: `the kept file ${name} may not be the file that ran, because ${difference}`,
+							}),
+						),
+				}),
+		}),
+	)
+	const charged = Result.match(checked, {
 		onFailure: (unavailable) => chargePlate(print, unavailable, slots, used),
-		onSuccess: (found) =>
-			Option.isNone(used.ofPlate)
-				? nothingCharged([
-						"No grams were recorded: the printer reported no progress to estimate them from.",
-						...found.map((filament) => `${describe(filament, filament.grams)} was planned.`),
-					])
-				: chargeFile(print, found, slots, used),
+		onSuccess: (found) => {
+			if (Option.isNone(used.ofPlate)) {
+				return nothingCharged([
+					"No grams were recorded: the printer reported no progress to estimate them from.",
+					...found.map((filament) => `${describe(filament, filament.grams)} was planned.`),
+				])
+			}
+
+			const charge = chargeFile(print, found, slots, used)
+
+			return Option.match(keptFile, {
+				onNone: () => charge,
+				onSome: (name) => ({
+					...charge,
+					remarks: [
+						`The grams came from the sliced file kept for the plate (${name}), because the printer's copy could not be read.`,
+						...charge.remarks,
+					],
+				}),
+			})
+		},
 	})
 	const problems = [...timing, ...charged.problems]
 	const notes = [...problems, ...charged.remarks]
