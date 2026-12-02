@@ -1,112 +1,110 @@
 # A spool's grams as a list of changes
 
-A spool in spooled holds one number, the grams left. A purchase sets the number, a print lowers it, and an adjustment replaces it. Nothing keeps the earlier numbers or the reason for a change.
+A spool in spooled holds one number, the grams left. A purchase sets the number, a print lowers it, a correction of a print moves it, and a weighing replaces it. The number keeps no earlier values and no reasons.
 
-On 2026-12-01 the black ELEGOO spool still said 1000 g after a finished print, and the number itself could not show which prints were missing. With this feature, each spool keeps a list like a bank account: bought, printed, flushed, weighed. An example with made-up numbers: bought 1000 g, hook-coupon took 17.27 g, the start flush took 0.5 g, and a weighing found 980 g. The list shows that the weighing was 2.23 g lower than expected.
+On 2026-12-01 the black ELEGOO spool still said 1000 g after a finished print, and the number itself could not show which prints were missing. With this feature, each spool keeps a list like a bank account: bought, printed, print corrected, weighed. An example with made-up numbers: bought 1000 g, hook-coupon took 17.27 g, a correction of hook-coupon gave back 0.27 g, and a weighing found 980 g. The list shows that the weighing was 3 g below the number before it.
 
-Today a print's use is kept on the print, and the same amount is taken off the spool's number. An adjustment leaves no trace. Stock already works as a list of movements that are never edited.
+Today much of the record exists in other places. Each print keeps what it really took from each spool, so a correction moves a spool by the difference only. A weighing settles those records, so later corrections of older prints move the weighed number by their change alone. Each correction of a print is saved with its spool weights, and each write by an assistant lands in the assistants' log. Only the spool's own number has no list.
 
 **Status.** proposed, not built. The owner agreed to file it · **Owns.** which changes a spool's list holds, and how the grams left follow from the list · **Needs.** nothing · **Size.** medium
 
 ## Decision
 
-Proposal: the grams left are worked out from the list and never written by hand.
+Proposal: every change to a spool's grams is one row in the spool's list, and the grams left are the sum of the rows.
 
 | Change | Grams | Comes from |
 |---|---|---|
-| Bought | Plus the net grams | The purchase |
-| Printed | Minus the print's use | A finished or stopped print |
-| Start flush | Minus a set amount | Every print start on that spool |
-| Colour change | Minus a set amount, if the sliced file leaves it out | The sliced file |
-| Weighed | Sets what is left | The owner's scale |
-| Corrected | Plus or minus | A changed print, or the owner with a reason |
+| Opening | The grams left on the day the list starts | Every spool that exists before this feature, once |
+| Bought | Plus the net grams | A new purchase |
+| Imported | Plus the grams left in the file | A spool added from a spool file |
+| Printed | Minus what the print took | A print saved by hand, by an assistant or from the printer |
+| Print corrected | Plus or minus the difference | A changed print, when the spool weights change with it |
+| Weighed | The difference to the scale's reading | The owner's or an assistant's weighing |
+| Adjusted | The difference to the number given | A number set without a scale |
 
-- Each change keeps its grams, when it happened, when it was saved, its reason, its print if there is one, and who wrote it. An estimate is marked.
-- A saved change is never edited or deleted. A mistake gets a new change that points at the old one.
-- One print has one "printed" change for each spool. Saving the same print again changes nothing.
-- **A weighing is a fresh start.** The grams left are the last weighing plus every change that happened after it. A print that ended before the weighing and is saved later stays in the list and does not lower the number, because the scale already saw it.
-- A weighing shows its difference from the expected grams. The difference mixes flushed filament, the slicer's error and the scale's error, so spooled does not call all of it flushing.
-- Marking a spool empty is a weighing of 0 g.
+- Each row keeps its grams, the grams left after it, when it happened, who wrote it, a reason when one was given, and its print when it has one.
+- A row is never edited or deleted. A mistake gets a new row.
+- A row holds what the spool really moved. A print that takes more than is left takes the spool to 0 g, and its row says what the spool lost. The print's own grams stay on the print and its record of what it took, as today.
+- A print saved twice adds no second row, because the second save is refused today.
+- A weighing and an adjustment are both a fresh start, as today: the records of earlier prints are settled, and a later correction of an older print moves the spool by its change alone.
+- A purchase correction that changes the net grams leaves the grams left alone, as today, so it adds no row.
+- The weighing shows its difference from the number before it. The difference mixes flushed filament, the slicer's error and the scale's error, so spooled does not call it flushing.
 
-Proposal: the start flush is off until the owner has measured it. spooled never invents an amount.
+The stored number on the spool stays, and the same write that adds a row sets it to the sum of the rows. Every screen and every check that reads the number today keeps reading it.
 
 ## Behaviour
 
-1. The owner opens a spool. The grams left stand at the top, with "estimated" when a change since the last weighing is an estimate.
-2. Below is the list, newest first: date, what happened, grams, grams left. A tap on a print opens it.
-3. The owner taps "Weigh", puts the spool on a scale and enters the reading. spooled takes off the weight of the empty reel and shows the filament left and the difference before saving.
-4. The owner taps "Correct" for anything else, and gives the grams and a reason.
-5. An assistant adjusts a spool through the same two changes, and the list names the assistant.
+1. The owner opens a spool. The grams left stand at the top.
+2. Below is the list, newest first: date, what happened, grams, grams left. A row with a print opens the print.
+3. The owner taps "Weigh", enters the filament the scale shows without the reel, and saves. spooled shows the difference before saving.
+4. An assistant weighs or adjusts a spool with the tool it has today, and the list names the assistant.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
-| A print is saved twice | The second save finds its change and adds nothing |
-| A print ended before a weighing and is saved after it | Listed at its own time. The grams left stay as weighed |
-| The spool is weighed while it is printing | Refused when the running print is known. Otherwise the owner is asked to weigh after the print |
-| A print with an unknown end time is saved after a weighing | Flagged for review, and the owner says whether the print came first |
-| The changes add up to less than 0 g | The list keeps the true amounts, the spool shows 0 g, and "weigh this spool" appears. The print is still saved |
-| A print before the last weighing is corrected | The print and its cost change. The grams left do not |
-| A weighing was entered wrong | A new weighing replaces it as the fresh start. Both stay in the list |
-| A weighing is more than the spool held when full | Asked again. The owner can save it, because a spool can hold more than its label |
+| A print is saved twice | The second save is refused as today, and the list gets no second row |
+| A print takes more than is left | The spool shows 0 g, and the row holds what the spool lost |
+| A print is corrected with "also change the spool weight" off | No row, because the spool does not move |
+| A print on a deleted spool is corrected | No row, because the spool is gone |
+| A correction would raise a spool above full | The spool stops at full as today, and the row holds what it really gained |
+| A weighing finds the same number | A row of 0 g, so the list shows the spool was weighed |
+| A weighing was entered wrong | A new weighing replaces it. Both stay in the list |
 | The empty reel's weight is not known | The owner enters the filament's grams without the reel, as today |
-| A print is stopped before the flush | No start flush, when spooled knows how far the print got. Otherwise the flush is counted |
-| Two people change one spool together | Both changes are kept. The grams left follow from the list, so neither is lost |
-| A spool loaded into a slot without printing | Filament flushed by loading is not seen. The next weighing takes care of it |
-| A spool is deleted | Not offered when the list has a print |
-| Spools that exist before this feature | The list starts with the purchase and the recorded prints, and one correction called "before this list" makes the sum equal the number shown today |
+| Two people change one spool together | The spool's row is locked, so one change follows the other and both are listed |
+| A spool is loaded without printing | Filament flushed by loading is not seen. The next weighing takes care of it |
+| Spools that exist before this feature | One opening row each, equal to the grams they show, so no number moves |
 
 ## Errors
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| The print or its changes cannot be saved | As today for a print | Neither, because the two are saved together |
-| A weighing cannot be saved | "Not saved" | The entered number on the screen |
-| A correction has no reason | A plain message | The entered grams |
+| A print or its rows cannot be saved | As today for a print | Neither, because the two are saved together |
+| A weighing cannot be saved | "Not saved. Try again." | The entered number on the screen |
 
 ## Alternatives
 
-- **Keep the number and add a log beside it.** The number and the log could disagree, and the log could not be trusted.
-- **Keep both the number and the list.** Faster to read, and two facts to keep equal. A spool has few changes, so adding them up is cheap.
-- **Work out the grams from the prints alone.** Weighings, flushing and corrections have no place.
-- **Edit an old change.** Hides what happened. A new change keeps both.
+- **Work out the grams from the list on every read.** The truest form, and every query that reads a spool's grams would change at once. Keeping the number as the sum, written in the same step as the row, gives the same answer without touching the readers.
+- **Keep the number and a log that may disagree.** The log could not be trusted.
+- **Keep the print's full grams in the row, so the sum can go below 0 g.** Then the sum would no longer equal the number every screen shows, and the existing spools would move.
 - **Rebuild everything in spooled from events.** Refused in [events and actions](../records/events-and-actions.md). This list is one table for one number, as stock has.
 
 ## Consequences
 
 - "Why does this spool say 1000 g" is answered on the spool's page.
-- Correcting a print adds a change instead of rewriting a number. The switch about the spool's weight in [correct a print](../records/editable-print-results.md) is no longer needed, because the time of the weighing decides. The floor and the limit on giving grams back in that spec also have to follow this list.
-- Purchase, print and adjustment all write to the list, so the adjust control and the tool for assistants change.
-- The first version moves every existing spool into a list. The move must leave every shown number as it was.
-- [When to buy more filament](reorder-forecast.md) can read real use, with flushing.
+- Every path that changes a spool's grams has to write a row. The spools' store refuses a change of grams without one, so a new path cannot forget it.
+- [When to buy more filament](reorder-forecast.md) can later read real use from the list.
+- The start flush, a colour change's purge and the weight of an empty reel can each become a row of their own later, without changing the list.
 
 ## Not in this feature
 
+- A start flush or a colour-change purge as rows of their own. No amount has been measured, and spooled never invents one.
+- The weight of the empty reel. The owner weighs without it, as today.
+- Marking a spool empty as a weighing of 0 g. Marking it empty leaves its grams, as today.
+- Refusing a weighing while the spool prints.
 - Grams when the printer's file cannot be read: issue 85.
 - Grams of a stopped print: [grams by layer](../records/grams-by-layer.md).
 - Two spools in one print: [spool per layer](../records/spool-per-layer.md).
 - Reading a scale by cable or wireless.
-- Working out the flush amount from weighings.
 
 ## How we know it works
 
-- Buy, print, flush and weigh: the grams left match a sum done by hand.
-- Save one print twice: one change.
-- Weigh, then save a print that ended before the weighing: the grams left stay.
-- Weigh, then save a print that ended after it: the grams left fall.
-- Use more than is left: the spool shows 0 g, and the list keeps the amounts.
+- Buy, print, correct and weigh: each writes one row, and the rows add up to the number shown.
+- Save one print twice: one row.
 - Move today's spools: every number is the same before and after.
 - On the real X2D: weigh a spool before and after a one-colour print, and compare with the sliced file. The difference holds the start flush. Nobody has done this.
 
-## Open
+## Choices to confirm
 
-- Is the start flush one amount, or one for each filament? The owner measures.
-- Does flushed filament count in a print's cost, or only on the spool? The owner decides.
-- Does the sliced file's total hold the flush and tower of colour changes? Not checked. In the hook-coupon slice, the part and support moves add up to the whole total, so its start flush is not in it. The builder checks a plate with two filaments.
-- Where is the weight of the empty reel kept? Proposal: on the filament, because one product line uses one reel. The owner weighs an empty one.
+The owner was asleep when these were settled. Each is the choice easiest to undo.
+
+- The stored number stays, as the sum of the rows. Dropping it later is one change, after every reader moves to the list.
+- A row holds what the spool really moved, not the print's grams, so no existing number moves.
+- The start flush is not counted until the owner has measured it. Flushed filament stays out of a print's cost.
+- Whether a sliced file's total holds the flush and the purge tower of colour changes is not checked. Nothing depends on it until the flush is counted.
+- The weight of an empty reel is not kept. A later field on the filament can hold it.
+- A weighing and an adjustment differ only in their name in the list. The app's Weigh button writes a weighing, and an assistant chooses.
 
 ## Sources
 
-- Bambuddy: not read for this spec
-- spooled: apps/api/src/application/use-case/record-spool-purchase.ts, apps/api/src/application/use-case/record-print-job.ts, apps/api/src/application/use-case/adjust-spool.ts, apps/api/src/domain/models/spool.ts, apps/api/src/infrastructure/db/schema.ts, docs/data-model.md
+- spooled: apps/api/src/application/use-case/record-spool-purchase.ts, record-print-job.ts, update-print-job.ts, adjust-spool.ts, correct-spool-purchase.ts, confirm-spool-import.ts, apps/api/src/domain/services/spool-charge.ts, apps/api/src/infrastructure/db/schema.ts, docs/specs/records/editable-print-results.md
