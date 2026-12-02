@@ -24,6 +24,10 @@ export type SpoolFilter = {
 
 // An absent key keeps the stored value.
 export type SpoolPatch = {
+	readonly shop?: Spool["shop"]
+	readonly purchasedOn?: Spool["purchasedOn"]
+	readonly priceYen?: Spool["priceYen"]
+	readonly netGrams?: Spool["netGrams"]
 	readonly remainingGrams?: Grams
 	readonly status?: SpoolStatus
 	readonly notes?: Option.Option<string>
@@ -33,6 +37,7 @@ export class SpoolRepository extends Context.Service<
 	SpoolRepository,
 	{
 		readonly findAll: (filter: SpoolFilter) => Effect.Effect<ReadonlyArray<ListedSpool>, DbError>
+		readonly findById: (id: SpoolId) => Effect.Effect<Option.Option<Spool>, DbError>
 		// Locks the row until the surrounding transaction ends, so two jobs on one spool deduct one after the other.
 		readonly findForUpdate: (id: SpoolId) => Effect.Effect<Option.Option<Spool>, DbError>
 		readonly insert: (spool: NewSpool) => Effect.Effect<Spool, DbError>

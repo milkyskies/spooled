@@ -116,10 +116,10 @@ Built after C is merged.
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
 - When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the [run's ids](#running-prints) and its start second, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
-- A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
+- A failed or cancelled print records the grams of the layers it reached. The sliced file's feed up to the last layer, divided by the whole feed of each filament, gives the share, and `gramsEstimate` is `layers`. When the file cannot give a share, a print that reported its layer count is charged the plate's grams times the layers printed over all layers, with `gramsEstimate: layer-count` and `needsReview` (a file whose layer count differs from the printer's is the same case). A print that reported no layer falls back to the progress (`mc_percent`), with `gramsEstimate: progress`. A print that fails before the first layer stores no layer, so it takes the progress share too. The layer in progress counts in full, and the feed before layer 1 is part of the whole. The charge goes through the same code as any other charge.
 
 ### Running prints
-A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
+A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. The row also holds the highest layer the printer reported (`lastLayer`) and the layer count it reported (`layerCount`), both optional in the stored JSON. A layer counts only while the print runs, from 1 up to the count, with the progress between 0 and 100, so a stale layer at the start and a reset to 0 at the end are ignored. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
 - A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the [ids and start time](#ids-of-a-run), the `printerJobId`, the plate name, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
@@ -289,6 +289,13 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.
+- `slotLines` lists the [slot lines](#slot-lines) of the latest open running print, worked out from the slots as they are now, and is empty when nothing prints or the plate was not read.
+
+### Slot lines
+- A slot line compares the grams a filament of a plate needs with the grams recorded on the spool in a slot. It is derived on every read and stored nowhere. `_tag` is `Enough`, `Short`, `NoSpool`, `NoSlot` or `Unknown`. Only `Enough` is not a warning.
+- For a queued plate, the slot that stands for a filament is the one holding it with the most grams left. `NoSlot` means no slot holds it. For a running print with a trusted plate, the slots are the trays the printer reported as used, and a used slot with no spool is `NoSpool`. A plate that was not read, or a distrusted one, gives `Unknown`.
+- Grams under 0.1 are ignored, as when charging. An empty spool counts as 0 g. No margin is added to the plate's grams.
+- The lines only warn. They are on `ListQueue` and `GetPrinterStatus` as `slotLines`, and they never change `readiness` or `readyToStart`.
 
 ### Serving the frontend
 - In production the API serves `apps/web/dist` at `/` when the folder exists, with `index.html` for any path that is not `/api/*`, `/mcp` or a file. One origin, so no CORS.
@@ -495,6 +502,19 @@ The charge of one job on one spool. Recording a job writes a row for each spool.
 
 A job recorded before the table existed has no row. Its charge counts as its grams.
 
+### print_question
+The question asked after a finished print: how did it come out. One row for each print the printer reported. A print recorded by hand or before the table has none.
+
+- `printJobId` (primary key, FK print_job, cascade delete), `token` (text, unique, the proof in the alert link), `askedAt`.
+- `answer` (nullable: `good | failed`), `answeredAt` (nullable), `answeredBy` (nullable, the name of the API key).
+- Partial index on `askedAt` where `answeredAt` is null, for the open questions.
+
+The token is stored here only. No print job, tool or list returns it, so an assistant cannot answer. The alert's subject also carries it, in `recorded.answerToken`.
+
+An answer goes through the correction of a print, in one transaction with the row's lock: `good` sets the result to `success` and clears the failure reason, `failed` keeps a cancelled result and otherwise sets `failed`, with an optional failure reason. Stock and spool grams change only by the rules of that correction. A correction the rules refuse refuses the whole answer, and so does a print that changed after `seenUpdatedAt`. A hand edit of the result closes an open question the same way, in its transaction (the question's row is locked first, then the print's). The first answer stands: a token only ever gives the first answer, and a second answer without the replacement fails with the stored answer. A replacement carries no token and names the `answeredAt` the caller saw (`replaces`).
+
+Endpoints: `GET /api/print-questions` (open questions, oldest first), `GET /api/print-jobs/:id/question`, `POST /api/print-jobs/:id/question/answer` with `answer`, `failureReason`, `token`, `replaces` and `seenUpdatedAt` (required, the print's `updatedAt` the caller showed). Errors: 403 wrong token, 404 no question, 409 already answered (with the answer), a print that changed since it was shown, or a refused correction, 422 the print would end before it starts.
+
 ### print_job_edit
 One saved correction. Rows are only added.
 
@@ -519,7 +539,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, all on by default, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default).
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, which is off.
 
 ### The alerts
 | Event | Written | `key` |
@@ -527,6 +547,7 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 | Print finished, failed or cancelled | In the transaction that stores the [print's end](#running-prints) | `end:` and the `printerJobId` |
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
+| Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
@@ -543,3 +564,24 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
+
+## Q. Spool upkeep
+
+Colour names, spool search and the reorder forecast store nothing about spools. The only stored part is the reorder settings.
+
+### Colour names
+`GET /api/colour-names` answers one English name for each filament that has a colour, and one for each printer slot. The name of a filament is the nearest of 27 plain colour words by colour distance (`deltaE76`), with " with flecks" added when the filament has a speckle colour. A slot with a chosen spool has no name. A slot without one is named "like" and the name of the owner's nearest filament when one is near enough by the slot-matching threshold, otherwise "about" and a colour word. A slot that reports no colour has no name. Names are worked out when asked and stored nowhere.
+
+### Spool search
+`ListSpools` (`GET /api/spools?search=` and the MCP tool) takes `search`, words such as `elegoo petg` or `slot 2`. A spool matches when every word is found in its filament key, name, brand or material, its colour word, its shop, its notes or the name of the slot it sits in. Case, full-width letters and hiragana against katakana make no difference, and words past the tenth are ignored. The filters `status` and `filamentKey` still apply first, and empty spools are listed, because the shelf hides them in the browser.
+
+### Reorder forecast
+`GET /api/reorder` and the tool `GetReorderForecast` answer the settings, one row per watched filament that has stock and some use or queue need, most urgent first, and the filaments that are not watched. A row holds `stockGrams`, `gramsPerDay`, `daysLeft`, `reorderBy` (a Japan date), `queueNeedGrams`, `queueShortGrams` and a `state`.
+
+- **Window and rate.** The last 90 days of recorded prints of any outcome and purpose. The rate is the grams used over the days from the first day of use in the window to today. Fewer than two days with use gives no rate.
+- **Stock.** Remaining grams of every spool that is not empty.
+- **Reorder point.** Rate times `deliveryDays`, plus `marginDays` of use. `reorderBy` is the day the stock reaches it.
+- **State.** `outSoon` when the days left are no more than `deliveryDays`, `low` when the stock is at or below the reorder point or the queued runs need more than the stock, `noForecast` with no rate and no queue shortfall, otherwise `ok`.
+- **Queue need.** The grams the plates of `queued` entries need of the filament, from the plates' estimates.
+
+The settings are the `setting` row with the key `reorder`: `deliveryDays` (default 5), `marginDays` (default 14) and `unwatched`, the filament keys left off the forecast. `PATCH /api/reorder/settings` and the tool `UpdateReorderSettings` change the days, add keys with `stopWatching` and remove them with `startWatching`. A key in both lists is watched. Nothing orders filament.

@@ -2466,6 +2466,15 @@
 							"maxLength": 100
 						},
 						"required": false
+					},
+					{
+						"name": "search",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "Words to find, such as white or elegoo petg. A spool matches when every word is in its filament name, key, brand, material, colour word, shop, notes or the name of its slot, such as slot 2. Case, full-width letters and hiragana against katakana make no difference. Words past the tenth are ignored."
+						},
+						"required": false
 					}
 				],
 				"security": [],
@@ -2662,6 +2671,516 @@
 										]
 									}
 								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools/{id}/purchase": {
+			"patch": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.correctSpoolPurchase",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"spool": {
+											"$ref": "#/components/schemas/SpoolEncoded"
+										},
+										"effect": {
+											"type": "object",
+											"properties": {
+												"printCount": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991,
+													"description": "Recorded prints that took filament from this spool."
+												},
+												"costChangeYen": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991,
+													"description": "The change in the filament cost of those prints in total, each print rounded to a whole yen as it is shown."
+												},
+												"cashOutChangeYen": {
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991,
+													"description": "The change in what the cash total counts as paid out."
+												},
+												"years": {
+													"type": "array",
+													"items": {
+														"type": "object",
+														"properties": {
+															"year": {
+																"type": "integer",
+																"minimum": 2000,
+																"maximum": 9999
+															},
+															"spoolPurchasesChangeYen": {
+																"type": "integer",
+																"minimum": -9007199254740991,
+																"maximum": 9007199254740991,
+																"description": "How much the year report's spool purchases for this year change. Profit changes by the same amount in the other direction."
+															},
+															"closed": {
+																"type": "boolean",
+																"description": "True for a year before the current one in Japan, which may already have been reported to the tax office."
+															}
+														},
+														"required": [
+															"year",
+															"spoolPurchasesChangeYen",
+															"closed"
+														],
+														"additionalProperties": false
+													},
+													"description": "The year reports that change, empty when none does."
+												}
+											},
+											"required": [
+												"printCount",
+												"costChangeYen",
+												"cashOutChangeYen",
+												"years"
+											],
+											"additionalProperties": false
+										}
+									},
+									"required": [
+										"spool",
+										"effect"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "SpoolPurchaseChanged",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolPurchaseChangedEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "NetGramsBelowRemaining",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NetGramsBelowRemainingEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"replaces": {
+										"type": "object",
+										"properties": {
+											"shop": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											"purchasedOn": {
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date"
+											},
+											"priceYen": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647
+											},
+											"netGrams": {
+												"type": "number",
+												"minimum": 0.01,
+												"maximum": 99999999.99
+											}
+										},
+										"required": [
+											"shop",
+											"purchasedOn",
+											"priceYen",
+											"netGrams"
+										],
+										"additionalProperties": false,
+										"description": "The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one."
+									},
+									"shop": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"purchasedOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "Purchase date, YYYY-MM-DD."
+									},
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "Price paid for this one spool, in whole yen."
+									},
+									"netGrams": {
+										"type": "number",
+										"minimum": 0.01,
+										"maximum": 99999999.99,
+										"description": "Filament weight of the spool when new, such as 1000. The cost of every print on the spool follows its price per gram."
+									}
+								},
+								"required": [
+									"replaces"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/colour-names": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.getColourNames",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ColourNames",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ColourNamesEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/reorder": {
+			"get": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.getReorderForecast",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ReorderForecast",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReorderForecastEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/reorder/settings": {
+			"patch": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.updateReorderSettings",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ReorderSettings",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ReorderSettingsEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"deliveryDays": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 365,
+										"description": "Days a spool takes to arrive after it is ordered."
+									},
+									"marginDays": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 365,
+										"description": "Days of use to keep on hand besides the delivery time."
+									},
+									"stopWatching": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"description": "Filaments to leave off the forecast."
+									},
+									"startWatching": {
+										"type": "array",
+										"items": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"description": "Filaments to put back on the forecast."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/spools/{id}/purchase-effect": {
+			"post": {
+				"tags": [
+					"spools"
+				],
+				"operationId": "spools.previewSpoolPurchase",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"printCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "Recorded prints that took filament from this spool."
+										},
+										"costChangeYen": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "The change in the filament cost of those prints in total, each print rounded to a whole yen as it is shown."
+										},
+										"cashOutChangeYen": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991,
+											"description": "The change in what the cash total counts as paid out."
+										},
+										"years": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"year": {
+														"type": "integer",
+														"minimum": 2000,
+														"maximum": 9999
+													},
+													"spoolPurchasesChangeYen": {
+														"type": "integer",
+														"minimum": -9007199254740991,
+														"maximum": 9007199254740991,
+														"description": "How much the year report's spool purchases for this year change. Profit changes by the same amount in the other direction."
+													},
+													"closed": {
+														"type": "boolean",
+														"description": "True for a year before the current one in Japan, which may already have been reported to the tax office."
+													}
+												},
+												"required": [
+													"year",
+													"spoolPurchasesChangeYen",
+													"closed"
+												],
+												"additionalProperties": false
+											},
+											"description": "The year reports that change, empty when none does."
+										}
+									},
+									"required": [
+										"printCount",
+										"costChangeYen",
+										"cashOutChangeYen",
+										"years"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SpoolNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "SpoolPurchaseChanged",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SpoolPurchaseChangedEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "NetGramsBelowRemaining",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/NetGramsBelowRemainingEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"replaces": {
+										"type": "object",
+										"properties": {
+											"shop": {
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200
+											},
+											"purchasedOn": {
+												"type": "string",
+												"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+												"format": "date"
+											},
+											"priceYen": {
+												"type": "integer",
+												"minimum": 0,
+												"maximum": 2147483647
+											},
+											"netGrams": {
+												"type": "number",
+												"minimum": 0.01,
+												"maximum": 99999999.99
+											}
+										},
+										"required": [
+											"shop",
+											"purchasedOn",
+											"priceYen",
+											"netGrams"
+										],
+										"additionalProperties": false,
+										"description": "The shop, purchase date, price and net grams as the caller read them. A spool whose purchase differs now is left alone, so a correction never overwrites a newer one."
+									},
+									"shop": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"purchasedOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "Purchase date, YYYY-MM-DD."
+									},
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "Price paid for this one spool, in whole yen."
+									},
+									"netGrams": {
+										"type": "number",
+										"minimum": 0.01,
+										"maximum": 99999999.99,
+										"description": "Filament weight of the spool when new, such as 1000. The cost of every print on the spool follows its price per gram."
+									}
+								},
+								"required": [
+									"replaces"
+								],
 								"additionalProperties": false
 							}
 						}
@@ -3439,6 +3958,224 @@
 									}
 								},
 								"required": [
+									"seenUpdatedAt"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/print-questions": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listOpenPrintQuestions",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PrintQuestionEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/question": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.getPrintQuestion",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintQuestion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintQuestionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/question/answer": {
+			"post": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.answerPrintQuestion",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "AnsweredPrintJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/AnsweredPrintJobEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "PrintQuestionRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintQuestionRefusedEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound | PrintQuestionNotFound | SpoolNotFound | NozzleNotFound | BedNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintQuestionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SpoolNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrintQuestionAnswered | PrintJobChanged | SetResultLocked | StockAlreadyGone | NozzleDoesNotFit",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintQuestionAnsweredEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintJobChangedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/SetResultLockedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StockAlreadyGoneEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/NozzleDoesNotFitEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "PrintEndsBeforeStart",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintEndsBeforeStartEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"answer": {
+										"type": "string",
+										"enum": [
+											"good",
+											"failed"
+										],
+										"description": "How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what."
+									},
+									"seenUpdatedAt": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									},
+									"failureReason": {
+										"type": "string",
+										"description": "What went wrong, in plain words. Only for a failed answer."
+									},
+									"token": {
+										"type": "string",
+										"description": "The token in the link of the print's alert. It proves the answer is for this print, and it only ever gives the first answer. Omit it in the app."
+									},
+									"replaces": {
+										"type": "string",
+										"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+										"format": "date-time"
+									}
+								},
+								"required": [
+									"answer",
 									"seenUpdatedAt"
 								],
 								"additionalProperties": false
@@ -9014,6 +9751,9 @@
 									"printCountdown": {
 										"type": "boolean"
 									},
+									"filamentShort": {
+										"type": "boolean"
+									},
 									"quietHours": {
 										"anyOf": [
 											{
@@ -9272,6 +10012,9 @@
 						"type": "boolean"
 					},
 					"printCountdown": {
+						"type": "boolean"
+					},
+					"filamentShort": {
 						"type": "boolean"
 					},
 					"quietHours": {
@@ -9582,6 +10325,12 @@
 							}
 						]
 					},
+					"faults": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/PrinterFaultEncoded"
+						}
+					},
 					"stage": {
 						"anyOf": [
 							{
@@ -9724,6 +10473,189 @@
 								"type": "null"
 							}
 						]
+					},
+					"slotLines": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Enough"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Short"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSpool"
+											]
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"waiting": {
+											"type": "boolean",
+											"description": "True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows."
+										}
+									},
+									"required": [
+										"_tag",
+										"slot",
+										"waiting"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSlot"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Unknown"
+											]
+										},
+										"reason": {
+											"type": "string",
+											"description": "Why the check did not run, such as that the plate's grams are not known."
+										}
+									},
+									"required": [
+										"_tag",
+										"reason"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+						},
+						"description": "While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate."
 					}
 				},
 				"required": [
@@ -9736,13 +10668,42 @@
 					"totalLayers",
 					"startedAt",
 					"updatedAt",
+					"faults",
 					"stage",
 					"nozzle",
 					"bed",
 					"chamber",
 					"doorOpen",
 					"fans",
-					"queueEntryId"
+					"queueEntryId",
+					"slotLines"
+				],
+				"additionalProperties": false
+			},
+			"PrinterFaultEncoded": {
+				"type": "object",
+				"properties": {
+					"key": {
+						"type": "string"
+					},
+					"code": {
+						"type": "string"
+					},
+					"text": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"key",
+					"code",
+					"text"
 				],
 				"additionalProperties": false
 			},
@@ -10059,6 +11020,189 @@
 					"readyToStart": {
 						"type": "boolean",
 						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
+					},
+					"slotLines": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Enough"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Short"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSpool"
+											]
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"waiting": {
+											"type": "boolean",
+											"description": "True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows."
+										}
+									},
+									"required": [
+										"_tag",
+										"slot",
+										"waiting"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSlot"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Unknown"
+											]
+										},
+										"reason": {
+											"type": "string",
+											"description": "Why the check did not run, such as that the plate's grams are not known."
+										}
+									},
+									"required": [
+										"_tag",
+										"reason"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+						},
+						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate."
 					}
 				},
 				"required": [
@@ -10085,7 +11229,8 @@
 					"nozzleDiameterMm",
 					"bedType",
 					"readiness",
-					"readyToStart"
+					"readyToStart",
+					"slotLines"
 				],
 				"additionalProperties": false
 			},
@@ -10477,6 +11622,189 @@
 						"type": "boolean",
 						"description": "True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer."
 					},
+					"slotLines": {
+						"type": "array",
+						"items": {
+							"anyOf": [
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Enough"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Short"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"leftGrams": {
+											"type": "number",
+											"minimum": 0,
+											"maximum": 99999999.99,
+											"description": "What spooled has recorded as left on the spool in the slot, 0 when it is empty."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams",
+										"slot",
+										"leftGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSpool"
+											]
+										},
+										"slot": {
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										"waiting": {
+											"type": "boolean",
+											"description": "True when the slot waits for someone to say which spool it holds. False when it holds no spool spooled knows."
+										}
+									},
+									"required": [
+										"_tag",
+										"slot",
+										"waiting"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"NoSlot"
+											]
+										},
+										"filamentKey": {
+											"type": "string",
+											"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+											"maxLength": 100
+										},
+										"filamentName": {
+											"type": "string",
+											"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+											"minLength": 1,
+											"maxLength": 200
+										},
+										"neededGrams": {
+											"type": "number",
+											"minimum": 0.01,
+											"maximum": 99999999.99,
+											"description": "What one run of the plate uses."
+										}
+									},
+									"required": [
+										"_tag",
+										"filamentKey",
+										"filamentName",
+										"neededGrams"
+									],
+									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Unknown"
+											]
+										},
+										"reason": {
+											"type": "string",
+											"description": "Why the check did not run, such as that the plate's grams are not known."
+										}
+									},
+									"required": [
+										"_tag",
+										"reason"
+									],
+									"additionalProperties": false
+								}
+							],
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+						},
+						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate."
+					},
 					"estimatedFinishAt": {
 						"type": "string"
 					},
@@ -10676,6 +12004,7 @@
 					"bedType",
 					"readiness",
 					"readyToStart",
+					"slotLines",
 					"estimatedFinishAt",
 					"late",
 					"minutesUnknown",
@@ -15329,9 +16658,11 @@
 													"type": "string",
 													"enum": [
 														"plate",
-														"progress"
+														"progress",
+														"layers",
+														"layer-count"
 													],
-													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 												},
 												{
 													"type": "null"
@@ -15344,9 +16675,11 @@
 													"type": "string",
 													"enum": [
 														"plate",
-														"progress"
+														"progress",
+														"layers",
+														"layer-count"
 													],
-													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+													"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 												},
 												{
 													"type": "null"
@@ -15786,6 +17119,139 @@
 				],
 				"additionalProperties": false
 			},
+			"PrintQuestionAnsweredEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionAnswered"
+						]
+					},
+					"question": {
+						"$ref": "#/components/schemas/PrintQuestionEncoded"
+					}
+				},
+				"required": [
+					"_tag",
+					"question"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionEncoded": {
+				"type": "object",
+				"properties": {
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"askedAt": {
+						"type": "string"
+					},
+					"answer": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"good",
+									"failed"
+								],
+								"description": "How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"answeredAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"answeredBy": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"printJobId",
+					"askedAt",
+					"answer",
+					"answeredAt",
+					"answeredBy"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionRefusedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionRefused"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId"
+				],
+				"additionalProperties": false
+			},
+			"PrintQuestionNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintQuestionNotFound"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId"
+				],
+				"additionalProperties": false
+			},
+			"AnsweredPrintJobEncoded": {
+				"type": "object",
+				"properties": {
+					"question": {
+						"$ref": "#/components/schemas/PrintQuestionEncoded"
+					},
+					"print": {
+						"$ref": "#/components/schemas/CorrectedPrintJob"
+					}
+				},
+				"required": [
+					"question",
+					"print"
+				],
+				"additionalProperties": false
+			},
 			"CorrectedPrintJob": {
 				"type": "object",
 				"properties": {
@@ -15921,9 +17387,11 @@
 								"type": "string",
 								"enum": [
 									"plate",
-									"progress"
+									"progress",
+									"layers",
+									"layer-count"
 								],
-								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 							},
 							{
 								"type": "null"
@@ -16359,9 +17827,11 @@
 								"type": "string",
 								"enum": [
 									"plate",
-									"progress"
+									"progress",
+									"layers",
+									"layer-count"
 								],
-								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached."
+								"description": "Why the grams of a job are an estimate. plate: the printer's sliced file could not be read, so they are the slicer's grams stored on the plate when the print started, and for a print that did not succeed the share of its layers or progress. The filament flushed as the print starts is not in them. progress: the print did not succeed, so they are the share of the sliced file's grams that its progress reached. layers: the print did not succeed, so they are the filament the layers it printed push, as the sliced file's G-code lists them. layer-count: the print did not succeed and the file's layers could not be used, so they are the sliced file's grams times the share of layers printed."
 							},
 							{
 								"type": "null"
@@ -16624,6 +18094,313 @@
 					"filamentCostYen",
 					"electricityCostYen",
 					"totalCostYen"
+				],
+				"additionalProperties": false
+			},
+			"NetGramsBelowRemainingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NetGramsBelowRemaining"
+						]
+					},
+					"netGrams": {
+						"type": "number",
+						"minimum": 0.01,
+						"maximum": 99999999.99
+					},
+					"remainingGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99
+					}
+				},
+				"required": [
+					"_tag",
+					"netGrams",
+					"remainingGrams"
+				],
+				"additionalProperties": false
+			},
+			"SpoolPurchaseChangedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SpoolPurchaseChanged"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"current": {
+						"type": "object",
+						"properties": {
+							"shop": {
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							"purchasedOn": {
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							"priceYen": {
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							"netGrams": {
+								"type": "number",
+								"minimum": 0.01,
+								"maximum": 99999999.99
+							}
+						},
+						"required": [
+							"shop",
+							"purchasedOn",
+							"priceYen",
+							"netGrams"
+						],
+						"additionalProperties": false
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"current"
+				],
+				"additionalProperties": false
+			},
+			"ReorderSettingsEncoded": {
+				"type": "object",
+				"properties": {
+					"deliveryDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365,
+						"description": "Days a spool takes to arrive after it is ordered."
+					},
+					"marginDays": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 365,
+						"description": "Days of use to keep on hand besides the delivery time."
+					},
+					"unwatched": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"description": "Filaments the owner stopped watching. They stay off the forecast until switched back."
+					}
+				},
+				"required": [
+					"deliveryDays",
+					"marginDays",
+					"unwatched"
+				],
+				"additionalProperties": false
+			},
+			"ReorderForecastEncoded": {
+				"type": "object",
+				"properties": {
+					"settings": {
+						"$ref": "#/components/schemas/ReorderSettingsEncoded"
+					},
+					"rows": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ReorderRowEncoded"
+						},
+						"description": "The watched filaments that have stock and some use or queue need, most urgent first."
+					},
+					"unwatched": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"filamentKey": {
+									"type": "string",
+									"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+									"maxLength": 100
+								},
+								"filamentName": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200
+								}
+							},
+							"required": [
+								"filamentKey",
+								"filamentName"
+							],
+							"additionalProperties": false
+						}
+					}
+				},
+				"required": [
+					"settings",
+					"rows",
+					"unwatched"
+				],
+				"additionalProperties": false
+			},
+			"ReorderRowEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"filamentName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"stockGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "Remaining grams of every spool of the filament that is not empty, sealed spools included."
+					},
+					"gramsPerDay": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"daysLeft": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reorderBy": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+								"format": "date"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"queueNeedGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "What the queued runs need of this filament, from the plates' estimates."
+					},
+					"queueShortGrams": {
+						"type": "number",
+						"minimum": 0,
+						"maximum": 99999999.99,
+						"description": "How much of the queue's need the stock does not cover."
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"outSoon",
+							"low",
+							"ok",
+							"noForecast"
+						],
+						"description": "outSoon: the stock lasts no longer than the delivery. low: the stock is at or below the reorder point, or the queued runs need more than the stock. ok: neither. noForecast: fewer than two days of use in the window, so no rate."
+					}
+				},
+				"required": [
+					"filamentKey",
+					"filamentName",
+					"stockGrams",
+					"gramsPerDay",
+					"daysLeft",
+					"reorderBy",
+					"queueNeedGrams",
+					"queueShortGrams",
+					"state"
+				],
+				"additionalProperties": false
+			},
+			"ColourNamesEncoded": {
+				"type": "object",
+				"properties": {
+					"filaments": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/FilamentColourNameEncoded"
+						},
+						"description": "One entry for each filament that has a colour. The names are worked out when asked and stored nowhere."
+					},
+					"slots": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/SlotColourNameEncoded"
+						}
+					}
+				},
+				"required": [
+					"filaments",
+					"slots"
+				],
+				"additionalProperties": false
+			},
+			"SlotColourNameEncoded": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"name": {
+						"type": "string",
+						"description": "Names the colour the printer reports for a slot with no chosen spool: like and the name of the owner's nearest filament when one is near enough, otherwise about and a plain colour word."
+					}
+				},
+				"required": [
+					"slot",
+					"name"
+				],
+				"additionalProperties": false
+			},
+			"FilamentColourNameEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"name": {
+						"type": "string",
+						"description": "The plain colour word of the filament's colour, such as light grey, with flecks added for a flecked filament."
+					}
+				},
+				"required": [
+					"filamentKey",
+					"name"
 				],
 				"additionalProperties": false
 			},

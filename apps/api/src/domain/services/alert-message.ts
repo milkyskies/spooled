@@ -60,7 +60,11 @@ const printEnded = ({
 		body: facts.length > 0 ? facts.join(" · ") : "Open spooled to see the print",
 		path: Option.match(recorded, {
 			onNone: () => "/prints",
-			onSome: (job) => `/prints/${job.printJobId}`,
+			// Opening the page records nothing, so a preview of the link cannot answer for the owner.
+			onSome: (job) =>
+				outcome === "success" && Option.isSome(job.answerToken)
+					? `/prints/${job.printJobId}/answer?token=${encodeURIComponent(job.answerToken.value)}`
+					: `/prints/${job.printJobId}`,
 		}),
 	}
 }
@@ -86,14 +90,27 @@ const summary = (alerts: ReadonlyArray<AlertMessage>): AlertMessage => {
 export const alertMessage = (subject: AlertSubject): AlertMessage =>
 	AlertSubject.match(subject, {
 		PrintEnded: printEnded,
-		PrinterProblem: ({ plate, code }) => ({
+		PrinterProblem: ({ plate, code, text }) => ({
 			title: "Printer stopped on a problem",
-			body: Arr.getSomes([plate, Option.some(`printer code ${printerCode(code)}`)]).join(" · "),
+			body: Arr.getSomes([
+				plate,
+				Option.some(
+					Option.match(text, {
+						onNone: () => `printer code ${printerCode(code)}`,
+						onSome: (sentence) => `${sentence} (${printerCode(code)})`,
+					}),
+				),
+			]).join(" · "),
 			path: "/",
 		}),
 		PrinterLost: ({ plate }) => ({
 			title: "Printer lost during a print",
 			body: Arr.getSomes([plate, Option.some("no report for 5 minutes")]).join(" · "),
+			path: "/",
+		}),
+		FilamentShort: ({ plate, lines }) => ({
+			title: titled(plate, "may run out of filament"),
+			body: lines.join("\n"),
 			path: "/",
 		}),
 		Summary: ({ alerts }) => summary(alerts),

@@ -9,6 +9,7 @@ import {
 import type { PrinterStatus } from "../models/printer-report"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
+import { faultsOf } from "./printer-faults"
 import { stageWords } from "./printer-stage"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
@@ -66,11 +67,18 @@ export const readingOf = ({
 }: PrintTracker): PrinterReading => {
 	// The fields kept from an earlier connection may be out of date until the printer states them again.
 	const state = unseen ? "offline" : stateOf(latest.gcodeState)
+	const faults = unseen ? [] : faultsOf(latest)
 
-	if (state === "offline") return blankReading({ connected: true, state, updatedAt })
+	if (state === "offline") return blankReading({ connected: true, state, updatedAt, faults })
 
 	if (state === "idle") {
-		return blankReading({ connected: true, state, updatedAt, details: detailsOf(latest, state) })
+		return blankReading({
+			connected: true,
+			state,
+			updatedAt,
+			faults,
+			details: detailsOf(latest, state),
+		})
 	}
 
 	return new PrinterReading({
@@ -78,6 +86,7 @@ export const readingOf = ({
 		connected: true,
 		state,
 		updatedAt,
+		faults,
 		plate: printedPlateName(Option.fromNullishOr(latest.subtaskName)),
 		progressPercent: Option.fromNullishOr(latest.progress),
 		remainingMinutes: Option.fromNullishOr(latest.remainingMinutes),

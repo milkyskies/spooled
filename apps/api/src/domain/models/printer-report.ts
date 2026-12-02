@@ -19,6 +19,8 @@ export type PrinterStatus = {
 	readonly totalLayers?: number
 	readonly printError?: number
 	readonly failReason?: number
+	// Every health message the printer lists now. An empty list means none, and a report that leaves the list out keeps the earlier one.
+	readonly hms?: ReadonlyArray<{ readonly attr: number; readonly code: number }>
 	readonly startTime?: Date
 	// The printer's stage number, such as 7 for heating the nozzle.
 	readonly stage?: number

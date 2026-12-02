@@ -27,5 +27,6 @@ export const exampleQueueEntry = (
 		levelingOn: false,
 		firstLayerWatched: false,
 		readyToStart: false,
+		slotLines: [],
 		...fields,
 	})
