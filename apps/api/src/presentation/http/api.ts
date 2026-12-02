@@ -108,6 +108,7 @@ import { DuplicateNozzleSerial } from "../../domain/models/duplicate-nozzle-seri
 import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
 import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
+import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
 import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-workshop-item-name"
 import { Expense, ExpenseId } from "../../domain/models/expense"
 import { ExpenseNotFound } from "../../domain/models/expense-not-found"
@@ -201,6 +202,7 @@ import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spoo
 import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
+import { StudioFilament } from "../../domain/models/studio-filament"
 import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
@@ -404,11 +406,15 @@ const FilamentsGroup = HttpApiGroup.make("filaments").add(
 	HttpApiEndpoint.get("listFilaments", "/filaments", {
 		success: Schema.Array(Filament),
 	}),
+	HttpApiEndpoint.get("listStudioFilaments", "/filaments/studio", {
+		success: Schema.Array(StudioFilament),
+	}),
 	HttpApiEndpoint.post("createFilament", "/filaments", {
 		payload: CreateFilamentInput,
 		success: Filament.pipe(HttpApiSchema.status(201)),
 		error: [
 			DuplicateFilamentKey.pipe(HttpApiSchema.status(409)),
+			DuplicateStudioId.pipe(HttpApiSchema.status(409)),
 			TemperatureOutsideLimits.pipe(HttpApiSchema.status(422)),
 		],
 	}),

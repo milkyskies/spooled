@@ -36,7 +36,7 @@ import { Action } from "../../domain/models/action"
 import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
-import { Filament, FilamentId, Material } from "../../domain/models/filament"
+import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/models/filament"
 import {
 	type FittedBed,
 	type FittedNozzle,
@@ -408,6 +408,7 @@ const makeTestLive = (
 		Layer.succeed(FilamentRepository, {
 			findAll: () => Effect.sync(() => store.filaments),
 			findByKey: unused,
+			findByStudioId: unused,
 			update: unused,
 			insert: unused,
 		}),
@@ -948,6 +949,7 @@ const oneColour = [2]
 const whiteFilament = (updatedAt: Date) =>
 	new Filament({
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
+		studioId: StudioFilamentId.make("P0000000"),
 		key: whiteKey,
 		name: Name.make("Rapid PETG white"),
 		brand: Name.make("ELEGOO"),
@@ -2053,6 +2055,7 @@ describe("printer listener, which spool a print is charged to", () => {
 describe("printer listener, a spool that does not match its slot", () => {
 	const recordedAsPla = new Filament({
 		id: FilamentId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b12"),
+		studioId: StudioFilamentId.make("P0000000"),
 		key: whiteKey,
 		name: "PLA white",
 		brand: "Elegoo",

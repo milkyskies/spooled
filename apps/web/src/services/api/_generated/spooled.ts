@@ -4852,6 +4852,16 @@ export const FilamentEncodedNozzleSettingsItemDiameterMm = {
   '08': 0.8,
 } as const;
 
+export type FilamentEncodedNozzleSettingsItemRecipe = {
+  flowRatio?: number | null;
+  fanMinSpeedPercent?: number | null;
+  fanMaxSpeedPercent?: number | null;
+  overhangFanSpeedPercent?: number | null;
+  noFanFirstLayers?: number | null;
+  retractionLengthMm?: number | null;
+  retractionSpeedMmPerS?: number | null;
+};
+
 export type FilamentEncodedNozzleSettingsItem = {
   /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
   diameterMm: FilamentEncodedNozzleSettingsItemDiameterMm;
@@ -4863,6 +4873,7 @@ export type FilamentEncodedNozzleSettingsItem = {
      */
   slicerPreset: string;
   nozzleTemperatureC: number | null;
+  recipe?: FilamentEncodedNozzleSettingsItemRecipe;
 };
 
 /**
@@ -4944,6 +4955,11 @@ export interface FilamentEncoded {
      */
   key: string;
   /**
+     * The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.
+     * @pattern ^P[0-9a-f]{7}$
+     */
+  studioId: string;
+  /**
      * @minLength 1
      * @maxLength 200
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
@@ -4974,6 +4990,32 @@ export interface FilamentEncoded {
   updatedAt: string;
 }
 
+export type _DuplicateStudioIdEncodedTag = typeof _DuplicateStudioIdEncodedTag[keyof typeof _DuplicateStudioIdEncodedTag];
+
+
+export const _DuplicateStudioIdEncodedTag = {
+  DuplicateStudioId: 'DuplicateStudioId',
+} as const;
+
+export interface DuplicateStudioIdEncoded {
+  _tag: _DuplicateStudioIdEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+  /**
+     * The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.
+     * @pattern ^P[0-9a-f]{7}$
+     */
+  studioId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  takenBy: string;
+}
+
 export type _DuplicateFilamentKeyEncodedTag = typeof _DuplicateFilamentKeyEncodedTag[keyof typeof _DuplicateFilamentKeyEncodedTag];
 
 
@@ -4988,6 +5030,55 @@ export interface DuplicateFilamentKeyEncoded {
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
      */
   key: string;
+}
+
+/**
+ * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
+ */
+export type StudioFilamentEncodedDiameterMm = typeof StudioFilamentEncodedDiameterMm[keyof typeof StudioFilamentEncodedDiameterMm];
+
+
+export const StudioFilamentEncodedDiameterMm = {
+  '02': 0.2,
+  '04': 0.4,
+  '06': 0.6,
+  '08': 0.8,
+} as const;
+
+/**
+ * Every value spooled sets, under Bambu Studio's own setting names, such as nozzle_temperature, hot_plate_temp or filament_flow_ratio. A setting that is not listed keeps the base preset's value.
+ */
+export type StudioFilamentEncodedSettings = {[key: string]: number};
+
+export interface StudioFilamentEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  /**
+     * The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.
+     * @pattern ^P[0-9a-f]{7}$
+     */
+  studioId: string;
+  /**
+     * The name Bambu Studio shows: the filament's name and the printer part of the base preset, such as PETG black @BBL X2D 0.4 nozzle.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /**
+     * The Bambu Studio preset that every setting not listed comes from.
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  basePreset: string;
+  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
+  diameterMm: StudioFilamentEncodedDiameterMm;
+  /** Every value spooled sets, under Bambu Studio's own setting names, such as nozzle_temperature, hot_plate_temp or filament_flow_ratio. A setting that is not listed keeps the base preset's value. */
+  settings: StudioFilamentEncodedSettings;
 }
 
 export type ProductEncodedStatus = typeof ProductEncodedStatus[keyof typeof ProductEncodedStatus];
@@ -5774,6 +5865,16 @@ export const FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm = {
   '08': 0.8,
 } as const;
 
+export type FilamentsCreateFilamentBodyNozzleSettingsItemRecipe = {
+  flowRatio?: number | null;
+  fanMinSpeedPercent?: number | null;
+  fanMaxSpeedPercent?: number | null;
+  overhangFanSpeedPercent?: number | null;
+  noFanFirstLayers?: number | null;
+  retractionLengthMm?: number | null;
+  retractionSpeedMmPerS?: number | null;
+};
+
 export type FilamentsCreateFilamentBodyNozzleSettingsItem = {
   /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
   diameterMm: FilamentsCreateFilamentBodyNozzleSettingsItemDiameterMm;
@@ -5785,6 +5886,7 @@ export type FilamentsCreateFilamentBodyNozzleSettingsItem = {
      */
   slicerPreset: string;
   nozzleTemperatureC: number | null;
+  recipe?: FilamentsCreateFilamentBodyNozzleSettingsItemRecipe;
 };
 
 /**
@@ -5902,6 +6004,16 @@ export const FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm = {
   '08': 0.8,
 } as const;
 
+export type FilamentsUpdateFilamentBodyNozzleSettingsItemRecipe = {
+  flowRatio?: number | null;
+  fanMinSpeedPercent?: number | null;
+  fanMaxSpeedPercent?: number | null;
+  overhangFanSpeedPercent?: number | null;
+  noFanFirstLayers?: number | null;
+  retractionLengthMm?: number | null;
+  retractionSpeedMmPerS?: number | null;
+};
+
 export type FilamentsUpdateFilamentBodyNozzleSettingsItem = {
   /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
   diameterMm: FilamentsUpdateFilamentBodyNozzleSettingsItemDiameterMm;
@@ -5913,6 +6025,7 @@ export type FilamentsUpdateFilamentBodyNozzleSettingsItem = {
      */
   slicerPreset: string;
   nozzleTemperatureC: number | null;
+  recipe?: FilamentsUpdateFilamentBodyNozzleSettingsItemRecipe;
 };
 
 /**
@@ -9118,7 +9231,7 @@ export type filamentsCreateFilamentResponse201 = {
 }
 
 export type filamentsCreateFilamentResponse409 = {
-  data: DuplicateFilamentKeyEncoded
+  data: DuplicateFilamentKeyEncoded | DuplicateStudioIdEncoded
   status: 409
 }
 
@@ -9152,6 +9265,39 @@ export const filamentsCreateFilament = async (filamentsCreateFilamentBody: Filam
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(filamentsCreateFilamentBody)
+  }
+);}
+
+
+
+export type filamentsListStudioFilamentsResponse200 = {
+  data: StudioFilamentEncoded[]
+  status: 200
+}
+
+export type filamentsListStudioFilamentsResponseSuccess = (filamentsListStudioFilamentsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type filamentsListStudioFilamentsResponse = (filamentsListStudioFilamentsResponseSuccess)
+
+export const getFilamentsListStudioFilamentsUrl = () => {
+
+
+
+
+  return `/api/filaments/studio`
+}
+
+export const filamentsListStudioFilaments = async ( options?: Parameters<typeof apiFetch>[1]): Promise<filamentsListStudioFilamentsResponse> => {
+
+  return apiFetch<filamentsListStudioFilamentsResponse>(getFilamentsListStudioFilamentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

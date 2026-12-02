@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { Bed } from "@/models/bed"
-import { Filament, type FilamentTest } from "@/models/filament"
+import { Filament, type FilamentTest, noRecipe } from "@/models/filament"
 import { Fitted, FittedBed, FittedNozzle } from "@/models/fitted"
 import { Nozzle } from "@/models/nozzle"
 import { setupChecks } from "./filament-checks"
@@ -56,13 +56,16 @@ const test = (fields: Partial<FilamentTest>): FilamentTest => ({
 const filamentWith = (tests: ReadonlyArray<FilamentTest>, diameterMm = 0.4) =>
 	new Filament({
 		key: "petg",
+		studioId: "P0000000",
 		name: "PETG",
 		brand: "ELEGOO",
 		material: "PETG",
 		colourHex: undefined,
 		speckleColourHex: undefined,
 		notes: undefined,
-		nozzleSettings: [{ diameterMm, slicerPreset: "Generic PETG", nozzleTemperatureC: undefined }],
+		nozzleSettings: [
+			{ diameterMm, slicerPreset: "Generic PETG", nozzleTemperatureC: undefined, recipe: noRecipe },
+		],
 		bedSettings: [],
 		limits: undefined,
 		tests,

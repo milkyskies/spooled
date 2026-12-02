@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import type { Filament } from "../models/filament"
+import { noRecipe } from "../models/filament-recipe"
 import { FilamentTestId, type StoredFilamentTest } from "../models/filament-test"
 import { BedKey, Grams, NozzleKey } from "../models/values"
 import { exampleFilament } from "./example-filament"
@@ -77,7 +78,12 @@ describe("describeTests", () => {
 			currentWith({
 				nozzleSettings: [
 					...settings.nozzleSettings,
-					{ diameterMm: 0.6, slicerPreset: "Other", nozzleTemperatureC: Option.none() },
+					{
+						diameterMm: 0.6,
+						slicerPreset: "Other",
+						nozzleTemperatureC: Option.none(),
+						recipe: noRecipe,
+					},
 				],
 				bedSettings: settings.bedSettings.filter(({ usable }) => usable),
 			}),

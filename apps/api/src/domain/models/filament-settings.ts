@@ -1,5 +1,6 @@
-import { Schema } from "effect"
+import { Effect, Schema } from "effect"
 import { BedType } from "./bed"
+import { FilamentRecipe } from "./filament-recipe"
 import { NozzleDiameterMm } from "./nozzle"
 import { Name } from "./values"
 
@@ -30,6 +31,10 @@ export const FilamentNozzleSetting = Schema.Struct({
 	diameterMm: NozzleDiameterMm,
 	slicerPreset: SlicerPreset,
 	nozzleTemperatureC: Schema.OptionFromNullOr(NozzleTemperatureC),
+	recipe: FilamentRecipe.pipe(Schema.withDecodingDefaultKey(Effect.succeed({}))).annotate({
+		description:
+			"The fan, flow and retraction values that differ from the slicer preset. Leave out a value to keep the preset's. Leaving out recipe sets none.",
+	}),
 })
 export type FilamentNozzleSetting = typeof FilamentNozzleSetting.Type
 
