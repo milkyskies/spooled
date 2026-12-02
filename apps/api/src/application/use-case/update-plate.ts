@@ -89,7 +89,10 @@ const listsTheSame = (plate: PlateRecord, lines: ReadonlyArray<PlateOutputLine>)
 	plate.outputs.length === lines.length &&
 	plate.outputs.every((output) =>
 		lines.some(
-			(line) => line.productSku === output.productSku && line.quantity === output.quantity,
+			(line) =>
+				line.productSku === output.productSku &&
+				line.quantity === output.quantity &&
+				(line.way ?? 1) === output.way,
 		),
 	)
 

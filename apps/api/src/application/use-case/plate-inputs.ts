@@ -11,8 +11,14 @@ const PlateOutputLine = Schema.Struct({
 	productSku: Sku.annotate({ description: "The SKU of a product this plate prints." }),
 	quantity: Quantity.annotate({
 		description:
-			"How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.",
+			"How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way.",
 	}),
+	way: Schema.optionalKey(
+		Schema.Int.check(Schema.isGreaterThan(0)).annotate({
+			description:
+				"Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first.",
+		}),
+	),
 })
 export type PlateOutputLine = typeof PlateOutputLine.Type
 

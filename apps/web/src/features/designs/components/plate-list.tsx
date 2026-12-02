@@ -79,7 +79,10 @@ function PlateSheet(props: PlateSheetProps) {
 					<CostLine
 						label="Makes"
 						value={plate.outputs
-							.map((output) => `${output.quantity} × ${output.productSku}`)
+							.map(
+								(output) =>
+									`${output.quantity} × ${output.productSku}${output.way === 1 ? "" : `, way ${output.way}`}`,
+							)
 							.join(", ")}
 					/>
 				)}

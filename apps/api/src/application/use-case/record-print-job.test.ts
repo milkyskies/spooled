@@ -69,7 +69,7 @@ const plate = (suffix: string, name: string, quantity: number) =>
 		name,
 		minutes: Option.none(),
 		notes: Option.none(),
-		outputs: [{ productId: clip.id, productSku: clip.sku, quantity }],
+		outputs: [{ productId: clip.id, productSku: clip.sku, quantity, way: 1 }],
 		filaments: [],
 		slice: Option.none(),
 		outputsChangedAt: Option.none(),

@@ -165,7 +165,7 @@ const clipPlate = new PlateRecord({
 	outputsChangedAt: Option.none(),
 	createdAt: new Date(0),
 	updatedAt: new Date(0),
-	outputs: [clip(4)],
+	outputs: [{ ...clip(4), way: 1 }],
 	filaments: [],
 })
 
@@ -920,7 +920,12 @@ describe("correcting the result", () => {
 })
 
 const platePart = (suffix: number, name: string) =>
-	new PlateRecord({ ...clipPlate, id: PlateId.make(uuid(suffix)), name, outputs: [hook(1)] })
+	new PlateRecord({
+		...clipPlate,
+		id: PlateId.make(uuid(suffix)),
+		name,
+		outputs: [{ ...hook(1), way: 1 }],
+	})
 
 // A hook is made from a body and a lid, each printed on its own plate.
 const bodyPlate = platePart(32, "body")
