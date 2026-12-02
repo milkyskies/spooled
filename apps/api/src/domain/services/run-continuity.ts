@@ -101,18 +101,15 @@ const progressFell = (held: HeldRun, { status, phase }: Observation) =>
 			!(phase === "ended" && status.progress === 0),
 	)
 
-// The layer counter only goes up, and the layer count is fixed by the sliced file.
-const layersContradict = (held: HeldRun, { status, phase }: Observation) =>
+// The layer counter only goes up, and the layer count is fixed by the sliced file. A layer of 0 and a count of 0 mean "not reported", as the tracker reads them.
+const layersContradict = (held: HeldRun, { status }: Observation) =>
 	Option.exists(
 		held.lastLayer,
-		(before) =>
-			status.layer !== undefined &&
-			status.layer < before &&
-			!(phase === "ended" && status.layer === 0),
+		(before) => status.layer !== undefined && status.layer >= 1 && status.layer < before,
 	) ||
 	differs(
 		held.layerCount,
-		Option.fromNullishOr(status.totalLayers),
+		Option.fromNullishOr(status.totalLayers).pipe(Option.filter((count) => count > 0)),
 		(first, second) => first === second,
 	)
 

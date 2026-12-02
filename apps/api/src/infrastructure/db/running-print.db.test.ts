@@ -516,6 +516,26 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					}),
 			)
 
+			it.effect(
+				"ignores a layer of 0 and a layer count of 0 in the report of a restarted print",
+				() =>
+					Effect.gen(function* () {
+						yield* workshop
+
+						yield* server([...preparing, untimed({ layer: 30, totalLayers: 100, progress: 30 })])
+						yield* server(
+							[connected, untimed({ layer: 0, totalLayers: 0, progress: 40 }), finished],
+							{ after: "30 minutes" },
+						)
+						const state = yield* stored
+
+						expect(state).toMatchObject({
+							jobs: [{ needsReview: false, filaments: [{ grams: 53.22 }] }],
+							grams: [946.78],
+						})
+					}),
+			)
+
 			it.effect.each([
 				{ identity: "no job id", report: unnamed },
 				{
