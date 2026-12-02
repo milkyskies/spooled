@@ -1,4 +1,5 @@
 import { Data } from "effect"
+import type { SlotLine } from "@/models/slot-line"
 import type { LivePrinterStatus } from "@/services/api/_generated/spooled"
 
 export type PrinterState = "offline" | "idle" | "printing" | "paused" | "finished" | "failed"
@@ -14,6 +15,7 @@ export class PrinterStatus extends Data.Class<{
 	readonly startedAt: Date | undefined
 	readonly updatedAt: Date | undefined
 	readonly queueEntryId: string | undefined
+	readonly slotLines: ReadonlyArray<SlotLine>
 }> {
 	static fromApi(dto: LivePrinterStatus): PrinterStatus {
 		return new PrinterStatus({
@@ -27,6 +29,7 @@ export class PrinterStatus extends Data.Class<{
 			startedAt: dto.startedAt ? new Date(dto.startedAt) : undefined,
 			updatedAt: dto.updatedAt ? new Date(dto.updatedAt) : undefined,
 			queueEntryId: dto.queueEntryId ?? undefined,
+			slotLines: dto.slotLines,
 		})
 	}
 }

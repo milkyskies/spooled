@@ -35,6 +35,8 @@ export const AlertSubject = Schema.TaggedUnion({
 	// The code is the printer's own number for the error.
 	PrinterProblem: { plate, code: Schema.Int },
 	PrinterLost: { plate },
+	// The lines name the slots whose spool holds less than the plate needs, in words.
+	FilamentShort: { plate, lines: Schema.Array(Schema.String) },
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
 	Test: { phoneId: AlertPhoneId },

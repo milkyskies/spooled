@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
+import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatClock, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
@@ -100,6 +101,7 @@ export function PrinterCard() {
 		>
 			<div className="flex flex-col gap-4 tile p-4">
 				<PrinterBody status={status} />
+				<SlotWarning lines={status.slotLines} />
 				<PrintingWarning />
 				<AmsStrip />
 			</div>

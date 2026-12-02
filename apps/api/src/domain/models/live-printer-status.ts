@@ -1,5 +1,6 @@
 import { Option, Schema } from "effect"
 import { QueueEntryId } from "./queue-entry"
+import { SlotLine } from "./slot-line"
 
 export const PrinterState = Schema.Literals([
 	"offline",
@@ -26,7 +27,13 @@ export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading
 
 export class LivePrinterStatus extends PrinterReading.extend<LivePrinterStatus>(
 	"LivePrinterStatus",
-)({ queueEntryId: Schema.OptionFromNullOr(QueueEntryId) }) {}
+)({
+	queueEntryId: Schema.OptionFromNullOr(QueueEntryId),
+	slotLines: Schema.Array(SlotLine).annotate({
+		description:
+			"While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate.",
+	}),
+}) {}
 
 // A reading with nothing to say about a print, as when the printer is offline or idle.
 export const blankReading = ({

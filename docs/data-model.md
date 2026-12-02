@@ -67,6 +67,9 @@ One physical roll bought from a shop.
 
 - `id`, `filamentId` (FK filament), `shop` (such as "Amazon"), `purchasedOn` (date), `priceYen` (int), `netGrams` (numeric, the filament weight when new, such as 1000), `remainingGrams` (numeric, starts equal to `netGrams`), `status`: `sealed | open | empty`, `notes` (nullable).
 - `remainingGrams` never goes below 0. Deducting more than is left sets it to 0 and the use case still succeeds, because the real spool was evidently heavier than recorded.
+- `PATCH /api/spools/:id/purchase` and the tool `CorrectSpoolPurchase` correct `shop`, `purchasedOn`, `priceYen` and `netGrams`. The body carries `replaces`, the four purchase facts as the caller read them. A spool whose facts differ now answers 409 `SpoolPurchaseChanged` with the current facts, unless they already equal the requested ones. A `netGrams` below `remainingGrams` answers 422 `NetGramsBelowRemaining`. A correction that changes nothing writes nothing. `remainingGrams`, `status` and `notes` are never touched.
+- `POST /api/spools/:id/purchase-effect` and the tool `PreviewSpoolPurchase` take the same body and write nothing. Both return the effect: `printCount` (recorded prints with filament from the spool), `costChangeYen` (the sum over those prints of the new filament cost minus the old, each print rounded to whole yen as shown), `cashOutChangeYen`, and `years`, one entry per year report whose spool purchases change, with `closed` true for a year before the current Japan year. The preview and the saved correction compute the effect the same way.
+- No cost is stored on a print. Every cost reads the spool's price when it is read, so a correction reaches every print, product, design and report at once, and nothing remembers the old price.
 
 ### print_job (task 2)
 One run of the printer.

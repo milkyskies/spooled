@@ -1,15 +1,24 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
+import {
+	CorrectSpoolPurchaseInput,
+	correctSpoolPurchase,
+	previewSpoolPurchase,
+} from "../../application/use-case/correct-spool-purchase"
 import { ListSpoolsInput, listSpools } from "../../application/use-case/list-spools"
 import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
 import { FilamentNotFound } from "../../domain/models/filament-not-found"
+import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { ListedSpool, Spool } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
+import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
+import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
@@ -40,12 +49,41 @@ const AdjustSpoolTool = Tool.make("AdjustSpool", {
 	failure: SpoolNotFound,
 })
 
-export const SpoolsToolkit = Toolkit.make(RecordSpoolPurchaseTool, ListSpoolsTool, AdjustSpoolTool)
+const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetGramsBelowRemaining])
+
+const CorrectSpoolPurchaseTool = Tool.make("CorrectSpoolPurchase", {
+	description:
+		"Correct what was recorded about one spool's purchase, found by its id from ListSpools: its shop, purchase date, price in yen or net grams. Pass in replaces the four values as ListSpools showed them, and only the fields you change besides. Nothing is stored for costs: every print's cost, unit cost, margin, the cash total and the year report read the corrected price from now on. The result says how many prints use the spool, how much their cost changed in total and which year reports moved, naming a closed year so it can be told to the owner. The remaining grams, status and notes never move; use AdjustSpool for those.",
+	parameters: CorrectSpoolPurchaseInput,
+	success: CorrectedSpoolPurchase,
+	failure: purchaseFailures,
+})
+
+const PreviewSpoolPurchaseTool = Tool.make("PreviewSpoolPurchase", {
+	description:
+		"Say what CorrectSpoolPurchase would move, without saving: the prints that use the spool, the change in their cost, and the year reports that would change. Takes the same input as CorrectSpoolPurchase.",
+	parameters: CorrectSpoolPurchaseInput,
+	success: PurchaseEffect,
+	failure: purchaseFailures,
+}).annotate(Tool.Readonly, true)
+
+export const SpoolsToolkit = Toolkit.make(
+	RecordSpoolPurchaseTool,
+	ListSpoolsTool,
+	AdjustSpoolTool,
+	CorrectSpoolPurchaseTool,
+	PreviewSpoolPurchaseTool,
+)
 
 export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FilamentRepository | SpoolRepository | SpoolChargeRepository | Transactor | IdGenerator
+			| FilamentRepository
+			| PrintJobRepository
+			| SpoolRepository
+			| SpoolChargeRepository
+			| Transactor
+			| IdGenerator
 		>()
 
 		return {
@@ -62,6 +100,16 @@ export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 				),
 			AdjustSpool: (input) =>
 				adjustSpool(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			CorrectSpoolPurchase: (input) =>
+				correctSpoolPurchase(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			PreviewSpoolPurchase: (input) =>
+				previewSpoolPurchase(input).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

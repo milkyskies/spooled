@@ -14,6 +14,7 @@ const status = (state: PrinterState, connected = true) =>
 		startedAt: undefined,
 		updatedAt: undefined,
 		queueEntryId: undefined,
+		slotLines: [],
 	})
 
 describe("runningPrint", () => {
