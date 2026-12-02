@@ -578,7 +578,8 @@ const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {
 
 // The fields that name a print, and what the printer showed at rest, are forgotten, so one print's are never read as the next one's. An error is forgotten too, because it can be cleared while the printer is out of reach.
 const reconnect = (tracker: PrintTracker): Step => {
-	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, ...latest } = tracker.latest
+	const { taskId, jobId, subtaskId, subtaskName, startTime, printError, hms, ...latest } =
+		tracker.latest
 	const run = Option.map(tracker.run, (current) => ({
 		...current,
 		continuity: interrupted(current.continuity),

@@ -3,7 +3,9 @@ import { LivePrinterStatus, type PrinterReading } from "../../domain/models/live
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { describeFaults } from "./describe-faults"
 import { readQueue } from "./read-queue"
 
 const printingEntry = ({ state, plate }: PrinterReading) =>
@@ -23,12 +25,14 @@ const printingEntry = ({ state, plate }: PrinterReading) =>
 export const getPrinterStatus = (): Effect.Effect<
 	LivePrinterStatus,
 	DbError,
-	PrinterMonitor | QueueRepository | OrderRepository
+	PrinterMonitor | PrinterErrorTexts | QueueRepository | OrderRepository
 > =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const reading = yield* monitor.latest
 		const queueEntryId = yield* printingEntry(reading)
 
-		return new LivePrinterStatus({ ...reading, queueEntryId })
+		const faults = yield* describeFaults(reading.faults)
+
+		return new LivePrinterStatus({ ...reading, faults, queueEntryId })
 	}).pipe(Effect.withSpan("getPrinterStatus"))
