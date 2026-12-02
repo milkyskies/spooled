@@ -18,6 +18,8 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	printFailed: Schema.Boolean,
 	printerProblem: Schema.Boolean,
 	printerLost: Schema.Boolean,
+	// Off until the owner has chosen the intervals worth being told about.
+	upkeepDue: Schema.Boolean,
 	// Alerts stored before this one existed hold no value, and read as off.
 	filamentShort: Schema.Boolean.pipe(Schema.withDecodingDefaultKey(Effect.succeed(false))),
 	// Alerts stored before this one existed hold no value, and read as off.
@@ -31,6 +33,7 @@ export const AlertEvent = Schema.Literals([
 	"printFailed",
 	"printerProblem",
 	"printerLost",
+	"upkeepDue",
 	"filamentShort",
 	"slotMismatch",
 ])
@@ -41,6 +44,7 @@ export const defaultAlertSettings = new AlertSettings({
 	printFailed: true,
 	printerProblem: true,
 	printerLost: true,
+	upkeepDue: false,
 	filamentShort: false,
 	slotMismatch: false,
 	quietHours: Option.none(),

@@ -3,6 +3,7 @@ import type { BedNotFound } from "../../domain/models/bed-not-found"
 import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import type { PlateRecord } from "../../domain/models/plate"
+import type { PlateId } from "../../domain/models/plate-id"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import {
 	type PrintJobRecord,
@@ -34,6 +35,7 @@ import type { NozzleRepository } from "../../domain/repositories/nozzle-reposito
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
@@ -45,6 +47,7 @@ import { gramsMoved, storedGrams } from "../../domain/services/grams"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { matchPlate, PlateMatch } from "../../domain/services/match-plate"
+import { itemsMoved, plateSet, type SetRun, setStartedAt } from "../../domain/services/plate-set"
 import {
 	type CorrectablePrint,
 	fieldChanges,
@@ -226,40 +229,196 @@ const printedPlate = (job: PrintJobRecord, plates: ReadonlyArray<PlateRecord>) =
 			}),
 	})
 
-// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A print that was never successful takes what its plate lists.
+type Output = PrintJobRecord["outputs"][number]
+
+// A run that holds items of a product made from several plates, with the items it holds once the correction is made.
+type SettledRun = { readonly job: PrintJobRecord; readonly outputs: PrintJobRecord["outputs"] }
+
+type SetMove = {
+	readonly job: PrintJobRecord
+	readonly product: Pick<Output, "productId" | "productSku">
+	readonly change: number
+}
+
+// A run of a plate is counted in the order it was recorded, and the run that completes a set holds its items. Changing the result of one run can therefore move items between runs of the set, so the items are worked out again for the set as it is after the correction, and only the difference is applied.
+const setMoves = (
+	job: PrintJobRecord,
+	after: CorrectablePrint,
+	plates: ReadonlyArray<PlateRecord>,
+	plate: Option.Option<PlateRecord>,
+	products: ReadonlyArray<Output>,
+) =>
+	Effect.gen(function* () {
+		const printJobs = yield* PrintJobRepository
+		const moves: Array<SetMove> = []
+
+		for (const product of products) {
+			const set = plateSet(plates, product.productId)
+			const plateIds = set.map((member) => member.id)
+			const recordedFrom = setStartedAt(set)
+			const quantity =
+				set[0]?.outputs.find((output) => output.productId === product.productId)?.quantity ?? 1
+
+			// A run from before the set last grew, or one that cannot be placed in its plates, was never counted with the others.
+			const placed =
+				Option.exists(plate, (printed) => plateIds.includes(printed.id)) &&
+				job.createdAt.getTime() >= recordedFrom.getTime() &&
+				(job.outcome !== "success" || Option.exists(job.plateId, (id) => plateIds.includes(id)))
+
+			if (!placed || Option.isNone(plate)) {
+				return yield* new SetResultLocked({ productSkus: [product.productSku] })
+			}
+
+			const others = (yield* printJobs.findAll({ plateRuns: { plateIds, recordedFrom } })).filter(
+				(other) => other.id !== job.id,
+			)
+			const runOf = (
+				record: PrintJobRecord,
+				plateId: PlateId,
+				result: Pick<CorrectablePrint, "outcome" | "purpose">,
+			): SetRun => ({
+				id: record.id,
+				plateId,
+				createdAt: record.createdAt,
+				success: result.outcome === "success",
+				stock: result.purpose === "stock",
+			})
+			const recorded = others.flatMap((other) =>
+				Option.toArray(Option.map(other.plateId, (plateId) => runOf(other, plateId, other))),
+			)
+			const was = Option.toArray(Option.map(job.plateId, (plateId) => runOf(job, plateId, job)))
+			const moved = itemsMoved(set, quantity, {
+				before: [...recorded, ...was],
+				after: [...recorded, runOf(job, plate.value.id, after)],
+			})
+
+			for (const [id, change] of moved) {
+				const holder = id === job.id ? job : others.find((other) => other.id === id)
+
+				if (holder !== undefined) moves.push({ job: holder, product, change })
+			}
+		}
+
+		return moves
+	})
+
+// The items a run holds once the moves are applied. A run cannot hold fewer than none.
+const movedOutputs = (
+	record: PrintJobRecord,
+	outputs: PrintJobRecord["outputs"],
+	moves: ReadonlyArray<SetMove>,
+) =>
+	Effect.gen(function* () {
+		let settled = outputs
+
+		for (const move of moves.filter((candidate) => candidate.job.id === record.id)) {
+			const held =
+				settled.find((output) => output.productId === move.product.productId)?.quantity ?? 0
+			const quantity = held + move.change
+
+			if (quantity < 0) {
+				return yield* new SetResultLocked({ productSkus: [move.product.productSku] })
+			}
+
+			settled = [
+				...settled.filter((output) => output.productId !== move.product.productId),
+				...(quantity === 0 ? [] : [{ ...move.product, quantity }]),
+			].toSorted((a, b) => a.productSku.localeCompare(b.productSku))
+		}
+
+		return settled
+	})
+
+const sameItems = (left: PrintJobRecord["outputs"], right: PrintJobRecord["outputs"]) =>
+	left.length === right.length &&
+	left.every((item) =>
+		right.some((other) => other.productId === item.productId && other.quantity === item.quantity),
+	)
+
+// Only a successful print has finished items, so a result that crosses that line sets them aside or brings them back. A change of purpose moves a run in or out of the stock count, so it counts the sets again too. A print that was never successful takes what its plate lists. The items of a product made from several plates are the exception: they follow the sets that are complete, wherever they sit.
 const correctedItems = (job: PrintJobRecord, after: CorrectablePrint) =>
 	Effect.gen(function* () {
-		const unchanged = { outputs: job.outputs, plateId: job.plateId, notices: [] }
+		const noNotices: ReadonlyArray<PrintJobNotice> = []
+		const noOthers: ReadonlyArray<SettledRun> = []
+		const unchanged = {
+			outputs: job.outputs,
+			plateId: job.plateId,
+			notices: noNotices,
+			others: noOthers,
+		}
 		const wasSuccess = job.outcome === "success"
 
-		if (wasSuccess === (after.outcome === "success")) return unchanged
+		const sameResult = wasSuccess === (after.outcome === "success")
+		// A successful run that changes its purpose keeps its own items, but the sets it counts in are counted again.
+		const purposeMoved = wasSuccess && sameResult && job.purpose !== after.purpose
+
+		if (sameResult && !purposeMoved) return unchanged
 
 		const edits = yield* PrintJobEditRepository
 		const repository = yield* PlateRepository
 		const setAside = wasSuccess ? Option.none() : itemsSetAside(yield* edits.findByPrintJob(job.id))
 		const plates = yield* repository.findAll({})
 		const plate = printedPlate(job, plates)
-		const setSkus = setProducts(plates, [
-			...job.outputs,
-			...Option.getOrElse(setAside, () => []),
-			...Option.match(plate, { onNone: () => [], onSome: (found) => found.outputs }),
-		])
+		const listed = Option.match(plate, { onNone: () => [], onSome: (found) => found.outputs })
+		const named = [...job.outputs, ...Option.getOrElse(setAside, () => []), ...listed]
+		const setSkus = new Set(setProducts(plates, named))
+		const inSet = (output: Pick<Output, "productSku">) => setSkus.has(output.productSku)
+		const moves = yield* setMoves(
+			job,
+			after,
+			plates,
+			plate,
+			Arr.dedupeWith(named.filter(inSet), (a, b) => a.productId === b.productId),
+		)
+		const setItems = yield* movedOutputs(job, job.outputs.filter(inSet), moves)
+		const others = yield* Effect.forEach(
+			Arr.dedupeWith(
+				moves.filter((move) => move.job.id !== job.id).map((move) => move.job),
+				(a, b) => a.id === b.id,
+			),
+			(record) =>
+				movedOutputs(record, record.outputs, moves).pipe(
+					Effect.map((outputs): SettledRun => ({ job: record, outputs })),
+				),
+		)
+		const movedNotice: ReadonlyArray<PrintJobNotice> =
+			moves.length === 0
+				? []
+				: [
+						{
+							_tag: "ItemsMoved",
+							productSkus: Arr.dedupe(moves.map((move) => move.product.productSku)).toSorted(
+								(a, b) => a.localeCompare(b),
+							),
+						},
+					]
+		const kept = { ...unchanged, others, notices: movedNotice }
 
-		if (setSkus.length > 0) {
-			return yield* new SetResultLocked({ productSkus: setSkus })
+		if (purposeMoved) {
+			return { ...kept, outputs: [...job.outputs.filter((item) => !inSet(item)), ...setItems] }
 		}
 
-		if (wasSuccess) return { ...unchanged, outputs: [] }
+		if (wasSuccess) {
+			return { ...kept, outputs: setItems }
+		}
 
-		if (Option.isSome(setAside)) return { ...unchanged, outputs: setAside.value }
+		if (Option.isSome(setAside)) {
+			return { ...kept, outputs: [...setAside.value.filter((item) => !inSet(item)), ...setItems] }
+		}
 
 		if (Option.isNone(plate)) {
-			const notices: ReadonlyArray<PrintJobNotice> = [{ _tag: "ItemsUnknown" }]
-
-			return { ...unchanged, outputs: [], notices }
+			return {
+				...kept,
+				outputs: setItems,
+				notices: [...movedNotice, { _tag: "ItemsUnknown" as const }],
+			}
 		}
 
-		return { ...unchanged, outputs: plate.value.outputs, plateId: Option.some(plate.value.id) }
+		return {
+			...kept,
+			outputs: [...plate.value.outputs.filter((item) => !inSet(item)), ...setItems],
+			plateId: Option.some(plate.value.id),
+		}
 	})
 
 // The queue is never changed, so the owner is told when the print may have moved it.
@@ -292,33 +451,72 @@ const movementNote = (job: PrintJobRecord, after: CorrectablePrint) =>
 			: [`The job's purpose changed from ${job.purpose} to ${after.purpose}.`]),
 	].join(" ")
 
-// Movements are only ever added: these bring the job's net printed stock to what its result and purpose now call for.
+// Movements are only ever added: these bring the net printed stock of each affected job to what its result and purpose now call for. A run of a set can gain items while another loses them, so the stock that must still be there is checked for each product over all the jobs together.
 const planStock = (
 	job: PrintJobRecord,
 	after: CorrectablePrint,
-	outputs: PrintJobRecord["outputs"],
+	items: {
+		readonly outputs: PrintJobRecord["outputs"]
+		readonly others: ReadonlyArray<SettledRun>
+	},
 ) =>
 	Effect.gen(function* () {
 		const stock = yield* StockRepository
+		const resultChanged = job.outcome !== after.outcome || job.purpose !== after.purpose
+		const affected = [
+			// An unchanged result and purpose move nothing, so an old job keeps the movements it was recorded with.
+			...(resultChanged
+				? [{ job, purpose: after.purpose, outputs: items.outputs, note: movementNote(job, after) }]
+				: []),
+			...items.others.map((other) => ({
+				job: other.job,
+				purpose: other.job.purpose,
+				outputs: other.outputs,
+				note: "A run of the same set changed its result, so the finished items moved between its runs.",
+			})),
+		]
+		const planned = yield* Effect.forEach(affected, (entry) =>
+			Effect.gen(function* () {
+				const printed = yield* stock.findMovements({ printJobId: entry.job.id, reason: "printed" })
 
-		// An unchanged result and purpose move nothing, so an old job keeps the movements it was recorded with.
-		if (job.outcome === after.outcome && job.purpose === after.purpose) return []
-
-		const printed = yield* stock.findMovements({ printJobId: job.id, reason: "printed" })
-		const corrections = stockCorrections({ purpose: after.purpose, outputs }, printed)
-		const counted = (yield* Effect.forEach(corrections, ({ productId }) =>
+				return {
+					...entry,
+					corrections: stockCorrections(
+						{ purpose: entry.purpose, outputs: entry.outputs },
+						printed,
+					),
+				}
+			}),
+		)
+		const corrections = planned.flatMap((entry) => entry.corrections)
+		const totals = Arr.dedupe(corrections.map((correction) => correction.productId)).map(
+			(productId) => ({
+				productId,
+				quantity: corrections
+					.filter((correction) => correction.productId === productId)
+					.reduce((sum, correction) => sum + correction.quantity, 0),
+			}),
+		)
+		const counted = (yield* Effect.forEach(totals, ({ productId }) =>
 			stock.findStock({ productId }),
 		)).flat()
-		const shortages = stockShortages(corrections, counted)
+		const shortages = stockShortages(totals, counted)
 
 		if (shortages.length > 0) {
 			return yield* new StockAlreadyGone({ shortages })
 		}
 
-		return corrections.flatMap((correction) =>
-			counted
-				.filter((row) => row.productId === correction.productId)
-				.map(({ productSku }) => ({ ...correction, productSku })),
+		return planned.flatMap((entry) =>
+			entry.corrections.flatMap((correction) =>
+				counted
+					.filter((row) => row.productId === correction.productId)
+					.map(({ productSku }) => ({
+						...correction,
+						productSku,
+						printJobId: entry.job.id,
+						note: entry.note,
+					})),
+			),
 		)
 	})
 
@@ -392,7 +590,7 @@ const planSpools = (
 	})
 
 // Runs inside one transaction, so the print, the spool weights, the stock and the history change together or not at all. The queue lock keeps a run being recorded from counting plate runs while one changes, and the row lock keeps two corrections of one job apart.
-const correct = (input: UpdatePrintJobInput) =>
+export const correctPrintJob = (input: UpdatePrintJobInput) =>
 	Effect.gen(function* () {
 		const printJobs = yield* PrintJobRepository
 		const queue = yield* QueueRepository
@@ -426,11 +624,13 @@ const correct = (input: UpdatePrintJobInput) =>
 		yield* requireEndAfterStart(job, after)
 
 		const items = yield* correctedItems(job, after)
-		const stockPlan = yield* planStock(job, after, items.outputs)
+		const stockPlan = yield* planStock(job, after, items)
 		const spoolPlan = yield* planSpools(job, after, {
 			changeWeights: input.changeSpoolWeights ?? true,
 		})
-		const crossedSuccess = (job.outcome === "success") !== (after.outcome === "success")
+		const itemsChanged =
+			(job.outcome === "success") !== (after.outcome === "success") ||
+			!sameItems(job.outputs, items.outputs)
 		const queueLeftAlone = yield* queueNotices(job, after)
 		const at = DateTime.toDateUtc(yield* DateTime.now)
 
@@ -449,22 +649,30 @@ const correct = (input: UpdatePrintJobInput) =>
 			rightNozzleId: after.rightNozzleId,
 			bedId: after.bedId,
 			...(spoolPlan.moved.length === 0 ? {} : { filaments: after.filaments }),
-			...(crossedSuccess ? { outputs: items.outputs } : {}),
+			...(itemsChanged ? { outputs: items.outputs } : {}),
 		})
 
-		const movements = yield* Effect.forEach(stockPlan, ({ productId, quantity }) =>
-			ids.nextId().pipe(
-				Effect.map((movementId) => ({
-					id: StockMovementId.make(movementId),
-					productId,
-					quantity,
-					reason: "printed" as const,
-					printJobId: Option.some(id),
-					orderId: Option.none(),
-					at,
-					notes: Option.some(movementNote(job, after)),
-				})),
-			),
+		yield* Effect.forEach(
+			items.others,
+			(other) => printJobs.update(other.job.id, { outputs: other.outputs }),
+			{ discard: true },
+		)
+
+		const movements = yield* Effect.forEach(
+			stockPlan,
+			({ productId, quantity, printJobId, note }) =>
+				ids.nextId().pipe(
+					Effect.map((movementId) => ({
+						id: StockMovementId.make(movementId),
+						productId,
+						quantity,
+						reason: "printed" as const,
+						printJobId: Option.some(printJobId),
+						orderId: Option.none(),
+						at,
+						notes: Option.some(note),
+					})),
+				),
 		)
 
 		yield* stock.insert(movements)
@@ -477,9 +685,10 @@ const correct = (input: UpdatePrintJobInput) =>
 
 		yield* charges.save(id, spoolPlan.charges)
 
-		const stockChanges: ReadonlyArray<PrintStockChange> = stockPlan.map(
-			({ productSku, quantity }) => ({ productSku, quantity }),
-		)
+		const stockChangesOf = (jobId: PrintJobId): ReadonlyArray<PrintStockChange> =>
+			stockPlan
+				.filter((row) => row.printJobId === jobId)
+				.map(({ productSku, quantity }) => ({ productSku, quantity }))
 		const edit = new PrintJobEdit({
 			id: PrintJobEditId.make(yield* ids.nextId()),
 			printJobId: id,
@@ -487,16 +696,36 @@ const correct = (input: UpdatePrintJobInput) =>
 			at,
 			changes: [
 				...changes,
-				...(crossedSuccess
+				...(itemsChanged
 					? [{ field: "items" as const, from: job.outputs, to: items.outputs }]
 					: []),
 			],
 			spoolWeights: spoolPlan.weights,
-			stock: stockChanges,
+			stock: stockChangesOf(id),
 			notices: [...items.notices, ...spoolPlan.notices, ...queueLeftAlone],
 		})
 
 		yield* edits.insert(edit)
+
+		yield* Effect.forEach(
+			items.others,
+			(other) =>
+				Effect.gen(function* () {
+					const sibling = new PrintJobEdit({
+						id: PrintJobEditId.make(yield* ids.nextId()),
+						printJobId: other.job.id,
+						actor: actor.name,
+						at,
+						changes: [{ field: "items", from: other.job.outputs, to: other.outputs }],
+						spoolWeights: [],
+						stock: stockChangesOf(other.job.id),
+						notices: items.notices,
+					})
+
+					yield* edits.insert(sibling)
+				}),
+			{ discard: true },
+		)
 
 		const changed = yield* printJobs.findById(id)
 
@@ -505,6 +734,30 @@ const correct = (input: UpdatePrintJobInput) =>
 		}
 
 		return { job: changed.value, edit: Option.some(edit) }
+	})
+
+// A result changed by hand answers the question about the print, and wins over an alert link tapped later. The question's row is locked before the queue, in the same order as an answer, so the two cannot wait on each other.
+const correctByHand = (input: UpdatePrintJobInput) =>
+	Effect.gen(function* () {
+		const questions = yield* PrintQuestionRepository
+		const actor = yield* CurrentActor
+		const { id } = input
+
+		const asked = yield* questions.findForUpdate(id)
+		const corrected = yield* correctPrintJob(input)
+		const resultChanged = Option.exists(corrected.edit, (edit) =>
+			edit.changes.some((change) => change.field === "outcome"),
+		)
+
+		if (resultChanged && Option.exists(asked, (question) => Option.isNone(question.answeredAt))) {
+			yield* questions.answer(id, {
+				answer: corrected.job.outcome === "success" ? "good" : "failed",
+				by: actor.name,
+				at: DateTime.toDateUtc(yield* DateTime.now),
+			})
+		}
+
+		return corrected
 	})
 
 export const updatePrintJob = (
@@ -523,6 +776,7 @@ export const updatePrintJob = (
 	| BedNotFound,
 	| PrintJobRepository
 	| PrintJobEditRepository
+	| PrintQuestionRepository
 	| QueueRepository
 	| PlateRepository
 	| SpoolRepository
@@ -536,7 +790,7 @@ export const updatePrintJob = (
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
-		const { job, edit } = yield* transactor.run(correct(input))
+		const { job, edit } = yield* transactor.run(correctByHand(input))
 		const settings = yield* getSettings({})
 
 		return new CorrectedPrintJob({ ...withCosts(job, settings), edit })

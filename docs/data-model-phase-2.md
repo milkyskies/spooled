@@ -116,10 +116,10 @@ Built after C is merged.
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
 - When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the [run's ids](#running-prints) and its start second, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
-- A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
+- A failed or cancelled print records the grams of the layers it reached. The sliced file's feed up to the last layer, divided by the whole feed of each filament, gives the share, and `gramsEstimate` is `layers`. When the file cannot give a share, a print that reported its layer count is charged the plate's grams times the layers printed over all layers, with `gramsEstimate: layer-count` and `needsReview` (a file whose layer count differs from the printer's is the same case). A print that reported no layer falls back to the progress (`mc_percent`), with `gramsEstimate: progress`. A print that fails before the first layer stores no layer, so it takes the progress share too. The layer in progress counts in full, and the feed before layer 1 is part of the whole. The charge goes through the same code as any other charge.
 
 ### Running prints
-A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
+A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. The row also holds the highest layer the printer reported (`lastLayer`) and the layer count it reported (`layerCount`), both optional in the stored JSON. A layer counts only while the print runs, from 1 up to the count, with the progress between 0 and 100, so a stale layer at the start and a reset to 0 at the end are ignored. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
 
 - A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the [ids and start time](#ids-of-a-run), the `printerJobId`, the plate name, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
 - Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
@@ -330,7 +330,7 @@ The owner prints for the business and for themselves on one printer, and one des
 - `test`: a trial print for the business.
 - [Part O](#o-correcting-a-print) says how `UpdatePrintJob` changes a recorded job.
 - A change of `purpose` or `outcome` appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. A change of purpose never changes spool grams.
-- A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
+- A change moves outputs between jobs only for a product made from several plates. Its items sit on the run that completed each set, counted over the runs for stock in the order they were recorded, and a change of result or purpose counts them again. A purpose change counts the run in or out of the stock count, so the run that holds the item can change. A run whose outputs change this way gets its own `printed` movements and its own history row.
 - A job recorded before this rule keeps its movements until its purpose or result changes.
 
 ### Own prints
@@ -479,7 +479,7 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
 - Changed grams move the spool and the job's charge on that spool, as the next section describes.
 - A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
-- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
+- A change of `outcome` or `purpose` on a run of a product made from several plates moves the items of the product between the runs of its set, and adds the notice `ItemsMoved` with the products. It answers 409 `SetResultLocked`, and nothing is written, when the run was recorded before the product had all its plates, because the run cannot belong to a set. `failed` and `cancelled` can still be exchanged.
 - A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
 - The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
 - Costs are worked out on every read, so they follow the correction.
@@ -504,6 +504,19 @@ The charge of one job on one spool. Recording a job writes a row for each spool.
 
 A job recorded before the table existed has no row. Its charge counts as its grams.
 
+### print_question
+The question asked after a finished print: how did it come out. One row for each print the printer reported. A print recorded by hand or before the table has none.
+
+- `printJobId` (primary key, FK print_job, cascade delete), `token` (text, unique, the proof in the alert link), `askedAt`.
+- `answer` (nullable: `good | failed`), `answeredAt` (nullable), `answeredBy` (nullable, the name of the API key).
+- Partial index on `askedAt` where `answeredAt` is null, for the open questions.
+
+The token is stored here only. No print job, tool or list returns it, so an assistant cannot answer. The alert's subject also carries it, in `recorded.answerToken`.
+
+An answer goes through the correction of a print, in one transaction with the row's lock: `good` sets the result to `success` and clears the failure reason, `failed` keeps a cancelled result and otherwise sets `failed`, with an optional failure reason. Stock and spool grams change only by the rules of that correction. A correction the rules refuse refuses the whole answer, and so does a print that changed after `seenUpdatedAt`. A hand edit of the result closes an open question the same way, in its transaction (the question's row is locked first, then the print's). The first answer stands: a token only ever gives the first answer, and a second answer without the replacement fails with the stored answer. A replacement carries no token and names the `answeredAt` the caller saw (`replaces`).
+
+Endpoints: `GET /api/print-questions` (open questions, oldest first), `GET /api/print-jobs/:id/question`, `POST /api/print-jobs/:id/question/answer` with `answer`, `failureReason`, `token`, `replaces` and `seenUpdatedAt` (required, the print's `updatedAt` the caller showed). Errors: 403 wrong token, 404 no question, 409 already answered (with the answer), a print that changed since it was shown, or a refused correction, 422 the print would end before it starts.
+
 ### print_job_edit
 One saved correction. Rows are only added.
 
@@ -511,7 +524,7 @@ One saved correction. Rows are only added.
 - `changes` (jsonb): one `{ field, from, to }` for each changed field. A `grams` change also names its `spoolId`, and null means the job did not use the spool. An `items` change lists the outputs before and after a change that crossed `success`.
 - `spoolWeights` (jsonb): `{ spoolId, fromGrams, toGrams }` for each spool that moved.
 - `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
-- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
+- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsMoved`, `ItemsUnknown`.
 
 The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.
 
@@ -528,7 +541,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort` and `slotMismatch`, which are off.
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -538,6 +551,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
 | Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
 | Spool does not match its slot | After a tray report that changed a slot, when a mismatch (see [G](#g-slots-from-the-ams-report)) has no alert yet. Off by default | `mismatch:`, the slot, the spool's id and what the printer reported |
+| Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#s-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
@@ -575,3 +589,36 @@ Colour names, spool search and the reorder forecast store nothing about spools. 
 - **Queue need.** The grams the plates of `queued` entries need of the filament, from the plates' estimates.
 
 The settings are the `setting` row with the key `reorder`: `deliveryDays` (default 5), `marginDays` (default 14) and `unwatched`, the filament keys left off the forecast. `PATCH /api/reorder/settings` and the tool `UpdateReorderSettings` change the days, add keys with `stopWatching` and remove them with `startWatching`. A key in both lists is watched. Nothing orders filament.
+
+## R. Print statistics
+
+`GET /api/reports/print-statistics` and the tool `GetPrintStatistics` count the recorded prints, all time or for one `year`, the year of `startedAt` in Japan. Nothing is stored. Every figure is worked out from the recorded prints when asked.
+
+- A run counts as `stock` when its purpose is `stock` and it is not flagged for review. Every other run is listed apart, under `review` first (a run flagged for review, whatever its purpose), then `test`, `personal` or `gift`. Apart groups never add to the stock figures.
+- A group holds `runs`, `completed`, `failed`, `cancelled`, `minutes` and `grams`. Cancelled runs stay out of `successRatePercent`, which is completed divided by completed plus failed, rounded to one decimal. It is null when no run completed or failed.
+- `runsWithoutMinutes` and `runsWithoutGrams` count the runs that lack the figure, so a reader can tell that the minutes or grams are at least what is shown. Grams are summed exactly.
+- The report lists the stock figures by month (newest first), by design (most runs first, a run of no design under a null slug) and the grams per filament (most grams first). No money figure is part of it.
+
+## S. Upkeep
+
+Reminders from print hours. A reminder never acts on the printer.
+
+### upkeep_task
+`id`, `name`, `note`, `owner_kind` (`printer`, `nozzle` or `bed`), `nozzle_id` or `bed_id` (exactly the one the owner kind names), `interval_hours` and `interval_source`, and the timestamps. A task with an interval must have a source, and a task without one is only a reminder. spooled ships no task and no interval.
+
+### upkeep_log
+`id`, `task_id` (null once the task is deleted), `task_name` and `owner_name` as they were, `done_at`, `minutes_at_done`, `comment` and `done_by` (`owner` or an assistant's name). A log row is never changed. The owner may delete one.
+
+### Counting
+- Hours are the `minutes` of recorded runs. A failed or cancelled run counts, because the machine moved. A run with no minutes counts for nothing and is counted in `runsWithoutMinutes`.
+- The printer counts every run plus its baseline. The baseline is stored as `printerBaselineMinutes` in the `setting` table, set in whole hours by `PUT /api/upkeep/printer-baseline`.
+- A nozzle counts every run that had it fitted on either side, and a build plate every run that had it fitted. A run that did not record the item counts for the printer only. A swap splits the hours, because each item keeps the runs it was fitted for.
+- Marking a task done writes a log row holding the owner's minutes at that moment. The task's hours are the owner's minutes now minus the minutes of its newest log row, never below zero. Deleting that row returns the task to the row before.
+- A task is `due` when its hours reach `interval_hours` times 60 minutes, `ok` before, and `noInterval` without an interval. A task never turns due without an interval.
+- Nothing is kept in memory, so a restart changes no hours.
+
+### Alert
+A reported print that is stored brings its alert in the same transaction. A task alerts when the print took it from below its interval to at or above it. A task that was already due stays quiet, and a print on another nozzle or build plate does not count for a task of this one. Jobs entered by hand do not alert.
+
+### Routes
+`GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.

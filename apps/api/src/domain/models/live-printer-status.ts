@@ -1,4 +1,5 @@
 import { Option, Schema } from "effect"
+import { PrinterFault } from "./printer-fault"
 import { QueueEntryId } from "./queue-entry"
 import { SlotLine } from "./slot-line"
 
@@ -23,6 +24,7 @@ export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading
 	totalLayers: Schema.OptionFromNullOr(Schema.Int),
 	startedAt: Schema.OptionFromNullOr(Schema.Date),
 	updatedAt: Schema.OptionFromNullOr(Schema.Date),
+	faults: Schema.Array(PrinterFault),
 }) {}
 
 export class LivePrinterStatus extends PrinterReading.extend<LivePrinterStatus>(
@@ -40,7 +42,9 @@ export const blankReading = ({
 	connected,
 	state,
 	updatedAt,
-}: Pick<PrinterReading, "connected" | "state" | "updatedAt">) =>
+	faults = [],
+}: Pick<PrinterReading, "connected" | "state" | "updatedAt"> &
+	Partial<Pick<PrinterReading, "faults">>) =>
 	new PrinterReading({
 		connected,
 		state,
@@ -51,4 +55,5 @@ export const blankReading = ({
 		layer: Option.none(),
 		totalLayers: Option.none(),
 		startedAt: Option.none(),
+		faults,
 	})

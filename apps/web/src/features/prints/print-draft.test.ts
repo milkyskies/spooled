@@ -7,6 +7,7 @@ import {
 	newerFields,
 	problemsOf,
 	rebase,
+	totalGrams,
 } from "@/features/prints/print-draft"
 
 const spoolId = "019ab000-0000-7000-8000-00000000000a"
@@ -135,5 +136,17 @@ describe("a print that changed since the form opened", () => {
 			notes: "mine",
 			bedKey: "textured-pei",
 		})
+	})
+})
+
+describe("the grams of a print on two spools", () => {
+	test("add up without float noise", () => {
+		expect(
+			totalGrams([
+				{ row: "a", spoolId: "spool-a", grams: "20.1" },
+				{ row: "b", spoolId: "spool-b", grams: "17,9" },
+				{ row: "c", spoolId: "", grams: "5" },
+			]),
+		).toBe(38)
 	})
 })

@@ -8,11 +8,12 @@ import type { PrinterSlotRepository } from "../../domain/repositories/printer-sl
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import type { PrinterMonitor } from "../../domain/services/printer-monitor"
 
 const GetPrinterStatusTool = Tool.make("GetPrinterStatus", {
 	description:
-		"Read what the printer is doing right now, from its latest report: state, plate, progress, minutes left, layers, start time the queue entry being printed and slotLines, which warn when a slot holds fewer grams than the plate needs. updatedAt is when the last report arrived. offline means nothing is known: the printer is unreachable or has not reported yet, the listener is not set up, or this server runs over stdio, which has no listener. connected tells an open connection apart from none. A null field is one the printer has not said, and the print fields are all null while offline or idle.",
+		"Read what the printer is doing right now, from its latest report: state, plate, progress, minutes left, layers, start time and the queue entry being printed, slotLines, which warn when a slot holds fewer grams than the plate needs, and faults, the errors the printer lists now with their code as its screen shows it and Bambu's sentence (text is null when Bambu's table has none). updatedAt is when the last report arrived. offline means nothing is known: the printer is unreachable or has not reported yet, the listener is not set up, or this server runs over stdio, which has no listener. connected tells an open connection apart from none. A null field is one the printer has not said, and the print fields are all null while offline or idle.",
 	success: LivePrinterStatus,
 }).annotate(Tool.Readonly, true)
 
@@ -28,6 +29,7 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			| PrinterSlotRepository
 			| SpoolRepository
 			| FilamentRepository
+			| PrinterErrorTexts
 		>()
 
 		return {

@@ -7,7 +7,9 @@ import type { PrinterSlotRepository } from "../../domain/repositories/printer-sl
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { describeFaults } from "./describe-faults"
 import { readQueue } from "./read-queue"
 import { readRunSlotLines } from "./read-run-slot-lines"
 
@@ -48,6 +50,7 @@ export const getPrinterStatus = (): Effect.Effect<
 	| PrinterSlotRepository
 	| SpoolRepository
 	| FilamentRepository
+	| PrinterErrorTexts
 > =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
@@ -55,6 +58,7 @@ export const getPrinterStatus = (): Effect.Effect<
 		const queueEntryId = yield* printingEntry(reading)
 
 		const slotLines = yield* slotLinesOfPrinting(reading)
+		const faults = yield* describeFaults(reading.faults)
 
-		return new LivePrinterStatus({ ...reading, queueEntryId, slotLines })
+		return new LivePrinterStatus({ ...reading, faults, queueEntryId, slotLines })
 	}).pipe(Effect.withSpan("getPrinterStatus"))

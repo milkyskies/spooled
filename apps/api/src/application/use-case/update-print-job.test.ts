@@ -30,6 +30,7 @@ import {
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobEditRepository } from "../../domain/repositories/print-job-edit-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
 import { QueueRepository, type QueueRun } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
@@ -266,7 +267,14 @@ const makeTestLive = (store: Store) => {
 		}),
 		Layer.succeed(PrintJobRepository, {
 			countPlateRuns: () => Effect.succeed(new Map()),
-			findAll: unused,
+			findAll: ({ plateRuns }) =>
+				Effect.sync(() =>
+					plateRuns !== undefined &&
+					Option.exists(store.job.plateId, (id) => plateRuns.plateIds.includes(id)) &&
+					store.job.createdAt.getTime() >= plateRuns.recordedFrom.getTime()
+						? [store.job]
+						: [],
+				),
 			findById: (id) =>
 				Effect.sync(() => Option.liftPredicate(store.job, (stored) => stored.id === id)),
 			findForUpdate: (id) =>
@@ -299,6 +307,14 @@ const makeTestLive = (store: Store) => {
 						updatedAt: new Date(store.job.updatedAt.getTime() + 1),
 					})
 				}),
+		}),
+		Layer.succeed(PrintQuestionRepository, {
+			insert: unused,
+			find: unused,
+			findForUpdate: () => Effect.succeed(Option.none()),
+			tokenOf: unused,
+			findOpen: unused,
+			answer: unused,
 		}),
 		Layer.succeed(PrintJobEditRepository, {
 			findByPrintJob: () => Effect.sync(() => store.edits.toReversed()),
@@ -929,31 +945,32 @@ describe("changing the result of a run of a product made from several plates", (
 	const run = (plate: PlateRecord, fields: Partial<PrintJobRecord>) =>
 		printed({ plate: Option.some(plate.name), plateId: Option.some(plate.id), ...fields })
 
-	it.effect("refuses it for a run that did not complete the item", () => {
+	it.effect("lets a run that completed nothing change its result, and moves no items", () => {
 		const store = makeStore({
 			job: run(bodyPlate, { outputs: [] }),
 			plates: [bodyPlate, lidPlate],
 		})
 
+		return using(
+			store,
+			Effect.gen(function* () {
+				const job = yield* correct(store, { outcome: "failed" })
+
+				expect(job.outcome).toBe("failed")
+				expect(inStock(store)).toStrictEqual([0, 0])
+				expect(job.edit.pipe(Option.map((edit) => edit.notices))).toStrictEqual(Option.some([]))
+			}),
+		)
+	})
+
+	it.effect("refuses it for a run recorded before its product gained a plate", () => {
+		const joined = new PlateRecord({ ...lidPlate, createdAt: new Date(5000) })
+		const store = makeStore({
+			job: run(bodyPlate, { outputs: [] }),
+			plates: [bodyPlate, joined],
+		})
+
 		return using(store, refused(store, "failed"))
-	})
-
-	it.effect("refuses it for the run that completed the item", () => {
-		const store = makeStore({
-			job: run(lidPlate, { outputs: [hook(1)] }),
-			plates: [bodyPlate, lidPlate],
-		})
-
-		return using(store, refused(store, "cancelled"))
-	})
-
-	it.effect("refuses to make a failed run successful when its plate is one of several", () => {
-		const store = makeStore({
-			job: unsuccessful("failed", { plate: Option.some("body") }),
-			plates: [bodyPlate, lidPlate],
-		})
-
-		return using(store, refused(store, "success"))
 	})
 
 	it.effect("refuses it for recorded items of such a product on a run that names no plate", () => {

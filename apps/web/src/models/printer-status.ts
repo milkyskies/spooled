@@ -4,6 +4,11 @@ import type { LivePrinterStatus } from "@/services/api/_generated/spooled"
 
 export type PrinterState = "offline" | "idle" | "printing" | "paused" | "finished" | "failed"
 
+export interface PrinterFault {
+	readonly code: string
+	readonly text: string | undefined
+}
+
 export class PrinterStatus extends Data.Class<{
 	readonly connected: boolean
 	readonly state: PrinterState
@@ -14,6 +19,7 @@ export class PrinterStatus extends Data.Class<{
 	readonly totalLayers: number | undefined
 	readonly startedAt: Date | undefined
 	readonly updatedAt: Date | undefined
+	readonly faults: ReadonlyArray<PrinterFault>
 	readonly queueEntryId: string | undefined
 	readonly slotLines: ReadonlyArray<SlotLine>
 }> {
@@ -28,6 +34,7 @@ export class PrinterStatus extends Data.Class<{
 			totalLayers: dto.totalLayers ?? undefined,
 			startedAt: dto.startedAt ? new Date(dto.startedAt) : undefined,
 			updatedAt: dto.updatedAt ? new Date(dto.updatedAt) : undefined,
+			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),
 			queueEntryId: dto.queueEntryId ?? undefined,
 			slotLines: dto.slotLines,
 		})
