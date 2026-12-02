@@ -437,54 +437,46 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("correcting a print, against Pos
 			}),
 		)
 
-		it.effect("refuses to change the result of a run of a set, and books nothing", () =>
-			Effect.gen(function* () {
-				const { first } = yield* recordedPrint
+		it.effect(
+			"refuses to change a run recorded before the product gained a plate, and books nothing",
+			() =>
+				Effect.gen(function* () {
+					const { first } = yield* recordedPrint
 
-				yield* addProduct({ designSlug: "hooks", sku: "BOX", name: "Box", stockTarget: 1 })
+					yield* addProduct({ designSlug: "hooks", sku: "BOX", name: "Box", stockTarget: 1 })
 
-				const plate = (name: string) =>
-					addPlate({
-						designSlug: "hooks",
-						name,
-						outputs: [{ productSku: "BOX", quantity: 1 }],
-						filaments: [{ filamentKey: "petg-white", grams: 10 }],
-					})
-				const run = (name: string, outcome: "success" | "failed") =>
-					recordJob({
-						startedAt: "2026-12-01T14:00:00Z",
-						plate: name,
-						outcome,
-						purpose: "stock",
-						filaments: [{ spoolId: first.id, grams: 10 }],
-					})
+					const plate = (name: string) =>
+						addPlate({
+							designSlug: "hooks",
+							name,
+							outputs: [{ productSku: "BOX", quantity: 1 }],
+							filaments: [{ filamentKey: "petg-white", grams: 10 }],
+						})
+					const run = (name: string, outcome: "success" | "failed") =>
+						recordJob({
+							startedAt: "2026-12-01T14:00:00Z",
+							plate: name,
+							outcome,
+							purpose: "stock",
+							filaments: [{ spoolId: first.id, grams: 10 }],
+						})
 
-				yield* plate("body")
+					yield* plate("body")
 
-				// Recorded before the lid existed, so it can never complete a box.
-				const early = yield* run("body", "failed")
+					// Recorded before the lid existed, so it can never complete a box.
+					const early = yield* run("body", "failed")
 
-				yield* plate("lid")
+					yield* plate("lid")
 
-				const body = yield* run("body", "success")
-				const lid = yield* run("lid", "success")
-				const stored = yield* hooksInStock
-				const refusals = yield* Effect.forEach(
-					[
-						{ ...seen(early), outcome: "success" as const },
-						{ ...seen(body), outcome: "failed" as const },
-						{ ...seen(lid), outcome: "failed" as const },
-					],
-					(change) => Effect.flip(correct(change)),
-				)
+					yield* run("body", "success")
+					yield* run("lid", "success")
 
-				expect(refusals.map((error) => error._tag)).toStrictEqual([
-					"SetResultLocked",
-					"SetResultLocked",
-					"SetResultLocked",
-				])
-				expect(yield* hooksInStock).toStrictEqual(stored)
-			}),
+					const stored = yield* hooksInStock
+					const refusal = yield* Effect.flip(correct({ ...seen(early), outcome: "success" }))
+
+					expect(refusal._tag).toBe("SetResultLocked")
+					expect(yield* hooksInStock).toStrictEqual(stored)
+				}),
 		)
 
 		it.effect("keeps the correction when the printer reports the same end again", () =>

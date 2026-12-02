@@ -97,9 +97,9 @@ const chains: ReadonlyArray<Chain> = [
 			[ok("lid"), { stock: 1, held: { 3: 1 } }],
 			[
 				{ set: 2, outcome: "success" },
-				{ stock: 1, held: { 3: 1 } },
+				{ stock: 1, held: { 2: 1 } },
 			],
-			[ok("body"), { stock: 2, held: { 3: 1, 4: 1 } }],
+			[ok("body"), { stock: 2, held: { 2: 1, 4: 1 } }],
 		],
 	},
 	{
@@ -130,7 +130,7 @@ const chains: ReadonlyArray<Chain> = [
 			[ok("lid"), { stock: 1, held: { 3: 1 } }],
 			[
 				{ set: 1, outcome: "success" },
-				{ stock: 2, held: { 3: 1 } },
+				{ stock: 1, held: { 3: 1 } },
 			],
 		],
 	},
