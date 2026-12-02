@@ -33,7 +33,7 @@ const plate = (suffix: string, name: string, quantity = 1, way = 1) =>
 		updatedAt: new Date(0),
 	})
 
-const paidOrder = (suffix: string, shipBy: string) =>
+const paidOrder = (suffix: string, shipBy: string, quantity = 1) =>
 	new OrderRecord({
 		id: OrderId.make(uuid(suffix)),
 		platformId: PlatformId.make(uuid("c1")),
@@ -52,7 +52,7 @@ const paidOrder = (suffix: string, shipBy: string) =>
 				productId: hotelId,
 				productSku: hotelSku,
 				listingId: Option.none(),
-				quantity: 1,
+				quantity,
 				unitPriceYen: Yen.make(500),
 				shipWithinDays: Option.none(),
 			},
@@ -196,6 +196,73 @@ describe("planQueue", () => {
 		)
 
 		expect(plan.runs).toStrictEqual([])
+	})
+
+	describe("a run queued for an order on another way", () => {
+		const a1 = plate("d1", "a1", 1, 1)
+		const b1 = plate("d2", "b1", 1, 1)
+		const c2 = plate("d3", "c2", 1, 2)
+		const d2 = plate("d4", "d2", 1, 2)
+		const forOrder = (order: ReturnType<typeof paidOrder>, queued: ReadonlyArray<PlateRecord>) =>
+			queued.map((queuedPlate, index) =>
+				entry({ plate: queuedPlate, orderId: Option.some(order.id) }, index + 1),
+			)
+
+		it("counts only the whole sets, so half of the order is still planned", () => {
+			const twoItems = paidOrder("f1", "2026-12-10", 2)
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -2,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(twoItems, [c2, d2]),
+					orders: [twoItems],
+				}),
+			)
+
+			expect(namesOf(plan.runs)).toStrictEqual(["b1"])
+		})
+
+		it("plans the missing plate of a set the owner started for the order", () => {
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -1,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(order, [c2]),
+					orders: [order],
+				}),
+			)
+
+			expect(namesOf(plan.runs)).toStrictEqual(["d2"])
+			expect(plan.runs.map((run) => run.orderId)).toStrictEqual([Option.some(order.id)])
+		})
+
+		it("plans the missing plate of a set queued for stock when no other way has history", () => {
+			const queued = entry({ plate: c2, orderId: Option.none() }, 1)
+			const plan = planQueue(books({ target: 1, plates: [a1, b1, c2, d2], entries: [queued] }))
+
+			expect(namesOf(plan.runs)).toStrictEqual(["d2"])
+		})
+
+		it("adds nothing once the whole set is queued for the order", () => {
+			const order = paidOrder("f1", "2026-12-10")
+			const plan = planQueue(
+				books({
+					target: 0,
+					stock: -1,
+					plates: [a1, b1, c2, d2],
+					runs: [[a1, 1]],
+					entries: forOrder(order, [c2, d2]),
+					orders: [order],
+				}),
+			)
+
+			expect(plan.runs).toStrictEqual([])
+		})
 	})
 
 	it("keeps to the way that already has a run queued, and never mixes the ways in one plan", () => {
