@@ -11,6 +11,8 @@ export interface PlateFilament {
 export interface PlateOutput {
 	readonly productSku: string
 	readonly quantity: number
+	// Plates that list the product with the same way make it together. Another way is an alternative.
+	readonly way: number
 }
 
 export class Plate extends Data.Class<{

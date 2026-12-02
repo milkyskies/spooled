@@ -8,11 +8,16 @@ export const PackagingItemId = Schema.String.check(Schema.isUUID()).pipe(
 )
 export type PackagingItemId = typeof PackagingItemId.Type
 
+// A packaging item ships with a product. A part is bought and goes into it, such as an ESP32 or a magnet.
+export const ItemKind = Schema.Literals(["packaging", "part"])
+export type ItemKind = typeof ItemKind.Type
+
 export class PackagingItem extends Schema.Class<PackagingItem>("PackagingItem")({
 	id: PackagingItemId,
 	name: Name,
 	unitCostYen: Yen,
 	notes: Schema.OptionFromNullOr(Schema.String),
+	kind: ItemKind,
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
 }) {}
@@ -22,6 +27,7 @@ export const PackagingLine = Schema.Struct({
 	productId: ProductId,
 	packagingItemId: PackagingItemId,
 	name: Name,
+	kind: ItemKind,
 	quantity: Quantity,
 	unitCostYen: Yen,
 })

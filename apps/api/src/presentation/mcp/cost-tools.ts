@@ -7,16 +7,16 @@ import type { DesignCostRepositories } from "../../application/use-case/read-des
 import { UpdateSettingsInput, updateSettings } from "../../application/use-case/update-settings"
 import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
-import { ProductCost } from "../../domain/models/product-cost"
+import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { Settings } from "../../domain/models/settings"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 
 const GetProductCostTool = Tool.make("GetProductCost", {
 	description:
-		"Read what one finished item of a product has cost to print for sale, by SKU: itemsProduced, directCostYen (the product's share of the successful stock jobs that made it, by quantity), failureShareYen (its share of failed and cancelled stock jobs of its design) and unitCostYen, which is null when no items were produced. Personal, gift and test prints are left out. Costs are filament plus electricity. Limit by job start time: startedFrom is included and startedBefore is excluded. Omit both for all time.",
+		"Read what one finished item of a product has cost to print for sale, by SKU: itemsProduced, directCostYen (the product's share of the successful stock jobs that made it, by quantity), failureShareYen (its share of failed and cancelled stock jobs of its design) and unitCostYen, which is null when no items were produced. Personal, gift and test prints are left out. Costs are filament plus electricity. madeOf shows what each filament (with its grams in one item), the electricity and the failures add to unitCostYen, and their yen add up to it. boughtWith lists the parts and packaging set for the product at today's prices, and totalYen is unitCostYen plus all of them, null while no item was produced. Limit by job start time: startedFrom is included and startedBefore is excluded. Omit both for all time.",
 	parameters: GetProductCostInput,
-	success: ProductCost,
+	success: ProductCostBreakdown,
 	failure: ProductNotFound,
 }).annotate(Tool.Readonly, true)
 

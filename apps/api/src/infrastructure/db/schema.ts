@@ -18,6 +18,7 @@ import {
 	uniqueIndex,
 	uuid,
 } from "drizzle-orm/pg-core"
+import { AgentWriteSubjectKind } from "../../domain/models/agent-write"
 import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
@@ -36,6 +37,7 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { ItemKind } from "../../domain/models/packaging"
 import type { Measurement } from "../../domain/models/plate-version"
 import { Verdict } from "../../domain/models/plate-version"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
@@ -397,11 +399,14 @@ export const plateOutputTable = pgTable(
 			.notNull()
 			.references(() => productTable.id),
 		quantity: integer("quantity").notNull(),
+		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
+		way: integer("way").notNull().default(1),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+		check("plate_output_way_check", sql`${table.way} > 0`),
 	],
 )
 
@@ -548,6 +553,22 @@ export const printJobOutputTable = pgTable(
 	],
 )
 
+export const printPhotoTable = pgTable(
+	"print_photo",
+	{
+		id: uuid("id").primaryKey(),
+		printJobId: printJobId(),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		byteCount: integer("byte_count").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("print_photo_print_job_id_created_at_idx").on(table.printJobId, table.createdAt),
+		check("print_photo_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
 // A print written down at its start and not yet recorded as a job. It is a table of its own so that no list or total can read it.
 export const runningPrintTable = pgTable("running_print", {
 	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
@@ -612,6 +633,54 @@ export const printJobEditTable = pgTable(
 		...timestamps(),
 	},
 	(table) => [index("print_job_edit_print_job_id_at_idx").on(table.printJobId, table.at)],
+)
+
+export const agentWriteTable = pgTable(
+	"agent_write",
+	{
+		id: uuid("id").primaryKey(),
+		actor: text("actor").notNull(),
+		tool: text("tool").notNull(),
+		subjectKind: text("subject_kind"),
+		subjectRef: text("subject_ref"),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("agent_write_actor_at_idx").on(table.actor, table.at),
+		index("agent_write_subject_idx").on(table.subjectKind, table.subjectRef, table.at),
+		check(
+			"agent_write_subject_check",
+			sql`(${table.subjectKind} is null) = (${table.subjectRef} is null)`,
+		),
+		check(
+			"agent_write_subject_kind_check",
+			isOneOf(table.subjectKind, AgentWriteSubjectKind.literals),
+		),
+	],
+)
+
+export const competitorSnapshotTable = pgTable(
+	"competitor_snapshot",
+	{
+		id: uuid("id").primaryKey(),
+		listingId: uuid("listing_id")
+			.notNull()
+			.references(() => listingTable.id),
+		shopName: text("shop_name").notNull(),
+		url: text("url").notNull(),
+		title: text("title").notNull(),
+		priceYen: integer("price_yen").notNull(),
+		imageUrls: text("image_urls").array().notNull().default(sql`'{}'`),
+		takenAt: timestamp("taken_at", { withTimezone: true, mode: "date" }).notNull(),
+		note: text("note"),
+		savedBy: text("saved_by").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("competitor_snapshot_listing_id_taken_at_idx").on(table.listingId, table.takenAt),
+		check("competitor_snapshot_price_yen_check", sql`${table.priceYen} >= 0`),
+	],
 )
 
 export const settingTable = pgTable("setting", {
@@ -839,13 +908,18 @@ export const stockMovementTable = pgTable(
 	],
 )
 
-export const packagingItemTable = pgTable("packaging_item", {
-	id: uuid("id").primaryKey(),
-	name: text("name").notNull().unique(),
-	unitCostYen: integer("unit_cost_yen").notNull(),
-	notes: text("notes"),
-	...timestamps(),
-})
+export const packagingItemTable = pgTable(
+	"packaging_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull().unique(),
+		unitCostYen: integer("unit_cost_yen").notNull(),
+		notes: text("notes"),
+		kind: text("kind").notNull().default("packaging"),
+		...timestamps(),
+	},
+	(table) => [check("packaging_item_kind_check", isOneOf(table.kind, ItemKind.literals))],
+)
 
 export const productPackagingTable = pgTable(
 	"product_packaging",
@@ -1062,6 +1136,7 @@ export const printerSlotTable = pgTable(
 		reportedColourHex: text("reported_colour_hex"),
 		reportedPresetId: text("reported_preset_id"),
 		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		emptySince: timestamp("empty_since", { withTimezone: true, mode: "date" }),
 		assignment: text("assignment").notNull().default("manual"),
 		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
 		...timestamps(),

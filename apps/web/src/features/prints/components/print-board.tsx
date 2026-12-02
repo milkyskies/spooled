@@ -12,6 +12,7 @@ import { Button } from "@/features/shared/ui/button"
 import { formatDayOfYear } from "@/lib/format"
 import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
 import { getPrintJobsQueryOptions } from "@/services/api/print-job/get-print-jobs-query-options"
+import { getPrintPhotoCountsQueryOptions } from "@/services/api/print-job/get-print-photo-counts-query-options"
 
 interface PrintBoardProps {
 	search: PrintsSearch
@@ -20,8 +21,12 @@ interface PrintBoardProps {
 
 export function PrintBoard(props: PrintBoardProps) {
 	const { search, onSearch } = props
-	const [jobs, designs] = useSuspenseQueries({
-		queries: [getPrintJobsQueryOptions(), getDesignsQueryOptions()],
+	const [jobs, designs, photoCounts] = useSuspenseQueries({
+		queries: [
+			getPrintJobsQueryOptions(),
+			getDesignsQueryOptions(),
+			getPrintPhotoCountsQueryOptions(),
+		],
 	})
 
 	if (jobs.data.length === 0) {
@@ -53,7 +58,12 @@ export function PrintBoard(props: PrintBoardProps) {
 					<h3 className="type-heading">{formatDayOfYear(group.day)}</h3>
 					<ul className="divide-y overflow-hidden tile">
 						{group.jobs.map((job) => (
-							<PrintRow key={job.id} job={job} search={search} />
+							<PrintRow
+								key={job.id}
+								job={job}
+								search={search}
+								photos={photoCounts.data.get(job.id) ?? 0}
+							/>
 						))}
 					</ul>
 				</section>

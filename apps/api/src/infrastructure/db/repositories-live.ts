@@ -1,9 +1,11 @@
 import { Layer } from "effect"
+import { AgentWriteRepositoryLive } from "./agent-write-repository"
 import { AlertPhoneRepositoryLive } from "./alert-phone-repository"
 import { AlertRepositoryLive } from "./alert-repository"
 import { AlertSettingsRepositoryLive } from "./alert-settings-repository"
 import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { BedRepositoryLive } from "./bed-repository"
+import { CompetitorSnapshotRepositoryLive } from "./competitor-snapshot-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { DesignSizeRepositoryLive } from "./design-size-repository"
@@ -22,6 +24,7 @@ import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrintPhotoRepositoryLive } from "./print-photo-repository"
 import { PrintQuestionRepositoryLive } from "./print-question-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
@@ -39,9 +42,11 @@ import { UpkeepRepositoryLive } from "./upkeep-repository"
 import { WorkshopItemRepositoryLive } from "./workshop-item-repository"
 
 export const RepositoriesLive = Layer.mergeAll(
+	AgentWriteRepositoryLive,
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	PrintPhotoRepositoryLive,
 	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,
@@ -55,6 +60,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	PlatformRepositoryLive,
 	PlatformRuleRepositoryLive,
 	ListingRepositoryLive,
+	CompetitorSnapshotRepositoryLive,
 	ListingImageRepositoryLive,
 	OrderRepositoryLive,
 	StockRepositoryLive,

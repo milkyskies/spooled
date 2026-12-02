@@ -7,12 +7,25 @@ import type { ProductId } from "../models/product"
 // Successful runs of each plate in one product's set, counted since the set last grew.
 export type PlateRuns = ReadonlyMap<PlateId, number>
 
-// Every plate that goes into one item of the product.
+// The way a plate makes a product, or undefined when the plate does not list it.
+export const wayOf = (plate: PlateRecord, productId: ProductId): number | undefined =>
+	plate.outputs.find((output) => output.productId === productId)?.way
+
+// The ways a product can be made, the lowest first.
+export const waysOf = (
+	plates: ReadonlyArray<PlateRecord>,
+	productId: ProductId,
+): ReadonlyArray<number> =>
+	Array.from(new Set(plates.flatMap((plate) => wayOf(plate, productId) ?? []))).toSorted(
+		(a, b) => a - b,
+	)
+
+// Every plate that goes into one item of the product made in one way.
 export const plateSet = (
 	plates: ReadonlyArray<PlateRecord>,
 	productId: ProductId,
-): ReadonlyArray<PlateRecord> =>
-	plates.filter((plate) => plate.outputs.some((output) => output.productId === productId))
+	way: number,
+): ReadonlyArray<PlateRecord> => plates.filter((plate) => wayOf(plate, productId) === way)
 
 const joinedAt = (plate: PlateRecord): Date =>
 	Option.getOrElse(plate.outputsChangedAt, () => plate.createdAt)

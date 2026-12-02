@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router"
 import { Alerts } from "@/features/alerts/components/alerts"
+import { Assistants } from "@/features/assistants/components/assistants"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 
 export const Route = createFileRoute("/_layout/settings")({
@@ -8,8 +9,13 @@ export const Route = createFileRoute("/_layout/settings")({
 
 function SettingsPage() {
 	return (
-		<PanelBoundary>
-			<Alerts />
-		</PanelBoundary>
+		<div className="flex flex-col gap-6">
+			<PanelBoundary>
+				<Alerts />
+			</PanelBoundary>
+			<PanelBoundary>
+				<Assistants />
+			</PanelBoundary>
+		</div>
 	)
 }

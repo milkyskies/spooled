@@ -47,7 +47,13 @@ import { gramsMoved, storedGrams } from "../../domain/services/grams"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { withCosts } from "../../domain/services/job-cost"
 import { matchPlate, PlateMatch } from "../../domain/services/match-plate"
-import { itemsMoved, plateSet, type SetRun, setStartedAt } from "../../domain/services/plate-set"
+import {
+	itemsMoved,
+	plateSet,
+	type SetRun,
+	setStartedAt,
+	wayOf,
+} from "../../domain/services/plate-set"
 import {
 	type CorrectablePrint,
 	fieldChanges,
@@ -253,7 +259,14 @@ const setMoves = (
 		const moves: Array<SetMove> = []
 
 		for (const product of products) {
-			const set = plateSet(plates, product.productId)
+			const way = Option.flatMap(plate, (printed) =>
+				Option.fromNullishOr(wayOf(printed, product.productId)),
+			)
+
+			if (Option.isNone(way))
+				return yield* new SetResultLocked({ productSkus: [product.productSku] })
+
+			const set = plateSet(plates, product.productId, way.value)
 			const plateIds = set.map((member) => member.id)
 			const recordedFrom = setStartedAt(set)
 			const quantity =

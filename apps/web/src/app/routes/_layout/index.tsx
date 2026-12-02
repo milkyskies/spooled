@@ -4,6 +4,7 @@ import { LateEntries } from "@/features/now/components/late-entries"
 import { NextUp } from "@/features/now/components/next-up"
 import { OrdersToShip } from "@/features/now/components/orders-to-ship"
 import { PrinterCard } from "@/features/now/components/printer-card"
+import { OwedPanel } from "@/features/queue/components/owed-panel"
 import { QueueBoard } from "@/features/queue/components/queue-board"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 
@@ -33,6 +34,9 @@ function NowPage() {
 			</div>
 			<PanelBoundary>
 				<QueueBoard />
+			</PanelBoundary>
+			<PanelBoundary>
+				<OwedPanel />
 			</PanelBoundary>
 		</div>
 	)

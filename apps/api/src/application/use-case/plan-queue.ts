@@ -13,6 +13,7 @@ import { Transactor } from "../../domain/repositories/transactor"
 import { checkEntries } from "../../domain/services/check-queue-entry"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { planQueue as planRuns } from "../../domain/services/plan-queue"
+import { waysOf } from "../../domain/services/plate-set"
 import { readPlateRuns } from "./read-plate-runs"
 import { readQueue } from "./read-queue"
 import { readReadinessBooks } from "./read-readiness-books"
@@ -24,34 +25,49 @@ export const PlanQueueResult = Schema.Struct({
 })
 export type PlanQueueResult = typeof PlanQueueResult.Type
 
-// Runs inside one transaction under the queue lock, so two plans made at once cannot both queue the same shortage.
-const addPlannedRuns = Effect.gen(function* () {
-	const queue = yield* QueueRepository
+// Reads the books and works out the runs to add. Nothing is written.
+export const readQueuePlan = Effect.gen(function* () {
 	const products = yield* ProductRepository
 	const stock = yield* StockRepository
 	const plateRepository = yield* PlateRepository
 	const orders = yield* OrderRepository
-	const ids = yield* IdGenerator
-
-	yield* queue.lock()
 
 	const plates = yield* plateRepository.findAll({})
 	const printable = new Set(
 		plates.flatMap((plate) => plate.outputs.map((output) => output.productId)),
 	)
 	const runs = yield* Effect.forEach(printable, (productId) =>
-		readPlateRuns(plates, productId, { forStock: true }).pipe(
-			Effect.map((counted) => [productId, counted] as const),
+		Effect.forEach(waysOf(plates, productId), (way) =>
+			readPlateRuns(plates, productId, way, { forStock: true }),
+		).pipe(
+			// The plates of different ways are different plates, so their counts sit side by side in one map.
+			Effect.map(
+				(counted) => [productId, new Map(counted.flatMap((byPlate) => [...byPlate]))] as const,
+			),
 		),
 	)
+	const open = yield* orders.findAll({ status: "paid" })
 	const plan = planRuns({
 		products: yield* products.findAll({}),
 		stock: yield* stock.findStock({}),
 		plates,
 		runs: new Map(runs),
 		entries: yield* readQueue,
-		orders: yield* orders.findAll({ status: "paid" }),
+		orders: open,
 	})
+
+	return { plates, plan, orders: open }
+})
+
+// Runs inside one transaction under the queue lock, so two plans made at once cannot both queue the same shortage.
+const addPlannedRuns = Effect.gen(function* () {
+	const queue = yield* QueueRepository
+	const ids = yield* IdGenerator
+
+	yield* queue.lock()
+
+	const { plates, plan } = yield* readQueuePlan
+
 	const added = yield* Effect.forEach(plan.runs, ({ plate, orderId }) =>
 		ids.nextId().pipe(
 			Effect.map((id) => ({

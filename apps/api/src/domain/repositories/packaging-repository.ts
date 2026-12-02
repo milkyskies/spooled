@@ -3,7 +3,7 @@ import type { PackagingItem, PackagingLine } from "../models/packaging"
 import type { ProductId } from "../models/product"
 import type { DbError } from "./db-error"
 
-export type NewPackagingItem = Pick<PackagingItem, "id" | "name" | "unitCostYen" | "notes">
+export type NewPackagingItem = Pick<PackagingItem, "id" | "name" | "unitCostYen" | "notes" | "kind">
 
 export type NewProductPackaging = Pick<PackagingLine, "packagingItemId" | "quantity">
 
