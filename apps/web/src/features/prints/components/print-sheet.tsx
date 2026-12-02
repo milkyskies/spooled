@@ -6,6 +6,7 @@ import { CorrectPrintForm } from "@/features/prints/components/correct-print"
 import { FinishedItemsPanel } from "@/features/prints/components/finished-items-panel"
 import { PrintHeading } from "@/features/prints/components/print-heading"
 import { PrintHistory } from "@/features/prints/components/print-history"
+import { PrintPhotos } from "@/features/prints/components/print-photos"
 import { PurposePicker } from "@/features/prints/components/purpose-picker"
 import { SavedNotices } from "@/features/prints/components/saved-notices"
 import { SpoolsPanel } from "@/features/prints/components/spools-panel"
@@ -94,6 +95,11 @@ function PrintDetails(props: PrintDetailsProps) {
 				<>
 					<PurposePicker job={job} names={names} correct={correct} />
 					<SavedNotices edit={correct.data?.edit} names={names} />
+					<div className="max-w-5xl">
+						<PanelBoundary>
+							<PrintPhotos id={job.id} />
+						</PanelBoundary>
+					</div>
 					<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 md:grid-cols-2">
 						<div className="flex min-w-0 flex-col gap-6">
 							<Panel title="Time">

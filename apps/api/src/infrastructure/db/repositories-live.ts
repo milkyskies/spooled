@@ -21,6 +21,7 @@ import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrintPhotoRepositoryLive } from "./print-photo-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
@@ -38,6 +39,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	PrintPhotoRepositoryLive,
 	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,

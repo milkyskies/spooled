@@ -2676,6 +2676,21 @@ export interface SettingsEncoded {
   electricityYenPerKwh: number;
 }
 
+export type _PrintPhotoNotFoundEncodedTag = typeof _PrintPhotoNotFoundEncodedTag[keyof typeof _PrintPhotoNotFoundEncodedTag];
+
+
+export const _PrintPhotoNotFoundEncodedTag = {
+  PrintPhotoNotFound: 'PrintPhotoNotFound',
+} as const;
+
+export interface PrintPhotoNotFoundEncoded {
+  _tag: _PrintPhotoNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  photoId: string;
+}
+
 export type _PrintJobNotFoundEncodedTag = typeof _PrintJobNotFoundEncodedTag[keyof typeof _PrintJobNotFoundEncodedTag];
 
 
@@ -2687,6 +2702,24 @@ export interface PrintJobNotFoundEncoded {
   _tag: _PrintJobNotFoundEncodedTag;
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
+}
+
+export type _TooManyPrintPhotosEncodedTag = typeof _TooManyPrintPhotosEncodedTag[keyof typeof _TooManyPrintPhotosEncodedTag];
+
+
+export const _TooManyPrintPhotosEncodedTag = {
+  TooManyPrintPhotos: 'TooManyPrintPhotos',
+} as const;
+
+export interface TooManyPrintPhotosEncoded {
+  _tag: _TooManyPrintPhotosEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxPhotos: number;
 }
 
 export type PrintJobEditEncodedChangesItem = {
@@ -4940,6 +4973,58 @@ export type PrintJobsListPrintJobSpoolCharges200Item = {
      * @maximum 99999999.99
      */
   ceilingGrams: number;
+};
+
+export type PrintJobsListPrintPhotoCounts200Item = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  printJobId: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  count: number;
+};
+
+export type PrintJobsListPrintPhotos200ItemContentType = typeof PrintJobsListPrintPhotos200ItemContentType[keyof typeof PrintJobsListPrintPhotos200ItemContentType];
+
+
+export const PrintJobsListPrintPhotos200ItemContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type PrintJobsListPrintPhotos200Item = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  contentType: PrintJobsListPrintPhotos200ItemContentType;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  byteCount: number;
+  createdAt: string;
+};
+
+export type PrintJobsAddPrintPhoto201ContentType = typeof PrintJobsAddPrintPhoto201ContentType[keyof typeof PrintJobsAddPrintPhoto201ContentType];
+
+
+export const PrintJobsAddPrintPhoto201ContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export type PrintJobsAddPrintPhoto201 = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  contentType: PrintJobsAddPrintPhoto201ContentType;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  byteCount: number;
+  createdAt: string;
 };
 
 export type SettingsUpdateSettingsBody = {
@@ -7836,6 +7921,219 @@ export const printJobsListPrintJobSpoolCharges = async (id: string, options?: Pa
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsListPrintPhotoCountsResponse200 = {
+  data: PrintJobsListPrintPhotoCounts200Item[]
+  status: 200
+}
+
+export type printJobsListPrintPhotoCountsResponseSuccess = (printJobsListPrintPhotoCountsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printJobsListPrintPhotoCountsResponse = (printJobsListPrintPhotoCountsResponseSuccess)
+
+export const getPrintJobsListPrintPhotoCountsUrl = () => {
+
+
+
+
+  return `/api/print-photo-counts`
+}
+
+export const printJobsListPrintPhotoCounts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintPhotoCountsResponse> => {
+
+  return apiFetch<printJobsListPrintPhotoCountsResponse>(getPrintJobsListPrintPhotoCountsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsListPrintPhotosResponse200 = {
+  data: PrintJobsListPrintPhotos200Item[]
+  status: 200
+}
+
+export type printJobsListPrintPhotosResponse404 = {
+  data: PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type printJobsListPrintPhotosResponseSuccess = (printJobsListPrintPhotosResponse200) & {
+  headers: Headers;
+};
+export type printJobsListPrintPhotosResponseError = (printJobsListPrintPhotosResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsListPrintPhotosResponse = (printJobsListPrintPhotosResponseSuccess | printJobsListPrintPhotosResponseError)
+
+export const getPrintJobsListPrintPhotosUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/photos`
+}
+
+export const printJobsListPrintPhotos = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintPhotosResponse> => {
+
+  return apiFetch<printJobsListPrintPhotosResponse>(getPrintJobsListPrintPhotosUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsAddPrintPhotoResponse201 = {
+  data: PrintJobsAddPrintPhoto201
+  status: 201
+}
+
+export type printJobsAddPrintPhotoResponse404 = {
+  data: PrintJobNotFoundEncoded
+  status: 404
+}
+
+export type printJobsAddPrintPhotoResponse409 = {
+  data: TooManyPrintPhotosEncoded
+  status: 409
+}
+
+export type printJobsAddPrintPhotoResponse413 = {
+  data: PictureTooLargeEncoded
+  status: 413
+}
+
+export type printJobsAddPrintPhotoResponse415 = {
+  data: UnsupportedPictureEncoded
+  status: 415
+}
+
+export type printJobsAddPrintPhotoResponseSuccess = (printJobsAddPrintPhotoResponse201) & {
+  headers: Headers;
+};
+export type printJobsAddPrintPhotoResponseError = (printJobsAddPrintPhotoResponse404 | printJobsAddPrintPhotoResponse409 | printJobsAddPrintPhotoResponse413 | printJobsAddPrintPhotoResponse415) & {
+  headers: Headers;
+};
+
+export type printJobsAddPrintPhotoResponse = (printJobsAddPrintPhotoResponseSuccess | printJobsAddPrintPhotoResponseError)
+
+export const getPrintJobsAddPrintPhotoUrl = (id: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/photos`
+}
+
+export const printJobsAddPrintPhoto = async (id: string,
+    printJobsAddPrintPhotoBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsAddPrintPhotoResponse> => {
+
+  return apiFetch<printJobsAddPrintPhotoResponse>(getPrintJobsAddPrintPhotoUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
+    body: printJobsAddPrintPhotoBody
+  }
+);}
+
+
+
+export type printJobsGetPrintPhotoResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type printJobsGetPrintPhotoResponse404 = {
+  data: PrintJobNotFoundEncoded | PrintPhotoNotFoundEncoded
+  status: 404
+}
+
+export type printJobsGetPrintPhotoResponseSuccess = (printJobsGetPrintPhotoResponse200) & {
+  headers: Headers;
+};
+export type printJobsGetPrintPhotoResponseError = (printJobsGetPrintPhotoResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsGetPrintPhotoResponse = (printJobsGetPrintPhotoResponseSuccess | printJobsGetPrintPhotoResponseError)
+
+export const getPrintJobsGetPrintPhotoUrl = (id: string,
+    photoId: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/photos/${photoId}`
+}
+
+export const printJobsGetPrintPhoto = async (id: string,
+    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintPhotoResponse> => {
+
+  return apiFetch<printJobsGetPrintPhotoResponse>(getPrintJobsGetPrintPhotoUrl(id,photoId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printJobsRemovePrintPhotoResponse204 = {
+  data: void
+  status: 204
+}
+
+export type printJobsRemovePrintPhotoResponse404 = {
+  data: PrintJobNotFoundEncoded | PrintPhotoNotFoundEncoded
+  status: 404
+}
+
+export type printJobsRemovePrintPhotoResponseSuccess = (printJobsRemovePrintPhotoResponse204) & {
+  headers: Headers;
+};
+export type printJobsRemovePrintPhotoResponseError = (printJobsRemovePrintPhotoResponse404) & {
+  headers: Headers;
+};
+
+export type printJobsRemovePrintPhotoResponse = (printJobsRemovePrintPhotoResponseSuccess | printJobsRemovePrintPhotoResponseError)
+
+export const getPrintJobsRemovePrintPhotoUrl = (id: string,
+    photoId: string,) => {
+
+
+
+
+  return `/api/print-jobs/${id}/photos/${photoId}`
+}
+
+export const printJobsRemovePrintPhoto = async (id: string,
+    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsRemovePrintPhotoResponse> => {
+
+  return apiFetch<printJobsRemovePrintPhotoResponse>(getPrintJobsRemovePrintPhotoUrl(id,photoId),
+  {
+    ...options,
+    method: 'DELETE'
 
 
   }

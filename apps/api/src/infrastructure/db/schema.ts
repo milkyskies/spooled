@@ -464,6 +464,22 @@ export const printJobOutputTable = pgTable(
 	],
 )
 
+export const printPhotoTable = pgTable(
+	"print_photo",
+	{
+		id: uuid("id").primaryKey(),
+		printJobId: printJobId(),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		byteCount: integer("byte_count").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("print_photo_print_job_id_created_at_idx").on(table.printJobId, table.createdAt),
+		check("print_photo_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
 // A print written down at its start and not yet recorded as a job. It is a table of its own so that no list or total can read it.
 export const runningPrintTable = pgTable("running_print", {
 	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
