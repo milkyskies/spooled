@@ -5,6 +5,7 @@ import { Deferred, Duration, Effect, Fiber, Layer, Option, Schema, Stream } from
 import { SqlClient } from "effect/sql"
 import { TestClock } from "effect/testing"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { AdjustSpoolInput, adjustSpool } from "../../application/use-case/adjust-spool"
 import { applyFittedReport } from "../../application/use-case/apply-fitted-report"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
@@ -22,6 +23,7 @@ import {
 } from "../../application/use-case/record-spool-purchase"
 import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
+import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
@@ -46,6 +48,7 @@ const buySpool = decoded(RecordSpoolPurchaseInput, recordSpoolPurchase)
 const addPlate = decoded(CreatePlateInput, createPlate)
 const changePlate = decoded(UpdatePlateInput, updatePlate)
 const load = decoded(LoadSpoolInput, loadSpool)
+const adjust = decoded(AdjustSpoolInput, adjustSpool)
 const queuePlate = decoded(AddQueueEntryInput, addQueueEntry)
 const addNozzle = decoded(CreateNozzleInput, createNozzle)
 const addBed = decoded(CreateBedInput, createBed)
@@ -77,7 +80,7 @@ const workshop = Effect.gen(function* () {
 	})
 	yield* queuePlate({ plateId: plate.id, purpose: "personal", printAnyway: true })
 
-	return { plate }
+	return { plate, spool }
 })
 
 // The owner has chosen a nozzle and a build plate that have no code yet. Another build plate holds the reported plate id, so the choice reads as contradicted until the id is saved on the chosen one too.
@@ -753,6 +756,41 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						},
 					])
 				}),
+			)
+
+			it.effect.each([
+				{ name: "stays quiet while the alert is off", on: false, expected: 0 },
+				{ name: "warns once the owner switches the alert on", on: true, expected: 1 },
+			])(
+				"$name when a print starts on a spool holding less than the plate needs",
+				({ on, expected }) =>
+					Effect.gen(function* () {
+						const { spool } = yield* workshop
+						const alerts = yield* AlertRepository
+						const announcing = Effect.provideService(AlertChannel, {
+							publicKey: Option.some("public-key"),
+							send: () => Effect.void,
+						})
+
+						yield* adjust({ id: spool.id, remainingGrams: 20 })
+
+						if (on) yield* updateAlertSettings({ filamentShort: true })
+
+						yield* announcing(server(started()))
+
+						const found = yield* alerts.findLatest(10)
+
+						expect(found).toHaveLength(expected)
+
+						if (on) {
+							expect(found[0]?.subject).toMatchObject({
+								_tag: "FilamentShort",
+								lines: ["ams1-3, PETG white: 20 g left, 53.2 g needed"],
+							})
+						}
+
+						yield* updateAlertSettings({ filamentShort: false })
+					}),
 			)
 
 			it.effect("tries a print again after a restart when recording it failed", () =>

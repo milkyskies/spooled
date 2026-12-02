@@ -108,6 +108,16 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 			body: Arr.getSomes([plate, Option.some("no report for 5 minutes")]).join(" · "),
 			path: "/",
 		}),
+		UpkeepDue: ({ taskName, ownerName }) => ({
+			title: `${taskName} is due`,
+			body: `${ownerName} has printed up to the interval.`,
+			path: "/tools",
+		}),
+		FilamentShort: ({ plate, lines }) => ({
+			title: titled(plate, "may run out of filament"),
+			body: lines.join("\n"),
+			path: "/",
+		}),
 		Summary: ({ alerts }) => summary(alerts),
 		Test: () => ({
 			title: "spooled test alert",

@@ -1,5 +1,6 @@
 import { Data } from "effect"
 import { Readiness } from "@/models/readiness"
+import type { SlotLine } from "@/models/slot-line"
 import type { CheckedQueueEntry, QueuedEntry } from "@/services/api/_generated/spooled"
 
 export type QueuePurpose = "stock" | "personal" | "test" | "gift"
@@ -25,6 +26,7 @@ const checkedFields = (dto: CheckedQueueEntry) => ({
 	levelingOn: dto.levelingOn,
 	firstLayerWatched: dto.firstLayerWatched,
 	readyToStart: dto.readyToStart,
+	slotLines: dto.slotLines,
 })
 
 export class QueueEntry extends Data.Class<{
@@ -50,6 +52,8 @@ export class QueueEntry extends Data.Class<{
 	readonly levelingOn: boolean
 	readonly firstLayerWatched: boolean
 	readonly readyToStart: boolean
+	// Warnings only. They never change whether the run is ready.
+	readonly slotLines: ReadonlyArray<SlotLine>
 }> {
 	static fromApi(dto: QueuedEntry): QueueEntry {
 		return new QueueEntry({
