@@ -60,6 +60,7 @@ import { UpdateOrderChanges } from "../../application/use-case/update-order"
 import { UpdatePlateChanges } from "../../application/use-case/update-plate"
 import { UpdatePrintJobChanges } from "../../application/use-case/update-print-job"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
+import { UpdateReorderSettingsChanges } from "../../application/use-case/update-reorder-settings"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
@@ -72,6 +73,7 @@ import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
 import { CashTotal } from "../../domain/models/cash-total"
+import { ColourNames } from "../../domain/models/colour-names"
 import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
@@ -145,6 +147,7 @@ import { ProductCost } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
+import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
@@ -392,6 +395,12 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 			SpoolPurchaseChanged.pipe(HttpApiSchema.status(409)),
 			NetGramsBelowRemaining.pipe(HttpApiSchema.status(422)),
 		],
+	}),
+	HttpApiEndpoint.get("getColourNames", "/colour-names", { success: ColourNames }),
+	HttpApiEndpoint.get("getReorderForecast", "/reorder", { success: ReorderForecast }),
+	HttpApiEndpoint.patch("updateReorderSettings", "/reorder/settings", {
+		payload: UpdateReorderSettingsChanges,
+		success: ReorderSettings,
 	}),
 	HttpApiEndpoint.post("previewSpoolPurchase", "/spools/:id/purchase-effect", {
 		params: { id: SpoolId },

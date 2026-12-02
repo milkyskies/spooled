@@ -5,14 +5,26 @@ import {
 	correctSpoolPurchase,
 	previewSpoolPurchase,
 } from "../../application/use-case/correct-spool-purchase"
+import { getColourNames } from "../../application/use-case/get-colour-names"
+import { getReorderForecast } from "../../application/use-case/get-reorder-forecast"
 import { listSpools } from "../../application/use-case/list-spools"
 import { recordSpoolPurchase } from "../../application/use-case/record-spool-purchase"
+import { updateReorderSettings } from "../../application/use-case/update-reorder-settings"
 import { Api } from "./api"
 
 export const SpoolsHandlersLive = HttpApiBuilder.group(Api, "spools", (handlers) =>
 	handlers
 		.handle("listSpools", ({ query }) =>
 			listSpools(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("getColourNames", () =>
+			getColourNames.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("getReorderForecast", () =>
+			getReorderForecast.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("updateReorderSettings", ({ payload }) =>
+			updateReorderSettings(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
 		)
 		.handle("recordSpoolPurchase", ({ payload }) =>
 			recordSpoolPurchase(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
