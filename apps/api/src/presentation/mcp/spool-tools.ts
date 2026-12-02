@@ -7,6 +7,10 @@ import {
 	previewSpoolPurchase,
 } from "../../application/use-case/correct-spool-purchase"
 import { getReorderForecast } from "../../application/use-case/get-reorder-forecast"
+import {
+	ListSpoolChangesInput,
+	listSpoolChanges,
+} from "../../application/use-case/list-spool-changes"
 import { ListSpoolsInput, listSpools } from "../../application/use-case/list-spools"
 import {
 	RecordSpoolPurchaseInput,
@@ -20,6 +24,7 @@ import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { ListedSpool, Spool } from "../../domain/models/spool"
+import { SpoolChange } from "../../domain/models/spool-change"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
@@ -66,11 +71,19 @@ const UpdateReorderSettingsTool = Tool.make("UpdateReorderSettings", {
 
 const AdjustSpoolTool = Tool.make("AdjustSpool", {
 	description:
-		"Record a correction to one spool, found by its id from ListSpools: the remaining grams after weighing it, its status (sealed, open, empty) or its notes. Only the fields you pass change. A new remainingGrams counts as measured, so later corrections of earlier print jobs move it only by how much their grams change.",
+		"Record a correction to one spool, found by its id from ListSpools: the remaining grams, its status (sealed, open, empty) or its notes. Only the fields you pass change. A new remainingGrams adds one row to the spool's list: pass weighed true when it was read from a scale, and a reason when there is one. It counts as measured, so later corrections of earlier print jobs move it only by how much their grams change.",
 	parameters: AdjustSpoolInput,
 	success: Spool,
 	failure: SpoolNotFound,
 })
+
+const ListSpoolChangesTool = Tool.make("ListSpoolChanges", {
+	description:
+		"Read one spool's list of grams changes, newest first: opening, bought, imported, printed, printCorrected, weighed or adjusted, each with the grams gained (negative for lost), the grams left after it, when it happened, who saved it, a reason and the print when there is one. The grams left on the spool are the sum of the list.",
+	parameters: ListSpoolChangesInput,
+	success: Schema.Struct({ changes: Schema.Array(SpoolChange) }),
+	failure: SpoolNotFound,
+}).annotate(Tool.Readonly, true)
 
 const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetGramsBelowRemaining])
 
@@ -96,6 +109,7 @@ export const SpoolsToolkit = Toolkit.make(
 	GetReorderForecastTool,
 	UpdateReorderSettingsTool,
 	AdjustSpoolTool,
+	ListSpoolChangesTool,
 	PreviewSpoolPurchaseTool,
 	CorrectSpoolPurchaseTool,
 )
@@ -134,6 +148,12 @@ export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 				),
 			UpdateReorderSettings: (input) =>
 				updateReorderSettings(input).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			ListSpoolChanges: (input) =>
+				listSpoolChanges(input).pipe(
+					Effect.map((changes) => ({ changes })),
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),

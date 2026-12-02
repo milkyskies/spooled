@@ -16,7 +16,7 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
-import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { type GramsChange, SpoolRepository } from "../../domain/repositories/spool-repository"
 import { type NewStockMovement, StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
@@ -78,6 +78,7 @@ const makeStore = (
 ) => {
 	const jobs: Array<PrintJobRecord> = []
 	const movements: Array<NewStockMovement> = []
+	const spoolChanges: Array<GramsChange & { readonly spoolId: SpoolId }> = []
 
 	return {
 		plates: books.plates ?? [],
@@ -88,6 +89,7 @@ const makeStore = (
 		]),
 		jobs,
 		movements,
+		spoolChanges,
 	}
 }
 
@@ -191,13 +193,25 @@ const makeTestLive = (
 
 					const updated = new Spool({
 						...current,
-						remainingGrams: patch.remainingGrams ?? current.remainingGrams,
 						status: patch.status ?? current.status,
 					})
 					store.spools.set(id, updated)
 
 					return Option.some(updated)
 				}),
+			changeGrams: (id, change) =>
+				Effect.sync(() => {
+					const current = store.spools.get(id)
+
+					if (current === undefined) return Option.none()
+
+					const updated = new Spool({ ...current, remainingGrams: change.toGrams })
+					store.spools.set(id, updated)
+					store.spoolChanges.push({ spoolId: id, ...change })
+
+					return Option.some(updated)
+				}),
+			findChanges: unused,
 		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,
@@ -291,6 +305,12 @@ describe("recordPrintJob", () => {
 
 			expect(store.spools.get(sealedId)).toMatchObject({ remainingGrams: 987.66, status: "open" })
 			expect(store.spools.get(nearlyEmptyId)).toMatchObject({ remainingGrams: 0, status: "open" })
+			expect(
+				store.spoolChanges.map(({ spoolId, kind, toGrams }) => ({ spoolId, kind, toGrams })),
+			).toStrictEqual([
+				{ spoolId: sealedId, kind: "printed", toGrams: 987.66 },
+				{ spoolId: nearlyEmptyId, kind: "printed", toGrams: 0 },
+			])
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})
 
@@ -308,6 +328,7 @@ describe("recordPrintJob", () => {
 			expect(second.id).toBe(first.id)
 			expect(store.jobs).toHaveLength(1)
 			expect(store.spools.get(sealedId)?.remainingGrams).toBe(987.66)
+			expect(store.spoolChanges).toHaveLength(1)
 			expect(store.movements.map((movement) => movement.quantity)).toStrictEqual([4])
 		}).pipe(Effect.provide(makeTestLive(store)))
 	})

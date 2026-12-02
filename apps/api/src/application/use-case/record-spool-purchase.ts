@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect"
+import { DateTime, Effect, Option, Schema } from "effect"
 import type { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { type Spool, SpoolId } from "../../domain/models/spool"
 import {
@@ -12,6 +12,7 @@ import {
 import type { DbError } from "../../domain/repositories/db-error"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { getFilamentByKey } from "./get-filament-by-key"
 
@@ -39,18 +40,28 @@ export const recordSpoolPurchase = (
 		const spools = yield* SpoolRepository
 		const ids = yield* IdGenerator
 		const id = SpoolId.make(yield* ids.nextId())
+		const actor = yield* CurrentActor
 
-		return yield* spools.insert({
-			id,
-			filamentId: filament.id,
-			shop: input.shop,
-			purchasedOn: input.purchasedOn,
-			priceYen: input.priceYen,
-			netGrams: input.netGrams,
-			remainingGrams: Grams.make(input.netGrams),
-			status: "sealed",
-			notes: input.notes,
-		})
+		return yield* spools.insert(
+			{
+				id,
+				filamentId: filament.id,
+				shop: input.shop,
+				purchasedOn: input.purchasedOn,
+				priceYen: input.priceYen,
+				netGrams: input.netGrams,
+				status: "sealed",
+				notes: input.notes,
+			},
+			{
+				kind: "bought",
+				grams: Grams.make(input.netGrams),
+				at: DateTime.toDateUtc(yield* DateTime.now),
+				actor: actor.name,
+				reason: Option.none(),
+				printJobId: Option.none(),
+			},
+		)
 	}).pipe(
 		Effect.withSpan("recordSpoolPurchase", {
 			attributes: { "filament.key": input.filamentKey },
