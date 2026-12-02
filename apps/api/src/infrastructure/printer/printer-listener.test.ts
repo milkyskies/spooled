@@ -22,8 +22,11 @@ import {
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
 import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
+import { runDueActions } from "../../application/use-case/run-due-actions"
+import { Action } from "../../domain/models/action"
 import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
@@ -57,6 +60,7 @@ import {
 	Slug,
 	Yen,
 } from "../../domain/models/values"
+import { ActionRepository } from "../../domain/repositories/action-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -245,6 +249,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const plates: Array<PlateRecord> = []
 	const filaments: Array<Filament> = []
 	const queue: Array<QueueEntryRecord> = []
+	const waitingActions: Array<Action> = []
 	const readings: Array<PrinterReading> = []
 	const runningPrints = new Map<number, RunningPrint>()
 	const questions = new Map<string, string>()
@@ -256,6 +261,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 		jobs,
 		plates,
 		queue,
+		waitingActions,
 		readings,
 		runningPrints,
 		fitted: makeFittedStore(),
@@ -367,6 +373,45 @@ const recordingMonitor = (readings: Array<PrinterReading>) =>
 		}),
 	).pipe(Layer.provide(PrinterMonitorLive))
 
+const inMemoryActions = (waiting: Array<Action>) => {
+	const saved = new Set<string>()
+
+	return Layer.succeed(ActionRepository, {
+		saveEvent: (event, actions) =>
+			Effect.sync(() => {
+				if (saved.has(event.key)) return false
+
+				saved.add(event.key)
+				waiting.push(
+					...actions.map(
+						(action) =>
+							new Action({
+								...action,
+								eventId: event.id,
+								state: "waiting",
+								attempts: 0,
+								nextAttemptAt: Option.none(),
+								lastError: Option.none(),
+								result: Option.none(),
+								createdAt: event.occurredAt,
+								updatedAt: event.occurredAt,
+							}),
+					),
+				)
+
+				return true
+			}),
+		claimDue: () => Effect.sync(() => waiting.splice(0)),
+		finish: () => Effect.void,
+		findAll: unused,
+		findById: unused,
+		reopen: unused,
+		cancel: unused,
+		printIsOver: () => Effect.succeed(false),
+		findEvents: unused,
+	})
+}
+
 const makeTestLive = (
 	store: ReturnType<typeof makeStore>,
 	feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
@@ -447,6 +492,7 @@ const makeTestLive = (
 			answer: unused,
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),
+		inMemoryActions(store.waitingActions),
 		Layer.succeed(SettingRepository, { findStored: () => Effect.succeed({}), save: unused }),
 		Layer.succeed(StockRepository, {
 			findMovements: unused,
@@ -459,6 +505,7 @@ const makeTestLive = (
 			insert: unused,
 			update: unused,
 		}),
+		NoPlateVersionsLive,
 		Layer.succeed(PlateRepository, {
 			findAll: () =>
 				Effect.suspend(() =>
@@ -808,6 +855,7 @@ describe("printer listener", () => {
 				yield* Deferred.await(reached)
 				// The queue is moved by the fiber that records prints, which gets its turn here.
 				yield* TestClock.adjust(0)
+				yield* runDueActions
 
 				const status = yield* getPrinterStatus()
 

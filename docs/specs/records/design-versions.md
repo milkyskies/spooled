@@ -6,7 +6,7 @@ With this feature, each plate keeps a list of its versions. The hook coupon's ve
 
 Today spooled keeps each plate's newest slice and each print, and nothing joins a print to the model it came from. A new slice replaces the old one. The hook coupon's version 1 is written by hand in a notes file in the design's folder, and its sliced file is overwritten by the next slice.
 
-**Status.** proposed, not built · **Owns.** a plate's versions: when one begins, its verdict, its measurements, and which prints belong to it · **Needs.** nothing. The file copy needs the first step of [stored sliced file](stored-sliced-file.md) · **Size.** large
+**Status.** built except the file copy, the settings-only choice and the history of moved prints, untried with the plate tool on the Mac · **Owns.** a plate's versions: when one begins, its verdict, its measurements, and which prints belong to it · **Needs.** nothing. The file copy needs the first step of [stored sliced file](stored-sliced-file.md) · **Size.** large
 
 ## Decision
 

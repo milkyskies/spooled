@@ -4435,6 +4435,348 @@
 				}
 			}
 		},
+		"/api/print-photo-counts": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listPrintPhotoCounts",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"printJobId": {
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid"
+											},
+											"count": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										},
+										"required": [
+											"printJobId",
+											"count"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/photos": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.listPrintPhotos",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"type": "object",
+										"properties": {
+											"id": {
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid"
+											},
+											"contentType": {
+												"type": "string",
+												"enum": [
+													"image/jpeg",
+													"image/png",
+													"image/webp"
+												]
+											},
+											"byteCount": {
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											},
+											"createdAt": {
+												"type": "string"
+											}
+										},
+										"required": [
+											"id",
+											"contentType",
+											"byteCount",
+											"createdAt"
+										],
+										"additionalProperties": false
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.addPrintPhoto",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										},
+										"contentType": {
+											"type": "string",
+											"enum": [
+												"image/jpeg",
+												"image/png",
+												"image/webp"
+											]
+										},
+										"byteCount": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"createdAt": {
+											"type": "string"
+										}
+									},
+									"required": [
+										"id",
+										"contentType",
+										"byteCount",
+										"createdAt"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "TooManyPrintPhotos",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooManyPrintPhotosEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "PictureTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PictureTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedPicture",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedPictureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/print-jobs/{id}/photos/{photoId}": {
+			"get": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.getPrintPhoto",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "photoId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PrintJobNotFound | PrintPhotoNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintPhotoNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"delete": {
+				"tags": [
+					"printJobs"
+				],
+				"operationId": "printJobs.removePrintPhoto",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "photoId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "PrintJobNotFound | PrintPhotoNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintJobNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrintPhotoNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/settings": {
 			"get": {
 				"tags": [
@@ -9432,6 +9774,623 @@
 				}
 			}
 		},
+		"/api/plates/{id}/sliced-file": {
+			"put": {
+				"tags": [
+					"slicedFiles"
+				],
+				"operationId": "slicedFiles.putPlateSlicedFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "filename",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "StoredSlicedFile",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StoredSlicedFileEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "SlicedFileTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SlicedFileTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedSlicedFile",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedSlicedFileEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/octet-stream": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/plates/{id}/sliced-files": {
+			"get": {
+				"tags": [
+					"slicedFiles"
+				],
+				"operationId": "slicedFiles.listPlateSlicedFiles",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/SlicedFileInfoEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/sliced-files/{id}": {
+			"get": {
+				"tags": [
+					"slicedFiles"
+				],
+				"operationId": "slicedFiles.getSlicedFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/octet-stream": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SlicedFileNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SlicedFileNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/sliced-file": {
+			"get": {
+				"tags": [
+					"slicedFiles"
+				],
+				"operationId": "slicedFiles.getPrintJobSlicedFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/SlicedFileInfoEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/actions": {
+			"get": {
+				"tags": [
+					"actions"
+				],
+				"operationId": "actions.listActions",
+				"parameters": [
+					{
+						"name": "states",
+						"in": "query",
+						"schema": {
+							"type": "array",
+							"items": {
+								"type": "string",
+								"enum": [
+									"waiting",
+									"running",
+									"trying_again",
+									"done",
+									"gave_up",
+									"too_late",
+									"cancelled"
+								]
+							}
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ActionEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/actions/{id}/retry": {
+			"post": {
+				"tags": [
+					"actions"
+				],
+				"operationId": "actions.retryAction",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Action",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ActionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ActionCannotChange",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionCannotChangeEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/actions/{id}/skip": {
+			"post": {
+				"tags": [
+					"actions"
+				],
+				"operationId": "actions.skipAction",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Action",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ActionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ActionCannotChange",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ActionCannotChangeEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-jobs/{id}/events": {
+			"get": {
+				"tags": [
+					"actions"
+				],
+				"operationId": "actions.listPrintEvents",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PrintEventEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/plates/{id}/versions": {
+			"get": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.listPlateVersions",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PlateVersionEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/plate-versions/{id}/picture": {
+			"get": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.getPlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound | PlateVersionPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateVersionPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.putPlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateVersion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "PictureTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PictureTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedPicture",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedPictureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.deletePlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateVersion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound | PlateVersionPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateVersionPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/queue": {
 			"get": {
 				"tags": [
@@ -13324,6 +14283,588 @@
 				],
 				"additionalProperties": false
 			},
+			"PlateVersionPictureNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateVersionPictureNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PlateVersionNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateVersionNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PlateVersionEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"plateId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"number": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "1 for the first version of the plate."
+					},
+					"commit": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"uncommitted": {
+						"type": "boolean",
+						"description": "True when files were changed but not committed when the plate was sliced."
+					},
+					"changed": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"verdict": {
+						"type": "string",
+						"enum": [
+							"untested",
+							"works",
+							"works-with-changes",
+							"failed"
+						],
+						"description": "The owner's verdict on the version itself. It is separate from the result of a print: a print can succeed and its version still fail."
+					},
+					"verdictReason": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"measurements": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200,
+									"description": "What was measured, such as \"gap between the hooks\"."
+								},
+								"designedMm": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100000,
+									"description": "The size the model was designed for, in mm."
+								},
+								"measuredMm": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100000,
+									"description": "The size measured on the printed part, in mm."
+								},
+								"note": {
+									"anyOf": [
+										{
+											"type": "string",
+											"pattern": "\\S",
+											"description": "How far to trust it, such as \"unreliable, the walls moved\"."
+										},
+										{
+											"type": "null"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"name",
+								"designedMm",
+								"measuredMm"
+							],
+							"additionalProperties": false
+						}
+					},
+					"printJobIds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"description": "The prints of this version, oldest first."
+					},
+					"hasPicture": {
+						"type": "boolean",
+						"description": "True when a preview picture of this version's slice is stored."
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"plateId",
+					"number",
+					"commit",
+					"uncommitted",
+					"changed",
+					"verdict",
+					"verdictReason",
+					"measurements",
+					"printJobIds",
+					"hasPicture",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"UnsupportedPictureEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UnsupportedPicture"
+						]
+					},
+					"supported": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"image/jpeg",
+								"image/png",
+								"image/webp"
+							]
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"supported"
+				],
+				"additionalProperties": false
+			},
+			"PictureTooLargeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PictureTooLarge"
+						]
+					},
+					"maxBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"maxBytes"
+				],
+				"additionalProperties": false
+			},
+			"PrintEventEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"print_started",
+							"print_ended"
+						]
+					},
+					"key": {
+						"type": "string"
+					},
+					"printerJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"printJobId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"plateName": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"occurredAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"key",
+					"printerJobId",
+					"printJobId",
+					"plateName",
+					"occurredAt"
+				],
+				"additionalProperties": false
+			},
+			"ActionCannotChangeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ActionCannotChange"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"waiting",
+							"running",
+							"trying_again",
+							"done",
+							"gave_up",
+							"too_late",
+							"cancelled"
+						]
+					},
+					"change": {
+						"type": "string",
+						"enum": [
+							"retry",
+							"skip"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"id",
+					"state",
+					"change"
+				],
+				"additionalProperties": false
+			},
+			"ActionNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"ActionNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"ActionEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"eventId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"kind": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"move_queue_entry"
+								]
+							}
+						]
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"waiting",
+							"running",
+							"trying_again",
+							"done",
+							"gave_up",
+							"too_late",
+							"cancelled"
+						]
+					},
+					"subject": {
+						"type": "string"
+					},
+					"attempts": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"nextAttemptAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastError": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"result": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"eventId",
+					"kind",
+					"state",
+					"subject",
+					"attempts",
+					"nextAttemptAt",
+					"lastError",
+					"result",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"SlicedFileInfoEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filename": {
+						"type": "string"
+					},
+					"sizeBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"fingerprint": {
+						"type": "string"
+					},
+					"storedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"filename",
+					"sizeBytes",
+					"fingerprint",
+					"storedAt"
+				],
+				"additionalProperties": false
+			},
+			"SlicedFileNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SlicedFileNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"UnsupportedSlicedFileEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UnsupportedSlicedFile"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"SlicedFileTooLargeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SlicedFileTooLarge"
+						]
+					},
+					"maxBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"maxBytes"
+				],
+				"additionalProperties": false
+			},
+			"StoredSlicedFileEncoded": {
+				"type": "object",
+				"properties": {
+					"plateId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"file": {
+						"$ref": "#/components/schemas/SlicedFileInfoEncoded"
+					},
+					"alreadyStored": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"plateId",
+					"file",
+					"alreadyStored"
+				],
+				"additionalProperties": false
+			},
 			"PlateInUseEncoded": {
 				"type": "object",
 				"properties": {
@@ -16299,54 +17840,6 @@
 				],
 				"additionalProperties": false
 			},
-			"UnsupportedPictureEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"UnsupportedPicture"
-						]
-					},
-					"supported": {
-						"type": "array",
-						"items": {
-							"type": "string",
-							"enum": [
-								"image/jpeg",
-								"image/png",
-								"image/webp"
-							]
-						}
-					}
-				},
-				"required": [
-					"_tag",
-					"supported"
-				],
-				"additionalProperties": false
-			},
-			"PictureTooLargeEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"PictureTooLarge"
-						]
-					},
-					"maxBytes": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991
-					}
-				},
-				"required": [
-					"_tag",
-					"maxBytes"
-				],
-				"additionalProperties": false
-			},
 			"ListingImageNotFoundEncoded": {
 				"type": "object",
 				"properties": {
@@ -17735,6 +19228,33 @@
 				],
 				"additionalProperties": false
 			},
+			"PrintPhotoNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintPhotoNotFound"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"photoId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId",
+					"photoId"
+				],
+				"additionalProperties": false
+			},
 			"PrintJobNotFoundEncoded": {
 				"type": "object",
 				"properties": {
@@ -17753,6 +19273,33 @@
 				"required": [
 					"_tag",
 					"id"
+				],
+				"additionalProperties": false
+			},
+			"TooManyPrintPhotosEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"TooManyPrintPhotos"
+						]
+					},
+					"printJobId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"maxPhotos": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"printJobId",
+					"maxPhotos"
 				],
 				"additionalProperties": false
 			},
@@ -21892,6 +23439,15 @@
 		},
 		{
 			"name": "plates"
+		},
+		{
+			"name": "slicedFiles"
+		},
+		{
+			"name": "actions"
+		},
+		{
+			"name": "plateVersions"
 		},
 		{
 			"name": "queue"

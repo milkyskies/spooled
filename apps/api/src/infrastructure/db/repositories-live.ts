@@ -1,4 +1,5 @@
 import { Layer } from "effect"
+import { ActionRepositoryLive } from "./action-repository"
 import { AgentWriteRepositoryLive } from "./agent-write-repository"
 import { AlertPhoneRepositoryLive } from "./alert-phone-repository"
 import { AlertRepositoryLive } from "./alert-repository"
@@ -19,10 +20,12 @@ import { NozzleRepositoryLive } from "./nozzle-repository"
 import { OrderRepositoryLive } from "./order-repository"
 import { PackagingRepositoryLive } from "./packaging-repository"
 import { PlateRepositoryLive } from "./plate-repository"
+import { PlateVersionRepositoryLive } from "./plate-version-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
 import { PlatformRuleRepositoryLive } from "./platform-rule-repository"
 import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
+import { PrintPhotoRepositoryLive } from "./print-photo-repository"
 import { PrintQuestionRepositoryLive } from "./print-question-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
@@ -30,6 +33,7 @@ import { QueueRepositoryLive } from "./queue-repository"
 import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
+import { SlicedFileRepositoryLive } from "./sliced-file-repository"
 import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
 import { StockRepositoryLive } from "./stock-repository"
@@ -44,6 +48,9 @@ export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	ActionRepositoryLive,
+	SlicedFileRepositoryLive,
+	PrintPhotoRepositoryLive,
 	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
 	FilamentRepositoryLive,
@@ -65,6 +72,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	ExpenseRepositoryLive,
 	PrinterSlotRepositoryLive,
 	PlateRepositoryLive,
+	PlateVersionRepositoryLive,
 	QueueRepositoryLive,
 	RunningPrintRepositoryLive,
 	TrayProfileRepositoryLive,

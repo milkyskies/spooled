@@ -226,6 +226,18 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - A change never touches stock or stock movements. A plate that joins a set restarts the count of the set's runs, so an item already in stock is never counted twice.
 - `DeletePlate` (`DELETE /api/plates/:id`) removes a plate that no print job and no queue entry of any status uses. Any other plate answers 409 `PlateInUse`.
 
+### plate_version
+- `id`, `plateId` (cascades with the plate), `number` (int > 0, unique per plate, 1 for the first), `commit` (nullable text), `uncommitted` (bool, files were changed but not committed when the plate was sliced), `changed` (nullable text, what changed since the previous version), `verdict`: `untested | works | works-with-changes | failed`, `verdictReason` (nullable text) and `measurements` (jsonb list of `{ name, designedMm, measuredMm, note }`; the difference is worked out when shown).
+- `BeginPlateVersion` begins version `n + 1` when the plate's newest version has a print. When the newest version has no print, it replaces that version's commit, `uncommitted` and `changed` instead, so ten slices before a print leave one version. It runs under the queue lock, so two slices at once get the numbers in turn. The result says whether a version began.
+- The verdict belongs to the version, not to a print: a successful print can sit on a failed version. `SetPlateVersionVerdict` and `SetPlateVersionMeasurements` write them, and only the owner's verdict is to be written.
+- Deleting a plate removes its versions, and a plate with prints is already refused.
+
+### plate_version_print
+- `printJobId` (primary key, cascades with the print), `plateVersionId`. A print joins one version. `RecordPrintJob` joins a print of a matched plate to the plate's newest version that existed when the print started, whatever the result. A print from before the plate's first version joins none, and a print of an unmatched plate joins none. `MovePrintToVersion` moves a print to another version of the same plate and refuses a version of another plate with 409 `PrintOfAnotherPlate`. The move is not kept in a history yet.
+
+### plate_version_picture
+- `plateVersionId` (primary key, cascades with the version), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`. At most one picture a version, at most 2 MB, put and removed through `PUT` and `DELETE /api/plate-versions/:id/picture` and read with `GET`, all needing the key. The owner uploads it, and nothing reads it from the printer. `ListPlateVersions` (`GET /api/plates/:id/versions`) returns `hasPicture`.
+
 ### print_job
 - Gains `plateId` (nullable), set when the job took its outputs from a plate.
 
@@ -569,6 +581,41 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
 
+## T. Events, actions and kept sliced files
+
+### sliced_file
+- `id`, `fingerprint` (unique), `filename` (the name of the first upload), `sizeBytes`, `bytes` (the file, kept in the row like a design picture) and `storedAt`.
+- The fingerprint is a sha256 over the plate G-code entries of the 3MF (`Metadata/plate_N.gcode`, sorted by name), so the same layers in another wrapper are one copy. A file with no such entry is refused.
+- A file is at most 50 MB.
+
+### plate_sliced_file
+- `plateId` (deleted with the plate), `slicedFileId` and `storedAt`. One row for each upload, so a slice that comes back later is the latest again.
+
+### print_job
+- `slicedFileId` (nullable). Set when the print is recorded, to the latest file its plate had at the print's start, found by the plate name and the design. A print whose plate had no file keeps it null, and a file uploaded later is not linked back.
+
+### print_event
+- `id`, `kind` (`print_started` or `print_ended`), `key` (unique), `printerJobId` (nullable), `printJobId` (nullable), `plateName` (nullable) and `occurredAt`. An event is never changed.
+- The key is the kind and the moment the listener first saw the print, so a report that repeats saves one event.
+- A start is saved in the transaction that marks `running_print.queueStarted`, and an end in the transaction that settles the print. The column keeps its name and now means "the start event is saved".
+
+### action
+- `id`, `eventId` (deleted with the event), `kind` (`move_queue_entry`), `state` (`waiting`, `running`, `trying_again`, `done`, `gave_up`, `too_late` or `cancelled`), `subject`, `attempts`, `nextAttemptAt`, `lockedUntil`, `lastError`, `result`, `createdAt` and `updatedAt`.
+- A print start with a plate name leads to one `move_queue_entry` with the plate name as its subject. A print end leads to no action yet.
+
+### Running actions
+- The runner looks every 2 s, outside every transaction that records a print, and takes up to 10 actions that are due. The claim uses `FOR UPDATE SKIP LOCKED`, locks the action for 120 s and counts the attempt as it starts, so a server that stops mid-action leaves a lock that runs out and another attempt then takes it.
+- A failed attempt waits 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and then the action gives up. The waits are those of settling a print.
+- A cancelled action that still succeeds ends as done, because the work was done. One that fails stays cancelled.
+- Before an action runs, it ends as `too_late` when its print is no longer on the printer: the end event is saved, or no unended `running_print` is left for the print. The same check runs after Try again, so a late attempt never moves the queue entry of a later print. The Needs you panel lists `gave_up` only.
+- `move_queue_entry` is safe to repeat: an entry that is already printing for the plate is left as it is.
+
+### Routes and tools
+- `PUT /api/plates/:id/sliced-file?filename=` takes the raw file (413 over the limit, 415 for a file that is not a sliced 3MF) and answers with the stored file and whether it was already there. `GET /api/plates/:id/sliced-files` lists a plate's files, the latest first. `GET /api/sliced-files/:id` downloads one. `GET /api/print-jobs/:id/sliced-file` answers the file of a print, or null.
+- `GET /api/actions?states=` lists actions, the latest first. `POST /api/actions/:id/retry` reopens a `gave_up` or `too_late` action with no attempts. `POST /api/actions/:id/skip` cancels an action that has not ended or has given up. `GET /api/print-jobs/:id/events` lists the events of a print, oldest first.
+- The tools `ListPlateSlicedFiles`, `ListActions` and `ListPrintEvents` only read. No tool changes an action or returns a file.
+- Nothing connects to the printer for any of this.
+
 ## Q. Spool upkeep
 
 Colour names, spool search and the reorder forecast store nothing about spools. The only stored part is the reorder settings.
@@ -643,3 +690,21 @@ A reported print that is stored brings its alert in the same transaction. A task
 
 ### Routes and tools
 `GET` and `POST /api/listings/:listingId/competitors`, `DELETE /api/competitors/:id`. MCP: `SaveCompetitorSnapshot` and `ListCompetitorSnapshots`. Deleting is not an MCP tool.
+
+## V. Photos of a print
+
+A recorded print holds up to 10 photos. The owner adds them from the phone. The bytes live in Postgres like a design picture, because the app has no other place for files.
+
+### print_photo
+- `id`, `printJobId` (deleting the print deletes its photos), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`, `byteCount`, `createdAt`, `updatedAt`. An index on `(printJobId, createdAt)`.
+- The photos of a print are listed oldest first, so the newest comes last. A photo is never replaced. A removed photo is deleted for good.
+
+### Rules
+- The server reads the type from the first bytes of the file, never from the type the request names. A file that is not a JPEG, PNG or WebP answers 415 `UnsupportedPicture`. A file over 2 MB answers 413 `PictureTooLarge`. Nothing is stored in either case.
+- The 11th photo answers 409 `TooManyPrintPhotos`. The count and the insert run in one transaction under an advisory lock for the print, so phones that add at the same moment cannot pass 10.
+- Two uploads of the same file store two photos.
+- The browser redraws every photo before sending, whatever its size, which drops the location and camera details. Longest edge 1600 px, JPEG.
+- The assistants cannot add, view or remove photos. `CountPrintPhotos` reads how many photos a print has.
+
+### Routes
+`GET /api/print-jobs/:id/photos` (id, type, size and time of each), `POST /api/print-jobs/:id/photos` (the image bytes as the body, answers 201 with the stored photo), `GET /api/print-jobs/:id/photos/:photoId` (the bytes, `nosniff`), `DELETE /api/print-jobs/:id/photos/:photoId` (204) and `GET /api/print-photo-counts` (the count for each print that has photos, which the print list reads).

@@ -5,6 +5,7 @@ import { HttpRouter, HttpServerResponse } from "effect/http"
 import { HttpApiBuilder, HttpApiScalar } from "effect/http-api"
 import { AppConfig } from "../../infrastructure/config"
 import { McpServerHttpLive } from "../mcp/server"
+import { ActionsHandlersLive } from "./action-handlers"
 import { AlertsHandlersLive } from "./alert-handlers"
 import { Api } from "./api"
 import { apiKeyAuthLive } from "./api-key-auth"
@@ -21,6 +22,7 @@ import { NozzlesHandlersLive } from "./nozzle-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
 import { PackagingHandlersLive } from "./packaging-handlers"
 import { PlatesHandlersLive } from "./plate-handlers"
+import { PlateVersionsHandlersLive } from "./plate-version-handlers"
 import { PlatformsHandlersLive } from "./platform-handlers"
 import { PrintJobsHandlersLive } from "./print-job-handlers"
 import { PrinterHandlersLive } from "./printer-handlers"
@@ -29,6 +31,7 @@ import { ProductsHandlersLive } from "./product-handlers"
 import { QueueHandlersLive } from "./queue-handlers"
 import { ReportsHandlersLive } from "./report-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
+import { SlicedFilesHandlersLive } from "./sliced-file-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
 import { TasksHandlersLive } from "./task-handlers"
@@ -60,6 +63,9 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		BedsHandlersLive,
 		FittedHandlersLive,
 		PlatesHandlersLive,
+		SlicedFilesHandlersLive,
+		ActionsHandlersLive,
+		PlateVersionsHandlersLive,
 		QueueHandlersLive,
 		PrinterHandlersLive,
 		AlertsHandlersLive,
