@@ -8,14 +8,7 @@ import type { PrintJobRecord, PrintOutcome, PrintPurpose } from "../../domain/mo
 import { Product, ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
 import { Spool, SpoolId, type SpoolStatus } from "../../domain/models/spool"
-import {
-	FilamentKey,
-	Grams,
-	PositiveGrams,
-	Sku,
-	Slug,
-	Yen,
-} from "../../domain/models/values"
+import { FilamentKey, Grams, PositiveGrams, Sku, Slug, Yen } from "../../domain/models/values"
 import { DesignRepository } from "../../domain/repositories/design-repository"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
