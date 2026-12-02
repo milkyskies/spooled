@@ -19,6 +19,10 @@ import { correctPrintJob, type UpdatePrintJobInput } from "./update-print-job"
 
 export const AnswerPrintQuestionChanges = Schema.Struct({
 	answer: QuestionAnswer,
+	seenUpdatedAt: Moment.annotate({
+		description:
+			"The updatedAt of the print as the page showed it. A print that changed since is left alone and answers 409 PrintJobChanged, so an answer is never made about a print the caller has not seen.",
+	}),
 	failureReason: Schema.optionalKey(
 		Schema.String.annotate({
 			description: "What went wrong, in plain words. Only for a failed answer.",
@@ -46,10 +50,10 @@ export type AnswerPrintQuestionInput = typeof AnswerPrintQuestionInput.Type
 
 // What the print's result becomes. A failed answer keeps a result that already says the print did not succeed, because a cancel is not a failure.
 const correctionOf = (
-	{ id, answer, failureReason }: AnswerPrintQuestionInput,
-	job: { readonly outcome: "success" | "failed" | "cancelled"; readonly updatedAt: Date },
+	{ id, answer, failureReason, seenUpdatedAt }: AnswerPrintQuestionInput,
+	job: { readonly outcome: "success" | "failed" | "cancelled" },
 ): UpdatePrintJobInput => {
-	const base = { id, seenUpdatedAt: job.updatedAt }
+	const base = { id, seenUpdatedAt }
 
 	switch (answer) {
 		case "good":

@@ -14,6 +14,8 @@ import { PrintRefused, refusalOf } from "./print-refused"
 interface AnswerVariables {
 	readonly id: string
 	readonly answer: QuestionAnswer
+	// The updatedAt of the print as the page showed it, so a change after that is refused.
+	readonly seenUpdatedAt: string
 	readonly failureReason?: string
 	// The token of the alert link. Only the first answer takes one.
 	readonly token?: string

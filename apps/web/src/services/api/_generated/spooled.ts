@@ -5009,6 +5009,11 @@ export const PrintJobsAnswerPrintQuestionBodyAnswer = {
 export type PrintJobsAnswerPrintQuestionBody = {
   /** How a print came out, as the owner saw it. good: everything on the plate is as wanted. failed: something went wrong, and the failure reason says what. */
   answer: PrintJobsAnswerPrintQuestionBodyAnswer;
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  seenUpdatedAt: string;
   /** What went wrong, in plain words. Only for a failed answer. */
   failureReason?: string;
   /** The token in the link of the print's alert. It proves the answer is for this print, and it only ever gives the first answer. Omit it in the app. */
