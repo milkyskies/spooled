@@ -7,6 +7,7 @@ import { groupShelf } from "./shelf-groups"
 const filament = (key: string, name: string, material: Filament["material"]) =>
 	new Filament({
 		key,
+		studioId: "P0000000",
 		name,
 		brand: "Bambu",
 		material,

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
 import type { Filament } from "../../domain/models/filament"
+import { noRecipe } from "../../domain/models/filament-recipe"
 import {
 	type FilamentPatch,
 	FilamentRepository,
@@ -18,6 +19,7 @@ const makeTestLive = (
 		Layer.succeed(FilamentRepository, {
 			findAll: () => Effect.die("not used"),
 			findByKey: () => Effect.die("not used"),
+			findByStudioId: () => Effect.die("not used"),
 			insert: () => Effect.die("not used"),
 			update: (_key, patch) =>
 				Effect.sync(() => {
@@ -93,11 +95,13 @@ describe("updateFilament", () => {
 							diameterMm: 0.4,
 							slicerPreset: "Generic PETG @BBL X2D",
 							nozzleTemperatureC: Option.some(245),
+							recipe: noRecipe,
 						},
 						{
 							diameterMm: 0.6,
 							slicerPreset: "Generic PETG @BBL X2D 0.6",
 							nozzleTemperatureC: Option.none(),
+							recipe: noRecipe,
 						},
 					],
 					bedSettings: [
