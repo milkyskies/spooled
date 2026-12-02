@@ -4,10 +4,7 @@ import { GetPrintJobInput, getPrintJob } from "../../application/use-case/get-pr
 import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/list-print-jobs"
 import { ListPrintPhotosInput, listPrintPhotos } from "../../application/use-case/list-print-photos"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
-import {
-	AssistantUpdatePrintJobInput,
-	updatePrintJob,
-} from "../../application/use-case/update-print-job"
+import { UpdatePrintJobInput, updatePrintJob } from "../../application/use-case/update-print-job"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
@@ -83,8 +80,8 @@ const CountPrintPhotosTool = Tool.make("CountPrintPhotos", {
 
 const UpdatePrintJobTool = Tool.make("UpdatePrintJob", {
 	description:
-		"Change why one recorded print job was printed, its notes, why it failed, or the nozzles and the build plate that were on the printer when it started, found by its id from ListPrintJobs. Pass seenUpdatedAt as the updatedAt you last read for that job: when the job changed since, nothing is saved and you read it again. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. That is refused when the items have already been sold or taken out. Grams, spools, times and the result cannot be changed here: the owner corrects those in the app. Sending what a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item. Returns the job with the edit that was recorded, or a null edit when nothing differed.",
-	parameters: AssistantUpdatePrintJobInput,
+		"Change one recorded print job, found by its id from ListPrintJobs: why it was printed, its notes, why it failed, the nozzles and the build plate that were on the printer when it started, the grams it used from each spool (filaments, with the split over two spools), its start and finish times, its minutes and its result. These are the same changes the owner can make in the app. Pass seenUpdatedAt as the updatedAt you last read for that job: when the job changed since, nothing is saved and you read it again. Only the fields you pass change. Set the purpose when the owner says a print was theirs (\"that one's mine\" is personal), was given away (gift), was a trial (test) or is for sale after all (stock). A job the printer reported is stock unless its queue entry said otherwise. Changing to stock adds the job's items to stock, and changing away from stock takes them out again, so do not also call RecordStockMovement. That is refused when the items have already been sold or taken out. Changed grams move the spool weights by the difference, each spool charged once, unless changeSpoolWeights is false because the spool was weighed after the print. Pass needsReview false once the grams and spools are right. A product made from several plates keeps its result locked while its set is open. Sending what a job already has changes nothing. For a product made from several plates, the items sit on the one run that completed the set, so change every run of that item. Returns the job with the edit that was recorded, or a null edit when nothing differed.",
+	parameters: UpdatePrintJobInput,
 	success: CorrectedPrintJob,
 	failure: Schema.Union([
 		PrintJobNotFound,

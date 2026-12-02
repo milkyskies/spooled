@@ -496,9 +496,8 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 `UpdatePrintJob` (`PATCH /api/print-jobs/:id`) changes a recorded job. An absent field keeps the stored value, and a null clears a field that can be empty. A job cannot be deleted.
 
 ### Who may change what
-- Both callers: `purpose`, `notes`, `failureReason`, `leftNozzleKey`, `rightNozzleKey`, `bedKey`.
-- The REST API only: `outcome`, `startedAt`, `finishedAt`, `minutes`, `filaments` (the whole list, each spool once, grams above 0), `changeSpoolWeights` and `needsReview`, which only takes `false`. The MCP tool has no such parameters and ignores them.
-- The limit belongs to the MCP tool. It is not a lock: an API key has no scope, so a caller holding a key can change every field over the REST API.
+- Both callers, the REST API and the MCP tool, send the same fields: `purpose`, `notes`, `failureReason`, `leftNozzleKey`, `rightNozzleKey`, `bedKey`, `outcome`, `startedAt`, `finishedAt`, `minutes`, `filaments` (the whole list, each spool once, grams above 0), `changeSpoolWeights` and `needsReview`, which only takes `false`. Both share one schema, `UpdatePrintJobChanges`.
+- `seenUpdatedAt` is required from both. A job that changed since is left alone.
 - A change of grams clears `gramsEstimate`, whatever `changeSpoolWeights` says, because somebody entered the new grams. The history records the cleared mark.
 - `minutes` is never worked out from the times. `failureReason` stays until a caller clears it. `reviewNote` stays when `needsReview` is cleared.
 
