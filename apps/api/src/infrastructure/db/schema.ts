@@ -463,6 +463,20 @@ export const printJobOutputTable = pgTable(
 	],
 )
 
+// A print written down at its start and not yet recorded as a job. It is a table of its own so that no list or total can read it.
+export const runningPrintTable = pgTable("running_print", {
+	firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
+	run: jsonb("run").notNull(),
+	setup: jsonb("setup").notNull(),
+	startSlots: jsonb("start_slots").notNull(),
+	queueStarted: boolean("queue_started").notNull().default(false),
+	ended: jsonb("ended"),
+	attempts: integer("attempts").notNull().default(0),
+	nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true, mode: "date" }),
+	lastError: text("last_error"),
+	...timestamps(),
+})
+
 // One row for each saved correction of a print. Rows are only added.
 export const printJobEditTable = pgTable(
 	"print_job_edit",

@@ -4,7 +4,7 @@ A print that ends sets off several pieces of work. The print is recorded, the gr
 
 With this feature, spooled saves what happened as an event, and saves the work that follows as actions. An action that fails is tried again by its own rule, survives a restart, and ends in a state the owner can see. Example: the hook-coupon plate ends while the internet is down. spooled saves "print ended" with three actions. The grams are settled at once, the alert waits and is sent when the internet returns, and neither holds up the other.
 
-Today spooled handles printer events in order and in memory. The listener hands each start and end to one handler, which tries ten times with growing waits. After ten failures the print is only written to the server's log. A restart loses whatever was waiting. Every merge to main deploys, so restarts are normal.
+Today spooled stores a print at its start and its end in one table, and one handler settles ended prints in order, with retries that survive a restart ([running prints](../../data-model-phase-2.md#running-prints)). Nothing else that follows an event is saved or shown. Every merge to main deploys, so restarts are normal.
 
 **Status.** proposed, not built · **Owns.** how an event is saved, how the work that follows is run, tried again, given up and shown · **Needs.** nothing · **Size.** medium
 
@@ -170,5 +170,5 @@ No failure is only written to the log. Every failure is an attempt on a record, 
 ## Sources
 
 - Bambuddy: CHANGELOG.md (issue 3454 on commands sent again after a reconnect), backend/app/services/hms_notified.py (alerts remembered across restarts)
-- spooled: apps/api/src/application/use-case/follow-printer.ts, record-finished-print.ts, record-print-job.ts, start-queued-plate.ts, apps/api/src/domain/services/print-tracker.ts, apps/api/src/domain/repositories/transactor.ts, apps/api/src/presentation/printer/server.ts, Dockerfile
+- spooled: apps/api/src/application/use-case/follow-printer.ts, settle-prints.ts, report-of-print.ts, record-print-job.ts, start-queued-plate.ts, apps/api/src/domain/services/print-tracker.ts, apps/api/src/domain/repositories/transactor.ts, apps/api/src/presentation/printer/server.ts, Dockerfile
 - Effect 4.1.7, as installed: src/persistence/PersistedQueue.ts

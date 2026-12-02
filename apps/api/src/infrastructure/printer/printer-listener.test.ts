@@ -31,6 +31,7 @@ import { PrinterEvent } from "../../domain/models/printer-report"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ProductId } from "../../domain/models/product"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../../domain/models/queue-entry"
+import type { RunningPrint } from "../../domain/models/running-print"
 import { defaultSettings } from "../../domain/models/settings"
 import { Spool, SpoolId } from "../../domain/models/spool"
 import {
@@ -52,6 +53,10 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
+import {
+	type NewRunningPrint,
+	RunningPrintRepository,
+} from "../../domain/repositories/running-print-repository"
 import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
@@ -227,6 +232,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 	const filaments: Array<Filament> = []
 	const queue: Array<QueueEntryRecord> = []
 	const readings: Array<PrinterReading> = []
+	const runningPrints = new Map<number, RunningPrint>()
 
 	return {
 		spools: new Map([whiteId, supportId].map((id) => [id, spool(id)])),
@@ -235,6 +241,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 		plates,
 		queue,
 		readings,
+		runningPrints,
 		fitted: makeFittedStore(),
 		fileProblem,
 		// The sliced file the printer holds.
@@ -258,6 +265,61 @@ const slot = (name: string, spoolId: SpoolId) =>
 		updatedAt: new Date(0),
 	})
 
+const unsettled = (print: NewRunningPrint): RunningPrint => ({
+	...print,
+	queueStarted: false,
+	ended: Option.none(),
+	attempts: 0,
+	nextAttemptAt: Option.none(),
+	lastError: Option.none(),
+})
+
+const inMemoryRunningPrints = (stored: Map<number, RunningPrint>) => {
+	const change = (firstSeenAt: Date, changed: (print: RunningPrint) => RunningPrint) =>
+		Effect.sync(() => {
+			const print = stored.get(firstSeenAt.getTime())
+
+			if (print !== undefined) stored.set(firstSeenAt.getTime(), changed(print))
+		})
+
+	return Layer.succeed(RunningPrintRepository, {
+		findAll: () =>
+			Effect.sync(() =>
+				[...stored].toSorted(([first], [second]) => first - second).map(([, print]) => print),
+			),
+		insert: (print) =>
+			Effect.sync(() => {
+				const key = print.run.firstSeenAt.getTime()
+
+				if (!stored.has(key)) stored.set(key, unsettled(print))
+			}),
+		update: (run) =>
+			change(run.firstSeenAt, (print) => (Option.isSome(print.ended) ? print : { ...print, run })),
+		saveFirstLayer: ({ run, setup }) =>
+			change(run.firstSeenAt, (print) =>
+				Option.isSome(print.ended) ? print : { ...print, run, setup },
+			),
+		saveEnd: (print, ended) =>
+			Effect.sync(() => {
+				const key = print.run.firstSeenAt.getTime()
+				const held = stored.get(key) ?? { ...unsettled(print), queueStarted: true }
+
+				if (Option.isNone(held.ended)) {
+					stored.set(key, { ...held, run: print.run, ended: Option.some(ended) })
+				}
+			}),
+		markQueueStarted: (firstSeenAt) =>
+			change(firstSeenAt, (print) => ({ ...print, queueStarted: true })),
+		recordFailure: (firstSeenAt, failure) =>
+			change(firstSeenAt, (print) => ({
+				...print,
+				...failure,
+				lastError: Option.some(failure.lastError),
+			})),
+		remove: (firstSeenAt) => Effect.sync(() => void stored.delete(firstSeenAt.getTime())),
+	})
+}
+
 const recordingMonitor = (readings: Array<PrinterReading>) =>
 	Layer.effect(
 		PrinterMonitor,
@@ -279,6 +341,7 @@ const makeTestLive = (
 	let nextId = 0
 
 	return Layer.mergeAll(
+		inMemoryRunningPrints(store.runningPrints),
 		makeFittedLive(store.fitted),
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
@@ -645,7 +708,9 @@ describe("printer listener", () => {
 
 			// The listener waits a second before it reconnects, so it is checked before then.
 			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, dropped)), Effect.forkScoped)
-			yield* TestClock.adjust("500 millis")
+			// The reports pass between fibers, so the clock moves in two steps to let each one run.
+			yield* TestClock.adjust("250 millis")
+			yield* TestClock.adjust("250 millis")
 
 			expect(store.readings.map((reading) => reading.state)).toEqual([
 				"offline",
@@ -805,6 +870,7 @@ describe("printer listener", () => {
 				gramsEstimate: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
+				advancesQueue: true,
 				setup: unknownSetup,
 			}).pipe(Effect.provide(makeTestLive(store, Stream.empty)))
 
@@ -1182,44 +1248,57 @@ describe("printer listener, a file that cannot be read", () => {
 		}),
 	)
 
+	const lostNote = "spooled did not see this print end"
+
+	const expectLost = (job: PrintJobRecord | undefined) => {
+		expect(job).toMatchObject({
+			outcome: "failed",
+			needsReview: true,
+			minutes: Option.none(),
+			finishedAt: Option.none(),
+		})
+		expect(gramsBySpool(job)).toEqual({})
+		expect(noteOf(job)).toContain(lostNote)
+	}
+
+	it.effect.each([
+		{
+			reports: "a full report that shows the print ended",
+			after: [full({ gcode_state: "FINISH", mc_percent: 100 })],
+		},
+		{
+			reports: "a full report without a start time",
+			after: [full({ gcode_start_time: undefined, mc_percent: 35 }), finished],
+		},
+		{
+			reports: "a full report of the same job with less progress",
+			after: [full({ mc_percent: 29 }), finished],
+		},
+	])("charges nothing after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expectWithheld(store, "do not prove that this is the same print")
+		}),
+	)
+
 	it.effect.each([
 		{
 			reports: "a stateless report with another start time, then that print running",
 			after: [
 				delta({ ...anotherStart, mc_percent: 5 }),
-				delta({ ...anotherStart, gcode_state: "RUNNING", mc_percent: 31 }),
+				delta({
+					...anotherStart,
+					gcode_state: "RUNNING",
+					subtask_name: recorded.print.subtask_name,
+					mc_percent: 31,
+				}),
 				finished,
 			],
 		},
 		{
 			reports: "a state alone, then a full report with another start time",
 			after: [stillGoing, full({ ...anotherStart, mc_percent: 5 }), finished],
-		},
-		{
-			reports: "a state alone, then a full report with another task id",
-			after: [stillGoing, full({ task_id: "2907", mc_percent: 35 }), finished],
-		},
-		{
-			reports: "an end with another start time",
-			after: [delta({ ...anotherStart, gcode_state: "FINISH" })],
-		},
-		{
-			reports: "a failure with another start time",
-			after: [delta({ ...anotherStart, gcode_state: "FAILED", mc_percent: 10 })],
-		},
-		{ reports: "an end without a full report", after: [finished] },
-		{ reports: "partial reports alone", after: [stillGoing, finished] },
-		{
-			reports: "a full report that shows the print ended",
-			after: [full({ gcode_state: "FINISH", mc_percent: 100 })],
-		},
-		{
-			reports: "a full report with less progress",
-			after: [full({ mc_percent: 29 }), finished],
-		},
-		{
-			reports: "a full report without a start time",
-			after: [full({ gcode_start_time: undefined, mc_percent: 35 }), finished],
 		},
 		{
 			reports: "a second drop after a partial report that disagreed",
@@ -1230,11 +1309,68 @@ describe("printer listener, a file that cannot be read", () => {
 				finished,
 			],
 		},
-	])("charges nothing after $reports", ({ after }) =>
+	])("records two prints after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+			const [lost, next] = store.jobs
+
+			expect(store.jobs).toHaveLength(2)
+			expectLost(lost)
+			expect(gramsBySpool(next)).toEqual({ [whiteId]: 27.84 })
+		}),
+	)
+
+	// The second print gives no start after the plate was sliced again.
+	it.effect.each([
+		{
+			reports: "a state alone, then a full report with another task id",
+			after: [stillGoing, full({ task_id: "2907", mc_percent: 35 }), finished],
+		},
+		{
+			reports: "a full report with less progress and no start time",
+			after: [full({ gcode_start_time: undefined, mc_percent: 29 }), finished],
+			before: { gcode_start_time: undefined },
+		},
+	])("charges neither of two prints after $reports", ({ after, before }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after, before)
+			const [lost, next] = store.jobs
+
+			expect(store.jobs).toHaveLength(2)
+			expectLost(lost)
+			expect(next).toMatchObject({ outcome: "success", needsReview: true })
+			expect(gramsBySpool(next)).toEqual({})
+		}),
+	)
+
+	it.effect.each([
+		{
+			reports: "an end with another start time",
+			after: [delta({ ...anotherStart, gcode_state: "FINISH" })],
+		},
+		{
+			reports: "a failure with another start time",
+			after: [delta({ ...anotherStart, gcode_state: "FAILED", mc_percent: 10 })],
+		},
+	])("records only the lost print after $reports", ({ after }) =>
 		Effect.gen(function* () {
 			const store = yield* followAcrossReconnect(after)
 
-			expectWithheld(store, "do not prove that this is the same print")
+			expect(store.jobs).toHaveLength(1)
+			expectLost(store.jobs[0])
+			expect(store.spools.get(whiteId)?.remainingGrams).toBe(1000)
+		}),
+	)
+
+	it.effect.each([
+		{ reports: "an end without a full report", after: [finished] },
+		{ reports: "partial reports alone", after: [stillGoing, finished] },
+	])("keeps the print open after $reports", ({ after }) =>
+		Effect.gen(function* () {
+			const store = yield* followAcrossReconnect(after)
+
+			expect(store.jobs).toEqual([])
+			expect(store.runningPrints.size).toBe(1)
 		}),
 	)
 

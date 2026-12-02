@@ -1,5 +1,6 @@
 import { Option, Result } from "effect"
-import { type ListedPrinterSlot, SlotName } from "../models/printer-slot"
+import { SlotName } from "../models/printer-slot"
+import type { SlotLoad } from "../models/slot-load"
 import type { SpoolId } from "../models/spool"
 import type { FilamentKey } from "../models/values"
 
@@ -34,7 +35,7 @@ export type LoadedSpool = {
 
 // The spool loaded in a tray. A failure says where the tray's filament came from, as a clause that follows the filament's name.
 export const spoolOfTray = (
-	slots: ReadonlyArray<ListedPrinterSlot>,
+	slots: ReadonlyArray<SlotLoad>,
 	code: number,
 ): Result.Result<LoadedSpool, string> =>
 	slotOfTray(code).pipe(

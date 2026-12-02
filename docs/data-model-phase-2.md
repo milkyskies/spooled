@@ -114,9 +114,66 @@ Built after C is merged.
 
 ### Behaviour
 - Off unless `PRINTER_HOST`, `PRINTER_SERIAL` and `PRINTER_ACCESS_CODE` are set. It connects to the printer's LAN MQTT broker over TLS on port 8883 as user `bblp`, subscribes to `device/<serial>/report`, and reconnects with backoff.
-- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the report's task or job id, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
+- When a print ends (`gcode_state` turns `FINISH` or `FAILED`), it records a job: `source: printer`, `printerJobId` from the [run's ids](#running-prints) and its start second, `plate` from `subtask_name`, outcome, start and end times, minutes. The purpose is that of the queue entry of the run, whatever the outcome, else `stock` (part F).
 - Grams per filament come from the print's `.3mf` on the printer (`Metadata/slice_info.config`, `used_g` per filament), fetched over FTPS on port 990 with the same credentials. Each filament's tray maps to a slot, and the slot to a spool. An unmapped slot or a slot with no spool gives `needsReview`. A file that cannot be read leaves the [grams from the plate](#grams-from-the-plate).
 - A failed or cancelled print records grams in proportion to progress (`mc_percent`), with `gramsEstimate: progress` and a review note saying the grams are estimated.
+
+### Running prints
+A print is written down in `running_print` while it is on the printer, so a restart of the server loses nothing. A row is not a print job. No list, total, cost, stock figure, queue, report, API route or MCP tool reads the table.
+
+- A row is stored once the printer reports `RUNNING` or `PAUSE` with a plate name. It holds the run (the first moment seen, the [ids and start time](#ids-of-a-run), the `printerJobId`, the plate name, the progress, the tray mapping, the cancel facts, the file address, the plate's grams and whether the first layer was handled), the nozzles and build plate, and the spool in each slot at that moment.
+- Progress is saved at most once a minute, and every other fact as it changes. A write that fails is tried again at the next report.
+- At the first layer the saved [printer codes](#l-nozzles-and-build-plates), the row's nozzles and build plate, and the handled first layer commit together. A restart keeps what was linked and does not link the run a second time.
+- After a restart the newest unended row is followed again, as after a dropped connection. An older unended row is closed as "end not seen".
+
+#### Ids of a run
+The printer can show the previous print's ids and start time while it prepares the next print, and in the first `RUNNING` reports. A run therefore holds its task id, job id, subtask id and `gcode_start_time` each as `Unknown`, `Provisional(value)` or `Confirmed(value)`. An empty id and the id `0` are no id.
+
+A run that appears takes what the printer shows then as `Provisional`. A dropped connection forgets those four fields of the earlier reports, so a later run cannot take them.
+
+The task id and the start time tell prints apart. Each follows this table. The job id and the subtask id are held the same way and only name the job.
+
+| The run holds | A report gives | Over one connection | After a drop or a restart |
+|---|---|---|---|
+| `Unknown` | nothing | same print, still `Unknown` | no match |
+| `Unknown` | `b` | same print, takes `b` | no match |
+| `Provisional(a)` | nothing | same print, keeps `a` | no match |
+| `Provisional(a)` | `a` | same print, keeps `a` | match |
+| `Provisional(a)` | `b` | same print, takes `b` in place of `a` | another print |
+| `Confirmed(a)` | nothing | same print, keeps `a` | no match |
+| `Confirmed(a)` | `a` | same print, keeps `a` | match |
+| `Confirmed(a)` | `b` | another print | another print |
+
+A value the run takes or keeps is `Confirmed` or stays `Provisional`. "Shown before" is the value in the last report of a rest (`IDLE`, `FINISH` or `FAILED`) on this connection. For a run that takes the place of another, "shown before" is what the other run held.
+
+| Shown before the run | Given while `RUNNING` | Given in another state | Run past its first layer |
+|---|---|---|---|
+| another value, or no value | `Confirmed` | `Provisional` | `Confirmed` |
+| the same value | `Provisional` | `Provisional` | `Confirmed` |
+| not seen, as for a print joined partway | `Provisional` | `Provisional` | `Confirmed` |
+
+The table also applies to a held `Provisional` value at every later report of the run. A held value can therefore become `Confirmed` though no report repeats it. A `Confirmed` value never changes. A run is past its first layer once a `RUNNING` report gives layer 2 or higher while the progress is above 0 and below 100 percent.
+
+After a drop or a restart:
+
+- An idle printer, or a task id or start time that the table calls another print, ends the held run as "end not seen". The run the printer shows is followed as a new one. A report without a `gcode_state` follows the new run in the state last reported, and on a new connection waits for a state.
+- A report without the held start time also ends the held run when it shows less progress, another plate name, or a running print after a report that the print ended. A held start time known to be the previous print's does not count here.
+- A full report (`msg: 0`) resumes the held run only if the task id or the start time is a match. Until a full report arrives, a partial report records nothing.
+- A full report of `FINISH` or `FAILED` can repeat the previous print's end. For a run never seen `RUNNING`, spooled resumes on such a report only if a matching value is `Confirmed`, or is known to differ from the one shown before. Otherwise a stored run is closed as "end not seen", and a run not yet stored is dropped. Nothing records the previous print again.
+
+The job id and the start of a run:
+
+- The own values of a run are all its values except a `Provisional` one equal to the value shown before.
+- `printerJobId` is the first own value among the task id, the job id and the subtask id, else the word `print`, followed by the second of the start. It follows the run until the value in it is `Confirmed`, and never changes after that.
+- A run seen going from rest into a print starts when spooled first saw it. Another run starts at its own `gcode_start_time`, if that is no later than the first sight. A run first seen preparing counts a `gcode_start_time` only once it is `Confirmed` or is known to differ from the one shown before, and otherwise starts at the first sight. Any other run without a start time has an unknown start.
+
+An end is recorded in two steps:
+
+- The end is stored in the row first, with the spool in each slot then.
+- The job is then recorded and the row removed, in one transaction with its [spool charges](#print_job_spool_charge), spool weights, stock and queue entry. An end stored or settled twice gives one job and one set of charges. A slot is charged to the spool it held when the row was first stored. The spool it held at the end counts when it held none at first, or when the printer left it `asked`.
+- A failed attempt is tried again after 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and every ended row is tried when the server starts. After the tenth failure the job is recorded with no grams and `needsReview`. If that fails too, the row waits for the next start.
+- An end first reported after a dropped connection or a restart gives a job with no end time, no minutes and `needsReview`.
+- A run with an end not seen gives a `failed` job with no end time, no minutes and no grams, with `needsReview`. Its queue entry stays as it was.
 
 ### Grams from the plate
 A sliced file that cannot be read leaves the grams of the recorded plate, matched by the print's `subtask_name`.
@@ -130,12 +187,12 @@ Reading and trusting the plate:
 
 - The listener reads the plate when it first sees the run printing under a plate name, and keeps what it read with the run. A plate sliced again during the print changes nothing.
 - The plate is trusted when one plate has the name, its slice is current as [Ready to print](#the-checks) defines it (the report says current, and no filament of the plate changed after the report), it lists filament grams, and nothing about the plate changed after the start.
-- For a run the listener joined partway, such as after a restart during the print, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
+- For a run the listener joined partway, such as a print already running when spooled first connects, the printer's `gcode_start_time` must be at least 5 minutes after the plate's last change (the 5 minutes allow for the printer's clock). Without a start time the plate is not trusted.
 
-After a reconnection the remembered plate counts only when the reports prove that the printer is still on the same run:
+After a dropped connection or a restart the remembered plate counts only when the reports prove that the printer is still on the same run:
 
-- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before the connection dropped, and with no less progress.
-- Any earlier report that disagrees on one of those, or that shows the print ended, loses the proof for good. A run with no task id or no start time cannot be proven.
+- A full report (`msg: 0`) shows the run still going, with the task id and the `gcode_start_time` the printer gave before, the same plate name and no less progress.
+- A report that shows the print ended before that proof, or less progress, loses the proof for good. A run with no task id or no start time cannot be proven.
 - An unproven run charges nothing from the plate. A readable sliced file is charged as always.
 
 Charging:
@@ -228,7 +285,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - With the printer variables unset, the state is `offline` and `connected` is false. The stdio MCP server runs no listener, so it always reads `offline`.
 - `PREPARE`, `SLICING` and `RUNNING` read `printing`, `PAUSE` reads `paused`, and a cancelled print reads `failed`. A new connection reads `offline` with `connected` true until its first state report, and so does a `gcode_state` with no match.
 - The print fields are null while `offline` or `idle`, and `finished` and `failed` keep them. `updatedAt` survives a lost connection.
-- `startedAt` is null when the listener joined a print partway and the printer gives no start time.
+- `startedAt` is null when the listener joined a print partway and the printer gives no start time, and after a dropped connection or a restart until a full report shows the same run.
 - A print starting moves the first queued entry for its plate to `printing`, as section F's statuses allow.
 - A print starts, for the queue, once the printer reports `RUNNING` or `PAUSE` with a plate name, because earlier reports can still carry the name of the print before. A plate that already has a `printing` entry keeps its queue as it is, so a restart moves nothing twice. A name that matches plates on more than one design moves nothing.
 - `queueEntryId` is set only while the state is `printing` or `paused`.
@@ -320,7 +377,7 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 ### Behaviour
 - A nozzle matches by its serial. Otherwise the only owned nozzle that fits the side and agrees with the reported diameter and flow is fitted. A bed matches only by `reportedId`. An empty serial or plate id matches nothing. Several candidates ask the owner.
 - A manual choice stays until a report contradicts it. One item that agrees then replaces it, several ask, and with none the choice stays and is shown as `contradicted` with its `mismatches`. A report that repeats the stored values changes nothing.
-- Nobody types a serial or plate id in the app. When a run whose start spooled saw reaches its first layer, spooled saves each reported code on the item in its position, if the owner chose the item (`manual`) and the item has none. The run's print job names an item linked this way. Choosing an item saves nothing. A run joined partway, or one that ends before its first layer, saves nothing. After a dropped connection a run saves nothing until a full report proves that it is still the same print.
+- Nobody types a serial or plate id in the app. When a run whose start spooled saw reaches its first layer, spooled saves each reported code on the item in its position, if the owner chose the item (`manual`) and the item has none. The run's print job names an item linked this way. Choosing an item saves nothing. A run joined partway, or one that ends before its first layer, saves nothing. After a dropped connection or a restart a run saves nothing until a full report proves it the same print, as [Grams from the plate](#grams-from-the-plate) requires.
 - A saved code is never replaced. A serial is saved only when no nozzle holds it, retired ones included, and the report does not contradict the nozzle. A plate id is saved even when another bed holds it, and a later report that finds both beds asks the owner.
 - spooled waits for the first layer because the X2D identifies the build plate in its start G-code (BambuStudio `cf1945f`, `resources/profiles/BBL/machine/Bambu Lab X2D 0.4 nozzle template machine_start_gcode.json`; stage `identifying_build_plate_type`, ha-bambulab `e1696e7`, `pybambu/const.py:109`). No published source says when the reported plate id changes.
 - A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. Only an item linked at the first layer fills a null. `RecordPrintJob` and `UpdatePrintJob` set them by key.

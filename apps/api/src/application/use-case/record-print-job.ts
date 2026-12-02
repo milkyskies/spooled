@@ -151,10 +151,12 @@ export type RecordPrintJobInput = typeof RecordPrintJobInput.Type
 type SetupKey = "leftNozzleKey" | "rightNozzleKey" | "bedKey"
 
 // What the printer reports about a print. It names no purpose, and its setup is what spooled had stored as fitted.
-type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
+export type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	readonly setup: PrintSetup
 	// Only the listener estimates grams, so a job entered by hand is never marked.
 	readonly gramsEstimate: Option.Option<GramsEstimate>
+	// False for a print whose end nobody saw, so its queue entry is left to the owner.
+	readonly advancesQueue: boolean
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -297,7 +299,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 
 			yield* stock.insert(printed)
 
-			if (Option.isSome(entry)) {
+			if (input.advancesQueue && Option.isSome(entry)) {
 				yield* advanceQueue({ entry: entry.value, outcome: input.outcome, printJobId: id })
 			}
 		}
@@ -368,6 +370,7 @@ export const recordPrintJob = (
 			...input,
 			setup,
 			gramsEstimate: Option.none(),
+			advancesQueue: true,
 			purpose: Option.some(input.purpose),
 		})
 	})

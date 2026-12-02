@@ -46,8 +46,10 @@ export const readingOf = ({
 		remainingMinutes: Option.fromNullishOr(latest.remainingMinutes),
 		layer: Option.fromNullishOr(latest.layer),
 		totalLayers: Option.fromNullishOr(latest.totalLayers),
+		// A run not yet known to be the print on the printer lends it no start.
 		startedAt: Option.orElse(run, () => ended).pipe(
-			Option.flatMap((current) => knownStart(current, latest)),
+			Option.filter((current) => current.continuity._tag !== "Unconfirmed"),
+			Option.flatMap(knownStart),
 		),
 	})
 }

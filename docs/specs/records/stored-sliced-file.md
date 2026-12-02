@@ -104,5 +104,5 @@ Rules:
 ## Sources
 
 - Bambuddy: backend/app/services/archive_gcode_hash.py, backend/app/services/print_storage.py, backend/app/main.py (the claim of a re-sent archive), CHANGELOG.md (the entries on the file transfer, the internal path and the lost Studio connection)
-- spooled: apps/api/src/infrastructure/printer/bambu-files.ts, apps/api/src/infrastructure/printer/print-file-paths.ts, apps/api/src/infrastructure/printer/slice-info.ts, apps/api/src/application/use-case/record-finished-print.ts
+- spooled: apps/api/src/infrastructure/printer/bambu-files.ts, apps/api/src/infrastructure/printer/print-file-paths.ts, apps/api/src/infrastructure/printer/slice-info.ts, apps/api/src/application/use-case/report-of-print.ts
 - fab: docs/making/plates.md, docs/making/printer.md (USB port), docs/making/research/2026-12-01-bambuddy-port-list.md
