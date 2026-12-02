@@ -204,6 +204,16 @@
 								}
 							}
 						}
+					},
+					"409": {
+						"description": "DuplicateDesignSlug",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateDesignSlugEncoded"
+								}
+							}
+						}
 					}
 				},
 				"requestBody": {
@@ -217,6 +227,12 @@
 										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
 										"minLength": 1,
 										"maxLength": 200
+									},
+									"newSlug": {
+										"type": "string",
+										"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The slug the design gets. The old slug keeps finding the design, so a report that still sends it lands. The design's folder name under projects/ in the fab repository must change with it."
 									},
 									"status": {
 										"type": "string",
@@ -1311,6 +1327,84 @@
 									"sku",
 									"name"
 								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/products/{sku}": {
+			"patch": {
+				"tags": [
+					"products"
+				],
+				"operationId": "products.updateProduct",
+				"parameters": [
+					{
+						"name": "sku",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Product",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "ProductNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ProductNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "DuplicateProductSku",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DuplicateProductSkuEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"newSku": {
+										"type": "string",
+										"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+										"maxLength": 100,
+										"description": "The SKU the product gets. The old SKU keeps finding the product, so an order that still sends it lands. Listings on the shops keep the old SKU until somebody changes them there."
+									}
+								},
 								"additionalProperties": false
 							}
 						}

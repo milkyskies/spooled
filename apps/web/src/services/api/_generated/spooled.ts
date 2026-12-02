@@ -5635,6 +5635,12 @@ export type DesignsUpdateDesignBody = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name?: string;
+  /**
+     * The slug the design gets. The old slug keeps finding the design, so a report that still sends it lands. The design's folder name under projects/ in the fab repository must change with it.
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  newSlug?: string;
   status?: DesignsUpdateDesignBodyStatus;
   notes?: string | null;
 };
@@ -5833,6 +5839,21 @@ export type ProductsCreateProductBody = {
   variant?: string | null;
   status?: ProductsCreateProductBodyStatus;
   stockTarget?: number | null;
+};
+
+export type ProductsUpdateProductBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name?: string;
+  /**
+     * The SKU the product gets. The old SKU keeps finding the product, so an order that still sends it lands. Listings on the shops keep the old SKU until somebody changes them there.
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  newSku?: string;
 };
 
 export type ProductsGetProductCostParams = {
@@ -8436,10 +8457,15 @@ export type designsUpdateDesignResponse404 = {
   status: 404
 }
 
+export type designsUpdateDesignResponse409 = {
+  data: DuplicateDesignSlugEncoded
+  status: 409
+}
+
 export type designsUpdateDesignResponseSuccess = (designsUpdateDesignResponse200) & {
   headers: Headers;
 };
-export type designsUpdateDesignResponseError = (designsUpdateDesignResponse404) & {
+export type designsUpdateDesignResponseError = (designsUpdateDesignResponse404 | designsUpdateDesignResponse409) & {
   headers: Headers;
 };
 
@@ -9097,6 +9123,52 @@ export const productsCreateProduct = async (productsCreateProductBody: ProductsC
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(productsCreateProductBody)
+  }
+);}
+
+
+
+export type productsUpdateProductResponse200 = {
+  data: ProductEncoded
+  status: 200
+}
+
+export type productsUpdateProductResponse404 = {
+  data: ProductNotFoundEncoded
+  status: 404
+}
+
+export type productsUpdateProductResponse409 = {
+  data: DuplicateProductSkuEncoded
+  status: 409
+}
+
+export type productsUpdateProductResponseSuccess = (productsUpdateProductResponse200) & {
+  headers: Headers;
+};
+export type productsUpdateProductResponseError = (productsUpdateProductResponse404 | productsUpdateProductResponse409) & {
+  headers: Headers;
+};
+
+export type productsUpdateProductResponse = (productsUpdateProductResponseSuccess | productsUpdateProductResponseError)
+
+export const getProductsUpdateProductUrl = (sku: string,) => {
+
+
+
+
+  return `/api/products/${sku}`
+}
+
+export const productsUpdateProduct = async (sku: string,
+    productsUpdateProductBody: ProductsUpdateProductBody, options?: Parameters<typeof apiFetch>[1]): Promise<productsUpdateProductResponse> => {
+
+  return apiFetch<productsUpdateProductResponse>(getProductsUpdateProductUrl(sku),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(productsUpdateProductBody)
   }
 );}
 

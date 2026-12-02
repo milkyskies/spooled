@@ -23,10 +23,10 @@ const CreateDesignTool = Tool.make("CreateDesign", {
 
 const UpdateDesignTool = Tool.make("UpdateDesign", {
 	description:
-		"Record a change to an existing design, found by its slug: rename it, move its status (idea, drafting, modelled, printed, selling, retired) or replace its notes. Only the fields you pass change. Its next step is its first open task, so change that with CreateTasks, UpdateTask or CompleteTask.",
+		"Record a change to an existing design, found by its slug: rename it with name, give it a new slug with newSlug, move its status (idea, drafting, modelled, printed, selling, retired) or replace its notes. Only the fields you pass change. A design's slug is the folder name under projects/ in the fab repository, so rename that folder to match. The old slug keeps finding the design. Its next step is its first open task, so change that with CreateTasks, UpdateTask or CompleteTask.",
 	parameters: UpdateDesignInput,
 	success: Design,
-	failure: DesignNotFound,
+	failure: Schema.Union([DesignNotFound, DuplicateDesignSlug]),
 })
 
 const SetDesignSizesTool = Tool.make("SetDesignSizes", {

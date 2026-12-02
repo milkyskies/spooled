@@ -4,6 +4,7 @@ import { createProduct } from "../../application/use-case/create-product"
 import { getProductCost } from "../../application/use-case/get-product-cost"
 import { listProducts } from "../../application/use-case/list-products"
 import { setStockTarget } from "../../application/use-case/set-stock-target"
+import { updateProduct } from "../../application/use-case/update-product"
 import { Api } from "./api"
 
 export const ProductsHandlersLive = HttpApiBuilder.group(Api, "products", (handlers) =>
@@ -13,6 +14,11 @@ export const ProductsHandlersLive = HttpApiBuilder.group(Api, "products", (handl
 		)
 		.handle("createProduct", ({ payload }) =>
 			createProduct(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+		)
+		.handle("updateProduct", ({ params, payload }) =>
+			updateProduct({ ...params, ...payload }).pipe(
+				Effect.catchTag("DbError", (error) => Effect.die(error)),
+			),
 		)
 		.handle("getProductCost", ({ params, query }) =>
 			getProductCost({ ...params, ...query }).pipe(

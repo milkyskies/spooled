@@ -85,18 +85,25 @@ export const UpdatePlateInput = Schema.Struct({
 })
 export type UpdatePlateInput = typeof UpdatePlateInput.Type
 
-const listsTheSame = (plate: PlateRecord, lines: ReadonlyArray<PlateOutputLine>): boolean =>
+const listsTheSame = (
+	plate: PlateRecord,
+	lines: ReadonlyArray<{
+		readonly productId: string
+		readonly quantity: number
+		readonly way: number
+	}>,
+): boolean =>
 	plate.outputs.length === lines.length &&
 	plate.outputs.every((output) =>
 		lines.some(
 			(line) =>
-				line.productSku === output.productSku &&
+				line.productId === output.productId &&
 				line.quantity === output.quantity &&
-				(line.way ?? 1) === output.way,
+				line.way === output.way,
 		),
 	)
 
-// A recorded print splits its cost over what its plate lists now, so a printed plate keeps its list.
+// A recorded print splits its cost over what its plate lists now, so a printed plate keeps its list. The lines are compared by product, because a line may name a product by an old SKU.
 const changedOutputs = (
 	plate: PlateRecord,
 	lines: ReadonlyArray<PlateOutputLine>,
@@ -104,16 +111,16 @@ const changedOutputs = (
 ) =>
 	Effect.gen(function* () {
 		const plates = yield* PlateRepository
+		const others = stored.filter((other) => other.id !== plate.id)
+		const resolved = yield* resolvePlateOutputs(lines, others)
 
-		if (listsTheSame(plate, lines)) return Option.none()
+		if (listsTheSame(plate, resolved)) return Option.none()
 
 		if (yield* plates.hasPrintJobs(plate)) {
 			return yield* new PlateHasPrintJobs({ id: plate.id, name: plate.name })
 		}
 
-		const others = stored.filter((other) => other.id !== plate.id)
-
-		return Option.some(yield* resolvePlateOutputs(lines, others))
+		return Option.some(resolved)
 	})
 
 const storeChanges = (input: UpdatePlateInput) =>

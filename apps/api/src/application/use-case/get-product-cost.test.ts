@@ -102,6 +102,7 @@ const costOf = (
 			Layer.mergeAll(
 				Layer.succeed(ProductRepository, {
 					setStockTarget: unused,
+					update: unused,
 					findAll: (filter) =>
 						Effect.succeed(catalogue.filter((item) => item.designId === filter.designId)),
 					findBySku: (sku) =>

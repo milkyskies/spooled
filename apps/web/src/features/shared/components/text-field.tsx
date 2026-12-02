@@ -1,5 +1,5 @@
 import { useId } from "react"
-import { Field, FieldLabel } from "@/features/shared/ui/field"
+import { Field, FieldDescription, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
 
 interface TextFieldProps {
@@ -7,6 +7,7 @@ interface TextFieldProps {
 	value: string
 	disabled: boolean
 	autoFocus?: boolean
+	hint?: string
 	onChange: (value: string) => void
 }
 
@@ -28,6 +29,7 @@ export function TextField(props: TextFieldProps) {
 				readOnly={props.disabled}
 				onChange={(event) => props.onChange(event.target.value)}
 			/>
+			{props.hint && <FieldDescription>{props.hint}</FieldDescription>}
 		</Field>
 	)
 }
