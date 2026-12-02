@@ -11,7 +11,7 @@ Today spooled reads the sliced 3MF from the printer over FTPS to get grams, and 
 ## As built
 
 - Source 3 only. The owner or the plate tool uploads the file with `PUT /api/plates/:id/sliced-file`, and nothing connects to the printer.
-- One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started. [Events, actions and kept sliced files](../../data-model-phase-2.md#r-events-actions-and-kept-sliced-files) owns the tables and routes.
+- One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started. [Events, actions and kept sliced files](../../data-model-phase-2.md#t-events-actions-and-kept-sliced-files) owns the tables and routes.
 - The file is kept in Postgres, up to 50 MB, and downloads through `GET /api/sliced-files/:id`.
 - The link goes by the plate name and design as the print started. The file is not checked against the print's layer count or plate name.
 - Not built: the copy from the printer, the USB stick, a reprint from the stored file, and a rule for how many files are kept.

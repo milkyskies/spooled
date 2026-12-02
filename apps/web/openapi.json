@@ -1362,11 +1362,11 @@
 				"security": [],
 				"responses": {
 					"200": {
-						"description": "ProductCost",
+						"description": "ProductCostBreakdown",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ProductCostEncoded"
+									"$ref": "#/components/schemas/ProductCostBreakdown"
 								}
 							}
 						}
@@ -6770,6 +6770,14 @@
 												"type": "null"
 											}
 										]
+									},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"packaging",
+											"part"
+										],
+										"description": "packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet."
 									}
 								},
 								"required": [
@@ -7644,6 +7652,38 @@
 				}
 			}
 		},
+		"/api/reports/print-statistics": {
+			"get": {
+				"tags": [
+					"reports"
+				],
+				"operationId": "reports.getPrintStatistics",
+				"parameters": [
+					{
+						"name": "year",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[+-]?(?:\\d+(?:\\.\\d+)?|\\.\\d+)(?:[Ee][+-]?\\d+)?$"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintStatistics",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintStatisticsEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/reports/year/{year}": {
 			"get": {
 				"tags": [
@@ -7710,6 +7750,31 @@
 									"type": "array",
 									"items": {
 										"$ref": "#/components/schemas/ListedPrinterSlot"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/slot-mismatches": {
+			"get": {
+				"tags": [
+					"printerSlots"
+				],
+				"operationId": "printerSlots.getSlotMismatches",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/SlotMismatchEncoded"
 									}
 								}
 							}
@@ -8761,7 +8826,13 @@
 													"type": "integer",
 													"minimum": 1,
 													"maximum": 2147483647,
-													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way."
+												},
+												"way": {
+													"type": "integer",
+													"maximum": 9007199254740991,
+													"exclusiveMinimum": 0,
+													"description": "Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first."
 												}
 											},
 											"required": [
@@ -9055,7 +9126,13 @@
 													"type": "integer",
 													"minimum": 1,
 													"maximum": 2147483647,
-													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product."
+													"description": "How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way."
+												},
+												"way": {
+													"type": "integer",
+													"maximum": 9007199254740991,
+													"exclusiveMinimum": 0,
+													"description": "Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first."
 												}
 											},
 											"required": [
@@ -9851,6 +9928,116 @@
 				}
 			}
 		},
+		"/api/queue/owed": {
+			"get": {
+				"tags": [
+					"queue"
+				],
+				"operationId": "queue.listOwedPrints",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"runs": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"plateId": {
+														"type": "string",
+														"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+														"format": "uuid"
+													},
+													"plateName": {
+														"type": "string",
+														"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+														"minLength": 1,
+														"maxLength": 200
+													},
+													"designSlug": {
+														"type": "string",
+														"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+														"maxLength": 100
+													},
+													"orderId": {
+														"anyOf": [
+															{
+																"type": "string",
+																"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+																"format": "uuid"
+															},
+															{
+																"type": "null"
+															}
+														]
+													},
+													"dueOn": {
+														"anyOf": [
+															{
+																"type": "string",
+																"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+																"format": "date"
+															},
+															{
+																"type": "null"
+															}
+														]
+													}
+												},
+												"required": [
+													"plateId",
+													"plateName",
+													"designSlug",
+													"orderId",
+													"dueOn"
+												],
+												"additionalProperties": false
+											},
+											"description": "One row for each run that PlanQueue would add now, orders first and the soonest due first. A product made from several plates, or from alternative plates, is counted by the planner's rules."
+										},
+										"unplanned": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"productSku": {
+														"type": "string",
+														"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+														"maxLength": 100
+													},
+													"short": {
+														"type": "integer",
+														"minimum": 1,
+														"maximum": 2147483647
+													}
+												},
+												"required": [
+													"productSku",
+													"short"
+												],
+												"additionalProperties": false
+											},
+											"description": "Short products that no plate makes, so nothing could be queued for them."
+										}
+									},
+									"required": [
+										"runs",
+										"unplanned"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/queue/plan": {
 			"post": {
 				"tags": [
@@ -10117,7 +10304,13 @@
 									"printerLost": {
 										"type": "boolean"
 									},
+									"upkeepDue": {
+										"type": "boolean"
+									},
 									"filamentShort": {
+										"type": "boolean"
+									},
+									"slotMismatch": {
 										"type": "boolean"
 									},
 									"quietHours": {
@@ -10300,10 +10493,722 @@
 					}
 				}
 			}
+		},
+		"/api/upkeep": {
+			"get": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.getUpkeep",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "UpkeepOverview",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepOverviewEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/tasks": {
+			"post": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.createUpkeepTask",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "object",
+									"properties": {
+										"id": {
+											"type": "string",
+											"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+											"format": "uuid"
+										}
+									},
+									"required": [
+										"id"
+									],
+									"additionalProperties": false
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "NozzleNotFound | BedNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/NozzleNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/BedNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "UpkeepOwnerMissing | UpkeepIntervalNeedsSource",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/UpkeepOwnerMissingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/UpkeepIntervalNeedsSourceEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+										"minLength": 1,
+										"maxLength": 200
+									},
+									"note": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"ownerKind": {
+										"type": "string",
+										"enum": [
+											"printer",
+											"nozzle",
+											"bed"
+										],
+										"description": "What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted."
+									},
+									"nozzleKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"bedKey": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"intervalHours": {
+										"anyOf": [
+											{
+												"type": "integer",
+												"minimum": 1,
+												"maximum": 100000,
+												"description": "Print hours after which the task is due, such as 200."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"intervalSource": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "Where the interval comes from. Required with an interval. spooled ships no intervals, because none is known for the X2D."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"name",
+									"ownerKind"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/upkeep/tasks/{id}": {
+			"delete": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.deleteUpkeepTask",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "UpkeepTaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepTaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/tasks/{id}/done": {
+			"post": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.markUpkeepDone",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "UpkeepLogEntry",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepLogEntryEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "UpkeepTaskNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepTaskNotFoundEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"comment": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "\\S",
+												"description": "What was done, such as a cold pull with Elegoo PETG."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/upkeep/log/{id}": {
+			"delete": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.deleteUpkeepLogEntry",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"404": {
+						"description": "UpkeepLogEntryNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpkeepLogEntryNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/upkeep/printer-baseline": {
+			"put": {
+				"tags": [
+					"upkeep"
+				],
+				"operationId": "upkeep.setPrinterBaseline",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"hours": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 1000000,
+										"description": "Whole hours the printer ran before spooled counted. It is added to the printer's total."
+									}
+								},
+								"required": [
+									"hours"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
 		}
 	},
 	"components": {
 		"schemas": {
+			"UpkeepLogEntryNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepLogEntryNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepTaskNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepTaskNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepLogEntryEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"taskId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"taskName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"ownerName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"doneAt": {
+						"type": "string"
+					},
+					"minutesAtDone": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"comment": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"doneBy": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					}
+				},
+				"required": [
+					"id",
+					"taskId",
+					"taskName",
+					"ownerName",
+					"doneAt",
+					"minutesAtDone",
+					"comment",
+					"doneBy"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepIntervalNeedsSourceEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepIntervalNeedsSource"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepOwnerMissingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UpkeepOwnerMissing"
+						]
+					},
+					"ownerKind": {
+						"type": "string",
+						"enum": [
+							"nozzle",
+							"bed"
+						]
+					}
+				},
+				"required": [
+					"_tag",
+					"ownerKind"
+				],
+				"additionalProperties": false
+			},
+			"BedNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"BedNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"NozzleNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"NozzleNotFound"
+						]
+					},
+					"key": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					}
+				},
+				"required": [
+					"_tag",
+					"key"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepOverviewEncoded": {
+				"type": "object",
+				"properties": {
+					"printerBaselineMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"printerMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Printer print minutes, the recorded runs plus the baseline."
+					},
+					"tasks": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/UpkeepTaskStatusEncoded"
+						}
+					},
+					"log": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/UpkeepLogEntryEncoded"
+						}
+					}
+				},
+				"required": [
+					"printerBaselineMinutes",
+					"printerMinutes",
+					"tasks",
+					"log"
+				],
+				"additionalProperties": false
+			},
+			"UpkeepTaskStatusEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"note": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"ownerKind": {
+						"type": "string",
+						"enum": [
+							"printer",
+							"nozzle",
+							"bed"
+						],
+						"description": "What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted."
+					},
+					"ownerName": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"intervalHours": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 100000,
+								"description": "Print hours after which the task is due, such as 200."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"intervalSource": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"ok",
+							"due",
+							"noInterval"
+						]
+					},
+					"minutesSinceDone": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"lastDoneAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"runsWithoutMinutes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "Runs of the owner that have no recorded minutes, so the hours are at least this."
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"note",
+					"ownerKind",
+					"ownerName",
+					"intervalHours",
+					"intervalSource",
+					"state",
+					"minutesSinceDone",
+					"lastDoneAt",
+					"runsWithoutMinutes"
+				],
+				"additionalProperties": false
+			},
 			"AlertsNotSetUpEncoded": {
 				"type": "object",
 				"properties": {
@@ -10377,7 +11282,13 @@
 					"printerLost": {
 						"type": "boolean"
 					},
+					"upkeepDue": {
+						"type": "boolean"
+					},
 					"filamentShort": {
+						"type": "boolean"
+					},
+					"slotMismatch": {
 						"type": "boolean"
 					},
 					"quietHours": {
@@ -10411,6 +11322,7 @@
 					"printFailed",
 					"printerProblem",
 					"printerLost",
+					"upkeepDue",
 					"quietHours"
 				],
 				"additionalProperties": false
@@ -12672,12 +13584,19 @@
 									"type": "integer",
 									"minimum": 1,
 									"maximum": 2147483647
+								},
+								"way": {
+									"type": "integer",
+									"maximum": 9007199254740991,
+									"exclusiveMinimum": 0,
+									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
 								}
 							},
 							"required": [
 								"productId",
 								"productSku",
-								"quantity"
+								"quantity",
+								"way"
 							],
 							"additionalProperties": false
 						}
@@ -13076,12 +13995,19 @@
 									"type": "integer",
 									"minimum": 1,
 									"maximum": 2147483647
+								},
+								"way": {
+									"type": "integer",
+									"maximum": 9007199254740991,
+									"exclusiveMinimum": 0,
+									"description": "Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default."
 								}
 							},
 							"required": [
 								"productId",
 								"productSku",
-								"quantity"
+								"quantity",
+								"way"
 							],
 							"additionalProperties": false
 						}
@@ -13299,48 +14225,6 @@
 						"type": "string",
 						"enum": [
 							"NozzleRetired"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
-			"BedNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"BedNotFound"
-						]
-					},
-					"key": {
-						"type": "string",
-						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
-						"maxLength": 100
-					}
-				},
-				"required": [
-					"_tag",
-					"key"
-				],
-				"additionalProperties": false
-			},
-			"NozzleNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"NozzleNotFound"
 						]
 					},
 					"key": {
@@ -14063,6 +14947,16 @@
 							}
 						]
 					},
+					"emptySince": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"assignment": {
 						"type": "string",
 						"enum": [
@@ -14093,10 +14987,59 @@
 					"reportedColourHex",
 					"reportedPresetId",
 					"reportedAt",
+					"emptySince",
 					"assignment",
 					"candidateSpoolIds",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"SlotMismatchEncoded": {
+				"type": "object",
+				"properties": {
+					"slot": {
+						"type": "string",
+						"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+					},
+					"spoolId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"filamentName": {
+						"type": "string"
+					},
+					"reason": {
+						"type": "string",
+						"enum": [
+							"material",
+							"colour"
+						],
+						"description": "material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart."
+					},
+					"reported": {
+						"type": "string",
+						"description": "What the printer reports for the slot: the material as it reported it, or the colour as #rrggbb."
+					},
+					"recorded": {
+						"type": "string",
+						"description": "What the spool's filament is recorded as: its material, or its colour as #rrggbb."
+					}
+				},
+				"required": [
+					"slot",
+					"spoolId",
+					"filamentKey",
+					"filamentName",
+					"reason",
+					"reported",
+					"recorded"
 				],
 				"additionalProperties": false
 			},
@@ -14160,6 +15103,16 @@
 							}
 						]
 					},
+					"emptySince": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"assignment": {
 						"type": "string",
 						"enum": [
@@ -14202,6 +15155,7 @@
 					"reportedColourHex",
 					"reportedPresetId",
 					"reportedAt",
+					"emptySince",
 					"assignment",
 					"candidateSpoolIds",
 					"createdAt",
@@ -14263,6 +15217,201 @@
 					"expensesYen",
 					"depreciationYen",
 					"profitYen"
+				],
+				"additionalProperties": false
+			},
+			"PrintStatisticsEncoded": {
+				"type": "object",
+				"properties": {
+					"stock": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					},
+					"apart": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/ApartTotalsEncoded"
+						},
+						"description": "Every other recorded print, kept apart and never mixed into stock. Only kinds that have a print are listed."
+					},
+					"months": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/MonthTotalsEncoded"
+						}
+					},
+					"designs": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/DesignTotalsEncoded"
+						}
+					},
+					"filaments": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/FilamentGramsEncoded"
+						}
+					}
+				},
+				"required": [
+					"stock",
+					"apart",
+					"months",
+					"designs",
+					"filaments"
+				],
+				"additionalProperties": false
+			},
+			"FilamentGramsEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentKey": {
+						"type": "string",
+						"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+						"maxLength": 100
+					},
+					"grams": {
+						"type": "number"
+					},
+					"runs": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"filamentKey",
+					"grams",
+					"runs"
+				],
+				"additionalProperties": false
+			},
+			"DesignTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"designSlug",
+					"totals"
+				],
+				"additionalProperties": false
+			},
+			"RunTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"runs": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"completed": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"failed": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"cancelled": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"successRatePercent": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"minutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"grams": {
+						"type": "number"
+					},
+					"runsWithoutMinutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					},
+					"runsWithoutGrams": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"runs",
+					"completed",
+					"failed",
+					"cancelled",
+					"successRatePercent",
+					"minutes",
+					"grams",
+					"runsWithoutMinutes",
+					"runsWithoutGrams"
+				],
+				"additionalProperties": false
+			},
+			"MonthTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"month": {
+						"type": "string",
+						"description": "A month in Japan, such as 2026-11."
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"month",
+					"totals"
+				],
+				"additionalProperties": false
+			},
+			"ApartTotalsEncoded": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"review",
+							"test",
+							"personal",
+							"gift"
+						],
+						"description": "Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose."
+					},
+					"totals": {
+						"$ref": "#/components/schemas/RunTotalsEncoded"
+					}
+				},
+				"required": [
+					"kind",
+					"totals"
 				],
 				"additionalProperties": false
 			},
@@ -14619,6 +15768,13 @@
 									"minLength": 1,
 									"maxLength": 200
 								},
+								"kind": {
+									"type": "string",
+									"enum": [
+										"packaging",
+										"part"
+									]
+								},
 								"quantity": {
 									"type": "integer",
 									"minimum": 1,
@@ -14634,6 +15790,7 @@
 								"productId",
 								"packagingItemId",
 								"name",
+								"kind",
 								"quantity",
 								"unitCostYen"
 							],
@@ -14705,6 +15862,13 @@
 							}
 						]
 					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"packaging",
+							"part"
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -14717,6 +15881,7 @@
 					"name",
 					"unitCostYen",
 					"notes",
+					"kind",
 					"createdAt",
 					"updatedAt"
 				],
@@ -17467,9 +18632,33 @@
 										"_tag"
 									],
 									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"ItemsMoved"
+											]
+										},
+										"productSkus": {
+											"type": "array",
+											"items": {
+												"type": "string",
+												"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",
+												"maxLength": 100
+											}
+										}
+									},
+									"required": [
+										"_tag",
+										"productSkus"
+									],
+									"additionalProperties": false
 								}
 							],
-							"description": "What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added."
+							"description": "What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added. ItemsMoved: items of a product made from several plates moved between runs of its set, because the complete sets changed."
 						}
 					}
 				},
@@ -19673,7 +20862,7 @@
 				],
 				"additionalProperties": false
 			},
-			"ProductCostEncoded": {
+			"ProductCostBreakdown": {
 				"type": "object",
 				"properties": {
 					"itemsProduced": {
@@ -19702,13 +20891,156 @@
 								"type": "null"
 							}
 						]
+					},
+					"madeOf": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"filament",
+										"electricity",
+										"failures",
+										"part",
+										"packaging"
+									]
+								},
+								"name": {
+									"type": "string"
+								},
+								"grams": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "string",
+											"enum": [
+												"Infinity",
+												"-Infinity",
+												"NaN"
+											]
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"quantity": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"costYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"kind",
+								"name",
+								"grams",
+								"quantity",
+								"costYen"
+							],
+							"additionalProperties": false
+						}
+					},
+					"boughtWith": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"filament",
+										"electricity",
+										"failures",
+										"part",
+										"packaging"
+									]
+								},
+								"name": {
+									"type": "string"
+								},
+								"grams": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "string",
+											"enum": [
+												"Infinity",
+												"-Infinity",
+												"NaN"
+											]
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"quantity": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"costYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"kind",
+								"name",
+								"grams",
+								"quantity",
+								"costYen"
+							],
+							"additionalProperties": false
+						}
+					},
+					"totalYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
 					}
 				},
 				"required": [
 					"itemsProduced",
 					"directCostYen",
 					"failureShareYen",
-					"unitCostYen"
+					"unitCostYen",
+					"madeOf",
+					"boughtWith",
+					"totalYen"
 				],
 				"additionalProperties": false
 			},
@@ -20570,6 +21902,9 @@
 		},
 		{
 			"name": "alerts"
+		},
+		{
+			"name": "upkeep"
 		}
 	]
 }

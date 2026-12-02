@@ -19,6 +19,10 @@ export class Settings extends Schema.Class<Settings>("Settings")({
 export const StoredSettings = Schema.Struct({
 	printerWatts: Schema.optionalKey(PrinterWatts),
 	electricityYenPerKwh: Schema.optionalKey(ElectricityYenPerKwh),
+	// Minutes the printer ran before spooled counted. It is stored with the settings but is not a cost setting.
+	printerBaselineMinutes: Schema.optionalKey(
+		Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 100_000_000 })),
+	),
 })
 export type StoredSettings = typeof StoredSettings.Type
 

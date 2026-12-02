@@ -12,6 +12,10 @@ const key = "alerts"
 const column = Schema.toCodecJson(AlertSettings)
 const decode = Schema.decodeUnknownEffect(column)
 
+// Settings stored before an event existed lack its key, and the event starts at its default.
+const withNewEvents = (value: unknown) =>
+	typeof value === "object" && value !== null ? { upkeepDue: false, ...value } : value
+
 export const AlertSettingsRepositoryLive = Layer.effect(
 	AlertSettingsRepository,
 	Effect.gen(function* () {
@@ -19,7 +23,7 @@ export const AlertSettingsRepositoryLive = Layer.effect(
 
 		// Settings that cannot be read fall back to the defaults, because the end of a print waits on this read.
 		const read = (value: unknown) =>
-			decode(value).pipe(
+			decode(withNewEvents(value)).pipe(
 				Effect.catch((error) =>
 					Effect.logError("The stored alert settings cannot be read", error).pipe(
 						Effect.as(defaultAlertSettings),

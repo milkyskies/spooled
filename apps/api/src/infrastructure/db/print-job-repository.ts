@@ -213,6 +213,11 @@ export const PrintJobRepositoryLive = Layer.effect(
 					filter.needsReview === undefined
 						? undefined
 						: eq(printJobTable.needsReview, filter.needsReview),
+					filter.plateRuns &&
+						and(
+							inArray(printJobTable.plateId, filter.plateRuns.plateIds),
+							gte(printJobTable.createdAt, filter.plateRuns.recordedFrom),
+						),
 				),
 			)
 

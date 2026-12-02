@@ -5,6 +5,198 @@
  * OpenAPI spec version: 0.0.1
  */
 import { apiFetch } from '../api-fetch';
+export type _UpkeepLogEntryNotFoundEncodedTag = typeof _UpkeepLogEntryNotFoundEncodedTag[keyof typeof _UpkeepLogEntryNotFoundEncodedTag];
+
+
+export const _UpkeepLogEntryNotFoundEncodedTag = {
+  UpkeepLogEntryNotFound: 'UpkeepLogEntryNotFound',
+} as const;
+
+export interface UpkeepLogEntryNotFoundEncoded {
+  _tag: _UpkeepLogEntryNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _UpkeepTaskNotFoundEncodedTag = typeof _UpkeepTaskNotFoundEncodedTag[keyof typeof _UpkeepTaskNotFoundEncodedTag];
+
+
+export const _UpkeepTaskNotFoundEncodedTag = {
+  UpkeepTaskNotFound: 'UpkeepTaskNotFound',
+} as const;
+
+export interface UpkeepTaskNotFoundEncoded {
+  _tag: _UpkeepTaskNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export interface UpkeepLogEntryEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  taskId: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  taskName: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  ownerName: string;
+  doneAt: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  minutesAtDone: number;
+  comment: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  doneBy: string;
+}
+
+export type _UpkeepIntervalNeedsSourceEncodedTag = typeof _UpkeepIntervalNeedsSourceEncodedTag[keyof typeof _UpkeepIntervalNeedsSourceEncodedTag];
+
+
+export const _UpkeepIntervalNeedsSourceEncodedTag = {
+  UpkeepIntervalNeedsSource: 'UpkeepIntervalNeedsSource',
+} as const;
+
+export interface UpkeepIntervalNeedsSourceEncoded {
+  _tag: _UpkeepIntervalNeedsSourceEncodedTag;
+}
+
+export type _UpkeepOwnerMissingEncodedTag = typeof _UpkeepOwnerMissingEncodedTag[keyof typeof _UpkeepOwnerMissingEncodedTag];
+
+
+export const _UpkeepOwnerMissingEncodedTag = {
+  UpkeepOwnerMissing: 'UpkeepOwnerMissing',
+} as const;
+
+export type UpkeepOwnerMissingEncodedOwnerKind = typeof UpkeepOwnerMissingEncodedOwnerKind[keyof typeof UpkeepOwnerMissingEncodedOwnerKind];
+
+
+export const UpkeepOwnerMissingEncodedOwnerKind = {
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export interface UpkeepOwnerMissingEncoded {
+  _tag: _UpkeepOwnerMissingEncodedTag;
+  ownerKind: UpkeepOwnerMissingEncodedOwnerKind;
+}
+
+export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
+
+
+export const _BedNotFoundEncodedTag = {
+  BedNotFound: 'BedNotFound',
+} as const;
+
+export interface BedNotFoundEncoded {
+  _tag: _BedNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
+
+
+export const _NozzleNotFoundEncodedTag = {
+  NozzleNotFound: 'NozzleNotFound',
+} as const;
+
+export interface NozzleNotFoundEncoded {
+  _tag: _NozzleNotFoundEncodedTag;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  key: string;
+}
+
+/**
+ * What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted.
+ */
+export type UpkeepTaskStatusEncodedOwnerKind = typeof UpkeepTaskStatusEncodedOwnerKind[keyof typeof UpkeepTaskStatusEncodedOwnerKind];
+
+
+export const UpkeepTaskStatusEncodedOwnerKind = {
+  printer: 'printer',
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export type UpkeepTaskStatusEncodedState = typeof UpkeepTaskStatusEncodedState[keyof typeof UpkeepTaskStatusEncodedState];
+
+
+export const UpkeepTaskStatusEncodedState = {
+  ok: 'ok',
+  due: 'due',
+  noInterval: 'noInterval',
+} as const;
+
+export interface UpkeepTaskStatusEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  note: string | null;
+  /** What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted. */
+  ownerKind: UpkeepTaskStatusEncodedOwnerKind;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  ownerName: string;
+  intervalHours: number | null;
+  intervalSource: string | null;
+  state: UpkeepTaskStatusEncodedState;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  minutesSinceDone: number;
+  lastDoneAt: string | null;
+  /**
+     * Runs of the owner that have no recorded minutes, so the hours are at least this.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  runsWithoutMinutes: number;
+}
+
+export interface UpkeepOverviewEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printerBaselineMinutes: number;
+  /**
+     * Printer print minutes, the recorded runs plus the baseline.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  printerMinutes: number;
+  tasks: UpkeepTaskStatusEncoded[];
+  log: UpkeepLogEntryEncoded[];
+}
+
 export type _AlertsNotSetUpEncodedTag = typeof _AlertsNotSetUpEncodedTag[keyof typeof _AlertsNotSetUpEncodedTag];
 
 
@@ -48,7 +240,9 @@ export interface AlertSettingsEncoded {
   printFailed: boolean;
   printerProblem: boolean;
   printerLost: boolean;
+  upkeepDue: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -1051,6 +1245,12 @@ export type PlateRecordOutputsItem = {
      * @maximum 2147483647
      */
   quantity: number;
+  /**
+     * Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default.
+     * @maximum 9007199254740991
+     * @exclusiveMinimum 0
+     */
+  way: number;
 };
 
 export type PlateRecordFilamentsItemTemperatures = {
@@ -1278,6 +1478,12 @@ export type ListedPlateOutputsItem = {
      * @maximum 2147483647
      */
   quantity: number;
+  /**
+     * Which way of making the product this plate belongs to. Plates that list the product with the same way make it together, and another way makes the same product from other plates. 1 by default.
+     * @maximum 9007199254740991
+     * @exclusiveMinimum 0
+     */
+  way: number;
 };
 
 export type ListedPlateFilamentsItemTemperatures = {
@@ -1448,38 +1654,6 @@ export const _NozzleRetiredEncodedTag = {
 
 export interface NozzleRetiredEncoded {
   _tag: _NozzleRetiredEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
-
-
-export const _BedNotFoundEncodedTag = {
-  BedNotFound: 'BedNotFound',
-} as const;
-
-export interface BedNotFoundEncoded {
-  _tag: _BedNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
-
-
-export const _NozzleNotFoundEncodedTag = {
-  NozzleNotFound: 'NozzleNotFound',
-} as const;
-
-export interface NozzleNotFoundEncoded {
-  _tag: _NozzleNotFoundEncodedTag;
   /**
      * @maxLength 100
      * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
@@ -1821,11 +1995,42 @@ export interface PrinterSlotEncoded {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: PrinterSlotEncodedAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
   createdAt: string;
   updatedAt: string;
+}
+
+/**
+ * material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart.
+ */
+export type SlotMismatchEncodedReason = typeof SlotMismatchEncodedReason[keyof typeof SlotMismatchEncodedReason];
+
+
+export const SlotMismatchEncodedReason = {
+  material: 'material',
+  colour: 'colour',
+} as const;
+
+export interface SlotMismatchEncoded {
+  /** @pattern ^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$ */
+  slot: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  spoolId: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  filamentName: string;
+  /** material: the printer reports another material than the spool's filament. colour: the materials agree and the colours are clearly apart. */
+  reason: SlotMismatchEncodedReason;
+  /** What the printer reports for the slot: the material as it reported it, or the colour as #rrggbb. */
+  reported: string;
+  /** What the spool's filament is recorded as: its material, or its colour as #rrggbb. */
+  recorded: string;
 }
 
 export type ListedPrinterSlotAssignment = typeof ListedPrinterSlotAssignment[keyof typeof ListedPrinterSlotAssignment];
@@ -1845,6 +2050,7 @@ export interface ListedPrinterSlot {
   reportedColourHex: string | null;
   reportedPresetId: string | null;
   reportedAt: string | null;
+  emptySince: string | null;
   assignment: ListedPrinterSlotAssignment;
   /** @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   candidateSpoolIds: string[];
@@ -1894,6 +2100,99 @@ export interface YearReportEncoded {
      * @maximum 9007199254740991
      */
   profitYen: number;
+}
+
+export interface RunTotalsEncoded {
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runs: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  completed: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  failed: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  cancelled: number;
+  successRatePercent: number | null;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  minutes: number;
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runsWithoutMinutes: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runsWithoutGrams: number;
+}
+
+/**
+ * Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose.
+ */
+export type ApartTotalsEncodedKind = typeof ApartTotalsEncodedKind[keyof typeof ApartTotalsEncodedKind];
+
+
+export const ApartTotalsEncodedKind = {
+  review: 'review',
+  test: 'test',
+  personal: 'personal',
+  gift: 'gift',
+} as const;
+
+export interface ApartTotalsEncoded {
+  /** Why a group of prints is kept out of the stock numbers. review: the print is flagged for review, whatever its purpose. test, personal and gift: its purpose. */
+  kind: ApartTotalsEncodedKind;
+  totals: RunTotalsEncoded;
+}
+
+export interface MonthTotalsEncoded {
+  /** A month in Japan, such as 2026-11. */
+  month: string;
+  totals: RunTotalsEncoded;
+}
+
+export interface DesignTotalsEncoded {
+  designSlug: string | null;
+  totals: RunTotalsEncoded;
+}
+
+export interface FilamentGramsEncoded {
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  filamentKey: string;
+  grams: number;
+  /**
+     * @minimum 0
+     * @maximum 9007199254740991
+     */
+  runs: number;
+}
+
+export interface PrintStatisticsEncoded {
+  stock: RunTotalsEncoded;
+  /** Every other recorded print, kept apart and never mixed into stock. Only kinds that have a print are listed. */
+  apart: ApartTotalsEncoded[];
+  months: MonthTotalsEncoded[];
+  designs: DesignTotalsEncoded[];
+  filaments: FilamentGramsEncoded[];
 }
 
 export interface OwnPrintsEncoded {
@@ -2083,6 +2382,14 @@ export interface PackagingItemNotFoundEncoded {
   name: string;
 }
 
+export type ProductPackagingEncodedItemsItemKind = typeof ProductPackagingEncodedItemsItemKind[keyof typeof ProductPackagingEncodedItemsItemKind];
+
+
+export const ProductPackagingEncodedItemsItemKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type ProductPackagingEncodedItemsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   productId: string;
@@ -2094,6 +2401,7 @@ export type ProductPackagingEncodedItemsItem = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name: string;
+  kind: ProductPackagingEncodedItemsItemKind;
   /**
      * @minimum 1
      * @maximum 2147483647
@@ -2139,6 +2447,14 @@ export interface DuplicatePackagingItemNameEncoded {
   name: string;
 }
 
+export type PackagingItemEncodedKind = typeof PackagingItemEncodedKind[keyof typeof PackagingItemEncodedKind];
+
+
+export const PackagingItemEncodedKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export interface PackagingItemEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2154,6 +2470,7 @@ export interface PackagingItemEncoded {
      */
   unitCostYen: number;
   notes: string | null;
+  kind: PackagingItemEncodedKind;
   createdAt: string;
   updatedAt: string;
 }
@@ -3246,7 +3563,7 @@ export type PrintJobEditEncodedStockItem = {
 };
 
 /**
- * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added.
+ * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added. ItemsMoved: items of a product made from several plates moved between runs of its set, because the complete sets changed.
  */
 export type PrintJobEditEncodedNoticesItem = {
   _tag: 'SpoolFloored';
@@ -3276,6 +3593,13 @@ export type PrintJobEditEncodedNoticesItem = {
   _tag: 'QueueUnchanged';
 } | {
   _tag: 'ItemsUnknown';
+} | {
+  _tag: 'ItemsMoved';
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSkus: string[];
 };
 
 export interface PrintJobEditEncoded {
@@ -4332,7 +4656,53 @@ export interface ProductEncoded {
   updatedAt: string;
 }
 
-export interface ProductCostEncoded {
+export type ProductCostBreakdownMadeOfItemKind = typeof ProductCostBreakdownMadeOfItemKind[keyof typeof ProductCostBreakdownMadeOfItemKind];
+
+
+export const ProductCostBreakdownMadeOfItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownMadeOfItem = {
+  kind: ProductCostBreakdownMadeOfItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export type ProductCostBreakdownBoughtWithItemKind = typeof ProductCostBreakdownBoughtWithItemKind[keyof typeof ProductCostBreakdownBoughtWithItemKind];
+
+
+export const ProductCostBreakdownBoughtWithItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownBoughtWithItem = {
+  kind: ProductCostBreakdownBoughtWithItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export interface ProductCostBreakdown {
   /**
      * @minimum 0
      * @maximum 9007199254740991
@@ -4349,6 +4719,9 @@ export interface ProductCostEncoded {
      */
   failureShareYen: number;
   unitCostYen: number | null;
+  madeOf: ProductCostBreakdownMadeOfItem[];
+  boughtWith: ProductCostBreakdownBoughtWithItem[];
+  totalYen: number | null;
 }
 
 export type _DuplicateProductSkuEncodedTag = typeof _DuplicateProductSkuEncodedTag[keyof typeof _DuplicateProductSkuEncodedTag];
@@ -6387,6 +6760,17 @@ export type StockRecordStockMovementBody = {
   notes?: string | null;
 };
 
+/**
+ * packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet.
+ */
+export type PackagingCreatePackagingItemBodyKind = typeof PackagingCreatePackagingItemBodyKind[keyof typeof PackagingCreatePackagingItemBodyKind];
+
+
+export const PackagingCreatePackagingItemBodyKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type PackagingCreatePackagingItemBody = {
   /**
      * A unique name, such as A5 padded envelope.
@@ -6402,6 +6786,8 @@ export type PackagingCreatePackagingItemBody = {
      */
   unitCostYen: number;
   notes?: string | null;
+  /** packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet. */
+  kind?: PackagingCreatePackagingItemBodyKind;
 };
 
 export type PackagingSetProductPackagingBodyItemsItem = {
@@ -6629,6 +7015,11 @@ export type WorkshopItemsUpdateWorkshopItemBody = {
 };
 
 export type ReportsGetOwnPrintsParams = {
+  /** @pattern ^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?$ */
+  year?: string;
+};
+
+export type ReportsGetPrintStatisticsParams = {
   /** @pattern ^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?$ */
   year?: string;
 };
@@ -6887,11 +7278,17 @@ export type PlatesCreatePlateBodyOutputsItem = {
      */
   productSku: string;
   /**
-     * How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.
+     * How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way.
      * @minimum 1
      * @maximum 2147483647
      */
   quantity: number;
+  /**
+     * Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first.
+     * @maximum 9007199254740991
+     * @exclusiveMinimum 0
+     */
+  way?: number;
 };
 
 export type PlatesCreatePlateBodyFilamentsItemTemperatures = {
@@ -6990,11 +7387,17 @@ export type PlatesUpdatePlateBodyOutputsItem = {
      */
   productSku: string;
   /**
-     * How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the product.
+     * How many items of the product one run prints. For a product made from several plates, how many items this plate's parts are enough for, the same on every plate of the same way.
      * @minimum 1
      * @maximum 2147483647
      */
   quantity: number;
+  /**
+     * Which way of making the product this plate belongs to, 1 when left out. Plates with the same way make the product together. A plate of another way is an alternative: the product can come from either. The lowest way is planned first.
+     * @maximum 9007199254740991
+     * @exclusiveMinimum 0
+     */
+  way?: number;
 };
 
 export type PlatesUpdatePlateBodyFilamentsItemTemperatures = {
@@ -7105,6 +7508,44 @@ export type QueueAddQueueEntryBody = {
   notes?: string | null;
 };
 
+export type QueueListOwedPrints200RunsItem = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  plateId: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  plateName: string;
+  /**
+     * @maxLength 100
+     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
+     */
+  designSlug: string;
+  orderId: string | null;
+  dueOn: string | null;
+};
+
+export type QueueListOwedPrints200UnplannedItem = {
+  /**
+     * @maxLength 100
+     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSku: string;
+  /**
+     * @minimum 1
+     * @maximum 2147483647
+     */
+  short: number;
+};
+
+export type QueueListOwedPrints200 = {
+  /** One row for each run that PlanQueue would add now, orders first and the soonest due first. A product made from several plates, or from alternative plates, is counted by the planner's rules. */
+  runs: QueueListOwedPrints200RunsItem[];
+  /** Short products that no plate makes, so nothing could be queued for them. */
+  unplanned: QueueListOwedPrints200UnplannedItem[];
+};
+
 export type QueuePlanQueue200UnplannedItem = {
   /**
      * @maxLength 100
@@ -7171,7 +7612,9 @@ export type AlertsUpdateAlertSettingsBody = {
   printFailed?: boolean;
   printerProblem?: boolean;
   printerLost?: boolean;
+  upkeepDue?: boolean;
   filamentShort?: boolean;
+  slotMismatch?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 
@@ -7187,6 +7630,52 @@ export type AlertsRegisterAlertPhoneBody = {
   endpoint: string;
   keys: AlertsRegisterAlertPhoneBodyKeys;
   label: string;
+};
+
+/**
+ * What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted.
+ */
+export type UpkeepCreateUpkeepTaskBodyOwnerKind = typeof UpkeepCreateUpkeepTaskBodyOwnerKind[keyof typeof UpkeepCreateUpkeepTaskBodyOwnerKind];
+
+
+export const UpkeepCreateUpkeepTaskBodyOwnerKind = {
+  printer: 'printer',
+  nozzle: 'nozzle',
+  bed: 'bed',
+} as const;
+
+export type UpkeepCreateUpkeepTaskBody = {
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  note?: string | null;
+  /** What the task belongs to: the printer, one nozzle or one build plate. A nozzle or build plate counts only the runs that had it fitted. */
+  ownerKind: UpkeepCreateUpkeepTaskBodyOwnerKind;
+  nozzleKey?: string | null;
+  bedKey?: string | null;
+  intervalHours?: number | null;
+  intervalSource?: string | null;
+};
+
+export type UpkeepCreateUpkeepTask201 = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+};
+
+export type UpkeepMarkUpkeepDoneBody = {
+  comment?: string | null;
+};
+
+export type UpkeepSetPrinterBaselineBody = {
+  /**
+     * Whole hours the printer ran before spooled counted. It is added to the printer's total.
+     * @minimum 0
+     * @maximum 1000000
+     */
+  hours: number;
 };
 
 const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
@@ -7999,7 +8488,7 @@ export const productsCreateProduct = async (productsCreateProductBody: ProductsC
 
 
 export type productsGetProductCostResponse200 = {
-  data: ProductCostEncoded
+  data: ProductCostBreakdown
   status: 200
 }
 
@@ -10647,6 +11136,46 @@ export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, op
 
 
 
+export type reportsGetPrintStatisticsResponse200 = {
+  data: PrintStatisticsEncoded
+  status: 200
+}
+
+export type reportsGetPrintStatisticsResponseSuccess = (reportsGetPrintStatisticsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type reportsGetPrintStatisticsResponse = (reportsGetPrintStatisticsResponseSuccess)
+
+export const getReportsGetPrintStatisticsUrl = (params?: ReportsGetPrintStatisticsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/reports/print-statistics?${stringifiedParams}` : `/api/reports/print-statistics`
+}
+
+export const reportsGetPrintStatistics = async (params?: ReportsGetPrintStatisticsParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetPrintStatisticsResponse> => {
+
+  return apiFetch<reportsGetPrintStatisticsResponse>(getReportsGetPrintStatisticsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export type reportsGetYearReportResponse200ApplicationJson = {
   data: YearReportEncoded
   status: 200
@@ -10717,6 +11246,39 @@ export const getPrinterSlotsListSlotsUrl = () => {
 export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsListSlotsResponse> => {
 
   return apiFetch<printerSlotsListSlotsResponse>(getPrinterSlotsListSlotsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerSlotsGetSlotMismatchesResponse200 = {
+  data: SlotMismatchEncoded[]
+  status: 200
+}
+
+export type printerSlotsGetSlotMismatchesResponseSuccess = (printerSlotsGetSlotMismatchesResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerSlotsGetSlotMismatchesResponse = (printerSlotsGetSlotMismatchesResponseSuccess)
+
+export const getPrinterSlotsGetSlotMismatchesUrl = () => {
+
+
+
+
+  return `/api/slot-mismatches`
+}
+
+export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsGetSlotMismatchesResponse> => {
+
+  return apiFetch<printerSlotsGetSlotMismatchesResponse>(getPrinterSlotsGetSlotMismatchesUrl(),
   {
     ...options,
     method: 'GET'
@@ -11708,6 +12270,39 @@ export const queueAddQueueEntry = async (queueAddQueueEntryBody: QueueAddQueueEn
 
 
 
+export type queueListOwedPrintsResponse200 = {
+  data: QueueListOwedPrints200
+  status: 200
+}
+
+export type queueListOwedPrintsResponseSuccess = (queueListOwedPrintsResponse200) & {
+  headers: Headers;
+};
+;
+
+export type queueListOwedPrintsResponse = (queueListOwedPrintsResponseSuccess)
+
+export const getQueueListOwedPrintsUrl = () => {
+
+
+
+
+  return `/api/queue/owed`
+}
+
+export const queueListOwedPrints = async ( options?: Parameters<typeof apiFetch>[1]): Promise<queueListOwedPrintsResponse> => {
+
+  return apiFetch<queueListOwedPrintsResponse>(getQueueListOwedPrintsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export type queuePlanQueueResponse200 = {
   data: QueuePlanQueue200
   status: 200
@@ -11999,5 +12594,237 @@ export const alertsSendTestAlert = async (id: string, options?: Parameters<typeo
     method: 'POST'
 
 
+  }
+);}
+
+
+
+export type upkeepGetUpkeepResponse200 = {
+  data: UpkeepOverviewEncoded
+  status: 200
+}
+
+export type upkeepGetUpkeepResponseSuccess = (upkeepGetUpkeepResponse200) & {
+  headers: Headers;
+};
+;
+
+export type upkeepGetUpkeepResponse = (upkeepGetUpkeepResponseSuccess)
+
+export const getUpkeepGetUpkeepUrl = () => {
+
+
+
+
+  return `/api/upkeep`
+}
+
+export const upkeepGetUpkeep = async ( options?: Parameters<typeof apiFetch>[1]): Promise<upkeepGetUpkeepResponse> => {
+
+  return apiFetch<upkeepGetUpkeepResponse>(getUpkeepGetUpkeepUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type upkeepCreateUpkeepTaskResponse201 = {
+  data: UpkeepCreateUpkeepTask201
+  status: 201
+}
+
+export type upkeepCreateUpkeepTaskResponse404 = {
+  data: NozzleNotFoundEncoded | BedNotFoundEncoded
+  status: 404
+}
+
+export type upkeepCreateUpkeepTaskResponse422 = {
+  data: UpkeepOwnerMissingEncoded | UpkeepIntervalNeedsSourceEncoded
+  status: 422
+}
+
+export type upkeepCreateUpkeepTaskResponseSuccess = (upkeepCreateUpkeepTaskResponse201) & {
+  headers: Headers;
+};
+export type upkeepCreateUpkeepTaskResponseError = (upkeepCreateUpkeepTaskResponse404 | upkeepCreateUpkeepTaskResponse422) & {
+  headers: Headers;
+};
+
+export type upkeepCreateUpkeepTaskResponse = (upkeepCreateUpkeepTaskResponseSuccess | upkeepCreateUpkeepTaskResponseError)
+
+export const getUpkeepCreateUpkeepTaskUrl = () => {
+
+
+
+
+  return `/api/upkeep/tasks`
+}
+
+export const upkeepCreateUpkeepTask = async (upkeepCreateUpkeepTaskBody: UpkeepCreateUpkeepTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepCreateUpkeepTaskResponse> => {
+
+  return apiFetch<upkeepCreateUpkeepTaskResponse>(getUpkeepCreateUpkeepTaskUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepCreateUpkeepTaskBody)
+  }
+);}
+
+
+
+export type upkeepDeleteUpkeepTaskResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepDeleteUpkeepTaskResponse404 = {
+  data: UpkeepTaskNotFoundEncoded
+  status: 404
+}
+
+export type upkeepDeleteUpkeepTaskResponseSuccess = (upkeepDeleteUpkeepTaskResponse204) & {
+  headers: Headers;
+};
+export type upkeepDeleteUpkeepTaskResponseError = (upkeepDeleteUpkeepTaskResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepDeleteUpkeepTaskResponse = (upkeepDeleteUpkeepTaskResponseSuccess | upkeepDeleteUpkeepTaskResponseError)
+
+export const getUpkeepDeleteUpkeepTaskUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/tasks/${id}`
+}
+
+export const upkeepDeleteUpkeepTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepTaskResponse> => {
+
+  return apiFetch<upkeepDeleteUpkeepTaskResponse>(getUpkeepDeleteUpkeepTaskUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type upkeepMarkUpkeepDoneResponse200 = {
+  data: UpkeepLogEntryEncoded
+  status: 200
+}
+
+export type upkeepMarkUpkeepDoneResponse404 = {
+  data: UpkeepTaskNotFoundEncoded
+  status: 404
+}
+
+export type upkeepMarkUpkeepDoneResponseSuccess = (upkeepMarkUpkeepDoneResponse200) & {
+  headers: Headers;
+};
+export type upkeepMarkUpkeepDoneResponseError = (upkeepMarkUpkeepDoneResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepMarkUpkeepDoneResponse = (upkeepMarkUpkeepDoneResponseSuccess | upkeepMarkUpkeepDoneResponseError)
+
+export const getUpkeepMarkUpkeepDoneUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/tasks/${id}/done`
+}
+
+export const upkeepMarkUpkeepDone = async (id: string,
+    upkeepMarkUpkeepDoneBody: UpkeepMarkUpkeepDoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepMarkUpkeepDoneResponse> => {
+
+  return apiFetch<upkeepMarkUpkeepDoneResponse>(getUpkeepMarkUpkeepDoneUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepMarkUpkeepDoneBody)
+  }
+);}
+
+
+
+export type upkeepDeleteUpkeepLogEntryResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepDeleteUpkeepLogEntryResponse404 = {
+  data: UpkeepLogEntryNotFoundEncoded
+  status: 404
+}
+
+export type upkeepDeleteUpkeepLogEntryResponseSuccess = (upkeepDeleteUpkeepLogEntryResponse204) & {
+  headers: Headers;
+};
+export type upkeepDeleteUpkeepLogEntryResponseError = (upkeepDeleteUpkeepLogEntryResponse404) & {
+  headers: Headers;
+};
+
+export type upkeepDeleteUpkeepLogEntryResponse = (upkeepDeleteUpkeepLogEntryResponseSuccess | upkeepDeleteUpkeepLogEntryResponseError)
+
+export const getUpkeepDeleteUpkeepLogEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/upkeep/log/${id}`
+}
+
+export const upkeepDeleteUpkeepLogEntry = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepLogEntryResponse> => {
+
+  return apiFetch<upkeepDeleteUpkeepLogEntryResponse>(getUpkeepDeleteUpkeepLogEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type upkeepSetPrinterBaselineResponse204 = {
+  data: void
+  status: 204
+}
+
+export type upkeepSetPrinterBaselineResponseSuccess = (upkeepSetPrinterBaselineResponse204) & {
+  headers: Headers;
+};
+;
+
+export type upkeepSetPrinterBaselineResponse = (upkeepSetPrinterBaselineResponseSuccess)
+
+export const getUpkeepSetPrinterBaselineUrl = () => {
+
+
+
+
+  return `/api/upkeep/printer-baseline`
+}
+
+export const upkeepSetPrinterBaseline = async (upkeepSetPrinterBaselineBody: UpkeepSetPrinterBaselineBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepSetPrinterBaselineResponse> => {
+
+  return apiFetch<upkeepSetPrinterBaselineResponse>(getUpkeepSetPrinterBaselineUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(upkeepSetPrinterBaselineBody)
   }
 );}

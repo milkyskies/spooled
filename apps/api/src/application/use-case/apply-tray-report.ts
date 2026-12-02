@@ -1,13 +1,18 @@
 import { DateTime, Effect, Option } from "effect"
-import type { TrayValues } from "../../domain/models/printer-slot"
+import type { PrinterSlot, SlotName, TrayValues } from "../../domain/models/printer-slot"
+import type { SpoolId } from "../../domain/models/spool"
 import type { AmsReport } from "../../domain/models/tray-report"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
-import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import {
+	PrinterSlotRepository,
+	type SlotState,
+} from "../../domain/repositories/printer-slot-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
-import { compareTrays, TrayChange } from "../../domain/services/compare-trays"
+import { compareTrays, reportedValues, TrayChange } from "../../domain/services/compare-trays"
 import { matchSpool } from "../../domain/services/match-tray"
+import { HoldStep, holdStep } from "../../domain/services/slot-hold"
 import { trayProfileKey } from "../../domain/services/tray-profile-key"
 
 const reportedAs = ({ material, colourHex, presetId }: TrayValues, at: Date) => ({
@@ -29,45 +34,116 @@ const profileFilament = (values: TrayValues) =>
 		return Option.map(profile, (found) => found.filamentId)
 	})
 
+type Settled = SlotState | undefined
+
+// What one change leaves in the slot. A slot that holds a spool and looks empty keeps it until the wait is over.
+const settle = (change: TrayChange, stored: PrinterSlot | undefined, now: Date): Settled => {
+	const freed = (values: TrayValues): SlotState => ({
+		slot: change.slot,
+		...reportedAs(values, now),
+		spoolId: Option.none(),
+		emptySince: Option.none(),
+		assignment: "manual",
+		candidateSpoolIds: [],
+	})
+	const kept = (
+		slot: PrinterSlot,
+		values: TrayValues,
+		emptySince: Option.Option<Date>,
+	): SlotState => ({
+		slot: slot.slot,
+		...reportedAs(values, now),
+		spoolId: slot.spoolId,
+		emptySince,
+		assignment: slot.assignment,
+		candidateSpoolIds: [],
+	})
+
+	return TrayChange.$match(change, {
+		Changed: ({ values }) => freed(values),
+		FirstSeen: ({ values, stored: slot }) => kept(slot, values, Option.none()),
+		Resumed: ({ values, stored: slot }) => kept(slot, values, Option.none()),
+		Emptied: ({ values }) => {
+			if (stored === undefined || Option.isNone(stored.spoolId)) return freed(values)
+
+			// The values the printer last reported stay, so the same filament coming back is the same spool.
+			const holding = (emptySince: Option.Option<Date>): SlotState => ({
+				slot: stored.slot,
+				spoolId: stored.spoolId,
+				reportedMaterial: stored.reportedMaterial,
+				reportedColourHex: stored.reportedColourHex,
+				reportedPresetId: stored.reportedPresetId,
+				reportedAt: stored.reportedAt,
+				emptySince,
+				assignment: stored.assignment,
+				candidateSpoolIds: stored.candidateSpoolIds,
+			})
+
+			return HoldStep.$match(holdStep(stored, now), {
+				Begin: () => holding(Option.some(now)),
+				Touch: () => holding(stored.emptySince),
+				Keep: () => undefined,
+				Release: () => freed(values),
+			})
+		},
+	})
+}
+
 const apply = (report: AmsReport) =>
 	Effect.gen(function* () {
 		const slots = yield* PrinterSlotRepository
 		const stored = yield* slots.findAll()
-		const changes = compareTrays(stored, report)
+		const reported = compareTrays(stored, report)
 
-		if (changes.length === 0) return
+		if (reported.length === 0) return false
 
 		const now = yield* DateTime.nowAsDate
+		const filaments = yield* (yield* FilamentRepository).findAll()
+		const spools = yield* (yield* SpoolRepository).findAll({})
+		const emptySpools = new Set(
+			spools.filter((spool) => spool.status === "empty").map((spool) => spool.id),
+		)
+		// A spool with no grams left cannot be the one that came back, so a tray that resumes with one held is a new spool and needs a match. Otherwise the fresh spool's grams would be charged to the empty one and lost.
+		const changes = reported.map((change) =>
+			TrayChange.$is("Resumed")(change) &&
+			Option.exists(change.stored.spoolId, (id) => emptySpools.has(id))
+				? TrayChange.Changed({ slot: change.slot, values: change.values })
+				: change,
+		)
+		const storedBySlot = new Map(stored.map((slot) => [slot.slot, slot]))
+		// What each slot holds once every change is settled, so a spool that moved between trays in one report is free again.
+		const holds = new Map(
+			stored.map((slot) => [slot.slot, { spoolId: slot.spoolId, emptySince: slot.emptySince }]),
+		)
+		let written = false
 
-		// Every changed slot is released before any is matched, so a spool that moved between trays in one report is free again.
 		for (const change of changes) {
-			const kept = TrayChange.$is("FirstSeen")(change) ? Option.some(change.stored) : Option.none()
+			const settled = settle(change, storedBySlot.get(change.slot), now)
 
-			yield* slots.save({
-				slot: change.slot,
-				...reportedAs(change.values, now),
-				spoolId: Option.flatMap(kept, (slot) => slot.spoolId),
-				assignment: Option.match(kept, {
-					onNone: () => "manual" as const,
-					onSome: (slot) => slot.assignment,
-				}),
-				candidateSpoolIds: [],
-			})
+			if (settled === undefined) continue
+
+			holds.set(change.slot, { spoolId: settled.spoolId, emptySince: settled.emptySince })
+			written = true
+			yield* slots.save(settled)
 		}
 
 		const changed = changes.filter(TrayChange.$is("Changed"))
 
-		if (changed.length === 0) return
+		if (changed.length === 0) return written
 
-		const filaments = yield* (yield* FilamentRepository).findAll()
-		const spools = yield* (yield* SpoolRepository).findAll({})
-		const released = new Set(
-			changes.filter((change) => change._tag !== "FirstSeen").map((change) => change.slot),
-		)
+		// A spool held by a slot that looks empty stays a candidate, because the owner may have moved it to another slot while the first one reads empty.
+		const waiting = new Map<SpoolId, SlotName>()
+
+		for (const [slot, hold] of holds) {
+			if (Option.isSome(hold.spoolId) && Option.isSome(hold.emptySince)) {
+				waiting.set(hold.spoolId.value, slot)
+			}
+		}
+
 		const held = new Set(
-			stored
-				.filter((slot) => !released.has(slot.slot))
-				.flatMap((slot) => Option.toArray(slot.spoolId)),
+			[...holds.values()]
+				.flatMap((hold) => Option.toArray(hold.spoolId))
+				.filter((id) => !waiting.has(id)),
 		)
 
 		for (const { slot, values } of changed) {
@@ -80,9 +156,29 @@ const apply = (report: AmsReport) =>
 
 			if (Option.isSome(choice.spoolId)) {
 				held.add(choice.spoolId.value)
+
+				const leaving = waiting.get(choice.spoolId.value)
+				const leavingStored = leaving === undefined ? undefined : storedBySlot.get(leaving)
+
+				// The slot gives the spool up before the new slot takes it, because a spool sits in one slot at most.
+				if (leaving !== undefined && leaving !== slot && leavingStored !== undefined) {
+					const emptied = changes.find(
+						(change) => TrayChange.$is("Emptied")(change) && change.slot === leaving,
+					)
+
+					yield* slots.save({
+						slot: leaving,
+						...reportedAs(emptied?.values ?? reportedValues(leavingStored), now),
+						spoolId: Option.none(),
+						emptySince: Option.none(),
+						assignment: "manual",
+						candidateSpoolIds: [],
+					})
+					waiting.delete(choice.spoolId.value)
+				}
 			}
 
-			yield* slots.save({ slot, ...reportedAs(values, now), ...choice })
+			yield* slots.save({ slot, ...reportedAs(values, now), emptySince: Option.none(), ...choice })
 			yield* Effect.logInfo("matched a tray").pipe(
 				Effect.annotateLogs({
 					slot,
@@ -91,12 +187,14 @@ const apply = (report: AmsReport) =>
 				}),
 			)
 		}
+
+		return true
 	})
 
-// Brings the stored slots up to date with what the printer says its trays hold.
+// Brings the stored slots up to date with what the printer says its trays hold. The answer is true when a slot was written.
 export const applyTrayReport = (report: AmsReport) =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
 
-		yield* transactor.run(apply(report))
+		return yield* transactor.run(apply(report))
 	}).pipe(Effect.withSpan("applyTrayReport"))

@@ -4,6 +4,7 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { Transactor } from "../../domain/repositories/transactor"
 import { mergeSlots } from "../../domain/services/merge-slots"
 import { waitAfterAttempt } from "../../domain/services/settle-schedule"
+import { alertDueUpkeep } from "./alert-due-upkeep"
 import { completePrintAlert } from "./alert-print-end"
 import { askAboutPrint } from "./ask-about-print"
 import { reasonOf } from "./reason-of"
@@ -34,6 +35,7 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 						occurredAt: Option.getOrElse(recorded.finishedAt, () => recorded.startedAt),
 					}),
 				),
+				Effect.tap(alertDueUpkeep),
 			),
 		)
 

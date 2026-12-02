@@ -32,7 +32,7 @@ Rules:
   - Each successful job's total cost is split across its outputs by quantity. A job that made 3 of product X and 1 of product Y gives X three quarters of its cost.
   - Failed and cancelled jobs add their total cost to the design they name, spread over every item of that design produced by successful jobs in the range.
   - Unit cost = (direct cost + failure share) / items produced. No items produced means `null`.
-- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`.
+- Print job results gain `electricityCostYen` and `totalCostYen`. A new use case and tool `GetProductCost` takes a SKU and an optional date range (`startedFrom` included, `startedBefore` excluded), is served at `GET /api/products/:sku/cost`, and returns `itemsProduced`, `directCostYen`, `failureShareYen` and `unitCostYen`. It also returns the parts of the cost: `madeOf` (one line for each filament with its grams in one item, then electricity and failures, whose yen add up to `unitCostYen`; the rounded yen are shared by largest remainder so the lines add up exactly), `boughtWith` (parts, then packaging, each as quantity × price now) and `totalYen` (`unitCostYen` plus every bought line, null while no item was produced). The lines come from the same computation as the unit cost, so a corrected spool price, a set or alternative plates change them together.
 
 ## C. Platforms, listings, orders, shipping
 
@@ -82,10 +82,10 @@ Built after C is merged.
 - `returned` movements negate the order's `sold` movements, once per order. Setting the order back to `paid` keeps them.
 - `RecordStockMovement` takes `defect` or `adjust` only. A `defect` quantity is negative.
 - Print jobs and orders recorded before this table existed have no movements.
-- `SetProductPackaging` replaces the whole packaging list of a product.
+- `SetProductPackaging` replaces the whole list of a product, parts and packaging together. Order margins and listing costs subtract the whole list, so a part lowers the profit like packaging does. Selling a product does not take its parts out of any stock.
 
 ### packaging_item
-- `id`, `name` (unique), `unitCostYen`, `notes`.
+- `id`, `name` (unique), `unitCostYen`, `notes`, `kind`: `packaging | part` (default `packaging`). A packaging item ships with a product. A part is bought and goes into it, such as an ESP32 or a magnet. Both kinds are listed for a product with `SetProductPackaging` and are priced at what the item costs now.
 
 ### product_packaging
 - `productId`, `packagingItemId`, `quantity`. Primary key `(productId, packagingItemId)`.
@@ -217,7 +217,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 
 ### plate_output
 - `plateId`, `productId`, `quantity` (int > 0). Primary key `(plateId, productId)`. One plate can make several items, or several products.
-- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. A product has one plate set; alternative plates for the same product are not supported yet. `CreatePlate` and `UpdatePlate` refuse a quantity that differs from the set's.
+- A product made from several plates lists every plate in its set, each with the same `quantity`. Items finished from a set = the lowest count over its plates. `plate_output.way` (integer, default 1) names alternatives: plates that list a product with the same `way` form one set, and different ways are alternative sets for the same product, such as one big plate or several small ones. `CreatePlate` and `UpdatePlate` refuse a quantity that differs from the set's.
 - Runs of a set are counted over successful jobs that took their outputs from a plate, recorded since the newest plate joined the set: when the plate was created, or at `outputsChangedAt` when its outputs changed later. Stock runs are counted apart from all other runs, so a part printed for something else never completes an item for stock.
 
 ### Changing and removing a plate
@@ -241,7 +241,7 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - `dueOn` is the order's `shipBy` when `orderId` is set. It is read from the order each time and only while the order is `paid`, so a due date cannot be set on an order's entry.
 
 ### Behaviour
-- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time. Only entries with purpose `stock` count as supply. Parts of a set already printed count too. A retired product's stock target counts as 0, so only the items it owes to buyers (stock below 0) are planned. Items owed to buyers are assigned to the paid orders due last. It returns the added entries, and as `unplanned` the short products that no plate makes.
+- `PlanQueue` adds queued entries for every product that is short, after counting the plates already queued. Entries for an open order carry its `orderId` and `dueOn`. Running it twice adds nothing the second time. Only entries with purpose `stock` count as supply. Parts of a set already printed count too. A retired product's stock target counts as 0, so only the items it owes to buyers (stock below 0) are planned. Items owed to buyers are assigned to the paid orders due last. It returns the added entries, and as `unplanned` the short products that no plate makes. For a product with alternative ways it plans one way: the way already under way (parts printed, or a stock run queued on a plate of that way), otherwise the lowest way number. Runs queued in another way do not count toward the chosen way. The estimated unit cost uses the lowest way; the actual unit cost is unchanged, since it works per job.
 - `AddQueueEntry` adds one entry by hand, such as a personal print or a test coupon. `UpdateQueueEntry` changes priority, due date, status, notes or the checklist of the run. A plate that is not ready is refused, as [Ready to print](#n-ready-to-print) describes.
 - `ListQueue` returns queued and printing entries in order: `dueOn` first, with no date last, then `priority`, then `createdAt`. Each entry carries `estimatedFinishAt`: now plus the minutes of every entry ahead of it and its own. An entry with `estimatedFinishAt` after its `dueOn` carries `late: true`. An entry with no minutes counts as 0 and carries `minutesUnknown: true`.
 - When a print job is recorded with a `plate` name that matches a queued or printing entry's plate, the entry of the run is the plate's `printing` entry, or else its first `queued` entry in queue order, whatever the outcome. A successful job makes the entry `done` with that `printJobId`, in the same transaction. A failed or cancelled job finishes no entry: the entry of the run is `queued`, with its checklist unticked. The printer listener therefore clears the queue without an agent.
@@ -249,14 +249,14 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - A print job of any outcome that names no design takes the design of the plate its `plate` name matches, so failed and cancelled `stock` jobs from the printer add to that design's failure share.
 - A successful print job recorded with no outputs and a `plate` name that matches a plate gets its outputs from that plate's `plate_output` rows, so printer-recorded stock jobs add `printed` stock movements. An empty list counts as no outputs. For a product made from several plates, the outputs are only the items this run completes, which may be none. A name that matches plates on more than one design is not matched without a `designSlug`, and a successful job gets `needsReview`.
 - Unit cost splits the cost of a job that took its outputs from a plate across the plate's `plate_output` rows, so a run that completes no item still reaches the product's cost. A set that is partly printed raises the unit cost until the set is complete.
-- Tools: `CreatePlate`, `UpdatePlate`, `DeletePlate`, `ListPlates`, `PlanQueue`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
+- `GET /api/queue/owed` (tool `ListOwedPrints`) lists the runs `PlanQueue` would add, with each run's order and due date, and the `unplanned` products, without adding anything. Tools: `CreatePlate`, `UpdatePlate`, `DeletePlate`, `ListPlates`, `PlanQueue`, `ListOwedPrints`, `AddQueueEntry`, `UpdateQueueEntry`, `ListQueue`, `SetStockTarget`. REST under `/api/plates` and `/api/queue`.
 
 ## G. Slots from the AMS report
 
 Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The printer still reports, per tray, the material, colour and filament preset the user picked when loading it. spooled uses those to put the right spool in the slot without `LoadSpool`, and asks when it cannot tell.
 
 ### printer_slot change
-- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`).
+- Add `reportedMaterial` (nullable text, the report's `tray_type`), `reportedColourHex` (nullable, `#rrggbb` from `tray_color`), `reportedPresetId` (nullable, `tray_info_idx`), `reportedAt` (nullable), `assignment`: `manual | auto | asked` (default `manual`), `candidateSpoolIds` (uuid array, empty unless `asked`), `emptySince` (nullable, when the slot first looked empty while it still holds a spool).
 - Every tray the report lists gets a slot, including an AMS HT, named the way part E names slots. AMS HT unit 128 is `amsht1-1`, up to `amsht8-1`. Holder 255 is `external`, and the second holder 254 on a two-nozzle printer is `external2`.
 - `reportedMaterial` is empty text for a tray that holds a spool nobody has named on the printer, and null for an empty tray.
 - `reportedColourHex` is null when `tray_color` has an alpha of zero.
@@ -266,7 +266,7 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
 - A profile records that a reported tray means that filament. `LoadSpool` on a slot whose tray has been reported saves or updates the profile for that tray's values, so the user answers once per filament.
 
 ### Behaviour
-- The listener compares each tray in a report with the stored slot. A tray that reports empty clears the slot's spool. A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
+- The listener compares each tray in a report with the stored slot. A tray that reports empty starts a wait, and the slot releases its spool only after the wait (see below). A tray whose material, colour or preset changed starts the match below. A report that repeats the stored values changes nothing, so a restart never undoes a manual choice.
 - The first report of a slot that already holds a spool records the values and keeps the spool, unless the tray is empty.
 - A clear presence bit (`tray_exist_bits`) makes an AMS tray empty. A partial report changes only the fields it carries. An AMS section whose presence bits are all clear while `power_on_flag` is false is ignored, because a printer shutting down can send it.
 - Match:
@@ -274,7 +274,9 @@ Built alongside F. Most spools are not Bambu's, so the AMS cannot read them. The
   2. Otherwise, filaments of the reported material are candidates. The presets `GFS00`, `GFS02` and `GFS05` map to `PLA_SUPPORT`, `TPU-AMS` to `TPU`, and a type ending in `-S` to `<type>_SUPPORT`, such as `PLA-S` to `PLA_SUPPORT`. Every other type is the material itself, trimmed and capitalised, such as `PETG-CF`. A type that does not fit the material pattern maps to `OTHER`. With no filament of that material, the filaments recorded as `OTHER` are the candidates. One filament is chosen when its `colourHex` is nearest the reported colour, with CIELAB ΔE76 under 20 and at least 10 nearer than the next filament. Otherwise there is no filament.
   3. Spools of that filament that are not in another slot, `open` before `sealed`: one open spool is chosen; with no open spool, the oldest sealed one by `purchasedOn` is chosen. Choosing a spool never changes its status; recording a job opens it as before.
 - A chosen spool sets the slot with `assignment: auto`. No filament, or more than one open spool, leaves the spool empty with `assignment: asked` and the candidates listed, and `ListSlots` shows them for an agent or the frontend to ask the user. With more than one open spool the candidates are those spools. With no filament they are the free spools of the reported material. A filament with no free spool leaves the list empty.
+- Wait before a release: a slot that holds a spool and reports empty keeps the spool and stores `emptySince`. The wait is 2 minutes of reports. A silence of more than 30 s (a lost connection, a restart) starts the wait again, because no report is not proof that a slot is empty, and `updatedAt` is touched at most every 5 s to record when the slot was last heard from. The slot keeps the last reported values, so the same filament coming back ends the wait and changes nothing. A different filament matches at once, as before. `LoadSpool` and unloading clear `emptySince`. A print is charged to the spool the slot held when the print started, so a gap does not move a charge.
 - A job that prints from a slot with `assignment: asked` is recorded with `needsReview`, as part E does for an empty slot.
+- Mismatch: a slot that holds a spool, has a report and is not waiting is compared with the spool's filament. The materials are compared first, where a filament recorded as `OTHER` stands in for any material, then the colours, which differ when CIELAB ΔE76 is 40 or more. `GET /api/slot-mismatches` lists the slots that differ, each with the reason (`material` or `colour`), what the printer reports and what the spool is recorded as. Nothing is saved, and nothing is sent to the printer.
 - `ListSlots` returns the reported values, the assignment and the candidates. `LoadSpool` sets `assignment: manual`.
 
 ## H. Live printer status and serving the frontend
@@ -328,7 +330,7 @@ The owner prints for the business and for themselves on one printer, and one des
 - `test`: a trial print for the business.
 - [Part O](#o-correcting-a-print) says how `UpdatePrintJob` changes a recorded job.
 - A change of `purpose` or `outcome` appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. A change of purpose never changes spool grams.
-- A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
+- A change moves outputs between jobs only for a product made from several plates. Its items sit on the run that completed each set, counted over the runs for stock in the order they were recorded, and a change of result or purpose counts them again. A purpose change counts the run in or out of the stock count, so the run that holds the item can change. A run whose outputs change this way gets its own `printed` movements and its own history row.
 - A job recorded before this rule keeps its movements until its purpose or result changes.
 
 ### Own prints
@@ -477,7 +479,7 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
 - Changed grams move the spool and the job's charge on that spool, as the next section describes.
 - A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
-- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
+- A change of `outcome` or `purpose` on a run of a product made from several plates moves the items of the product between the runs of its set, and adds the notice `ItemsMoved` with the products. It answers 409 `SetResultLocked`, and nothing is written, when the run was recorded before the product had all its plates, because the run cannot belong to a set. `failed` and `cancelled` can still be exchanged.
 - A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
 - The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
 - Costs are worked out on every read, so they follow the correction.
@@ -522,7 +524,7 @@ One saved correction. Rows are only added.
 - `changes` (jsonb): one `{ field, from, to }` for each changed field. A `grams` change also names its `spoolId`, and null means the job did not use the spool. An `items` change lists the outputs before and after a change that crossed `success`.
 - `spoolWeights` (jsonb): `{ spoolId, fromGrams, toGrams }` for each spool that moved.
 - `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
-- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
+- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsMoved`, `ItemsUnknown`.
 
 The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.
 
@@ -539,7 +541,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, which is off.
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every switch is on by default except `filamentShort`, `slotMismatch` and `upkeepDue`, which are off. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -548,6 +550,8 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
 | Filament may run out | In the transaction that stores a running print for the first time, when a slot line is a warning (see [Slot lines](#slot-lines)). Off by default | `short:` and the `printerJobId` |
+| Spool does not match its slot | After a tray report that changed a slot, when a mismatch (see [G](#g-slots-from-the-ams-report)) has no alert yet. Off by default | `mismatch:`, the slot, the spool's id and what the printer reported |
+| Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#s-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
@@ -565,7 +569,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
 
-## R. Events, actions and kept sliced files
+## T. Events, actions and kept sliced files
 
 ### sliced_file
 - `id`, `fingerprint` (unique), `filename` (the name of the first upload), `sizeBytes`, `bytes` (the file, kept in the row like a design picture) and `storedAt`.
@@ -620,3 +624,36 @@ Colour names, spool search and the reorder forecast store nothing about spools. 
 - **Queue need.** The grams the plates of `queued` entries need of the filament, from the plates' estimates.
 
 The settings are the `setting` row with the key `reorder`: `deliveryDays` (default 5), `marginDays` (default 14) and `unwatched`, the filament keys left off the forecast. `PATCH /api/reorder/settings` and the tool `UpdateReorderSettings` change the days, add keys with `stopWatching` and remove them with `startWatching`. A key in both lists is watched. Nothing orders filament.
+
+## R. Print statistics
+
+`GET /api/reports/print-statistics` and the tool `GetPrintStatistics` count the recorded prints, all time or for one `year`, the year of `startedAt` in Japan. Nothing is stored. Every figure is worked out from the recorded prints when asked.
+
+- A run counts as `stock` when its purpose is `stock` and it is not flagged for review. Every other run is listed apart, under `review` first (a run flagged for review, whatever its purpose), then `test`, `personal` or `gift`. Apart groups never add to the stock figures.
+- A group holds `runs`, `completed`, `failed`, `cancelled`, `minutes` and `grams`. Cancelled runs stay out of `successRatePercent`, which is completed divided by completed plus failed, rounded to one decimal. It is null when no run completed or failed.
+- `runsWithoutMinutes` and `runsWithoutGrams` count the runs that lack the figure, so a reader can tell that the minutes or grams are at least what is shown. Grams are summed exactly.
+- The report lists the stock figures by month (newest first), by design (most runs first, a run of no design under a null slug) and the grams per filament (most grams first). No money figure is part of it.
+
+## S. Upkeep
+
+Reminders from print hours. A reminder never acts on the printer.
+
+### upkeep_task
+`id`, `name`, `note`, `owner_kind` (`printer`, `nozzle` or `bed`), `nozzle_id` or `bed_id` (exactly the one the owner kind names), `interval_hours` and `interval_source`, and the timestamps. A task with an interval must have a source, and a task without one is only a reminder. spooled ships no task and no interval.
+
+### upkeep_log
+`id`, `task_id` (null once the task is deleted), `task_name` and `owner_name` as they were, `done_at`, `minutes_at_done`, `comment` and `done_by` (`owner` or an assistant's name). A log row is never changed. The owner may delete one.
+
+### Counting
+- Hours are the `minutes` of recorded runs. A failed or cancelled run counts, because the machine moved. A run with no minutes counts for nothing and is counted in `runsWithoutMinutes`.
+- The printer counts every run plus its baseline. The baseline is stored as `printerBaselineMinutes` in the `setting` table, set in whole hours by `PUT /api/upkeep/printer-baseline`.
+- A nozzle counts every run that had it fitted on either side, and a build plate every run that had it fitted. A run that did not record the item counts for the printer only. A swap splits the hours, because each item keeps the runs it was fitted for.
+- Marking a task done writes a log row holding the owner's minutes at that moment. The task's hours are the owner's minutes now minus the minutes of its newest log row, never below zero. Deleting that row returns the task to the row before.
+- A task is `due` when its hours reach `interval_hours` times 60 minutes, `ok` before, and `noInterval` without an interval. A task never turns due without an interval.
+- Nothing is kept in memory, so a restart changes no hours.
+
+### Alert
+A reported print that is stored brings its alert in the same transaction. A task alerts when the print took it from below its interval to at or above it. A task that was already due stays quiet, and a print on another nozzle or build plate does not count for a task of this one. Jobs entered by hand do not alert.
+
+### Routes
+`GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.

@@ -50,7 +50,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("events and actions, against Pos
 			}),
 		)
 
-		it.effect("runs a due action once and ends it as done", () =>
+		it.effect("ends a due action once as too late when its print is not on the printer", () =>
 			Effect.gen(function* () {
 				yield* emptyDatabase
 				yield* started("print_started:three")
@@ -60,7 +60,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("events and actions, against Pos
 
 				const action = yield* only
 
-				expect(action).toMatchObject({ state: "done", attempts: 1, kind: "move_queue_entry" })
+				expect(action).toMatchObject({ state: "too_late", attempts: 1, kind: "move_queue_entry" })
 			}),
 		)
 

@@ -14,7 +14,9 @@ export type AlertEvent =
 	| "printFailed"
 	| "printerProblem"
 	| "printerLost"
+	| "upkeepDue"
 	| "filamentShort"
+	| "slotMismatch"
 
 // Both times are HH:mm in Japan time.
 export interface QuietHours {
@@ -54,6 +56,7 @@ export class AlertSettings extends Data.Class<
 			...dto,
 			// A server that stored its settings before this alert existed sends none, which means off.
 			filamentShort: dto.filamentShort ?? false,
+			slotMismatch: dto.slotMismatch ?? false,
 			quietHours: dto.quietHours ?? undefined,
 		})
 	}

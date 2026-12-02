@@ -85,6 +85,7 @@ const packagingLine = (
 	productId: clip.id,
 	packagingItemId: PackagingItemId.make(id),
 	name,
+	kind: "packaging",
 	quantity,
 	unitCostYen: Yen.make(unitCostYen),
 })

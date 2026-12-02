@@ -37,6 +37,7 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { ItemKind } from "../../domain/models/packaging"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
 import { PrintEventKind } from "../../domain/models/print-event"
@@ -59,6 +60,7 @@ import { QueueStatus } from "../../domain/models/queue-entry"
 import { SpoolStatus } from "../../domain/models/spool"
 import { StockReason } from "../../domain/models/stock"
 import { maxTaskText, TaskWho } from "../../domain/models/task"
+import { UpkeepOwnerKind } from "../../domain/models/upkeep"
 import { WorkshopItemKind, WorkshopItemLevel } from "../../domain/models/workshop-item"
 
 // Check constraints cannot take bound parameters, so the domain's own literals are inlined.
@@ -360,11 +362,14 @@ export const plateOutputTable = pgTable(
 			.notNull()
 			.references(() => productTable.id),
 		quantity: integer("quantity").notNull(),
+		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
+		way: integer("way").notNull().default(1),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.productId] }),
 		check("plate_output_quantity_check", sql`${table.quantity} > 0`),
+		check("plate_output_way_check", sql`${table.way} > 0`),
 	],
 )
 
@@ -849,13 +854,18 @@ export const stockMovementTable = pgTable(
 	],
 )
 
-export const packagingItemTable = pgTable("packaging_item", {
-	id: uuid("id").primaryKey(),
-	name: text("name").notNull().unique(),
-	unitCostYen: integer("unit_cost_yen").notNull(),
-	notes: text("notes"),
-	...timestamps(),
-})
+export const packagingItemTable = pgTable(
+	"packaging_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull().unique(),
+		unitCostYen: integer("unit_cost_yen").notNull(),
+		notes: text("notes"),
+		kind: text("kind").notNull().default("packaging"),
+		...timestamps(),
+	},
+	(table) => [check("packaging_item_kind_check", isOneOf(table.kind, ItemKind.literals))],
+)
 
 export const productPackagingTable = pgTable(
 	"product_packaging",
@@ -1072,6 +1082,7 @@ export const printerSlotTable = pgTable(
 		reportedColourHex: text("reported_colour_hex"),
 		reportedPresetId: text("reported_preset_id"),
 		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }),
+		emptySince: timestamp("empty_since", { withTimezone: true, mode: "date" }),
 		assignment: text("assignment").notNull().default("manual"),
 		candidateSpoolIds: uuid("candidate_spool_ids").array().notNull().default(sql`'{}'`),
 		...timestamps(),
@@ -1127,3 +1138,43 @@ export const queueEntryTable = pgTable(
 		),
 	],
 )
+
+export const upkeepTaskTable = pgTable(
+	"upkeep_task",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		note: text("note"),
+		ownerKind: text("owner_kind").notNull(),
+		nozzleId: uuid("nozzle_id").references(() => nozzleTable.id),
+		bedId: uuid("bed_id").references(() => bedTable.id),
+		intervalHours: integer("interval_hours"),
+		intervalSource: text("interval_source"),
+		...timestamps(),
+	},
+	(table) => [
+		check("upkeep_task_owner_kind_check", isOneOf(table.ownerKind, UpkeepOwnerKind.literals)),
+		check(
+			"upkeep_task_owner_check",
+			sql`(${table.ownerKind} = 'printer' and ${table.nozzleId} is null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'nozzle' and ${table.nozzleId} is not null and ${table.bedId} is null)
+				or (${table.ownerKind} = 'bed' and ${table.bedId} is not null and ${table.nozzleId} is null)`,
+		),
+		check(
+			"upkeep_task_interval_check",
+			sql`${table.intervalHours} is null or (${table.intervalHours} > 0 and ${table.intervalSource} is not null)`,
+		),
+	],
+)
+
+export const upkeepLogTable = pgTable("upkeep_log", {
+	id: uuid("id").primaryKey(),
+	taskId: uuid("task_id").references(() => upkeepTaskTable.id, { onDelete: "set null" }),
+	taskName: text("task_name").notNull(),
+	ownerName: text("owner_name").notNull(),
+	doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }).notNull(),
+	minutesAtDone: integer("minutes_at_done").notNull(),
+	comment: text("comment"),
+	doneBy: text("done_by").notNull(),
+	...timestamps(),
+})
