@@ -22,6 +22,7 @@ import {
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
 import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
 import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
@@ -460,6 +461,7 @@ const makeTestLive = (
 			insert: unused,
 			update: unused,
 		}),
+		NoPlateVersionsLive,
 		Layer.succeed(PlateRepository, {
 			findAll: () =>
 				Effect.suspend(() =>

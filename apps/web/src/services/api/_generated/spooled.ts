@@ -1117,6 +1117,135 @@ export interface QueuedEntry {
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
 
+export type _PlateVersionPictureNotFoundEncodedTag = typeof _PlateVersionPictureNotFoundEncodedTag[keyof typeof _PlateVersionPictureNotFoundEncodedTag];
+
+
+export const _PlateVersionPictureNotFoundEncodedTag = {
+  PlateVersionPictureNotFound: 'PlateVersionPictureNotFound',
+} as const;
+
+export interface PlateVersionPictureNotFoundEncoded {
+  _tag: _PlateVersionPictureNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _PlateVersionNotFoundEncodedTag = typeof _PlateVersionNotFoundEncodedTag[keyof typeof _PlateVersionNotFoundEncodedTag];
+
+
+export const _PlateVersionNotFoundEncodedTag = {
+  PlateVersionNotFound: 'PlateVersionNotFound',
+} as const;
+
+export interface PlateVersionNotFoundEncoded {
+  _tag: _PlateVersionNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+/**
+ * The owner's verdict on the version itself. It is separate from the result of a print: a print can succeed and its version still fail.
+ */
+export type PlateVersionEncodedVerdict = typeof PlateVersionEncodedVerdict[keyof typeof PlateVersionEncodedVerdict];
+
+
+export const PlateVersionEncodedVerdict = {
+  untested: 'untested',
+  works: 'works',
+  'works-with-changes': 'works-with-changes',
+  failed: 'failed',
+} as const;
+
+export type PlateVersionEncodedMeasurementsItem = {
+  /**
+     * What was measured, such as "gap between the hooks".
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /**
+     * The size the model was designed for, in mm.
+     * @minimum 0
+     * @maximum 100000
+     */
+  designedMm: number;
+  /**
+     * The size measured on the printed part, in mm.
+     * @minimum 0
+     * @maximum 100000
+     */
+  measuredMm: number;
+  note?: string | null;
+};
+
+export interface PlateVersionEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  plateId: string;
+  /**
+     * 1 for the first version of the plate.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  commit: string | null;
+  /** True when files were changed but not committed when the plate was sliced. */
+  uncommitted: boolean;
+  changed: string | null;
+  /** The owner's verdict on the version itself. It is separate from the result of a print: a print can succeed and its version still fail. */
+  verdict: PlateVersionEncodedVerdict;
+  verdictReason: string | null;
+  measurements: PlateVersionEncodedMeasurementsItem[];
+  /**
+     * The prints of this version, oldest first.
+     * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  printJobIds: string[];
+  /** True when a preview picture of this version's slice is stored. */
+  hasPicture: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
+
+
+export const _UnsupportedPictureEncodedTag = {
+  UnsupportedPicture: 'UnsupportedPicture',
+} as const;
+
+export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
+
+
+export const UnsupportedPictureEncodedSupportedItem = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface UnsupportedPictureEncoded {
+  _tag: _UnsupportedPictureEncodedTag;
+  supported: UnsupportedPictureEncodedSupportedItem[];
+}
+
+export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
+
+
+export const _PictureTooLargeEncodedTag = {
+  PictureTooLarge: 'PictureTooLarge',
+} as const;
+
+export interface PictureTooLargeEncoded {
+  _tag: _PictureTooLargeEncodedTag;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  maxBytes: number;
+}
+
 export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
 
 
@@ -2681,43 +2810,6 @@ export interface ListingMismatchEncoded {
      */
   sku: string;
   platform: ListingMismatchEncodedPlatform;
-}
-
-export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
-
-
-export const _UnsupportedPictureEncodedTag = {
-  UnsupportedPicture: 'UnsupportedPicture',
-} as const;
-
-export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
-
-
-export const UnsupportedPictureEncodedSupportedItem = {
-  'image/jpeg': 'image/jpeg',
-  'image/png': 'image/png',
-  'image/webp': 'image/webp',
-} as const;
-
-export interface UnsupportedPictureEncoded {
-  _tag: _UnsupportedPictureEncodedTag;
-  supported: UnsupportedPictureEncodedSupportedItem[];
-}
-
-export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
-
-
-export const _PictureTooLargeEncodedTag = {
-  PictureTooLarge: 'PictureTooLarge',
-} as const;
-
-export interface PictureTooLargeEncoded {
-  _tag: _PictureTooLargeEncodedTag;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  maxBytes: number;
 }
 
 export type _ListingImageNotFoundEncodedTag = typeof _ListingImageNotFoundEncodedTag[keyof typeof _ListingImageNotFoundEncodedTag];
@@ -12284,6 +12376,177 @@ export const getPlatesDeletePlateUrl = (id: string,) => {
 export const platesDeletePlate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<platesDeletePlateResponse> => {
 
   return apiFetch<platesDeletePlateResponse>(getPlatesDeletePlateUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export type plateVersionsListPlateVersionsResponse200 = {
+  data: PlateVersionEncoded[]
+  status: 200
+}
+
+export type plateVersionsListPlateVersionsResponse404 = {
+  data: PlateNotFoundEncoded
+  status: 404
+}
+
+export type plateVersionsListPlateVersionsResponseSuccess = (plateVersionsListPlateVersionsResponse200) & {
+  headers: Headers;
+};
+export type plateVersionsListPlateVersionsResponseError = (plateVersionsListPlateVersionsResponse404) & {
+  headers: Headers;
+};
+
+export type plateVersionsListPlateVersionsResponse = (plateVersionsListPlateVersionsResponseSuccess | plateVersionsListPlateVersionsResponseError)
+
+export const getPlateVersionsListPlateVersionsUrl = (id: string,) => {
+
+
+
+
+  return `/api/plates/${id}/versions`
+}
+
+export const plateVersionsListPlateVersions = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsListPlateVersionsResponse> => {
+
+  return apiFetch<plateVersionsListPlateVersionsResponse>(getPlateVersionsListPlateVersionsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type plateVersionsGetPlateVersionPictureResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type plateVersionsGetPlateVersionPictureResponse404 = {
+  data: PlateVersionNotFoundEncoded | PlateVersionPictureNotFoundEncoded
+  status: 404
+}
+
+export type plateVersionsGetPlateVersionPictureResponseSuccess = (plateVersionsGetPlateVersionPictureResponse200) & {
+  headers: Headers;
+};
+export type plateVersionsGetPlateVersionPictureResponseError = (plateVersionsGetPlateVersionPictureResponse404) & {
+  headers: Headers;
+};
+
+export type plateVersionsGetPlateVersionPictureResponse = (plateVersionsGetPlateVersionPictureResponseSuccess | plateVersionsGetPlateVersionPictureResponseError)
+
+export const getPlateVersionsGetPlateVersionPictureUrl = (id: string,) => {
+
+
+
+
+  return `/api/plate-versions/${id}/picture`
+}
+
+export const plateVersionsGetPlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsGetPlateVersionPictureResponse> => {
+
+  return apiFetch<plateVersionsGetPlateVersionPictureResponse>(getPlateVersionsGetPlateVersionPictureUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type plateVersionsPutPlateVersionPictureResponse200 = {
+  data: PlateVersionEncoded
+  status: 200
+}
+
+export type plateVersionsPutPlateVersionPictureResponse404 = {
+  data: PlateVersionNotFoundEncoded
+  status: 404
+}
+
+export type plateVersionsPutPlateVersionPictureResponse413 = {
+  data: PictureTooLargeEncoded
+  status: 413
+}
+
+export type plateVersionsPutPlateVersionPictureResponse415 = {
+  data: UnsupportedPictureEncoded
+  status: 415
+}
+
+export type plateVersionsPutPlateVersionPictureResponseSuccess = (plateVersionsPutPlateVersionPictureResponse200) & {
+  headers: Headers;
+};
+export type plateVersionsPutPlateVersionPictureResponseError = (plateVersionsPutPlateVersionPictureResponse404 | plateVersionsPutPlateVersionPictureResponse413 | plateVersionsPutPlateVersionPictureResponse415) & {
+  headers: Headers;
+};
+
+export type plateVersionsPutPlateVersionPictureResponse = (plateVersionsPutPlateVersionPictureResponseSuccess | plateVersionsPutPlateVersionPictureResponseError)
+
+export const getPlateVersionsPutPlateVersionPictureUrl = (id: string,) => {
+
+
+
+
+  return `/api/plate-versions/${id}/picture`
+}
+
+export const plateVersionsPutPlateVersionPicture = async (id: string,
+    plateVersionsPutPlateVersionPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsPutPlateVersionPictureResponse> => {
+
+  return apiFetch<plateVersionsPutPlateVersionPictureResponse>(getPlateVersionsPutPlateVersionPictureUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
+    body: plateVersionsPutPlateVersionPictureBody
+  }
+);}
+
+
+
+export type plateVersionsDeletePlateVersionPictureResponse200 = {
+  data: PlateVersionEncoded
+  status: 200
+}
+
+export type plateVersionsDeletePlateVersionPictureResponse404 = {
+  data: PlateVersionNotFoundEncoded | PlateVersionPictureNotFoundEncoded
+  status: 404
+}
+
+export type plateVersionsDeletePlateVersionPictureResponseSuccess = (plateVersionsDeletePlateVersionPictureResponse200) & {
+  headers: Headers;
+};
+export type plateVersionsDeletePlateVersionPictureResponseError = (plateVersionsDeletePlateVersionPictureResponse404) & {
+  headers: Headers;
+};
+
+export type plateVersionsDeletePlateVersionPictureResponse = (plateVersionsDeletePlateVersionPictureResponseSuccess | plateVersionsDeletePlateVersionPictureResponseError)
+
+export const getPlateVersionsDeletePlateVersionPictureUrl = (id: string,) => {
+
+
+
+
+  return `/api/plate-versions/${id}/picture`
+}
+
+export const plateVersionsDeletePlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsDeletePlateVersionPictureResponse> => {
+
+  return apiFetch<plateVersionsDeletePlateVersionPictureResponse>(getPlateVersionsDeletePlateVersionPictureUrl(id),
   {
     ...options,
     method: 'DELETE'

@@ -9774,6 +9774,223 @@
 				}
 			}
 		},
+		"/api/plates/{id}/versions": {
+			"get": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.listPlateVersions",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/PlateVersionEncoded"
+									}
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/plate-versions/{id}/picture": {
+			"get": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.getPlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound | PlateVersionPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateVersionPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"put": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.putPlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateVersion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "PictureTooLarge",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PictureTooLargeEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedPicture",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedPictureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"delete": {
+				"tags": [
+					"plateVersions"
+				],
+				"operationId": "plateVersions.deletePlateVersionPicture",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateVersion",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateVersionEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PlateVersionNotFound | PlateVersionPictureNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PlateVersionNotFoundEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PlateVersionPictureNotFoundEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/queue": {
 			"get": {
 				"tags": [
@@ -13666,6 +13883,247 @@
 				],
 				"additionalProperties": false
 			},
+			"PlateVersionPictureNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateVersionPictureNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PlateVersionNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateVersionNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PlateVersionEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"plateId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"number": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "1 for the first version of the plate."
+					},
+					"commit": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"uncommitted": {
+						"type": "boolean",
+						"description": "True when files were changed but not committed when the plate was sliced."
+					},
+					"changed": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"verdict": {
+						"type": "string",
+						"enum": [
+							"untested",
+							"works",
+							"works-with-changes",
+							"failed"
+						],
+						"description": "The owner's verdict on the version itself. It is separate from the result of a print: a print can succeed and its version still fail."
+					},
+					"verdictReason": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"measurements": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string",
+									"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+									"minLength": 1,
+									"maxLength": 200,
+									"description": "What was measured, such as \"gap between the hooks\"."
+								},
+								"designedMm": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100000,
+									"description": "The size the model was designed for, in mm."
+								},
+								"measuredMm": {
+									"type": "number",
+									"minimum": 0,
+									"maximum": 100000,
+									"description": "The size measured on the printed part, in mm."
+								},
+								"note": {
+									"anyOf": [
+										{
+											"type": "string",
+											"pattern": "\\S",
+											"description": "How far to trust it, such as \"unreliable, the walls moved\"."
+										},
+										{
+											"type": "null"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"name",
+								"designedMm",
+								"measuredMm"
+							],
+							"additionalProperties": false
+						}
+					},
+					"printJobIds": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"description": "The prints of this version, oldest first."
+					},
+					"hasPicture": {
+						"type": "boolean",
+						"description": "True when a preview picture of this version's slice is stored."
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"plateId",
+					"number",
+					"commit",
+					"uncommitted",
+					"changed",
+					"verdict",
+					"verdictReason",
+					"measurements",
+					"printJobIds",
+					"hasPicture",
+					"createdAt",
+					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"UnsupportedPictureEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"UnsupportedPicture"
+						]
+					},
+					"supported": {
+						"type": "array",
+						"items": {
+							"type": "string",
+							"enum": [
+								"image/jpeg",
+								"image/png",
+								"image/webp"
+							]
+						}
+					}
+				},
+				"required": [
+					"_tag",
+					"supported"
+				],
+				"additionalProperties": false
+			},
+			"PictureTooLargeEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PictureTooLarge"
+						]
+					},
+					"maxBytes": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					}
+				},
+				"required": [
+					"_tag",
+					"maxBytes"
+				],
+				"additionalProperties": false
+			},
 			"PlateInUseEncoded": {
 				"type": "object",
 				"properties": {
@@ -16654,54 +17112,6 @@
 					"listingId",
 					"sku",
 					"platform"
-				],
-				"additionalProperties": false
-			},
-			"UnsupportedPictureEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"UnsupportedPicture"
-						]
-					},
-					"supported": {
-						"type": "array",
-						"items": {
-							"type": "string",
-							"enum": [
-								"image/jpeg",
-								"image/png",
-								"image/webp"
-							]
-						}
-					}
-				},
-				"required": [
-					"_tag",
-					"supported"
-				],
-				"additionalProperties": false
-			},
-			"PictureTooLargeEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"PictureTooLarge"
-						]
-					},
-					"maxBytes": {
-						"type": "integer",
-						"minimum": -9007199254740991,
-						"maximum": 9007199254740991
-					}
-				},
-				"required": [
-					"_tag",
-					"maxBytes"
 				],
 				"additionalProperties": false
 			},
@@ -22304,6 +22714,9 @@
 		},
 		{
 			"name": "plates"
+		},
+		{
+			"name": "plateVersions"
 		},
 		{
 			"name": "queue"

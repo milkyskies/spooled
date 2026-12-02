@@ -226,6 +226,18 @@ Built after D and E are merged. Demand is counted in items; the queue is counted
 - A change never touches stock or stock movements. A plate that joins a set restarts the count of the set's runs, so an item already in stock is never counted twice.
 - `DeletePlate` (`DELETE /api/plates/:id`) removes a plate that no print job and no queue entry of any status uses. Any other plate answers 409 `PlateInUse`.
 
+### plate_version
+- `id`, `plateId` (cascades with the plate), `number` (int > 0, unique per plate, 1 for the first), `commit` (nullable text), `uncommitted` (bool, files were changed but not committed when the plate was sliced), `changed` (nullable text, what changed since the previous version), `verdict`: `untested | works | works-with-changes | failed`, `verdictReason` (nullable text) and `measurements` (jsonb list of `{ name, designedMm, measuredMm, note }`; the difference is worked out when shown).
+- `BeginPlateVersion` begins version `n + 1` when the plate's newest version has a print. When the newest version has no print, it replaces that version's commit, `uncommitted` and `changed` instead, so ten slices before a print leave one version. It runs under the queue lock, so two slices at once get the numbers in turn. The result says whether a version began.
+- The verdict belongs to the version, not to a print: a successful print can sit on a failed version. `SetPlateVersionVerdict` and `SetPlateVersionMeasurements` write them, and only the owner's verdict is to be written.
+- Deleting a plate removes its versions, and a plate with prints is already refused.
+
+### plate_version_print
+- `printJobId` (primary key, cascades with the print), `plateVersionId`. A print joins one version. `RecordPrintJob` joins a print of a matched plate to the plate's newest version that existed when the print started, whatever the result. A print from before the plate's first version joins none, and a print of an unmatched plate joins none. `MovePrintToVersion` moves a print to another version of the same plate and refuses a version of another plate with 409 `PrintOfAnotherPlate`. The move is not kept in a history yet.
+
+### plate_version_picture
+- `plateVersionId` (primary key, cascades with the version), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`. At most one picture a version, at most 2 MB, put and removed through `PUT` and `DELETE /api/plate-versions/:id/picture` and read with `GET`, all needing the key. The owner uploads it, and nothing reads it from the printer. `ListPlateVersions` (`GET /api/plates/:id/versions`) returns `hasPicture`.
+
 ### print_job
 - Gains `plateId` (nullable), set when the job took its outputs from a plate.
 
