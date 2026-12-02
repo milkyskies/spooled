@@ -36,6 +36,7 @@ import type { ShopText } from "../../domain/models/listing-content"
 import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
+import { ItemKind } from "../../domain/models/packaging"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
 import { ShopRuleKey } from "../../domain/models/platform-rules"
 import {
@@ -779,13 +780,18 @@ export const stockMovementTable = pgTable(
 	],
 )
 
-export const packagingItemTable = pgTable("packaging_item", {
-	id: uuid("id").primaryKey(),
-	name: text("name").notNull().unique(),
-	unitCostYen: integer("unit_cost_yen").notNull(),
-	notes: text("notes"),
-	...timestamps(),
-})
+export const packagingItemTable = pgTable(
+	"packaging_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull().unique(),
+		unitCostYen: integer("unit_cost_yen").notNull(),
+		notes: text("notes"),
+		kind: text("kind").notNull().default("packaging"),
+		...timestamps(),
+	},
+	(table) => [check("packaging_item_kind_check", isOneOf(table.kind, ItemKind.literals))],
+)
 
 export const productPackagingTable = pgTable(
 	"product_packaging",

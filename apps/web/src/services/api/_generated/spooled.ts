@@ -2220,6 +2220,14 @@ export interface PackagingItemNotFoundEncoded {
   name: string;
 }
 
+export type ProductPackagingEncodedItemsItemKind = typeof ProductPackagingEncodedItemsItemKind[keyof typeof ProductPackagingEncodedItemsItemKind];
+
+
+export const ProductPackagingEncodedItemsItemKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type ProductPackagingEncodedItemsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   productId: string;
@@ -2231,6 +2239,7 @@ export type ProductPackagingEncodedItemsItem = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name: string;
+  kind: ProductPackagingEncodedItemsItemKind;
   /**
      * @minimum 1
      * @maximum 2147483647
@@ -2276,6 +2285,14 @@ export interface DuplicatePackagingItemNameEncoded {
   name: string;
 }
 
+export type PackagingItemEncodedKind = typeof PackagingItemEncodedKind[keyof typeof PackagingItemEncodedKind];
+
+
+export const PackagingItemEncodedKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export interface PackagingItemEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2291,6 +2308,7 @@ export interface PackagingItemEncoded {
      */
   unitCostYen: number;
   notes: string | null;
+  kind: PackagingItemEncodedKind;
   createdAt: string;
   updatedAt: string;
 }
@@ -4476,7 +4494,53 @@ export interface ProductEncoded {
   updatedAt: string;
 }
 
-export interface ProductCostEncoded {
+export type ProductCostBreakdownMadeOfItemKind = typeof ProductCostBreakdownMadeOfItemKind[keyof typeof ProductCostBreakdownMadeOfItemKind];
+
+
+export const ProductCostBreakdownMadeOfItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownMadeOfItem = {
+  kind: ProductCostBreakdownMadeOfItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export type ProductCostBreakdownBoughtWithItemKind = typeof ProductCostBreakdownBoughtWithItemKind[keyof typeof ProductCostBreakdownBoughtWithItemKind];
+
+
+export const ProductCostBreakdownBoughtWithItemKind = {
+  filament: 'filament',
+  electricity: 'electricity',
+  failures: 'failures',
+  part: 'part',
+  packaging: 'packaging',
+} as const;
+
+export type ProductCostBreakdownBoughtWithItem = {
+  kind: ProductCostBreakdownBoughtWithItemKind;
+  name: string;
+  grams: number | 'Infinity' | '-Infinity' | 'NaN' | null;
+  quantity: number | null;
+  /**
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  costYen: number;
+};
+
+export interface ProductCostBreakdown {
   /**
      * @minimum 0
      * @maximum 9007199254740991
@@ -4493,6 +4557,9 @@ export interface ProductCostEncoded {
      */
   failureShareYen: number;
   unitCostYen: number | null;
+  madeOf: ProductCostBreakdownMadeOfItem[];
+  boughtWith: ProductCostBreakdownBoughtWithItem[];
+  totalYen: number | null;
 }
 
 export type _DuplicateProductSkuEncodedTag = typeof _DuplicateProductSkuEncodedTag[keyof typeof _DuplicateProductSkuEncodedTag];
@@ -6531,6 +6598,17 @@ export type StockRecordStockMovementBody = {
   notes?: string | null;
 };
 
+/**
+ * packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet.
+ */
+export type PackagingCreatePackagingItemBodyKind = typeof PackagingCreatePackagingItemBodyKind[keyof typeof PackagingCreatePackagingItemBodyKind];
+
+
+export const PackagingCreatePackagingItemBodyKind = {
+  packaging: 'packaging',
+  part: 'part',
+} as const;
+
 export type PackagingCreatePackagingItemBody = {
   /**
      * A unique name, such as A5 padded envelope.
@@ -6546,6 +6624,8 @@ export type PackagingCreatePackagingItemBody = {
      */
   unitCostYen: number;
   notes?: string | null;
+  /** packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet. */
+  kind?: PackagingCreatePackagingItemBodyKind;
 };
 
 export type PackagingSetProductPackagingBodyItemsItem = {
@@ -8225,7 +8305,7 @@ export const productsCreateProduct = async (productsCreateProductBody: ProductsC
 
 
 export type productsGetProductCostResponse200 = {
-  data: ProductCostEncoded
+  data: ProductCostBreakdown
   status: 200
 }
 

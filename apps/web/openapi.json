@@ -1362,11 +1362,11 @@
 				"security": [],
 				"responses": {
 					"200": {
-						"description": "ProductCost",
+						"description": "ProductCostBreakdown",
 						"content": {
 							"application/json": {
 								"schema": {
-									"$ref": "#/components/schemas/ProductCostEncoded"
+									"$ref": "#/components/schemas/ProductCostBreakdown"
 								}
 							}
 						}
@@ -6770,6 +6770,14 @@
 												"type": "null"
 											}
 										]
+									},
+									"kind": {
+										"type": "string",
+										"enum": [
+											"packaging",
+											"part"
+										],
+										"description": "packaging (the default) ships with the product. part is bought and goes into it, such as an ESP32 or a magnet."
 									}
 								},
 								"required": [
@@ -15019,6 +15027,13 @@
 									"minLength": 1,
 									"maxLength": 200
 								},
+								"kind": {
+									"type": "string",
+									"enum": [
+										"packaging",
+										"part"
+									]
+								},
 								"quantity": {
 									"type": "integer",
 									"minimum": 1,
@@ -15034,6 +15049,7 @@
 								"productId",
 								"packagingItemId",
 								"name",
+								"kind",
 								"quantity",
 								"unitCostYen"
 							],
@@ -15105,6 +15121,13 @@
 							}
 						]
 					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"packaging",
+							"part"
+						]
+					},
 					"createdAt": {
 						"type": "string"
 					},
@@ -15117,6 +15140,7 @@
 					"name",
 					"unitCostYen",
 					"notes",
+					"kind",
 					"createdAt",
 					"updatedAt"
 				],
@@ -20097,7 +20121,7 @@
 				],
 				"additionalProperties": false
 			},
-			"ProductCostEncoded": {
+			"ProductCostBreakdown": {
 				"type": "object",
 				"properties": {
 					"itemsProduced": {
@@ -20126,13 +20150,156 @@
 								"type": "null"
 							}
 						]
+					},
+					"madeOf": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"filament",
+										"electricity",
+										"failures",
+										"part",
+										"packaging"
+									]
+								},
+								"name": {
+									"type": "string"
+								},
+								"grams": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "string",
+											"enum": [
+												"Infinity",
+												"-Infinity",
+												"NaN"
+											]
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"quantity": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"costYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"kind",
+								"name",
+								"grams",
+								"quantity",
+								"costYen"
+							],
+							"additionalProperties": false
+						}
+					},
+					"boughtWith": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"kind": {
+									"type": "string",
+									"enum": [
+										"filament",
+										"electricity",
+										"failures",
+										"part",
+										"packaging"
+									]
+								},
+								"name": {
+									"type": "string"
+								},
+								"grams": {
+									"anyOf": [
+										{
+											"type": "number"
+										},
+										{
+											"type": "string",
+											"enum": [
+												"Infinity",
+												"-Infinity",
+												"NaN"
+											]
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"quantity": {
+									"anyOf": [
+										{
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										{
+											"type": "null"
+										}
+									]
+								},
+								"costYen": {
+									"type": "integer",
+									"minimum": 0,
+									"maximum": 2147483647
+								}
+							},
+							"required": [
+								"kind",
+								"name",
+								"grams",
+								"quantity",
+								"costYen"
+							],
+							"additionalProperties": false
+						}
+					},
+					"totalYen": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 0,
+								"maximum": 2147483647
+							},
+							{
+								"type": "null"
+							}
+						]
 					}
 				},
 				"required": [
 					"itemsProduced",
 					"directCostYen",
 					"failureShareYen",
-					"unitCostYen"
+					"unitCostYen",
+					"madeOf",
+					"boughtWith",
+					"totalYen"
 				],
 				"additionalProperties": false
 			},
