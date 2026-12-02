@@ -157,6 +157,8 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { PrintPhoto, PrintPhotoCount, PrintPhotoId } from "../../domain/models/print-photo"
+import { PrintPhotoNotFound } from "../../domain/models/print-photo-not-found"
 import { PrintQuestion } from "../../domain/models/print-question"
 import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
 import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
@@ -188,6 +190,7 @@ import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
 import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
+import { TooManyPrintPhotos } from "../../domain/models/too-many-print-photos"
 import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import {
 	UpkeepLogEntry,
@@ -576,6 +579,41 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 		params: { id: PrintJobId },
 		success: Schema.Array(SpoolCharge),
 		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.get("listPrintPhotoCounts", "/print-photo-counts", {
+		success: Schema.Array(PrintPhotoCount),
+	}),
+	HttpApiEndpoint.get("listPrintPhotos", "/print-jobs/:id/photos", {
+		params: { id: PrintJobId },
+		success: Schema.Array(PrintPhoto),
+		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+	HttpApiEndpoint.post("addPrintPhoto", "/print-jobs/:id/photos", {
+		params: { id: PrintJobId },
+		payload: PictureBytes,
+		success: PrintPhoto.pipe(HttpApiSchema.status(201)),
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			TooManyPrintPhotos.pipe(HttpApiSchema.status(409)),
+			PictureTooLarge.pipe(HttpApiSchema.status(413)),
+			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
+		],
+	}),
+	HttpApiEndpoint.get("getPrintPhoto", "/print-jobs/:id/photos/:photoId", {
+		params: { id: PrintJobId, photoId: PrintPhotoId },
+		success: PictureBytes,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.delete("removePrintPhoto", "/print-jobs/:id/photos/:photoId", {
+		params: { id: PrintJobId, photoId: PrintPhotoId },
+		success: HttpApiSchema.NoContent,
+		error: [
+			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
+			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
+		],
 	}),
 )
 

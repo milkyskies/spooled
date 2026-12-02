@@ -643,3 +643,21 @@ A reported print that is stored brings its alert in the same transaction. A task
 
 ### Routes and tools
 `GET` and `POST /api/listings/:listingId/competitors`, `DELETE /api/competitors/:id`. MCP: `SaveCompetitorSnapshot` and `ListCompetitorSnapshots`. Deleting is not an MCP tool.
+
+## V. Photos of a print
+
+A recorded print holds up to 10 photos. The owner adds them from the phone. The bytes live in Postgres like a design picture, because the app has no other place for files.
+
+### print_photo
+- `id`, `printJobId` (deleting the print deletes its photos), `contentType` (`image/jpeg | image/png | image/webp`), `bytes`, `byteCount`, `createdAt`, `updatedAt`. An index on `(printJobId, createdAt)`.
+- The photos of a print are listed oldest first, so the newest comes last. A photo is never replaced. A removed photo is deleted for good.
+
+### Rules
+- The server reads the type from the first bytes of the file, never from the type the request names. A file that is not a JPEG, PNG or WebP answers 415 `UnsupportedPicture`. A file over 2 MB answers 413 `PictureTooLarge`. Nothing is stored in either case.
+- The 11th photo answers 409 `TooManyPrintPhotos`. The count and the insert run in one transaction under an advisory lock for the print, so phones that add at the same moment cannot pass 10.
+- Two uploads of the same file store two photos.
+- The browser redraws every photo before sending, whatever its size, which drops the location and camera details. Longest edge 1600 px, JPEG.
+- The assistants cannot add, view or remove photos. `CountPrintPhotos` reads how many photos a print has.
+
+### Routes
+`GET /api/print-jobs/:id/photos` (id, type, size and time of each), `POST /api/print-jobs/:id/photos` (the image bytes as the body, answers 201 with the stored photo), `GET /api/print-jobs/:id/photos/:photoId` (the bytes, `nosniff`), `DELETE /api/print-jobs/:id/photos/:photoId` (204) and `GET /api/print-photo-counts` (the count for each print that has photos, which the print list reads).
