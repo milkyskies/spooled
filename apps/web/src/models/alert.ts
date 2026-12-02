@@ -9,7 +9,12 @@ import type {
 
 export type AlertStatus = AlertEntryEncodedStatus
 
-export type AlertEvent = "printFinished" | "printFailed" | "printerProblem" | "printerLost"
+export type AlertEvent =
+	| "printFinished"
+	| "printFailed"
+	| "printerProblem"
+	| "printerLost"
+	| "upkeepDue"
 
 // Both times are HH:mm in Japan time.
 export interface QuietHours {

@@ -6,7 +6,7 @@ With this feature, spooled gets one page for the phone that answers the same que
 
 spooled already holds every number needed: each recorded print has an outcome, minutes, the grams taken from each spool and the spool's price. Today these numbers appear only in pieces: the year report, the own-prints report, the cost of a design, and the cost of a product. Nothing shows success rate, waste, a calendar or a trend.
 
-**Status.** proposed, nothing built · **Owns.** which statistics exist, how each is counted, and the range of days · **Needs.** nothing, richer with the printer connection · **Size.** medium
+**Status.** built in part, see [As built](#as-built) · **Owns.** which statistics exist, how each is counted, and the range of days · **Needs.** nothing, richer with the printer connection · **Size.** medium
 
 ## Decision
 
@@ -30,6 +30,15 @@ Days are Japan days. A purpose filter (stock, personal, test, gift) narrows ever
 4. Tapping a run anywhere opens its page from [print history](print-history.md).
 
 The assistants read the same numbers through one tool, so a question like "how much did failures cost last month" has one answer in both places.
+
+## As built
+
+The [data model](../../data-model-phase-2.md#q-print-statistics) holds the rules. The Prints screen links to `/prints/stats`, and the assistants read the same figures with `GetPrintStatistics`.
+
+- The range is all time or one calendar year in Japan, chosen with buttons. A free range, last month and this month are not built.
+- The page lists the stock prints, then the prints kept apart (flagged for review, test, personal, gift), then months, designs and filaments. A review flag or a purpose other than stock keeps a print out of the stock figures, which differs from the proposal that shows all purposes together. The owner decides whether the default should change.
+- Each group shows runs, completed, failed, cancelled, the success rate, grams and hours, and says how many runs lack grams or minutes.
+- Not built: waste in yen, the calendar, trends by week, use by supplier, the most expensive prints, energy, the purpose filter and a tap on a run. No money is shown, so no new money rule exists.
 
 ## Edge cases
 

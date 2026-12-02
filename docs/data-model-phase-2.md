@@ -519,7 +519,7 @@ spooled sends a short message to each registered phone through [Web Push](specs/
 - `id`, `endpoint` (unique), `p256dh`, `auth`, `label`. Registering an endpoint again keeps its row and takes the new keys and label. The API never returns an endpoint or a key.
 
 ### Settings
-The `setting` row with the key `alerts` holds one switch per event, all on by default, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default).
+The `setting` row with the key `alerts` holds one switch per event, and `quietHours` (a start and an end as `HH:mm` in Japan time, off by default). Every event is on by default except `upkeepDue`, which is off. A row stored before an event existed reads that event at its default.
 
 ### The alerts
 | Event | Written | `key` |
@@ -527,6 +527,7 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 | Print finished, failed or cancelled | In the transaction that stores the [print's end](#running-prints) | `end:` and the `printerJobId` |
 | Printer stopped on a problem | When the printer is paused and lists an error code that is not 0 or a cancel code | `problem:` and the code. Closed when the printer lists no error, or another one |
 | Printer lost during a print | After 5 minutes without a report while a running print is open | `lost:` and the first moment the print was seen. Never closed |
+| Upkeep due | In the transaction that stores a reported print, for each [upkeep task](#r-upkeep) that print brought to its interval. Only when `upkeepDue` is on | `upkeep:`, the task id and the time it was last done, or created |
 | Test | When the owner asks, for one phone | `test:` and the alert's id |
 | Quiet hours summary | When quiet hours end and alerts are held | `summary:` and the alert's id |
 
@@ -543,3 +544,36 @@ The `setting` row with the key `alerts` holds one switch per event, all on by de
 
 ### Routes
 `GET /api/alerts` (the public key, the settings, the phones and the latest 30 alerts), `PATCH /api/alerts/settings`, `POST /api/alerts/phones`, `DELETE /api/alerts/phones/:id` and `POST /api/alerts/phones/:id/test`. No MCP tool reads or changes alerts.
+
+## Q. Print statistics
+
+`GET /api/reports/print-statistics` and the tool `GetPrintStatistics` count the recorded prints, all time or for one `year`, the year of `startedAt` in Japan. Nothing is stored. Every figure is worked out from the recorded prints when asked.
+
+- A run counts as `stock` when its purpose is `stock` and it is not flagged for review. Every other run is listed apart, under `review` first (a run flagged for review, whatever its purpose), then `test`, `personal` or `gift`. Apart groups never add to the stock figures.
+- A group holds `runs`, `completed`, `failed`, `cancelled`, `minutes` and `grams`. Cancelled runs stay out of `successRatePercent`, which is completed divided by completed plus failed, rounded to one decimal. It is null when no run completed or failed.
+- `runsWithoutMinutes` and `runsWithoutGrams` count the runs that lack the figure, so a reader can tell that the minutes or grams are at least what is shown. Grams are summed exactly.
+- The report lists the stock figures by month (newest first), by design (most runs first, a run of no design under a null slug) and the grams per filament (most grams first). No money figure is part of it.
+
+## R. Upkeep
+
+Reminders from print hours. A reminder never acts on the printer.
+
+### upkeep_task
+`id`, `name`, `note`, `owner_kind` (`printer`, `nozzle` or `bed`), `nozzle_id` or `bed_id` (exactly the one the owner kind names), `interval_hours` and `interval_source`, and the timestamps. A task with an interval must have a source, and a task without one is only a reminder. spooled ships no task and no interval.
+
+### upkeep_log
+`id`, `task_id` (null once the task is deleted), `task_name` and `owner_name` as they were, `done_at`, `minutes_at_done`, `comment` and `done_by` (`owner` or an assistant's name). A log row is never changed. The owner may delete one.
+
+### Counting
+- Hours are the `minutes` of recorded runs. A failed or cancelled run counts, because the machine moved. A run with no minutes counts for nothing and is counted in `runsWithoutMinutes`.
+- The printer counts every run plus its baseline. The baseline is stored as `printerBaselineMinutes` in the `setting` table, set in whole hours by `PUT /api/upkeep/printer-baseline`.
+- A nozzle counts every run that had it fitted on either side, and a build plate every run that had it fitted. A run that did not record the item counts for the printer only. A swap splits the hours, because each item keeps the runs it was fitted for.
+- Marking a task done writes a log row holding the owner's minutes at that moment. The task's hours are the owner's minutes now minus the minutes of its newest log row, never below zero. Deleting that row returns the task to the row before.
+- A task is `due` when its hours reach `interval_hours` times 60 minutes, `ok` before, and `noInterval` without an interval. A task never turns due without an interval.
+- Nothing is kept in memory, so a restart changes no hours.
+
+### Alert
+A reported print that is stored brings its alert in the same transaction. A task alerts when the print took it from below its interval to at or above it. A task that was already due stays quiet, and a print on another nozzle or build plate does not count for a task of this one. Jobs entered by hand do not alert.
+
+### Routes
+`GET /api/upkeep`, `POST /api/upkeep/tasks`, `DELETE /api/upkeep/tasks/:id`, `POST /api/upkeep/tasks/:id/done` (an optional comment), `DELETE /api/upkeep/log/:id` and `PUT /api/upkeep/printer-baseline`. The tools `GetUpkeep`, `CreateUpkeepTask` and `MarkUpkeepDone` serve the assistants. `MarkUpkeepDone` requires a comment and the assistant's name.

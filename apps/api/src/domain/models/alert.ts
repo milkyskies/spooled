@@ -35,6 +35,7 @@ export const AlertSubject = Schema.TaggedUnion({
 	// The code is the printer's own number for the error.
 	PrinterProblem: { plate, code: Schema.Int },
 	PrinterLost: { plate },
+	UpkeepDue: { taskName: Schema.String, ownerName: Schema.String },
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
 	Test: { phoneId: AlertPhoneId },

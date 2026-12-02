@@ -18,6 +18,8 @@ export class AlertSettings extends Schema.Class<AlertSettings>("AlertSettings")(
 	printFailed: Schema.Boolean,
 	printerProblem: Schema.Boolean,
 	printerLost: Schema.Boolean,
+	// Off until the owner has chosen the intervals worth being told about.
+	upkeepDue: Schema.Boolean,
 	// Null when quiet hours are off.
 	quietHours: Schema.OptionFromNullOr(QuietHours),
 }) {}
@@ -27,6 +29,7 @@ export const AlertEvent = Schema.Literals([
 	"printFailed",
 	"printerProblem",
 	"printerLost",
+	"upkeepDue",
 ])
 export type AlertEvent = typeof AlertEvent.Type
 
@@ -35,5 +38,6 @@ export const defaultAlertSettings = new AlertSettings({
 	printFailed: true,
 	printerProblem: true,
 	printerLost: true,
+	upkeepDue: false,
 	quietHours: Option.none(),
 })

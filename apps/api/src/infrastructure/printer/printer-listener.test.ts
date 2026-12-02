@@ -22,6 +22,7 @@ import {
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
@@ -371,6 +372,7 @@ const makeTestLive = (
 		inMemoryRunningPrints(store.runningPrints),
 		makeFittedLive(store.fitted),
 		makeAlertsLive(store.alerts),
+		makeUpkeepLive(makeUpkeepStore()),
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		Layer.succeed(PrinterFiles, {

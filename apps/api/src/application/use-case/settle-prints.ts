@@ -4,6 +4,7 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { Transactor } from "../../domain/repositories/transactor"
 import { mergeSlots } from "../../domain/services/merge-slots"
 import { waitAfterAttempt } from "../../domain/services/settle-schedule"
+import { alertDueUpkeep } from "./alert-due-upkeep"
 import { completePrintAlert } from "./alert-print-end"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
@@ -18,6 +19,7 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 			recordReportedPrint(report).pipe(
 				Effect.tap(() => running.remove(print.run.firstSeenAt)),
 				Effect.tap((recorded) => completePrintAlert(print.run.printerJobId, recorded)),
+				Effect.tap(alertDueUpkeep),
 			),
 		)
 

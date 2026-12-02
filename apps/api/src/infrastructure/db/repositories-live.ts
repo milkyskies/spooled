@@ -32,6 +32,7 @@ import { StockRepositoryLive } from "./stock-repository"
 import { TaskRepositoryLive } from "./task-repository"
 import { TransactorLive } from "./transactor"
 import { TrayProfileRepositoryLive } from "./tray-profile-repository"
+import { UpkeepRepositoryLive } from "./upkeep-repository"
 import { WorkshopItemRepositoryLive } from "./workshop-item-repository"
 
 export const RepositoriesLive = Layer.mergeAll(
@@ -68,5 +69,6 @@ export const RepositoriesLive = Layer.mergeAll(
 	AlertRepositoryLive,
 	AlertPhoneRepositoryLive,
 	AlertSettingsRepositoryLive,
+	UpkeepRepositoryLive,
 	TransactorLive,
 )
