@@ -15,6 +15,7 @@ import { CreateProductInput } from "../../application/use-case/create-product"
 import { CreateTasksInput } from "../../application/use-case/create-tasks"
 import { CreateWorkshopItemInput } from "../../application/use-case/create-workshop-item"
 import { GetOwnPrintsInput } from "../../application/use-case/get-own-prints"
+import { GetPrinterHistoryInput } from "../../application/use-case/get-printer-history"
 import { ProductCostRange } from "../../application/use-case/get-product-cost"
 import { GetYearReportInput } from "../../application/use-case/get-year-report"
 import { ListExpensesInput } from "../../application/use-case/list-expenses"
@@ -137,6 +138,7 @@ import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
+import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCost } from "../../domain/models/product-cost"
@@ -855,6 +857,10 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.get("getPrinterStatus", "/printer/status", {
 		success: LivePrinterStatus,
+	}),
+	HttpApiEndpoint.get("getPrinterHistory", "/printer/history", {
+		query: GetPrinterHistoryInput,
+		success: PrinterHistory,
 	}),
 )
 

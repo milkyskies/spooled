@@ -12,6 +12,7 @@ import {
 	numeric,
 	pgTable,
 	primaryKey,
+	real,
 	text,
 	timestamp,
 	unique,
@@ -509,6 +510,16 @@ export const alertPhoneTable = pgTable("alert_phone", {
 	auth: text("auth").notNull(),
 	label: text("label").notNull(),
 	...timestamps(),
+})
+
+// The heaters at one minute while something heats or prints. Rows older than the retention are deleted.
+export const printerSampleTable = pgTable("printer_sample", {
+	at: timestamp("at", { withTimezone: true, mode: "date" }).primaryKey(),
+	nozzle: real("nozzle"),
+	nozzleTarget: real("nozzle_target"),
+	bed: real("bed"),
+	bedTarget: real("bed_target"),
+	chamber: real("chamber"),
 })
 
 // One row for each saved correction of a print. Rows are only added.

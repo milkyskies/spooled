@@ -323,9 +323,18 @@ const restore = Effect.gen(function* () {
 // The last report's time stays, so a reader can tell how long the printer has been out of reach.
 const goOffline = Effect.gen(function* () {
 	const monitor = yield* PrinterMonitor
-	const { updatedAt } = yield* monitor.latest
+	const { updatedAt, ...last } = yield* monitor.latest
+	const { stage, nozzle, bed, chamber, doorOpen, fans } = last
 
-	yield* monitor.publish(blankReading({ connected: false, state: "offline", updatedAt }))
+	// The details stay, so the card can show them greyed out with the time of the last report.
+	yield* monitor.publish(
+		blankReading({
+			connected: false,
+			state: "offline",
+			updatedAt,
+			details: { stage, nozzle, bed, chamber, doorOpen, fans },
+		}),
+	)
 })
 
 // A failure is only logged. The stored slots keep their old values, so the next report that describes the tray tries again.

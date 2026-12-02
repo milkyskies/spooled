@@ -20,6 +20,18 @@ export type PrinterStatus = {
 	readonly printError?: number
 	readonly failReason?: number
 	readonly startTime?: Date
+	// The printer's stage number, such as 7 for heating the nozzle.
+	readonly stage?: number
+	readonly nozzleTemp?: number
+	readonly nozzleTarget?: number
+	readonly bedTemp?: number
+	readonly bedTarget?: number
+	readonly chamberTemp?: number
+	readonly doorOpen?: boolean
+	// Fan speeds in percent.
+	readonly partFan?: number
+	readonly auxFan?: number
+	readonly chamberFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
 }

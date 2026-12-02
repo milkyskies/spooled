@@ -48,6 +48,7 @@ export interface AlertSettingsEncoded {
   printFailed: boolean;
   printerProblem: boolean;
   printerLost: boolean;
+  printCountdown?: boolean;
   quietHours: AlertSettingsEncodedQuietHours;
 }
 
@@ -82,6 +83,29 @@ export interface AlertOverviewEncoded {
   alerts: AlertEntryEncoded[];
 }
 
+export interface PrinterSampleEncoded {
+  at: string;
+  nozzle: number | null;
+  nozzleTarget: number | null;
+  bed: number | null;
+  bedTarget: number | null;
+  chamber: number | null;
+}
+
+export interface PrinterHistoryEncoded {
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  hours: number;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  bucketMinutes: number;
+  points: PrinterSampleEncoded[];
+}
+
 export type LivePrinterStatusState = typeof LivePrinterStatusState[keyof typeof LivePrinterStatusState];
 
 
@@ -94,6 +118,30 @@ export const LivePrinterStatusState = {
   failed: 'failed',
 } as const;
 
+export type LivePrinterStatusNozzle = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusBed = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusChamber = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusFansItem = {
+  name: string;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  percent: number;
+};
+
 export interface LivePrinterStatus {
   connected: boolean;
   state: LivePrinterStatusState;
@@ -104,6 +152,12 @@ export interface LivePrinterStatus {
   totalLayers: number | null;
   startedAt: string | null;
   updatedAt: string | null;
+  stage: string | null;
+  nozzle: LivePrinterStatusNozzle;
+  bed: LivePrinterStatusBed;
+  chamber: LivePrinterStatusChamber;
+  doorOpen: boolean | null;
+  fans: LivePrinterStatusFansItem[];
   queueEntryId: string | null;
 }
 
@@ -6217,6 +6271,10 @@ export type QueueUpdateQueueEntryBody = {
   firstLayerWatched?: boolean;
 };
 
+export type PrinterGetPrinterHistoryParams = {
+  hours?: string;
+};
+
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -6229,6 +6287,7 @@ export type AlertsUpdateAlertSettingsBody = {
   printFailed?: boolean;
   printerProblem?: boolean;
   printerLost?: boolean;
+  printCountdown?: boolean;
   quietHours?: AlertsUpdateAlertSettingsBodyQuietHours;
 };
 
@@ -10195,6 +10254,46 @@ export const getPrinterGetPrinterStatusUrl = () => {
 export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterStatusResponse> => {
 
   return apiFetch<printerGetPrinterStatusResponse>(getPrinterGetPrinterStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerGetPrinterHistoryResponse200 = {
+  data: PrinterHistoryEncoded
+  status: 200
+}
+
+export type printerGetPrinterHistoryResponseSuccess = (printerGetPrinterHistoryResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrinterHistoryResponse = (printerGetPrinterHistoryResponseSuccess)
+
+export const getPrinterGetPrinterHistoryUrl = (params?: PrinterGetPrinterHistoryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/printer/history?${stringifiedParams}` : `/api/printer/history`
+}
+
+export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterHistoryResponse> => {
+
+  return apiFetch<printerGetPrinterHistoryResponse>(getPrinterGetPrinterHistoryUrl(params),
   {
     ...options,
     method: 'GET'

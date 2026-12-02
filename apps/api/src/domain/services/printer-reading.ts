@@ -1,7 +1,15 @@
 import { Option } from "effect"
-import { blankReading, PrinterReading, type PrinterState } from "../models/live-printer-status"
+import {
+	blankReading,
+	type Heater,
+	type PrinterDetails,
+	PrinterReading,
+	type PrinterState,
+} from "../models/live-printer-status"
+import type { PrinterStatus } from "../models/printer-report"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
+import { stageWords } from "./printer-stage"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
 	switch (gcodeState) {
@@ -22,6 +30,32 @@ const stateOf = (gcodeState: string | undefined): PrinterState => {
 	}
 }
 
+const heaterOf = (current: number | undefined, target: number | undefined): Option.Option<Heater> =>
+	Option.fromNullishOr(current).pipe(
+		Option.map((reached) => ({ current: reached, target: Option.fromNullishOr(target) })),
+	)
+
+const fanOf = (name: string, percent: number | undefined) =>
+	percent === undefined ? [] : [{ name, percent }]
+
+// A stage left over from the last print says nothing once the printer rests.
+const resting = (state: PrinterState) => state === "idle" || state === "finished"
+
+export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDetails => ({
+	stage: resting(state)
+		? Option.none()
+		: Option.fromNullishOr(latest.stage).pipe(Option.flatMap(stageWords)),
+	nozzle: heaterOf(latest.nozzleTemp, latest.nozzleTarget),
+	bed: heaterOf(latest.bedTemp, latest.bedTarget),
+	chamber: heaterOf(latest.chamberTemp, undefined),
+	doorOpen: Option.fromNullishOr(latest.doorOpen),
+	fans: [
+		...fanOf("Part cooling", latest.partFan),
+		...fanOf("Auxiliary", latest.auxFan),
+		...fanOf("Chamber", latest.chamberFan),
+	],
+})
+
 // What the printer is doing, as far as a connected tracker knows.
 export const readingOf = ({
 	unseen,
@@ -33,11 +67,14 @@ export const readingOf = ({
 	// The fields kept from an earlier connection may be out of date until the printer states them again.
 	const state = unseen ? "offline" : stateOf(latest.gcodeState)
 
-	if (state === "offline" || state === "idle") {
-		return blankReading({ connected: true, state, updatedAt })
+	if (state === "offline") return blankReading({ connected: true, state, updatedAt })
+
+	if (state === "idle") {
+		return blankReading({ connected: true, state, updatedAt, details: detailsOf(latest, state) })
 	}
 
 	return new PrinterReading({
+		...detailsOf(latest, state),
 		connected: true,
 		state,
 		updatedAt,

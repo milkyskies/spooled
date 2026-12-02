@@ -32,7 +32,7 @@ const answered = (status: number): Effect.Effect<void, PhoneRefused | PushFailed
 export const webPushChannel = (keys: VapidKeys, network: PushNetwork) =>
 	AlertChannel.of({
 		publicKey: Option.some(keys.publicKey),
-		send: ({ endpoint, keys: phoneKeys }, { title, body, path, tag }) =>
+		send: ({ endpoint, keys: phoneKeys }, { title, body, path, tag, kind }) =>
 			Effect.try({
 				try: () =>
 					generateRequestDetails(
@@ -42,6 +42,7 @@ export const webPushChannel = (keys: VapidKeys, network: PushNetwork) =>
 							body: body.slice(0, maxBody),
 							path,
 							tag,
+							kind,
 						}),
 						{
 							vapidDetails: {
