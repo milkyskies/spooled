@@ -63,7 +63,9 @@ const storeChanges = (input: UpdateTaskInput) =>
 		const current = yield* getTask(input.id)
 		const designSlug = input.designSlug ?? current.designSlug
 		const designId = yield* resolveTaskDesign(designSlug)
-		const changesDesign = !Equal.equals(designSlug, current.designSlug)
+		// An old slug of the task's own design names the same design, so the ids are compared and not the slugs.
+		const currentDesignId = yield* resolveTaskDesign(current.designSlug)
+		const changesDesign = !Equal.equals(designId, currentDesignId)
 
 		yield* requirePlates(input.neededBeforePlateIds ?? [])
 

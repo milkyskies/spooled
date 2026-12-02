@@ -48,9 +48,19 @@ export const ProductRepositoryLive = Layer.effect(
 					),
 			)
 
+		// A SKU that another product retired stays with it, so an order that still sends the old SKU never lands on a new product.
 		const insert = (product: NewProduct) =>
 			Effect.gen(function* () {
-				const inserted = yield* products.first(
+				const retired = yield* wrapDbError(
+					db
+						.select({ id: productSkuAliasTable.productId })
+						.from(productSkuAliasTable)
+						.where(eq(productSkuAliasTable.sku, product.sku)),
+				)
+
+				if (retired.length > 0) return Option.none<Product>()
+
+				return yield* products.first(
 					db
 						.insert(productTable)
 						.values({
@@ -61,26 +71,24 @@ export const ProductRepositoryLive = Layer.effect(
 						.onConflictDoNothing({ target: productTable.sku })
 						.returning(),
 				)
-
-				if (Option.isNone(inserted)) return inserted
-
-				yield* wrapDbError(
-					db.delete(productSkuAliasTable).where(eq(productSkuAliasTable.sku, product.sku)),
-				)
-
-				return inserted
 			})
 
 		const setStockTarget = (sku: Sku, stockTarget: Product["stockTarget"]) =>
-			products.first(
-				db
-					.update(productTable)
-					.set({ stockTarget: Option.getOrNull(stockTarget), updatedAt: sql`now()` })
-					.where(eq(productTable.sku, sku))
-					.returning(),
-			)
+			Effect.gen(function* () {
+				const found = yield* findBySku(sku)
 
-		// A product that takes a SKU ends the alias of that SKU, so a SKU never means two products.
+				if (Option.isNone(found)) return found
+
+				return yield* products.first(
+					db
+						.update(productTable)
+						.set({ stockTarget: Option.getOrNull(stockTarget), updatedAt: sql`now()` })
+						.where(eq(productTable.id, found.value.id))
+						.returning(),
+				)
+			})
+
+		// A SKU never means two products, so a product cannot take one that another holds or retired. Taking back its own old SKU ends that alias.
 		const moveSku = (product: Product, sku: Sku) =>
 			Effect.gen(function* () {
 				const taken = yield* wrapDbError(
@@ -90,7 +98,26 @@ export const ProductRepositoryLive = Layer.effect(
 						.where(and(eq(productTable.sku, sku), ne(productTable.id, product.id))),
 				)
 
-				if (taken.length > 0) return yield* new DuplicateProductSku({ sku })
+				const retired = yield* wrapDbError(
+					db
+						.select({ id: productSkuAliasTable.productId })
+						.from(productSkuAliasTable)
+						.where(
+							and(
+								eq(productSkuAliasTable.sku, sku),
+								ne(productSkuAliasTable.productId, product.id),
+							),
+						),
+				)
+
+				if (taken.length > 0 || retired.length > 0) return yield* new DuplicateProductSku({ sku })
+
+				const earlier = yield* wrapDbError(
+					db
+						.select({ sku: productSkuAliasTable.sku })
+						.from(productSkuAliasTable)
+						.where(eq(productSkuAliasTable.productId, product.id)),
+				)
 
 				yield* wrapDbError(
 					db.update(productTable).set({ sku }).where(eq(productTable.id, product.id)),
@@ -105,7 +132,7 @@ export const ProductRepositoryLive = Layer.effect(
 							set: { productId: product.id, updatedAt: sql`now()` },
 						}),
 				)
-				// The log names a product by its SKU, so the writes to the product stay under it.
+				// The log names a product by its SKU, so the writes to the product stay under it, including any that an earlier name left behind.
 				yield* wrapDbError(
 					db
 						.update(agentWriteTable)
@@ -113,7 +140,10 @@ export const ProductRepositoryLive = Layer.effect(
 						.where(
 							and(
 								eq(agentWriteTable.subjectKind, "product"),
-								eq(agentWriteTable.subjectRef, product.sku),
+								inArray(agentWriteTable.subjectRef, [
+									product.sku,
+									...earlier.map((alias) => alias.sku),
+								]),
 							),
 						),
 				)

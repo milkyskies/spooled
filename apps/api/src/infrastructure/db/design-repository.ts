@@ -71,8 +71,18 @@ export const DesignRepositoryLive = Layer.effect(
 				),
 			)
 
+		// A slug that another design retired stays with it, so a link or a report that still uses the old slug never lands on a new design.
 		const insert = (design: NewDesign) =>
 			Effect.gen(function* () {
+				const retired = yield* wrapDbError(
+					db
+						.select({ id: designSlugAliasTable.designId })
+						.from(designSlugAliasTable)
+						.where(eq(designSlugAliasTable.slug, design.slug)),
+				)
+
+				if (retired.length > 0) return Option.none<Design>()
+
 				const inserted = yield* wrapDbError(
 					db
 						.insert(designTable)
@@ -86,14 +96,10 @@ export const DesignRepositoryLive = Layer.effect(
 
 				if (inserted.length === 0) return Option.none()
 
-				yield* wrapDbError(
-					db.delete(designSlugAliasTable).where(eq(designSlugAliasTable.slug, design.slug)),
-				)
-
 				return yield* findBySlug(design.slug)
 			})
 
-		// A design that takes a slug ends the alias of that slug, so a slug never means two designs.
+		// A slug never means two designs, so a design cannot take one that another holds or retired. Taking back its own old slug ends that alias.
 		const moveSlug = (design: Design, slug: Slug) =>
 			Effect.gen(function* () {
 				const taken = yield* wrapDbError(
@@ -103,7 +109,26 @@ export const DesignRepositoryLive = Layer.effect(
 						.where(and(eq(designTable.slug, slug), ne(designTable.id, design.id))),
 				)
 
-				if (taken.length > 0) return yield* new DuplicateDesignSlug({ slug })
+				const retired = yield* wrapDbError(
+					db
+						.select({ id: designSlugAliasTable.designId })
+						.from(designSlugAliasTable)
+						.where(
+							and(
+								eq(designSlugAliasTable.slug, slug),
+								ne(designSlugAliasTable.designId, design.id),
+							),
+						),
+				)
+
+				if (taken.length > 0 || retired.length > 0) return yield* new DuplicateDesignSlug({ slug })
+
+				const earlier = yield* wrapDbError(
+					db
+						.select({ slug: designSlugAliasTable.slug })
+						.from(designSlugAliasTable)
+						.where(eq(designSlugAliasTable.designId, design.id)),
+				)
 
 				yield* wrapDbError(
 					db.update(designTable).set({ slug }).where(eq(designTable.id, design.id)),
@@ -120,7 +145,7 @@ export const DesignRepositoryLive = Layer.effect(
 							set: { designId: design.id, updatedAt: sql`now()` },
 						}),
 				)
-				// The log names a design by its slug, so the writes to the design stay under it.
+				// The log names a design by its slug, so the writes to the design stay under it, including any that an earlier name left behind.
 				yield* wrapDbError(
 					db
 						.update(agentWriteTable)
@@ -128,7 +153,10 @@ export const DesignRepositoryLive = Layer.effect(
 						.where(
 							and(
 								eq(agentWriteTable.subjectKind, "design"),
-								eq(agentWriteTable.subjectRef, design.slug),
+								inArray(agentWriteTable.subjectRef, [
+									design.slug,
+									...earlier.map((alias) => alias.slug),
+								]),
 							),
 						),
 				)

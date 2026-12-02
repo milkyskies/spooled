@@ -17,8 +17,13 @@ import { ListPrintJobsInput, listPrintJobs } from "../../application/use-case/li
 import { listProducts } from "../../application/use-case/list-products"
 import { ListTasksInput, listTasks } from "../../application/use-case/list-tasks"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
+import { recordAgentWrite } from "../../application/use-case/record-agent-write"
+import { SetStockTargetInput, setStockTarget } from "../../application/use-case/set-stock-target"
 import { UpdateDesignInput, updateDesign } from "../../application/use-case/update-design"
+import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
+import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { UpdateProductInput, updateProduct } from "../../application/use-case/update-product"
+import { CurrentActor } from "../../domain/services/current-actor"
 import { AgentWrite, AgentWriteId } from "../../domain/models/agent-write"
 import { AgentWriteRepository } from "../../domain/repositories/agent-write-repository"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
@@ -35,6 +40,10 @@ const readPlates = decoded(ListPlatesInput, listPlates)
 const readJobs = decoded(ListPrintJobsInput, listPrintJobs)
 const readTasks = decoded(ListTasksInput, listTasks)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
+const targetStock = decoded(SetStockTargetInput, setStockTarget)
+const changePlate = decoded(UpdatePlateInput, updatePlate)
+const changeTask = decoded(UpdateTaskInput, updateTask)
+const asMoss = Effect.provideService(CurrentActor, { name: "moss" })
 
 const setUp = Effect.gen(function* () {
 	yield* emptyDatabase
@@ -133,24 +142,137 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				}),
 			)
 
-			it.effect(
-				"refuses a slug another design holds, and a slug that is only an old one is free to take",
-				() =>
-					Effect.gen(function* () {
-						yield* setUp
-						yield* addDesign({ slug: "hooks", name: "Hooks" })
+			it.effect("refuses a slug another design holds, and a slug another design retired", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* addDesign({ slug: "hooks", name: "Hooks" })
 
-						const refused = yield* changeDesign({ slug: "hooks", newSlug: "shrimp-hotel" }).pipe(
-							Effect.flip,
-						)
+					const held = yield* changeDesign({ slug: "hooks", newSlug: "shrimp-hotel" }).pipe(
+						Effect.flip,
+					)
 
-						expect(refused._tag).toBe("DuplicateDesignSlug")
+					yield* changeDesign({ slug: "shrimp-hotel", newSlug: "shrimp-stones" })
 
-						yield* changeDesign({ slug: "shrimp-hotel", newSlug: "shrimp-stones" })
-						const taken = yield* addDesign({ slug: "shrimp-hotel", name: "A new design" })
+					const created = yield* addDesign({ slug: "shrimp-hotel", name: "A new design" }).pipe(
+						Effect.flip,
+					)
+					const renamed = yield* changeDesign({ slug: "hooks", newSlug: "shrimp-hotel" }).pipe(
+						Effect.flip,
+					)
 
-						expect((yield* readDesign({ slug: "shrimp-hotel" })).id).toBe(taken.id)
-					}),
+					expect(held._tag).toBe("DuplicateDesignSlug")
+					expect(created._tag).toBe("DuplicateDesignSlug")
+					expect(renamed._tag).toBe("DuplicateDesignSlug")
+					expect((yield* readDesign({ slug: "shrimp-hotel" })).slug).toBe("shrimp-stones")
+				}),
+			)
+
+			it.effect("refuses a SKU another product retired, on create and on rename", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* addProduct({ designSlug: "shrimp-hotel", sku: "OTHER", name: "Other" })
+					yield* changeProduct({ sku: "SHRIMP-HOTEL", newSku: "SHRIMP-STONES" })
+
+					const created = yield* addProduct({
+						designSlug: "shrimp-hotel",
+						sku: "SHRIMP-HOTEL",
+						name: "A new product",
+					}).pipe(Effect.flip)
+					const renamed = yield* changeProduct({ sku: "OTHER", newSku: "SHRIMP-HOTEL" }).pipe(
+						Effect.flip,
+					)
+					const back = yield* changeProduct({ sku: "SHRIMP-STONES", newSku: "SHRIMP-HOTEL" })
+
+					expect(created._tag).toBe("DuplicateProductSku")
+					expect(renamed._tag).toBe("DuplicateProductSku")
+					expect(back.sku).toBe("SHRIMP-HOTEL")
+				}),
+			)
+
+			it.effect("sets the stock target of a product found by its old SKU", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* changeProduct({ sku: "SHRIMP-HOTEL", newSku: "SHRIMP-STONES" })
+
+					const product = yield* targetStock({ sku: "SHRIMP-HOTEL", stockTarget: 4 })
+
+					expect(product.sku).toBe("SHRIMP-STONES")
+					expect(product.stockTarget).toEqual(Option.some(4))
+				}),
+			)
+
+			it.effect("logs a write sent under an old name with the current one", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* changeDesign({ slug: "shrimp-hotel", newSlug: "shrimp-stones" })
+					yield* changeProduct({ sku: "SHRIMP-HOTEL", newSku: "SHRIMP-STONES" })
+					yield* recordAgentWrite({ tool: "UpdateDesign", payload: { slug: "shrimp-hotel" } }).pipe(
+						asMoss,
+					)
+					yield* recordAgentWrite({ tool: "SetStockTarget", payload: { sku: "SHRIMP-HOTEL" } }).pipe(
+						asMoss,
+					)
+					yield* changeDesign({ slug: "shrimp-stones", newSlug: "stones" })
+
+					const writes = yield* AgentWriteRepository
+					const ofDesign = yield* writes.find({ subject: { kind: "design", ref: "stones" }, limit: 10 })
+					const ofProduct = yield* writes.find({
+						subject: { kind: "product", ref: "SHRIMP-STONES" },
+						limit: 10,
+					})
+					const stale = yield* writes.find({ subject: { kind: "design", ref: "shrimp-hotel" }, limit: 10 })
+
+					expect(ofDesign).toHaveLength(1)
+					expect(ofProduct).toHaveLength(1)
+					expect(stale).toHaveLength(0)
+				}),
+			)
+
+			it.effect("keeps a task in its place when the call names its design by an old slug", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* addTasks({
+						tasks: [{ text: "Second task", who: "owner", designSlug: "shrimp-hotel" }],
+					})
+					yield* changeDesign({ slug: "shrimp-hotel", newSlug: "shrimp-stones" })
+
+					const [first] = yield* readTasks({ designSlug: "shrimp-stones" })
+
+					if (first === undefined) return expect.unreachable("no task")
+
+					yield* changeTask({ id: first.id, designSlug: "shrimp-hotel" })
+
+					expect((yield* readTasks({ designSlug: "shrimp-stones" })).map((task) => task.text)).toEqual([
+						"Measure the shrimp",
+						"Second task",
+					])
+				}),
+			)
+
+			it.effect("accepts a printed plate's own outputs when they name an old SKU", () =>
+				Effect.gen(function* () {
+					yield* setUp
+					yield* recordJob({
+						startedAt: "2026-12-02T10:00:00Z",
+						plate: "body",
+						designSlug: "shrimp-hotel",
+						outcome: "success",
+						purpose: "stock",
+						filaments: [],
+					})
+					yield* changeProduct({ sku: "SHRIMP-HOTEL", newSku: "SHRIMP-STONES" })
+
+					const [plate] = yield* readPlates({ designSlug: "shrimp-hotel" })
+
+					if (plate === undefined) return expect.unreachable("no plate")
+
+					const saved = yield* changePlate({
+						id: plate.id,
+						outputs: [{ productSku: "SHRIMP-HOTEL", quantity: 1 }],
+					})
+
+					expect(saved.outputs.map((output) => output.productSku)).toEqual(["SHRIMP-STONES"])
+				}),
 			)
 
 			it.effect(
