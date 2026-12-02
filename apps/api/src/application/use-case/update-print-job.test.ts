@@ -306,7 +306,6 @@ const makeTestLive = (store: Store) => {
 						(stored) =>
 							new Spool({
 								...stored,
-								remainingGrams: patch.remainingGrams ?? stored.remainingGrams,
 								status: patch.status ?? stored.status,
 							}),
 					)
@@ -315,6 +314,18 @@ const makeTestLive = (store: Store) => {
 
 					return changed
 				}),
+			changeGrams: (id, change) =>
+				Effect.sync(() => {
+					const changed = Option.map(
+						Option.fromUndefinedOr(store.spools.get(id)),
+						(stored) => new Spool({ ...stored, remainingGrams: change.toGrams }),
+					)
+
+					Option.map(changed, (next) => store.spools.set(id, next))
+
+					return changed
+				}),
+			findChanges: unused,
 		}),
 		Layer.succeed(StockRepository, {
 			findMovements: ({ printJobId, reason }) =>

@@ -45,13 +45,20 @@ const makeTestLive = (inserted: Array<NewSpool>) =>
 			findById: () => Effect.die("not used"),
 			findAll: () => Effect.die("not used"),
 			findForUpdate: () => Effect.die("not used"),
-			insert: (spool) =>
+			insert: (spool, opening) =>
 				Effect.sync(() => {
 					inserted.push(spool)
 
-					return new Spool({ ...spool, createdAt: new Date(0), updatedAt: new Date(0) })
+					return new Spool({
+						...spool,
+						remainingGrams: opening.grams,
+						createdAt: new Date(0),
+						updatedAt: new Date(0),
+					})
 				}),
 			update: () => Effect.die("not used"),
+			changeGrams: () => Effect.die("not used"),
+			findChanges: () => Effect.die("not used"),
 		}),
 	)
 
