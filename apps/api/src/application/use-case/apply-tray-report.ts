@@ -10,7 +10,7 @@ import {
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
-import { compareTrays, TrayChange } from "../../domain/services/compare-trays"
+import { compareTrays, reportedValues, TrayChange } from "../../domain/services/compare-trays"
 import { matchSpool } from "../../domain/services/match-tray"
 import { HoldStep, holdStep } from "../../domain/services/slot-hold"
 import { trayProfileKey } from "../../domain/services/tray-profile-key"
@@ -93,26 +93,36 @@ const apply = (report: AmsReport) =>
 	Effect.gen(function* () {
 		const slots = yield* PrinterSlotRepository
 		const stored = yield* slots.findAll()
-		const changes = compareTrays(stored, report)
+		const reported = compareTrays(stored, report)
 
-		if (changes.length === 0) return false
+		if (reported.length === 0) return false
 
 		const now = yield* DateTime.nowAsDate
+		const filaments = yield* (yield* FilamentRepository).findAll()
+		const spools = yield* (yield* SpoolRepository).findAll({})
+		const emptySpools = new Set(
+			spools.filter((spool) => spool.status === "empty").map((spool) => spool.id),
+		)
+		// A spool with no grams left cannot be the one that came back, so a tray that resumes with one held is a new spool and needs a match. Otherwise the fresh spool's grams would be charged to the empty one and lost.
+		const changes = reported.map((change) =>
+			TrayChange.$is("Resumed")(change) &&
+			Option.exists(change.stored.spoolId, (id) => emptySpools.has(id))
+				? TrayChange.Changed({ slot: change.slot, values: change.values })
+				: change,
+		)
 		const storedBySlot = new Map(stored.map((slot) => [slot.slot, slot]))
-		// The spool each changed slot holds once every change is settled, so a spool that moved between trays in one report is free again.
-		const holds = new Map<SlotName, Option.Option<SpoolId>>()
+		// What each slot holds once every change is settled, so a spool that moved between trays in one report is free again.
+		const holds = new Map(
+			stored.map((slot) => [slot.slot, { spoolId: slot.spoolId, emptySince: slot.emptySince }]),
+		)
 		let written = false
 
 		for (const change of changes) {
 			const settled = settle(change, storedBySlot.get(change.slot), now)
 
-			if (settled === undefined) {
-				holds.set(change.slot, storedBySlot.get(change.slot)?.spoolId ?? Option.none())
+			if (settled === undefined) continue
 
-				continue
-			}
-
-			holds.set(change.slot, settled.spoolId)
+			holds.set(change.slot, { spoolId: settled.spoolId, emptySince: settled.emptySince })
 			written = true
 			yield* slots.save(settled)
 		}
@@ -121,10 +131,19 @@ const apply = (report: AmsReport) =>
 
 		if (changed.length === 0) return written
 
-		const filaments = yield* (yield* FilamentRepository).findAll()
-		const spools = yield* (yield* SpoolRepository).findAll({})
+		// A spool held by a slot that looks empty stays a candidate, because the owner may have moved it to another slot while the first one reads empty.
+		const waiting = new Map<SpoolId, SlotName>()
+
+		for (const [slot, hold] of holds) {
+			if (Option.isSome(hold.spoolId) && Option.isSome(hold.emptySince)) {
+				waiting.set(hold.spoolId.value, slot)
+			}
+		}
+
 		const held = new Set(
-			stored.flatMap((slot) => Option.toArray(holds.get(slot.slot) ?? slot.spoolId)),
+			[...holds.values()]
+				.flatMap((hold) => Option.toArray(hold.spoolId))
+				.filter((id) => !waiting.has(id)),
 		)
 
 		for (const { slot, values } of changed) {
@@ -137,6 +156,26 @@ const apply = (report: AmsReport) =>
 
 			if (Option.isSome(choice.spoolId)) {
 				held.add(choice.spoolId.value)
+
+				const leaving = waiting.get(choice.spoolId.value)
+				const leavingStored = leaving === undefined ? undefined : storedBySlot.get(leaving)
+
+				// The slot gives the spool up before the new slot takes it, because a spool sits in one slot at most.
+				if (leaving !== undefined && leaving !== slot && leavingStored !== undefined) {
+					const emptied = changes.find(
+						(change) => TrayChange.$is("Emptied")(change) && change.slot === leaving,
+					)
+
+					yield* slots.save({
+						slot: leaving,
+						...reportedAs(emptied?.values ?? reportedValues(leavingStored), now),
+						spoolId: Option.none(),
+						emptySince: Option.none(),
+						assignment: "manual",
+						candidateSpoolIds: [],
+					})
+					waiting.delete(choice.spoolId.value)
+				}
 			}
 
 			yield* slots.save({ slot, ...reportedAs(values, now), emptySince: Option.none(), ...choice })

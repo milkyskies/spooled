@@ -596,3 +596,39 @@ describe("a slot that looks empty keeps its spool for a while", () => {
 		),
 	)
 })
+
+describe("a held spool and the other spools of its filament", () => {
+	const whiteOpen = spool(1, white)
+	const whiteSealed = spool(2, white, "sealed")
+	const whiteEmpty = spool(4, white, "empty")
+
+	it.effect("moves a held spool to the slot it was put in, and frees the slot that held it", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteOpen))
+
+			for (let second = 0; second < 10; second++) {
+				yield* receive(full(empty(0)))
+				yield* TestClock.adjust("1 second")
+			}
+
+			yield* receive(full(empty(0), petg(1, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-2")).toEqual(auto(whiteOpen))
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
+		}).pipe(Effect.provide(makeLive([white], [whiteOpen, whiteSealed]))),
+	)
+
+	it.effect("takes a fresh spool when the held one is empty, so no grams are lost", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", whiteEmpty)
+			yield* receive(full(empty(0)))
+			yield* TestClock.adjust("5 seconds")
+			yield* receive(full(petg(0, "FFFFFF")))
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteSealed))
+		}).pipe(Effect.provide(makeLive([white], [whiteEmpty, whiteSealed]))),
+	)
+})
