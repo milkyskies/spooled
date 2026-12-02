@@ -8,32 +8,36 @@ export interface PlateCount {
 }
 
 // The runs of each plate in the order the plate first appears, which is the order the planner lists them in.
-export const countByPlate = (runs: ReadonlyArray<OwedRun>): ReadonlyArray<PlateCount> =>
-	runs.reduce<ReadonlyArray<PlateCount>>((counts, run) => {
-		const known = counts.find((entry) => entry.plateId === run.plateId)
+export const countByPlate = (runs: ReadonlyArray<OwedRun>): ReadonlyArray<PlateCount> => {
+	const counts = new Map<string, PlateCount>()
 
-		return known === undefined
-			? [
-					...counts,
-					{
-						plateId: run.plateId,
-						plateName: run.plateName,
-						designSlug: run.designSlug,
-						count: 1,
-					},
-				]
-			: counts.map((entry) =>
-					entry.plateId === run.plateId ? { ...entry, count: entry.count + 1 } : entry,
-				)
-	}, [])
+	for (const run of runs) {
+		const known = counts.get(run.plateId)
+
+		counts.set(run.plateId, {
+			plateId: run.plateId,
+			plateName: run.plateName,
+			designSlug: run.designSlug,
+			count: (known?.count ?? 0) + 1,
+		})
+	}
+
+	return [...counts.values()]
+}
 
 export const runsForOrder = (runs: ReadonlyArray<OwedRun>, orderId: string) =>
 	runs.filter((run) => run.orderId === orderId)
 
 const runsText = (count: number) => (count === 1 ? "1 run" : `${count} runs`)
 
-export const owedHeadline = (runs: ReadonlyArray<OwedRun>) =>
-	runs.length === 0 ? "Nothing is owed" : `${runsText(runs.length)} owed`
+export const owedHeadline = (runs: ReadonlyArray<OwedRun>, unplanned: ReadonlyArray<unknown>) => {
+	if (runs.length > 0) return `${runsText(runs.length)} owed`
+
+	return unplanned.length > 0 ? "Nothing to queue" : "Nothing is owed"
+}
+
+export const cancelledRunNote =
+	"A run you cancelled is offered again while its order still needs the item. To stop it, cancel or ship the order, or lower the stock target."
 
 export const plateCountText = ({ plateName, count }: PlateCount) => `${count} × ${plateName}`
 

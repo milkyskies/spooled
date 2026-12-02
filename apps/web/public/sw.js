@@ -15,17 +15,48 @@ const readMessage = (data) => {
 	}
 }
 
+const alertOptions = ({ body, path, tag }) => ({
+	body,
+	tag,
+	data: { path },
+	icon: "/icons/icon-192.png",
+	badge: "/icons/badge-96.png",
+})
+
+// A countdown replaces the one before it without a sound or a buzz, and stays until the next one or the end of the print.
+const countdownOptions = (message) => ({
+	...alertOptions(message),
+	silent: true,
+	renotify: false,
+	requireInteraction: true,
+})
+
+// A browser requires a notification for every push, so the end of a countdown shows its last one and then takes it away.
+const endCountdown = async (message) => {
+	await self.registration.showNotification(message.title, {
+		...alertOptions(message),
+		silent: true,
+	})
+
+	const shown = await self.registration.getNotifications({ tag: message.tag })
+
+	for (const notification of shown) notification.close()
+}
+
 self.addEventListener("push", (event) => {
-	const { title, body, path, tag } = readMessage(event.data)
+	const message = readMessage(event.data)
+
+	if (message.kind === "countdownEnded") {
+		event.waitUntil(endCountdown(message))
+
+		return
+	}
 
 	event.waitUntil(
-		self.registration.showNotification(title, {
-			body,
-			tag,
-			data: { path },
-			icon: "/icons/icon-192.png",
-			badge: "/icons/badge-96.png",
-		}),
+		self.registration.showNotification(
+			message.title,
+			message.kind === "countdown" ? countdownOptions(message) : alertOptions(message),
+		),
 	)
 })
 

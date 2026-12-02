@@ -155,7 +155,6 @@ const plate = (fields: Partial<PlateRecord> = {}) =>
 		nozzleDiameterMm: Option.some(0.4),
 		bedType: Option.some("Textured PEI Plate"),
 		slice: Option.some({ current: true, changed: [], checkedAt }),
-		outputsChangedAt: Option.none(),
 		createdAt: new Date(0),
 		updatedAt: new Date(0),
 		outputs: [],

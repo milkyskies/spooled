@@ -27,7 +27,6 @@ const plate = (changes: Partial<PlateRecord> = {}) =>
 			},
 		],
 		slice: Option.some({ current: true, changed: [], checkedAt: at(0) }),
-		outputsChangedAt: Option.none(),
 		nozzleDiameterMm: Option.none(),
 		bedType: Option.none(),
 		createdAt: at(0),

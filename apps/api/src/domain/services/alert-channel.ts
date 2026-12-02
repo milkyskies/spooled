@@ -11,8 +11,11 @@ export class PushFailed extends Data.TaggedError("PushFailed")<{
 	readonly retry: boolean
 }> {}
 
-// A phone replaces a notification it already shows under the same tag.
-export type PushNotification = AlertMessage & { readonly tag: string }
+// A phone replaces a notification it already shows under the same tag. A countdown is shown without a sound and stays until the next one replaces it. An ended countdown is taken off the phone as soon as it arrives.
+export type PushNotification = AlertMessage & {
+	readonly tag: string
+	readonly kind?: "countdown" | "countdownEnded"
+}
 
 // The way an alert reaches a phone. Another delivery service replaces web push by providing this.
 export class AlertChannel extends Context.Service<

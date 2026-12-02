@@ -12,6 +12,7 @@ import {
 	numeric,
 	pgTable,
 	primaryKey,
+	real,
 	text,
 	timestamp,
 	unique,
@@ -334,6 +335,7 @@ export const plateTable = pgTable(
 		notes: text("notes"),
 		nozzleDiameterMm: nozzleDiameter("nozzle_diameter_mm"),
 		bedType: text("bed_type"),
+		// Nothing reads this since plate_output.joined_at replaced it, and a migration only adds.
 		outputsChangedAt: timestamp("outputs_changed_at", { withTimezone: true, mode: "date" }),
 		sliceCurrent: boolean("slice_current"),
 		sliceChanged: text("slice_changed").array(),
@@ -428,6 +430,8 @@ export const plateOutputTable = pgTable(
 		quantity: integer("quantity").notNull(),
 		// Plates that list the product with the same way make it together. Another way makes the same product from other plates.
 		way: integer("way").notNull().default(1),
+		// When the plate joined the set of this product and way. Null means since the plate was created.
+		joinedAt: timestamp("joined_at", { withTimezone: true, mode: "date" }),
 		...timestamps(),
 	},
 	(table) => [
@@ -688,6 +692,16 @@ export const alertPhoneTable = pgTable("alert_phone", {
 	auth: text("auth").notNull(),
 	label: text("label").notNull(),
 	...timestamps(),
+})
+
+// The heaters at one minute while something heats or prints. Rows older than the retention are deleted.
+export const printerSampleTable = pgTable("printer_sample", {
+	at: timestamp("at", { withTimezone: true, mode: "date" }).primaryKey(),
+	nozzle: real("nozzle"),
+	nozzleTarget: real("nozzle_target"),
+	bed: real("bed"),
+	bedTarget: real("bed_target"),
+	chamber: real("chamber"),
 })
 
 // One row for each saved correction of a print. Rows are only added.

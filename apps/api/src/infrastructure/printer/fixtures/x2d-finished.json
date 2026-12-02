@@ -1,0 +1,85 @@
+{
+	"print": {
+		"command": "push_status",
+		"msg": 0,
+		"gcode_state": "FINISH",
+		"stg_cur": -1,
+		"nozzle_temper": 242.0,
+		"nozzle_target_temper": 0.0,
+		"bed_temper": 74.0,
+		"bed_target_temper": 0.0,
+		"home_flag": -1066969904,
+		"cooling_fan_speed": "0",
+		"big_fan1_speed": "0",
+		"big_fan2_speed": "0",
+		"mc_percent": 100,
+		"mc_remaining_time": 0,
+		"layer_num": 355,
+		"total_layer_num": 355,
+		"task_id": "1000000001",
+		"job_id": "1000000001",
+		"subtask_id": "1000000001",
+		"subtask_name": "anchor",
+		"gcode_file": "/data/Metadata/plate_1.gcode",
+		"plate_idx": 1,
+		"hms": [],
+		"mapping": [2],
+		"print_error": 0,
+		"fail_reason": "0",
+		"mc_stage": 1,
+		"device": {
+			"airduct": {
+				"parts": [
+					{
+						"func": 0,
+						"id": 16,
+						"range": 6553600,
+						"state": 0,
+						"tar_state": 0
+					},
+					{
+						"func": 5,
+						"id": 32,
+						"range": 6553600,
+						"state": 0,
+						"tar_state": 0
+					},
+					{
+						"func": 6,
+						"id": 160,
+						"range": 6553600,
+						"state": 0,
+						"tar_state": 0
+					},
+					{
+						"func": 2,
+						"id": 48,
+						"range": 6553600,
+						"state": 0,
+						"tar_state": 0
+					}
+				]
+			},
+			"ctc": {
+				"info": {
+					"temp": 39
+				},
+				"state": 0
+			},
+			"bed_temp": 74,
+			"extruder": {
+				"state": 274,
+				"info": [
+					{
+						"id": 0,
+						"temp": 51
+					},
+					{
+						"id": 1,
+						"temp": 242
+					}
+				]
+			}
+		}
+	}
+}

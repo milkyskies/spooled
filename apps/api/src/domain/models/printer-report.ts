@@ -22,6 +22,19 @@ export type PrinterStatus = {
 	// Every health message the printer lists now. An empty list means none, and a report that leaves the list out keeps the earlier one.
 	readonly hms?: ReadonlyArray<{ readonly attr: number; readonly code: number }>
 	readonly startTime?: Date
+	// The printer's stage number, such as 7 for heating the nozzle.
+	readonly stage?: number
+	readonly nozzleTemp?: number
+	readonly nozzleTarget?: number
+	readonly bedTemp?: number
+	readonly bedTarget?: number
+	readonly chamberTemp?: number
+	readonly doorOpen?: boolean
+	// Fan speeds in percent.
+	readonly partFan?: number
+	readonly leftAuxFan?: number
+	readonly rightAuxFan?: number
+	readonly exhaustFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
 }
