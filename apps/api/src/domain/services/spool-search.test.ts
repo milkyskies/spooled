@@ -1,7 +1,7 @@
-import { Option } from "effect"
+import { Option, Schema } from "effect"
 import { describe, expect, it } from "vitest"
 import { FilamentId } from "../models/filament"
-import type { SlotName } from "../models/printer-slot"
+import { SlotName } from "../models/printer-slot"
 import { ListedSpool, SpoolId } from "../models/spool"
 import { CalendarDate, FilamentKey, Grams, Name, PositiveGrams, Yen } from "../models/values"
 import { exampleFilament } from "./example-filament"
@@ -42,7 +42,7 @@ describe("spoolMatches", () => {
 	})
 
 	it("finds the spool in a slot by 'slot 2'", () => {
-		const slots = ["ams1-2" as SlotName]
+		const slots = [Schema.decodeSync(SlotName)("ams1-2")]
 
 		expect(spoolMatches(searchWords("slot 2"), spool({}), filament, slots)).toBe(true)
 		expect(spoolMatches(searchWords("slot 3"), spool({}), filament, slots)).toBe(false)

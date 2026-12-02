@@ -82,7 +82,12 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("spool upkeep, against Postgres"
 			Effect.gen(function* () {
 				yield* emptyDatabase
 				yield* changeReorder({ deliveryDays: 5, marginDays: 14, startWatching: ["petg-white"] })
-				yield* addFilament({ key: "petg-white", name: "PETG white", brand: "ELEGOO", material: "PETG" })
+				yield* addFilament({
+					key: "petg-white",
+					name: "PETG white",
+					brand: "ELEGOO",
+					material: "PETG",
+				})
 
 				const spool = yield* buySpool({ filamentKey: "petg-white", ...bought })
 
