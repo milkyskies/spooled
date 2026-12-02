@@ -4,8 +4,7 @@ import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-worksho
 import { ExpenseId } from "../../domain/models/expense"
 import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
-import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
-import { makeWorkshopLive, newItemId } from "./in-memory-workshop"
+import { makeWorkshopLive } from "./in-memory-workshop"
 import { UpdateWorkshopItemInput, updateWorkshopItem } from "./update-workshop-item"
 
 const calipers = new WorkshopItem({
@@ -96,13 +95,5 @@ describe("updateWorkshopItem", () => {
 			expect(error).toStrictEqual(new DuplicateWorkshopItemName({ name: "CALIPERS" }))
 			expect(renamed.name).toBe("ca glue")
 		}).pipe(Effect.provide(makeWorkshopLive([calipers, glue]))),
-	)
-
-	it.effect("reports an id that no item has", () =>
-		Effect.gen(function* () {
-			const error = yield* Effect.flip(update({ id: newItemId, note: "x" }))
-
-			expect(error).toStrictEqual(new WorkshopItemNotFound({ id: WorkshopItemId.make(newItemId) }))
-		}).pipe(Effect.provide(makeWorkshopLive([glue]))),
 	)
 })

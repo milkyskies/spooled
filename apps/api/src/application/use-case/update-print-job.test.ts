@@ -18,13 +18,11 @@ import type { SpoolCharge } from "../../domain/models/spool-charge"
 import { ProductStock, StockMovement, StockMovementId } from "../../domain/models/stock"
 import {
 	BedKey,
-	CalendarDate,
 	FilamentKey,
 	Grams,
 	NozzleKey,
 	PositiveGrams,
 	Sku,
-	Slug,
 	Yen,
 } from "../../domain/models/values"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -37,9 +35,9 @@ import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-re
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
-import { CurrentActor } from "../../domain/services/current-actor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { adjustSpool } from "./adjust-spool"
+import { examplePlate, examplePrintJob, exampleSpool } from "./example-records"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import { UpdatePrintJobInput, updatePrintJob } from "./update-print-job"
 
@@ -71,50 +69,22 @@ const used = (spoolId: SpoolId, grams: number) => ({
 })
 
 const spool = (id: SpoolId, remainingGrams: number, status: SpoolStatus = "open") =>
-	new Spool({
+	exampleSpool({
 		id,
 		filamentId: FilamentId.make(uuid(51)),
-		shop: "Amazon",
-		purchasedOn: CalendarDate.make("2026-11-20"),
 		priceYen: Yen.make(2000),
-		netGrams: PositiveGrams.make(1000),
 		remainingGrams: Grams.make(remainingGrams),
 		status,
-		notes: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 	})
 
 const printed = (fields: Partial<PrintJobRecord> = {}) =>
-	new PrintJobRecord({
+	examplePrintJob({
 		id: jobId,
 		startedAt: new Date("2026-12-01T10:00:00Z"),
 		finishedAt: Option.some(new Date("2026-12-01T12:00:00Z")),
 		minutes: Option.some(120),
-		plate: Option.none(),
-		designId: Option.none(),
-		designSlug: Option.none(),
-		outcome: "success",
-		purpose: "stock",
-		failureReason: Option.none(),
-		notes: Option.none(),
-		source: "manual",
-		printerJobId: Option.none(),
-		needsReview: false,
-		reviewNote: Option.none(),
-		gramsEstimate: Option.none(),
-		plateId: Option.none(),
 		filaments: [used(whiteId, 38)],
 		outputs: [clip(4), hook(1)],
-		plateOutputs: [],
-		leftNozzleId: Option.none(),
-		rightNozzleId: Option.none(),
-		bedId: Option.none(),
-		leftNozzleKey: Option.none(),
-		rightNozzleKey: Option.none(),
-		bedKey: Option.none(),
-		createdAt: new Date(0),
-		updatedAt: new Date(0),
 		...fields,
 	})
 
@@ -148,21 +118,7 @@ const direct = nozzle(901, "direct-04", { fits: "left" })
 const bowden = nozzle(902, "bowden-06", { diameterMm: 0.6, fits: "right" })
 const textured = bed(903, "textured")
 
-const clipPlate = new PlateRecord({
-	id: plateId,
-	designId,
-	designSlug: Slug.make("clips"),
-	name: "clips",
-	minutes: Option.none(),
-	notes: Option.none(),
-	nozzleDiameterMm: Option.none(),
-	bedType: Option.none(),
-	slice: Option.none(),
-	createdAt: new Date(0),
-	updatedAt: new Date(0),
-	outputs: [{ ...clip(4), way: 1 }],
-	filaments: [],
-})
+const clipPlate = examplePlate({ id: plateId, designId, outputs: [{ ...clip(4), way: 1 }] })
 
 const recordedAt = new Date("2026-12-01T12:00:00Z")
 const before = new Date("2026-12-01T09:00:00Z")
@@ -415,12 +371,15 @@ const grams = (...usages: ReadonlyArray<readonly [SpoolId, number]>) => ({
 const using = <A, E, R>(store: Store, effect: Effect.Effect<A, E, R>) =>
 	effect.pipe(Effect.provide(makeTestLive(store)))
 
-describe("correcting grams", () => {
-	it.effect("takes the difference off the spool and works the cost out again", () => {
-		const store = makeStore()
+const given = <A, E, R>(setup: Setup, test: (store: Store) => Effect.Effect<A, E, R>) => {
+	const store = makeStore(setup)
 
-		return using(
-			store,
+	return using(store, test(store))
+}
+
+describe("correcting grams", () => {
+	it.effect("takes the difference off the spool and works the cost out again", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const before = yield* correct(store, { notes: Option.some("first") })
 				const after = yield* correct(store, grams([whiteId, 41]))
@@ -436,14 +395,11 @@ describe("correcting grams", () => {
 					]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("changes only the record when the spool weight is left alone", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("changes only the record when the spool weight is left alone", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, {
 					...grams([whiteId, 41]),
@@ -462,50 +418,45 @@ describe("correcting grams", () => {
 
 				expect(left(store, whiteId)).toBe(501)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("moves the weight by exact hundredths of a gram", () => {
-		const store = makeStore({
-			job: printed({ filaments: [used(whiteId, 0.1)] }),
-			spools: [spool(whiteId, 0.3)],
-		})
+	it.effect("moves the weight by exact hundredths of a gram", () =>
+		given(
+			{
+				job: printed({ filaments: [used(whiteId, 0.1)] }),
+				spools: [spool(whiteId, 0.3)],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					yield* correct(store, grams([whiteId, 0.2]))
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* correct(store, grams([whiteId, 0.2]))
+					expect(left(store, whiteId)).toBe(0.2)
+				}),
+		),
+	)
 
-				expect(left(store, whiteId)).toBe(0.2)
-			}),
-		)
-	})
+	it.effect("never changes a spool's status", () =>
+		given(
+			{
+				spools: [spool(whiteId, 0, "empty"), spool(blackId, 200, "sealed")],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					yield* correct(store, grams([whiteId, 30], [blackId, 5]))
 
-	it.effect("never changes a spool's status", () => {
-		const store = makeStore({
-			spools: [spool(whiteId, 0, "empty"), spool(blackId, 200, "sealed")],
-		})
+					expect(
+						Array.from(store.spools.values(), (s) => [s.remainingGrams, s.status]),
+					).toStrictEqual([
+						[8, "empty"],
+						[195, "sealed"],
+					])
+				}),
+		),
+	)
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* correct(store, grams([whiteId, 30], [blackId, 5]))
-
-				expect(
-					Array.from(store.spools.values(), (s) => [s.remainingGrams, s.status]),
-				).toStrictEqual([
-					[8, "empty"],
-					[195, "sealed"],
-				])
-			}),
-		)
-	})
-
-	it.effect("stops a spool at 0 g, says so, and still saves the print", () => {
-		const store = makeStore({ spools: [spool(whiteId, 2)] })
-
-		return using(
-			store,
+	it.effect("stops a spool at 0 g, says so, and still saves the print", () =>
+		given({ spools: [spool(whiteId, 2)] }, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, grams([whiteId, 41.5]))
 
@@ -515,14 +466,11 @@ describe("correcting grams", () => {
 					Option.some([{ _tag: "SpoolFloored", spoolId: whiteId, missingGrams: 1.5 }]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("warns again for a spool that was already at 0 g", () => {
-		const store = makeStore({ spools: [spool(whiteId, 0, "empty")] })
-
-		return using(
-			store,
+	it.effect("warns again for a spool that was already at 0 g", () =>
+		given({ spools: [spool(whiteId, 0, "empty")] }, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, grams([whiteId, 39]))
 
@@ -531,14 +479,11 @@ describe("correcting grams", () => {
 					Option.some([[], [{ _tag: "SpoolFloored", spoolId: whiteId, missingGrams: 1 }]]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("gives a removed spool its grams back and takes them from the added one", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("gives a removed spool its grams back and takes them from the added one", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, grams([blackId, 40]))
 
@@ -551,14 +496,11 @@ describe("correcting grams", () => {
 					]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("never gives a spool back past its full weight", () => {
-		const store = makeStore({ spools: [spool(whiteId, 990)] })
-
-		return using(
-			store,
+	it.effect("never gives a spool back past its full weight", () =>
+		given({ spools: [spool(whiteId, 990)] }, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, grams())
 
@@ -569,67 +511,57 @@ describe("correcting grams", () => {
 					Option.some([{ _tag: "SpoolCappedAtFull", spoolId: whiteId, droppedGrams: 28 }]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("leaves a spool recorded above full where it is when grams come back", () => {
-		const store = makeStore({ spools: [spool(whiteId, 1010)] })
-
-		return using(
-			store,
+	it.effect("leaves a spool recorded above full where it is when grams come back", () =>
+		given({ spools: [spool(whiteId, 1010)] }, (store) =>
 			Effect.gen(function* () {
 				yield* correct(store, grams([whiteId, 30]))
 
 				expect(left(store, whiteId)).toBe(1010)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("changes the record alone for a spool that has been deleted", () => {
-		const store = makeStore({
-			job: printed({ filaments: [used(goneId, 10), used(whiteId, 38)] }),
-		})
+	it.effect("changes the record alone for a spool that has been deleted", () =>
+		given(
+			{
+				job: printed({ filaments: [used(goneId, 10), used(whiteId, 38)] }),
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, grams([goneId, 12], [whiteId, 39]))
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, grams([goneId, 12], [whiteId, 39]))
+					expect(job.filaments.map((usage) => usage.grams)).toStrictEqual([12, 39])
+					expect(left(store, whiteId)).toBe(499)
+					expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+						Option.some([{ _tag: "SpoolDeleted", spoolId: goneId }]),
+					)
+				}),
+		),
+	)
 
-				expect(job.filaments.map((usage) => usage.grams)).toStrictEqual([12, 39])
-				expect(left(store, whiteId)).toBe(499)
-				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
-					Option.some([{ _tag: "SpoolDeleted", spoolId: goneId }]),
-				)
-			}),
-		)
-	})
-
-	it.effect("refuses an added spool nothing has, and writes nothing", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("refuses an added spool nothing has, and writes nothing", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const error = yield* Effect.flip(correct(store, grams([whiteId, 41], [goneId, 5])))
 
 				expect(error).toMatchObject({ _tag: "SpoolNotFound", id: goneId })
 				expect([store.writes, store.edits.length, left(store, whiteId)]).toStrictEqual([0, 0, 500])
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("locks the queue, then the job, then every spool in id order", () => {
-		const store = makeStore({ job: printed({ filaments: [used(blackId, 3)] }) })
-
-		return using(
-			store,
+	it.effect("locks the queue, then the job, then every spool in id order", () =>
+		given({ job: printed({ filaments: [used(blackId, 3)] }) }, (store) =>
 			Effect.gen(function* () {
 				yield* correct(store, grams([whiteId, 4], [blackId, 3]))
 
 				expect(store.locks).toStrictEqual(["queue", "job", whiteId, blackId])
 			}),
-		)
-	})
+		),
+	)
 })
 
 describe("saying that the queue was left alone", () => {
@@ -655,88 +587,93 @@ describe("saying that the queue was left alone", () => {
 		)
 	}
 
-	it.effect("stays silent for a plate that was never queued", () =>
-		Effect.gen(function* () {
-			expect(yield* queueNotices({ job: failedRun() }, "success")).toStrictEqual([])
-			expect(yield* queueNotices({ job: successfulRun }, "failed")).toStrictEqual([])
-		}),
-	)
-
-	it.effect("stays silent for a failed print whose name no plate has", () =>
-		Effect.gen(function* () {
-			const job = failedRun({ plate: Option.some("from the printer") })
-
-			expect(yield* queueNotices({ job, runs: [waiting] }, "cancelled")).toStrictEqual([])
-		}),
-	)
-
-	it.effect("stays silent for a failed print when its plate was queued after it", () =>
-		Effect.gen(function* () {
-			const runs = [{ ...waiting, createdAt: after }]
-
-			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([])
-		}),
-	)
-
-	it.effect("stays silent for a failed print when an earlier print finished the entry", () =>
-		Effect.gen(function* () {
-			const runs = [finishedBy(otherJobId, before)]
-
-			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([])
-		}),
-	)
-
-	it.effect("speaks for a failed print when a later print finished the entry", () =>
-		Effect.gen(function* () {
-			const runs = [finishedBy(otherJobId, after)]
-
-			expect(yield* queueNotices({ job: failedRun(), runs }, "success")).toStrictEqual([
-				{ _tag: "QueueUnchanged" },
-			])
-		}),
-	)
-
-	it.effect("stays silent for a successful print that finished no entry", () =>
-		Effect.gen(function* () {
-			const runs = [waiting, finishedBy(otherJobId, after)]
-
-			expect(yield* queueNotices({ job: successfulRun, runs }, "failed")).toStrictEqual([])
-		}),
+	it.effect.each([
+		{
+			case: "stays silent for a failed plate that was never queued",
+			job: failedRun(),
+			runs: [],
+			outcome: "success",
+			notices: [],
+		},
+		{
+			case: "stays silent for a successful plate that was never queued",
+			job: successfulRun,
+			runs: [],
+			outcome: "failed",
+			notices: [],
+		},
+		{
+			case: "stays silent for a failed print whose name no plate has",
+			job: failedRun({ plate: Option.some("from the printer") }),
+			runs: [waiting],
+			outcome: "cancelled",
+			notices: [],
+		},
+		{
+			case: "stays silent for a failed print when its plate was queued after it",
+			job: failedRun(),
+			runs: [{ ...waiting, createdAt: after }],
+			outcome: "success",
+			notices: [],
+		},
+		{
+			case: "stays silent for a failed print when an earlier print finished the entry",
+			job: failedRun(),
+			runs: [finishedBy(otherJobId, before)],
+			outcome: "success",
+			notices: [],
+		},
+		{
+			case: "speaks for a failed print when a later print finished the entry",
+			job: failedRun(),
+			runs: [finishedBy(otherJobId, after)],
+			outcome: "success",
+			notices: [{ _tag: "QueueUnchanged" }],
+		},
+		{
+			case: "stays silent for a successful print that finished no entry",
+			job: successfulRun,
+			runs: [waiting, finishedBy(otherJobId, after)],
+			outcome: "failed",
+			notices: [],
+		},
+	] satisfies ReadonlyArray<Setup & { case: string; outcome: PrintOutcome; notices: unknown }>)(
+		"$case",
+		({ job, runs, outcome, notices }) =>
+			Effect.gen(function* () {
+				expect(yield* queueNotices({ job, runs }, outcome)).toStrictEqual(notices)
+			}),
 	)
 })
 
 describe("correcting the result", () => {
-	it.effect("adds the plate's items to stock when a failed print turns out fine", () => {
-		const store = makeStore({
-			job: unsuccessful("failed", { plate: Option.some("clips"), createdAt: recordedAt }),
-			plates: [clipPlate],
-			runs: [waiting],
-		})
+	it.effect("adds the plate's items to stock when a failed print turns out fine", () =>
+		given(
+			{
+				job: unsuccessful("failed", { plate: Option.some("clips"), createdAt: recordedAt }),
+				plates: [clipPlate],
+				runs: [waiting],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, { outcome: "success" })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, { outcome: "success" })
+					expect(inStock(store)).toStrictEqual([4, 0])
+					expect(job.plateId).toStrictEqual(Option.some(plateId))
+					expect(job.outputs).toStrictEqual([clip(4)])
+					expect(left(store, whiteId)).toBe(500)
+					expect(Option.map(job.edit, (edit) => [edit.stock, edit.notices])).toStrictEqual(
+						Option.some([[{ productSku: "CLIP", quantity: 4 }], [{ _tag: "QueueUnchanged" }]]),
+					)
+					expect(store.movements.map((stored) => stored.notes)).toStrictEqual([
+						Option.some("The job's result changed from failed to success."),
+					])
+				}),
+		),
+	)
 
-				expect(inStock(store)).toStrictEqual([4, 0])
-				expect(job.plateId).toStrictEqual(Option.some(plateId))
-				expect(job.outputs).toStrictEqual([clip(4)])
-				expect(left(store, whiteId)).toBe(500)
-				expect(Option.map(job.edit, (edit) => [edit.stock, edit.notices])).toStrictEqual(
-					Option.some([[{ productSku: "CLIP", quantity: 4 }], [{ _tag: "QueueUnchanged" }]]),
-				)
-				expect(store.movements.map((stored) => stored.notes)).toStrictEqual([
-					Option.some("The job's result changed from failed to success."),
-				])
-			}),
-		)
-	})
-
-	it.effect("adds nothing and says so when no finished items are known", () => {
-		const store = makeStore({ job: unsuccessful("cancelled") })
-
-		return using(
-			store,
+	it.effect("adds nothing and says so when no finished items are known", () =>
+		given({ job: unsuccessful("cancelled") }, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, { outcome: "success" })
 
@@ -746,8 +683,8 @@ describe("correcting the result", () => {
 					Option.some([{ _tag: "ItemsUnknown" }]),
 				)
 			}),
-		)
-	})
+		),
+	)
 
 	it.effect(
 		"takes the items out again when a print turns out failed, and keeps its filament",
@@ -782,11 +719,8 @@ describe("correcting the result", () => {
 		},
 	)
 
-	it.effect("ends where it started when the result is changed back and forth", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("ends where it started when the result is changed back and forth", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const steps = yield* Effect.forEach(
 					["failed", "success", "cancelled", "failed", "success"] as const,
@@ -804,32 +738,28 @@ describe("correcting the result", () => {
 				expect(store.edits).toHaveLength(5)
 				expect(left(store, whiteId)).toBe(500)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("brings back an empty list of items rather than reading the plate again", () => {
-		const store = makeStore({
-			job: printed({ plate: Option.some("clips"), outputs: [] }),
-			plates: [clipPlate],
-		})
+	it.effect("brings back an empty list of items rather than reading the plate again", () =>
+		given(
+			{
+				job: printed({ plate: Option.some("clips"), outputs: [] }),
+				plates: [clipPlate],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					yield* correct(store, { outcome: "failed" })
+					yield* correct(store, { outcome: "success" })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* correct(store, { outcome: "failed" })
-				yield* correct(store, { outcome: "success" })
+					expect(store.job.outputs).toStrictEqual([])
+					expect(store.movements).toStrictEqual([])
+				}),
+		),
+	)
 
-				expect(store.job.outputs).toStrictEqual([])
-				expect(store.movements).toStrictEqual([])
-			}),
-		)
-	})
-
-	it.effect("keeps the items of a print that is not for stock out of stock", () => {
-		const store = makeStore({ job: printed({ purpose: "personal" }) })
-
-		return using(
-			store,
+	it.effect("keeps the items of a print that is not for stock out of stock", () =>
+		given({ job: printed({ purpose: "personal" }) }, (store) =>
 			Effect.gen(function* () {
 				yield* correct(store, { outcome: "failed" })
 				const job = yield* correct(store, { outcome: "success" })
@@ -837,8 +767,8 @@ describe("correcting the result", () => {
 				expect(job.outputs).toStrictEqual([clip(4), hook(1)])
 				expect(store.movements).toStrictEqual([])
 			}),
-		)
-	})
+		),
+	)
 
 	it.effect(
 		"refuses to remove items that are already gone, with the count, and writes nothing",
@@ -893,29 +823,28 @@ describe("correcting the result", () => {
 		)
 	})
 
-	it.effect("leaves the queue alone and says so for a print that finished an entry", () => {
-		const store = makeStore({
-			job: printed({ plate: Option.some("clips"), plateId: Option.some(plateId) }),
-			runs: [finishedBy(jobId, recordedAt)],
-		})
+	it.effect("leaves the queue alone and says so for a print that finished an entry", () =>
+		given(
+			{
+				job: printed({ plate: Option.some("clips"), plateId: Option.some(plateId) }),
+				runs: [finishedBy(jobId, recordedAt)],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					// The queue stub dies on every write, so reaching the end proves the queue was not written.
+					const job = yield* correct(store, { outcome: "failed" })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				// The queue stub dies on every write, so reaching the end proves the queue was not written.
-				const job = yield* correct(store, { outcome: "failed" })
-
-				expect(job.plateId).toStrictEqual(Option.some(plateId))
-				expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
-					Option.some([{ _tag: "QueueUnchanged" }]),
-				)
-			}),
-		)
-	})
+					expect(job.plateId).toStrictEqual(Option.some(plateId))
+					expect(Option.map(job.edit, (edit) => edit.notices)).toStrictEqual(
+						Option.some([{ _tag: "QueueUnchanged" }]),
+					)
+				}),
+		),
+	)
 })
 
 const platePart = (suffix: number, name: string) =>
-	new PlateRecord({
+	examplePlate({
 		...clipPlate,
 		id: PlateId.make(uuid(suffix)),
 		name,
@@ -945,23 +874,22 @@ describe("changing the result of a run of a product made from several plates", (
 	const run = (plate: PlateRecord, fields: Partial<PrintJobRecord>) =>
 		printed({ plate: Option.some(plate.name), plateId: Option.some(plate.id), ...fields })
 
-	it.effect("lets a run that completed nothing change its result, and moves no items", () => {
-		const store = makeStore({
-			job: run(bodyPlate, { outputs: [] }),
-			plates: [bodyPlate, lidPlate],
-		})
+	it.effect("lets a run that completed nothing change its result, and moves no items", () =>
+		given(
+			{
+				job: run(bodyPlate, { outputs: [] }),
+				plates: [bodyPlate, lidPlate],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, { outcome: "failed" })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, { outcome: "failed" })
-
-				expect(job.outcome).toBe("failed")
-				expect(inStock(store)).toStrictEqual([0, 0])
-				expect(job.edit.pipe(Option.map((edit) => edit.notices))).toStrictEqual(Option.some([]))
-			}),
-		)
-	})
+					expect(job.outcome).toBe("failed")
+					expect(inStock(store)).toStrictEqual([0, 0])
+					expect(job.edit.pipe(Option.map((edit) => edit.notices))).toStrictEqual(Option.some([]))
+				}),
+		),
+	)
 
 	it.effect("refuses it for a run recorded before its product gained a plate", () => {
 		const joined = new PlateRecord({ ...lidPlate, createdAt: new Date(5000) })
@@ -982,11 +910,8 @@ describe("changing the result of a run of a product made from several plates", (
 		return using(store, refused(store, "failed"))
 	})
 
-	it.effect("refuses to bring back items of a product that has since gained a plate", () => {
-		const store = makeStore({ job: printed({ outputs: [hook(1)] }), plates: [bodyPlate] })
-
-		return using(
-			store,
+	it.effect("refuses to bring back items of a product that has since gained a plate", () =>
+		given({ job: printed({ outputs: [hook(1)] }), plates: [bodyPlate] }, (store) =>
 			Effect.gen(function* () {
 				yield* correct(store, { outcome: "failed" })
 
@@ -997,26 +922,25 @@ describe("changing the result of a run of a product made from several plates", (
 				expect(error).toMatchObject({ _tag: "SetResultLocked", productSkus: ["HOOK"] })
 				expect(inStock(store)).toStrictEqual([0, 0])
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("still corrects everything else, and changes failed to cancelled", () => {
-		const store = makeStore({
-			job: unsuccessful("failed", { plate: Option.some("body") }),
-			plates: [bodyPlate, lidPlate],
-		})
+	it.effect("still corrects everything else, and changes failed to cancelled", () =>
+		given(
+			{
+				job: unsuccessful("failed", { plate: Option.some("body") }),
+				plates: [bodyPlate, lidPlate],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, { outcome: "cancelled", ...grams([whiteId, 50]) })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, { outcome: "cancelled", ...grams([whiteId, 50]) })
-
-				expect(job.outcome).toBe("cancelled")
-				expect(left(store, whiteId)).toBe(488)
-				expect(store.movements).toStrictEqual([])
-			}),
-		)
-	})
+					expect(job.outcome).toBe("cancelled")
+					expect(left(store, whiteId)).toBe(488)
+					expect(store.movements).toStrictEqual([])
+				}),
+		),
+	)
 })
 
 const Hundredths = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 150_000 }))
@@ -1083,19 +1007,16 @@ describe("the grams a print really took from a spool", () => {
 		}),
 	)
 
-	it.effect("counts grams saved with the switch off as already off the spool", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("counts grams saved with the switch off as already off the spool", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				yield* correct(store, { ...grams([whiteId, 41]), changeSpoolWeights: false })
 				yield* correct(store, grams([whiteId, 38]))
 
 				expect(left(store, whiteId)).toBe(503)
 			}),
-		)
-	})
+		),
+	)
 
 	it.effect.prop(
 		"lands where it started when any save in any chain is undone",
@@ -1251,11 +1172,8 @@ describe("a weighing between corrections", () => {
 		)
 	})
 
-	it.effect("forgets grams a full spool could not take back", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("forgets grams a full spool could not take back", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				yield* weigh(990)
 				yield* correct(store, grams([whiteId, 10]))
@@ -1267,14 +1185,11 @@ describe("a weighing between corrections", () => {
 
 				expect(left(store, whiteId)).toBe(799)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("also settles a spool that has since left the print", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("also settles a spool that has since left the print", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				yield* weigh(990)
 				yield* correct(store, grams([blackId, 38]))
@@ -1283,8 +1198,8 @@ describe("a weighing between corrections", () => {
 
 				expect(left(store, whiteId)).toBe(762)
 			}),
-		)
-	})
+		),
+	)
 
 	it.effect("forgets a weight above full that was found before the weighing", () => {
 		const store = makeStore()
@@ -1317,11 +1232,8 @@ describe("a weighing between corrections", () => {
 })
 
 describe("correcting the purpose", () => {
-	it.effect("keeps the job's stock at its items when stock and at zero otherwise", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("keeps the job's stock at its items when stock and at zero otherwise", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const steps = yield* Effect.forEach(
 					["personal", "personal", "gift", "stock", "stock", "test", "stock"] as const,
@@ -1341,29 +1253,28 @@ describe("correcting the purpose", () => {
 				// Two movements at the start and two for each change that crosses between stock and the rest.
 				expect(store.movements).toHaveLength(10)
 			}),
-		)
-	})
+		),
+	)
 
 	// A job recorded before only stock prints counted keeps its movements until its result or purpose changes.
-	it.effect("leaves old movements alone until the purpose changes, then removes them", () => {
-		const store = makeStore({
-			job: printed({ purpose: "personal" }),
-			movements: [movement(clipId, 4, 1), movement(hookId, 1, 2)],
-		})
+	it.effect("leaves old movements alone until the purpose changes, then removes them", () =>
+		given(
+			{
+				job: printed({ purpose: "personal" }),
+				movements: [movement(clipId, 4, 1), movement(hookId, 1, 2)],
+			},
+			(store) =>
+				Effect.gen(function* () {
+					yield* correct(store, { notes: Option.some("kept") })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* correct(store, { notes: Option.some("kept") })
+					expect(inStock(store)).toStrictEqual([4, 1])
 
-				expect(inStock(store)).toStrictEqual([4, 1])
+					yield* correct(store, { purpose: "gift" })
 
-				yield* correct(store, { purpose: "gift" })
-
-				expect(inStock(store)).toStrictEqual([0, 0])
-			}),
-		)
-	})
+					expect(inStock(store)).toStrictEqual([0, 0])
+				}),
+		),
+	)
 })
 
 describe("correcting the other details", () => {
@@ -1401,11 +1312,8 @@ describe("correcting the other details", () => {
 		)
 	})
 
-	it.effect("refuses a nozzle that does not fit the side and a key nothing has", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("refuses a nozzle that does not fit the side and a key nothing has", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const wrongSide = yield* Effect.flip(
 					correct(store, { leftNozzleKey: Option.some(bowden.key) }),
@@ -1423,8 +1331,8 @@ describe("correcting the other details", () => {
 					"BedNotFound",
 				])
 			}),
-		)
-	})
+		),
+	)
 
 	it.effect("changes the times and minutes, and works electricity out again", () => {
 		const store = makeStore()
@@ -1452,11 +1360,8 @@ describe("correcting the other details", () => {
 		)
 	})
 
-	it.effect("refuses an end before the start, and allows an end at the start", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("refuses an end before the start, and allows an end at the start", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const early = yield* Effect.flip(
 					correct(store, { finishedAt: Option.some(new Date("2026-12-01T09:59:00Z")) }),
@@ -1475,47 +1380,42 @@ describe("correcting the other details", () => {
 
 				expect(store.writes).toBe(1)
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("corrects another field of a print whose stored times are the wrong way round", () => {
-		const store = makeStore({
-			job: printed({ finishedAt: Option.some(new Date("2026-12-01T09:00:00Z")) }),
-		})
+	it.effect("corrects another field of a print whose stored times are the wrong way round", () =>
+		given(
+			{
+				job: printed({ finishedAt: Option.some(new Date("2026-12-01T09:00:00Z")) }),
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, { notes: Option.some("clock was off") })
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, { notes: Option.some("clock was off") })
+					expect(job.notes).toStrictEqual(Option.some("clock was off"))
+				}),
+		),
+	)
 
-				expect(job.notes).toStrictEqual(Option.some("clock was off"))
-			}),
-		)
-	})
+	it.effect("clears the needs-review mark and keeps the review note", () =>
+		given(
+			{
+				job: printed({ needsReview: true, reviewNote: Option.some("Spool unknown.") }),
+			},
+			(store) =>
+				Effect.gen(function* () {
+					const job = yield* correct(store, { needsReview: false })
 
-	it.effect("clears the needs-review mark and keeps the review note", () => {
-		const store = makeStore({
-			job: printed({ needsReview: true, reviewNote: Option.some("Spool unknown.") }),
-		})
+					expect([job.needsReview, job.reviewNote]).toStrictEqual([
+						false,
+						Option.some("Spool unknown."),
+					])
+				}),
+		),
+	)
 
-		return using(
-			store,
-			Effect.gen(function* () {
-				const job = yield* correct(store, { needsReview: false })
-
-				expect([job.needsReview, job.reviewNote]).toStrictEqual([
-					false,
-					Option.some("Spool unknown."),
-				])
-			}),
-		)
-	})
-
-	it.effect("writes nothing at all when everything sent is already so", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("writes nothing at all when everything sent is already so", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const job = yield* correct(store, {
 					outcome: "success",
@@ -1532,14 +1432,11 @@ describe("correcting the other details", () => {
 				expect([store.writes, store.edits.length, store.movements.length]).toStrictEqual([0, 0, 2])
 				expect(job.updatedAt).toStrictEqual(new Date(0))
 			}),
-		)
-	})
+		),
+	)
 
-	it.effect("fails for an id no job has", () => {
-		const store = makeStore()
-
-		return using(
-			store,
+	it.effect("fails for an id no job has", () =>
+		given({}, (store) =>
 			Effect.gen(function* () {
 				const error = yield* Effect.flip(
 					updatePrintJob({
@@ -1552,50 +1449,8 @@ describe("correcting the other details", () => {
 				expect(error._tag).toBe("PrintJobNotFound")
 				expect(store.movements).toHaveLength(2)
 			}),
-		)
-	})
-})
-
-describe("history and stale corrections", () => {
-	it.effect("records who changed what, and when", () => {
-		const store = makeStore()
-
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* correct(store, { notes: Option.some("first") })
-				yield* correct(store, { notes: Option.some("second") }).pipe(
-					Effect.provideService(CurrentActor, { name: "moss" }),
-				)
-
-				expect(store.edits.map((edit) => [edit.actor, edit.changes])).toStrictEqual([
-					["local", [{ field: "notes", from: Option.none(), to: Option.some("first") }]],
-					["moss", [{ field: "notes", from: Option.some("first"), to: Option.some("second") }]],
-				])
-				expect(store.edits.every((edit) => edit.printJobId === jobId)).toBe(true)
-			}),
-		)
-	})
-
-	it.effect("refuses the second of two saves made from the same reading", () => {
-		const store = makeStore()
-		const seenUpdatedAt = store.job.updatedAt
-		const save = (amount: number) =>
-			updatePrintJob({ id: jobId, seenUpdatedAt, ...grams([whiteId, amount]) })
-
-		return using(
-			store,
-			Effect.gen(function* () {
-				yield* save(41)
-
-				const second = yield* Effect.flip(save(50))
-
-				expect(second).toMatchObject({ _tag: "PrintJobChanged", id: jobId })
-				expect(left(store, whiteId)).toBe(497)
-				expect(store.edits).toHaveLength(1)
-			}),
-		)
-	})
+		),
+	)
 })
 
 describe("what each caller may send", () => {

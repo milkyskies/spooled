@@ -654,76 +654,48 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						return (yield* stored).jobs.map((job) => job.failureReason)
 					})
 
-				it.effect("is the printer's sentence and code when the print failed on a fault", () =>
-					Effect.gen(function* () {
-						const reasons = yield* reasonOf([
-							...started(),
+				const shiftReason = "AI detected potential print shift or collapse. (0500-8000-0002-0099)"
+
+				it.effect.each([
+					{
+						case: "is the printer's sentence and code when the print failed on a fault",
+						end: [
 							full({ gcodeState: "RUNNING", layer: 350, hms: [shift] }),
 							full({ gcodeState: "FAILED", layer: 350, hms: [shift], progress: 40 }),
-						])
-
-						expect(reasons).toEqual([
-							Option.some("AI detected potential print shift or collapse. (0500-8000-0002-0099)"),
-						])
-					}),
-				)
-
-				it.effect("still holds the fault when the end report no longer lists it", () =>
-					Effect.gen(function* () {
-						const reasons = yield* reasonOf([
-							...started(),
+						],
+						reason: Option.some(shiftReason),
+					},
+					{
+						case: "still holds the fault when the end report no longer lists it",
+						end: [
 							full({ gcodeState: "RUNNING", hms: [shift] }),
 							full({ gcodeState: "FAILED", hms: [], progress: 40 }),
-						])
-
-						expect(reasons).toEqual([
-							Option.some("AI detected potential print shift or collapse. (0500-8000-0002-0099)"),
-						])
-					}),
-				)
-
-				it.effect("is the code alone when Bambu's table has no sentence", () =>
+						],
+						reason: Option.some(shiftReason),
+					},
+					{
+						case: "is the code alone when Bambu's table has no sentence",
+						end: [full({ gcodeState: "FAILED", printError: 0x07008001, progress: 40 })],
+						reason: Option.some("Printer code 0700-8001"),
+					},
+					{
+						case: "says the owner cancelled a print that ended on a cancel code",
+						end: [full({ gcodeState: "FAILED", printError: 0x0300400c, progress: 40 })],
+						reason: Option.some("Cancelled by the owner"),
+					},
+					{
+						case: "stays empty for a failure with no fault",
+						end: [full({ gcodeState: "FAILED", progress: 40 })],
+						reason: Option.none(),
+					},
+					{
+						case: "stays empty for a print that finished",
+						end: [full({ gcodeState: "RUNNING", hms: [shift] }), finished],
+						reason: Option.none(),
+					},
+				])("$case", ({ end, reason }) =>
 					Effect.gen(function* () {
-						const reasons = yield* reasonOf([
-							...started(),
-							full({ gcodeState: "FAILED", printError: 0x07008001, progress: 40 }),
-						])
-
-						expect(reasons).toEqual([Option.some("Printer code 0700-8001")])
-					}),
-				)
-
-				it.effect("says the owner cancelled a print that ended on a cancel code", () =>
-					Effect.gen(function* () {
-						const reasons = yield* reasonOf([
-							...started(),
-							full({ gcodeState: "FAILED", printError: 0x0300400c, progress: 40 }),
-						])
-
-						expect(reasons).toEqual([Option.some("Cancelled by the owner")])
-					}),
-				)
-
-				it.effect("stays empty for a failure with no fault", () =>
-					Effect.gen(function* () {
-						const plain = yield* reasonOf([
-							...started(),
-							full({ gcodeState: "FAILED", progress: 40 }),
-						])
-
-						expect(plain).toEqual([Option.none()])
-					}),
-				)
-
-				it.effect("stays empty for a print that finished", () =>
-					Effect.gen(function* () {
-						const reasons = yield* reasonOf([
-							...started(),
-							full({ gcodeState: "RUNNING", hms: [shift] }),
-							finished,
-						])
-
-						expect(reasons).toEqual([Option.none()])
+						expect(yield* reasonOf([...started(), ...end])).toEqual([reason])
 					}),
 				)
 			})
@@ -1101,52 +1073,37 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				}),
 			)
 
-			it.effect("records one print whose task id arrives after a restart while preparing", () =>
+			it.effect.each([
+				{
+					case: "records one print whose task id arrives after a restart while preparing",
+					before: afterAnother,
+					settled: settledOnce(success("7")),
+				},
+				{
+					case: "names a stored print by the task id that arrives after a restart",
+					before: [...afterUnnamed, running, report({ startTime: printerStart })],
+					settled: settledOnce(success("7")),
+				},
+				// The stored print has no id of the printer, so nothing says that the print shown after the restart is the same one.
+				{
+					case: "keeps a stored print with no id apart from the one a restart shows",
+					before: [...afterUnnamed, running],
+					settled: settledOnce(unseenEnd("print"), success("7")),
+				},
+				// The stored print holds the earlier print's id, because its own had not arrived. Another id is another print, and the start time it held does not time the second record.
+				{
+					case: "keeps a stored print apart when a restart shows another id than it holds",
+					before: [...afterAnother, running, report({ startTime: printerStart })],
+					settled: settledOnce(unseenEnd("print"), success("7", false)),
+				},
+			])("$case", ({ before, settled }) =>
 				Effect.gen(function* () {
 					yield* workshop
 
-					yield* server(afterAnother)
+					yield* server(before)
 					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
 
-					expect(yield* outcomes).toStrictEqual(settledOnce(success("7")))
-				}),
-			)
-
-			it.effect("names a stored print by the task id that arrives after a restart", () =>
-				Effect.gen(function* () {
-					yield* workshop
-
-					yield* server([...afterUnnamed, running, report({ startTime: printerStart })])
-					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
-
-					expect(yield* outcomes).toStrictEqual(settledOnce(success("7")))
-				}),
-			)
-
-			// The stored print has no id of the printer, so nothing says that the print shown after the restart is the same one.
-			it.effect("keeps a stored print with no id apart from the one a restart shows", () =>
-				Effect.gen(function* () {
-					yield* workshop
-
-					yield* server([...afterUnnamed, running])
-					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
-
-					expect(yield* outcomes).toStrictEqual(settledOnce(unseenEnd("print"), success("7")))
-				}),
-			)
-
-			// The stored print holds the earlier print's id, because its own had not arrived. Another id is another print.
-			it.effect("keeps a stored print apart when a restart shows another id than it holds", () =>
-				Effect.gen(function* () {
-					yield* workshop
-
-					yield* server([...afterAnother, running, report({ startTime: printerStart })])
-					yield* server([connected, full({ progress: 20 }), finished], { file: fromFile })
-
-					// The start time is the one the stored print held, so it does not time the second record.
-					expect(yield* outcomes).toStrictEqual(
-						settledOnce(unseenEnd("print"), success("7", false)),
-					)
+					expect(yield* outcomes).toStrictEqual(settled)
 				}),
 			)
 

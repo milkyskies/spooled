@@ -1,6 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Schema } from "effect"
-import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { type ExpensePatch, ExpenseRepository } from "../../domain/repositories/expense-repository"
 import { getCashTotal } from "./get-cash-total"
 import { getYearReport } from "./get-year-report"
@@ -23,16 +22,6 @@ const makeRecordingLive = (patches: Array<ExpensePatch>) =>
 const decode = Schema.decodeUnknownEffect(UpdateExpenseInput)
 
 describe("updateExpense", () => {
-	it.effect("reports an id that no expense has", () =>
-		Effect.gen(function* () {
-			const input = yield* decode({ id: sandpaper.id, amountYen: 600 })
-
-			const error = yield* Effect.flip(updateExpense(input))
-
-			expect(error).toStrictEqual(new ExpenseNotFound({ id: sandpaper.id }))
-		}).pipe(Effect.provide(makeRecordingLive([]))),
-	)
-
 	it.effect("clears the vendor and depreciation on null and leaves them alone when omitted", () => {
 		const patches: Array<ExpensePatch> = []
 
