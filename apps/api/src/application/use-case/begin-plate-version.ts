@@ -48,10 +48,9 @@ const storeVersion = (input: BeginPlateVersionInput) =>
 		}
 
 		const [newest] = yield* versions.findByPlate(input.plateId)
-		// A print the printer has reported counts as a print of the newest version before it is recorded, so a slice made while it runs cannot replace that version.
-		const underway = (yield* running.findAll()).some(
-			({ run, ended }) =>
-				Option.isNone(ended) && Option.exists(run.plateName, (name) => name === plate.value.name),
+		// A run of the plate counts as a print of the newest version until its job is recorded, even when it has ended, because its row stays until the job is recorded. A slice made meanwhile cannot replace that version.
+		const underway = (yield* running.findAll()).some(({ run }) =>
+			Option.exists(run.plateName, (name) => name === plate.value.name),
 		)
 		const fields = {
 			commit: input.commit,

@@ -31,61 +31,78 @@ const beforeVersions = () => {
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("the plate versions migration", () => {
 	layer(TestLive, { concurrent: false })((it) => {
-		it.effect("gives every plate version 1 and links every print of it, changing no row", () =>
-			Effect.gen(function* () {
-				const db = yield* makeWithDefaults()
+		it.effect(
+			"gives every plate version 1 and links its prints, those matched by name too, changing no row",
+			() =>
+				Effect.gen(function* () {
+					const db = yield* makeWithDefaults()
 
-				yield* db.execute(sql`drop schema if exists drizzle cascade`)
-				yield* db.execute(sql`drop schema public cascade`)
-				yield* db.execute(sql`create schema public`)
-				yield* migrate(db, { migrationsFolder: beforeVersions() })
+					yield* db.execute(sql`drop schema if exists drizzle cascade`)
+					yield* db.execute(sql`drop schema public cascade`)
+					yield* db.execute(sql`create schema public`)
+					yield* migrate(db, { migrationsFolder: beforeVersions() })
 
-				const design = "01902d4e-7a1c-7c3f-bf2a-000000000001"
-				const hooks = "01902d4e-7a1c-7c3f-bf2a-000000000011"
-				const clips = "01902d4e-7a1c-7c3f-bf2a-000000000012"
-				const first = "01902d4e-7a1c-7c3f-bf2a-000000000021"
-				const second = "01902d4e-7a1c-7c3f-bf2a-000000000022"
-				const loose = "01902d4e-7a1c-7c3f-bf2a-000000000023"
+					const design = "01902d4e-7a1c-7c3f-bf2a-000000000001"
+					const hooks = "01902d4e-7a1c-7c3f-bf2a-000000000011"
+					const clips = "01902d4e-7a1c-7c3f-bf2a-000000000012"
+					const first = "01902d4e-7a1c-7c3f-bf2a-000000000021"
+					const second = "01902d4e-7a1c-7c3f-bf2a-000000000022"
+					const loose = "01902d4e-7a1c-7c3f-bf2a-000000000023"
+					const failure = "01902d4e-7a1c-7c3f-bf2a-000000000024"
+					const trial = "01902d4e-7a1c-7c3f-bf2a-000000000025"
+					const unplaced = "01902d4e-7a1c-7c3f-bf2a-000000000026"
 
-				yield* db.execute(
-					sql`insert into design (id, slug, name, status) values (${design}, 'banto-mount', 'Banto mount', 'modelled')`,
-				)
-				yield* db.execute(
-					sql`insert into plate (id, design_id, name, created_at) values (${hooks}, ${design}, 'hook-coupon', '2026-11-01T00:00:00Z'), (${clips}, ${design}, 'cable-clips', '2026-11-02T00:00:00Z')`,
-				)
-				yield* db.execute(
-					sql`insert into print_job (id, started_at, outcome, purpose, source, plate_id) values
+					yield* db.execute(
+						sql`insert into design (id, slug, name, status) values (${design}, 'banto-mount', 'Banto mount', 'modelled')`,
+					)
+					yield* db.execute(
+						sql`insert into plate (id, design_id, name, created_at) values (${hooks}, ${design}, 'hook-coupon', '2026-11-01T00:00:00Z'), (${clips}, ${design}, 'cable-clips', '2026-11-02T00:00:00Z')`,
+					)
+					yield* db.execute(
+						sql`insert into print_job (id, started_at, outcome, purpose, source, plate_id) values
 						(${first}, '2026-11-03T00:00:00Z', 'success', 'stock', 'manual', ${hooks}),
 						(${second}, '2026-11-04T00:00:00Z', 'failed', 'stock', 'manual', ${hooks}),
-						(${loose}, '2026-11-05T00:00:00Z', 'success', 'personal', 'manual', null)`,
-				)
+						(${loose}, '2026-11-05T00:00:00Z', 'success', 'personal', 'manual', null),
+						(${unplaced}, '2026-11-08T00:00:00Z', 'success', 'personal', 'manual', null)`,
+					)
 
-				const before = yield* rowsOf(yield* db.execute(sql`select * from print_job order by id`))
-
-				yield* migrate(db, { migrationsFolder: migrations })
-
-				const versions = yield* rowsOf(
+					yield* db.execute(sql`update print_job set plate = 'hook-coupon' where id = ${unplaced}`)
 					yield* db.execute(
-						sql`select plate_id, number, verdict, uncommitted, commit, created_at from plate_version order by plate_id`,
-					),
-				)
-				const links = yield* rowsOf(
-					yield* db.execute(
-						sql`select l.print_job_id, v.plate_id, v.number from plate_version_print l join plate_version v on v.id = l.plate_version_id order by l.print_job_id`,
-					),
-				)
-				const after = yield* rowsOf(yield* db.execute(sql`select * from print_job order by id`))
+						sql`insert into print_job (id, started_at, outcome, purpose, source, plate, design_id) values
+						(${failure}, '2026-11-06T00:00:00Z', 'failed', 'stock', 'printer', 'hook-coupon', ${design}),
+						(${trial}, '2026-11-07T00:00:00Z', 'success', 'test', 'printer', 'cable-clips', ${design})`,
+					)
 
-				expect(versions.map((row) => [row.plate_id, row.number, row.verdict, row.commit])).toEqual([
-					[hooks, 1, "untested", null],
-					[clips, 1, "untested", null],
-				])
-				expect(links.map((row) => [row.print_job_id, row.plate_id, row.number])).toEqual([
-					[first, hooks, 1],
-					[second, hooks, 1],
-				])
-				expect(after).toEqual(before)
-			}),
+					const before = yield* rowsOf(yield* db.execute(sql`select * from print_job order by id`))
+
+					yield* migrate(db, { migrationsFolder: migrations })
+
+					const versions = yield* rowsOf(
+						yield* db.execute(
+							sql`select plate_id, number, verdict, uncommitted, commit, created_at from plate_version order by plate_id`,
+						),
+					)
+					const links = yield* rowsOf(
+						yield* db.execute(
+							sql`select l.print_job_id, v.plate_id, v.number from plate_version_print l join plate_version v on v.id = l.plate_version_id order by l.print_job_id`,
+						),
+					)
+					const after = yield* rowsOf(yield* db.execute(sql`select * from print_job order by id`))
+
+					expect(
+						versions.map((row) => [row.plate_id, row.number, row.verdict, row.commit]),
+					).toEqual([
+						[hooks, 1, "untested", null],
+						[clips, 1, "untested", null],
+					])
+					expect(links.map((row) => [row.print_job_id, row.plate_id, row.number])).toEqual([
+						[first, hooks, 1],
+						[second, hooks, 1],
+						[failure, hooks, 1],
+						[trial, clips, 1],
+					])
+					expect(after).toEqual(before)
+				}),
 		)
 	})
 })

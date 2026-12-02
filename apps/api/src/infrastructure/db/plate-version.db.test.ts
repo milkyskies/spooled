@@ -25,6 +25,7 @@ import {
 } from "../../application/use-case/set-plate-version-verdict"
 import { HeldValue } from "../../domain/models/held-value"
 import { PrinterJobId } from "../../domain/models/print-job"
+import { PrintEnd } from "../../domain/models/running-print"
 import { Name } from "../../domain/models/values"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { unknownSetup } from "../../domain/services/current-setup"
@@ -61,8 +62,7 @@ const workshop = Effect.gen(function* () {
 const startRun = (plateName: string) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
-
-		yield* running.insert({
+		const started = {
 			run: {
 				firstSeenAt: new Date(),
 				startSeen: true,
@@ -90,7 +90,19 @@ const startRun = (plateName: string) =>
 			},
 			setup: unknownSetup,
 			startSlots: [],
-		})
+		}
+
+		yield* running.insert(started)
+
+		return started
+	})
+
+// The printer has reported the end of the run, and the job is not recorded yet.
+const endRun = (started: Effect.Success<ReturnType<typeof startRun>>) =>
+	Effect.gen(function* () {
+		const running = yield* RunningPrintRepository
+
+		yield* running.saveEnd(started, { end: PrintEnd.cases.NotSeen.make({}), slots: [] })
 	})
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Postgres", () => {
@@ -161,6 +173,41 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 					expect(old?.printJobIds).toStrictEqual([failed.id])
 					expect(newest?.commit).toStrictEqual(Option.some("a2"))
 					expect(newest?.printJobIds).toStrictEqual([later.id])
+				}),
+		)
+
+		it.effect(
+			"a slice made after the run ended and before its job is recorded still begins a version",
+			() =>
+				Effect.gen(function* () {
+					const plate = yield* workshop
+					const first = yield* slice({ plateId: plate.id, commit: "a1" })
+
+					yield* Effect.sleep("50 millis")
+
+					const started = new Date()
+					const run = yield* startRun("hook-coupon")
+
+					yield* endRun(run)
+					yield* Effect.sleep("50 millis")
+
+					const second = yield* slice({ plateId: plate.id, commit: "a2" })
+					const failed = yield* recordJob({
+						startedAt: started.toISOString(),
+						outcome: "failed",
+						purpose: "personal",
+						plate: "hook-coupon",
+						filaments: [],
+					})
+					const versions = yield* listPlateVersions({ plateId: plate.id })
+
+					expect(second.began).toBe(true)
+					expect(
+						versions.find((version) => version.id === first.version.id)?.printJobIds,
+					).toStrictEqual([failed.id])
+					expect(
+						versions.find((version) => version.id === second.version.id)?.commit,
+					).toStrictEqual(Option.some("a2"))
 				}),
 		)
 
