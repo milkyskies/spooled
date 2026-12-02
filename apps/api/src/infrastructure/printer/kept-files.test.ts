@@ -3,6 +3,7 @@ import { Effect, Layer, Option, Result } from "effect"
 import { strToU8, zipSync } from "fflate"
 import { makePlates } from "../../application/use-case/in-memory-plates"
 import { DesignId } from "../../domain/models/design"
+import { ColourHex } from "../../domain/models/filament"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
@@ -10,7 +11,7 @@ import { PrinterJobId } from "../../domain/models/print-job"
 import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { SlicedFile, SlicedFileId } from "../../domain/models/sliced-file"
 import { SpoolId } from "../../domain/models/spool"
-import { FilamentKey, Slug } from "../../domain/models/values"
+import { FilamentKey, Name, PositiveGrams, Slug } from "../../domain/models/values"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { attributePrint } from "../../domain/services/attribute-print"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -61,6 +62,19 @@ const keptFile = new SlicedFile({
 	fingerprint: "kept",
 	storedAt: new Date(0),
 	bytes: archive,
+})
+
+const blackOnlyArchive = zipSync({
+	"Metadata/slice_info.config": strToU8(
+		`<config><plate><metadata key="index" value="1"/><filament id="1" type="PETG" color="#000000" used_m="4" used_g="12.5"/></plate></config>`,
+	),
+	"Metadata/plate_1.gcode": strToU8(gcode),
+})
+
+const blackOnlyFile = new SlicedFile({
+	...keptFile,
+	sizeBytes: blackOnlyArchive.length,
+	bytes: blackOnlyArchive,
 })
 
 const unused = () => Effect.die("not used")
@@ -115,13 +129,15 @@ const print = (changes: Partial<FinishedPrint> = {}): FinishedPrint => ({
 const black = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2c01")
 const white = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2c02")
 
-const slot = (name: string, spool: SpoolId, key: string) =>
+const slot = (name: string, spool: SpoolId, key: string, colour: string | undefined = undefined) =>
 	new ListedPrinterSlot({
 		slot: SlotName.make(name),
 		spoolId: Option.some(spool),
 		filamentKey: Option.some(FilamentKey.make(key)),
-		reportedMaterial: Option.none(),
-		reportedColourHex: Option.none(),
+		reportedMaterial: Option.map(Option.fromUndefinedOr(colour), () => "PETG"),
+		reportedColourHex: Option.fromUndefinedOr(colour).pipe(
+			Option.map((hex) => ColourHex.make(hex)),
+		),
 		reportedPresetId: Option.none(),
 		reportedAt: Option.none(),
 		emptySince: Option.none(),
@@ -132,11 +148,15 @@ const slot = (name: string, spool: SpoolId, key: string) =>
 	})
 
 const slots = [
-	slot("ams1-1", black, "elegoo-petg-black"),
-	slot("ams1-2", white, "elegoo-petg-white"),
+	slot("ams1-1", black, "elegoo-petg-black", "#000000"),
+	slot("ams1-2", white, "elegoo-petg-white", "#FFFFFF"),
 ]
 
-const attributed = (finished: FinishedPrint, file: Option.Option<SlicedFile>) =>
+const attributed = (
+	finished: FinishedPrint,
+	file: Option.Option<SlicedFile>,
+	readSlots: ReadonlyArray<ListedPrinterSlot> = slots,
+) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
 		const sliced = yield* files
@@ -146,7 +166,16 @@ const attributed = (finished: FinishedPrint, file: Option.Option<SlicedFile>) =>
 			.slicedLayers(finished.file, finished.startedAt)
 			.pipe(Effect.result, Effect.map(Result.mapError(({ reason }) => reason)))
 
-		return attributePrint(finished, sliced, slots, layers)
+		return attributePrint(
+			finished,
+			Result.map(sliced, ({ filaments }) => filaments),
+			readSlots,
+			layers,
+			Result.match(sliced, {
+				onFailure: () => Option.none<string>(),
+				onSuccess: ({ keptFile }) => keptFile,
+			}),
+		)
 	}).pipe(Effect.provide(filesWith(file)))
 
 const gramsBySpool = ({ filaments }: ReturnType<typeof attributePrint>) =>
@@ -208,5 +237,84 @@ describe("a print whose file the printer cannot give", () => {
 
 			expect(failure).toBe(printerCannotRead)
 		}).pipe(Effect.provide(filesWith(Option.none()))),
+	)
+
+	it.effect("says in a remark that the grams came from the kept file", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(print(), Option.some(keptFile))
+
+			expect(Option.getOrElse(result.reviewNote, () => "")).toContain(
+				"came from the sliced file kept for the plate (cradle.3mf)",
+			)
+		}),
+	)
+})
+
+describe("a kept file that may not be the file that ran", () => {
+	const trustedPlate = Option.some({
+		_tag: "Trusted" as const,
+		plateName: Name.make("cradle"),
+		filaments: [
+			{ filamentKey: FilamentKey.make("elegoo-petg-black"), grams: PositiveGrams.make(12.5) },
+			{ filamentKey: FilamentKey.make("elegoo-petg-white"), grams: PositiveGrams.make(7.25) },
+		] as const,
+	})
+
+	it.effect("does not charge a kept file whose filaments are in another order than the trays", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(
+				print({ trayMapping: Option.some([1, 0]) }),
+				Option.some(keptFile),
+			)
+
+			expect(result.filaments).toEqual([])
+			expect(result.needsReview).toBe(true)
+			expect(Option.getOrElse(result.reviewNote, () => "")).toContain(
+				"may not be the file that ran",
+			)
+		}),
+	)
+
+	it.effect("routes the plate's grams by filament key when the order differs", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(
+				print({ trayMapping: Option.some([1, 0]), plate: trustedPlate }),
+				Option.some(keptFile),
+			)
+
+			expect(gramsBySpool(result)).toEqual({ [black]: 12.5, [white]: 7.25 })
+		}),
+	)
+
+	it.effect("does not charge a kept file that lacks a filament the print used", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(print(), Option.some(blackOnlyFile))
+
+			expect(result.filaments).toEqual([])
+			expect(result.needsReview).toBe(true)
+		}),
+	)
+
+	it.effect("does not charge a kept file when the tray reported no material and colour", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(print(), Option.some(keptFile), [
+				slot("ams1-1", black, "elegoo-petg-black"),
+				slot("ams1-2", white, "elegoo-petg-white"),
+			])
+
+			expect(result.filaments).toEqual([])
+			expect(result.needsReview).toBe(true)
+		}),
+	)
+
+	it.effect("does not charge a kept file whose colour differs from the tray's", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(print(), Option.some(keptFile), [
+				slot("ams1-1", black, "elegoo-petg-black", "#000000"),
+				slot("ams1-2", white, "elegoo-petg-white", "#FF0000"),
+			])
+
+			expect(result.filaments).toEqual([])
+		}),
 	)
 })

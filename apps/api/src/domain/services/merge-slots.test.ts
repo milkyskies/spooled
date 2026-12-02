@@ -14,6 +14,8 @@ const load = (spoolId: SpoolId | undefined, assignment: SlotLoad["assignment"]):
 	assignment,
 	spoolId: Option.fromUndefinedOr(spoolId),
 	filamentKey: Option.some(FilamentKey.make("petg-black")),
+	reportedMaterial: Option.none(),
+	reportedColourHex: Option.none(),
 })
 
 describe("mergeSlots", () => {

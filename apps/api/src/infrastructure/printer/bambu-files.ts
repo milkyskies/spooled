@@ -3,8 +3,11 @@ import { Client, FTPError } from "basic-ftp"
 import { Data, Effect, Layer, Option, Redacted, Ref, Result, Schedule } from "effect"
 import type { PrintFile } from "../../domain/models/finished-print"
 import type { LayerFeed } from "../../domain/models/layer-feed"
-import type { SlicedFilament } from "../../domain/models/sliced-filament"
-import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
+import {
+	PrinterFiles,
+	type SlicedFilaments,
+	SliceUnavailable,
+} from "../../domain/services/printer-files"
 import type { PrinterConnection } from "../config"
 import { readLayerFeed } from "./layer-feed"
 import { printFilePaths } from "./print-file-paths"
@@ -65,8 +68,8 @@ const download = (client: Client, path: string) =>
 // What is taken from the archive once its printed plate is found.
 type Take<A> = (archive: Uint8Array, plate: SlicedPlate) => Result.Result<A, SliceUnavailable>
 
-const takeFilaments: Take<ReadonlyArray<SlicedFilament>> = (_archive, plate) =>
-	Result.succeed(plate.filaments)
+const takeFilaments: Take<SlicedFilaments> = (_archive, plate) =>
+	Result.succeed({ filaments: plate.filaments, keptFile: Option.none() })
 
 const takeLayers =
 	(file: PrintFile): Take<LayerFeed> =>

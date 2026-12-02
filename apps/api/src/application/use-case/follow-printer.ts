@@ -81,11 +81,20 @@ const readSlots = Effect.gen(function* () {
 	const listed = yield* slots.findAll()
 
 	return listed.map(
-		({ slot, assignment, spoolId, filamentKey }): SlotLoad => ({
+		({
 			slot,
 			assignment,
 			spoolId,
 			filamentKey,
+			reportedMaterial,
+			reportedColourHex,
+		}): SlotLoad => ({
+			slot,
+			assignment,
+			spoolId,
+			filamentKey,
+			reportedMaterial,
+			reportedColourHex,
 		}),
 	)
 })

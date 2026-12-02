@@ -20,6 +20,8 @@ const slot = (name: string, spoolId: SpoolId | undefined, filamentKey: FilamentK
 		assignment: "manual",
 		spoolId: Option.fromUndefinedOr(spoolId),
 		filamentKey: Option.fromUndefinedOr(filamentKey),
+		reportedMaterial: Option.none(),
+		reportedColourHex: Option.none(),
 	}) satisfies SlotLoad
 
 const spool = (id: SpoolId, remainingGrams: number, status: "open" | "empty" = "open") => ({

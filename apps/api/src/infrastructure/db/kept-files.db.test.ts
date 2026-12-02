@@ -79,7 +79,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("kept sliced files, against Post
 				yield* stored("01902d4e-7a1c-7c3f-bf2a-0000000000a2", 99, "2026-01-03T00:00:00Z")
 
 				const files = yield* PrinterFiles.pipe(Effect.provide(keptFilesOverPrinter))
-				const filaments = yield* files.slicedFilaments(
+				const { filaments } = yield* files.slicedFilaments(
 					printedFile,
 					new Date("2026-01-02T00:00:00Z"),
 				)

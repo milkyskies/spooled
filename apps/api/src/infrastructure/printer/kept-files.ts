@@ -45,7 +45,7 @@ export const withKeptFiles = Layer.effect(
 			file: PrintFile,
 			startedAt: Date,
 			original: SliceUnavailable,
-			read: (archive: Uint8Array) => Result.Result<A, SliceUnavailable>,
+			read: (archive: Uint8Array, filename: string) => Result.Result<A, SliceUnavailable>,
 		) =>
 			keptArchive(file, startedAt).pipe(
 				Effect.provideContext(services),
@@ -54,7 +54,7 @@ export const withKeptFiles = Layer.effect(
 					Option.match({
 						onNone: () => Effect.fail(original),
 						onSome: ({ bytes, filename }) =>
-							Result.match(read(bytes), {
+							Result.match(read(bytes, filename), {
 								onFailure: (failure) =>
 									Effect.fail(
 										failure.kind === "plate-in-doubt"
@@ -75,9 +75,9 @@ export const withKeptFiles = Layer.effect(
 					.slicedFilaments(file, startedAt)
 					.pipe(
 						Effect.catch((original) =>
-							fromKept(file, startedAt, original, (bytes) =>
+							fromKept(file, startedAt, original, (bytes, filename) =>
 								readPrintedPlate("the kept file", bytes, file.plateIndex).pipe(
-									Result.map(({ filaments }) => filaments),
+									Result.map(({ filaments }) => ({ filaments, keptFile: Option.some(filename) })),
 								),
 							),
 						),

@@ -64,8 +64,13 @@ export const reportOfFinishedPrint = (
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
 		const texts = yield* PrinterErrorTexts
-		const sliced = yield* files.slicedFilaments(print.file, print.startedAt).pipe(Effect.result)
-		const attribution = attributePrint(print, sliced, slots, yield* readLayers(print))
+		const read = yield* files.slicedFilaments(print.file, print.startedAt).pipe(Effect.result)
+		const sliced = Result.map(read, ({ filaments }) => filaments)
+		const keptFile = Result.match(read, {
+			onFailure: () => Option.none<string>(),
+			onSuccess: (found) => found.keptFile,
+		})
+		const attribution = attributePrint(print, sliced, slots, yield* readLayers(print), keptFile)
 		const faults = yield* Effect.forEach(
 			Option.getOrElse(print.faults, () => []),
 			(fault) => texts.find(fault.key).pipe(Effect.map((text) => ({ code: fault.code, text }))),
