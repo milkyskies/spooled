@@ -3338,7 +3338,7 @@ export type PrintJobEditEncodedStockItem = {
 };
 
 /**
- * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added.
+ * What the correction did not do, or did only partly. SpoolFloored: the spool stopped at 0 g. SpoolCappedAtFull: the spool stopped at its full weight. SpoolDeleted: the spool is gone, so only the print changed. SpoolWeightsKept: the spool weights were left alone as asked. QueueUnchanged: the print queue was not touched. ItemsUnknown: no finished items are known, so no stock was added. ItemsMoved: items of a product made from several plates moved between runs of its set, because the complete sets changed.
  */
 export type PrintJobEditEncodedNoticesItem = {
   _tag: 'SpoolFloored';
@@ -3368,6 +3368,13 @@ export type PrintJobEditEncodedNoticesItem = {
   _tag: 'QueueUnchanged';
 } | {
   _tag: 'ItemsUnknown';
+} | {
+  _tag: 'ItemsMoved';
+  /**
+     * @items.maxLength 100
+     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
+     */
+  productSkus: string[];
 };
 
 export interface PrintJobEditEncoded {

@@ -328,7 +328,7 @@ The owner prints for the business and for themselves on one printer, and one des
 - `test`: a trial print for the business.
 - [Part O](#o-correcting-a-print) says how `UpdatePrintJob` changes a recorded job.
 - A change of `purpose` or `outcome` appends `printed` movements, in one transaction with the job's row locked, until the job's net `printed` movements equal its outputs when `stock` and zero otherwise. A change of purpose never changes spool grams.
-- A change never moves outputs between jobs. For a product made from several plates, the items sit on the run that completed the set.
+- A change moves outputs between jobs only for a product made from several plates. Its items sit on the run that completed each set, counted over the runs for stock in the order they were recorded, and a change of result or purpose counts them again. A purpose change counts the run in or out of the stock count, so the run that holds the item can change. A run whose outputs change this way gets its own `printed` movements and its own history row.
 - A job recorded before this rule keeps its movements until its purpose or result changes.
 
 ### Own prints
@@ -477,7 +477,7 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 - The job, its spool weights, its stock movements and its history row are written in one transaction. The queue lock comes first, then the job's row, then the rows of every spool the job used or now uses, in id order.
 - Changed grams move the spool and the job's charge on that spool, as the next section describes.
 - A job that stops being `success` loses its outputs, and the history keeps them. A job that becomes `success` again takes those outputs back. A job that was never `success` takes what its plate lists. Its plate is the one it points at, or else the one its plate name matches. With no such plate it has no outputs.
-- A change between `success` and another outcome answers 409 `SetResultLocked`, and nothing is written, when the job's plate now makes a product that needs several plates, or the job's recorded outputs include one. The check reads the outputs the job has, and the outputs it would take back. `failed` and `cancelled` can still be exchanged. [Issue 95](https://github.com/milkyskies/spooled/issues/95) tracks changing such a result.
+- A change of `outcome` or `purpose` on a run of a product made from several plates moves the items of the product between the runs of its set, and adds the notice `ItemsMoved` with the products. It answers 409 `SetResultLocked`, and nothing is written, when the run was recorded before the product had all its plates, because the run cannot belong to a set. `failed` and `cancelled` can still be exchanged.
 - A change of `outcome` or `purpose` that would take a product's stock below zero answers 409 `StockAlreadyGone`, with the missing count of each product.
 - The queue is never changed. A change of `outcome` gives the notice `QueueUnchanged` when the job may have moved a queue entry. A successful job did when an entry holds its `printJobId`. A failed or cancelled job may have when an entry of its plate existed before the job was recorded and no job recorded earlier had finished the entry. A job whose plate name matches no plate, or plates of several designs, gives no notice.
 - Costs are worked out on every read, so they follow the correction.
@@ -522,7 +522,7 @@ One saved correction. Rows are only added.
 - `changes` (jsonb): one `{ field, from, to }` for each changed field. A `grams` change also names its `spoolId`, and null means the job did not use the spool. An `items` change lists the outputs before and after a change that crossed `success`.
 - `spoolWeights` (jsonb): `{ spoolId, fromGrams, toGrams }` for each spool that moved.
 - `stock` (jsonb): `{ productSku, quantity }` for each movement the correction added.
-- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsUnknown`.
+- `notices` (jsonb): what the correction did not do, or did only partly: `SpoolFloored`, `SpoolCappedAtFull`, `SpoolDeleted`, `SpoolWeightsKept`, `QueueUnchanged`, `ItemsMoved`, `ItemsUnknown`.
 
 The response is the job with its new `edit`. `GET /api/print-jobs/:id/edits` lists a job's corrections, newest first. `GET /api/print-jobs/:id/spool-charges` lists the job's charges, which the app needs to show what a correction will do to each spool.
 

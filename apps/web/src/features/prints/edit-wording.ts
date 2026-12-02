@@ -142,6 +142,8 @@ export const noticeText = (notice: PrintNotice, names: EditNames) => {
 			return "This print finished or failed the queue entry, and the edit does not undo it."
 		case "ItemsUnknown":
 			return "No finished items are known, so nothing was added to stock."
+		case "ItemsMoved":
+			return `Finished sets changed, so the items of ${notice.productSkus.map(names.product).join(", ")} moved between runs of the set.`
 		default: {
 			const exhaustive: never = notice
 
@@ -177,7 +179,7 @@ const refusalText = (refusal: PrintRefusal, names: EditNames): ProblemText => {
 		case "set-result":
 			return {
 				title:
-					"Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates:",
+					"Nothing was saved. This print was recorded before the product had all its plates, so spooled cannot tell which sets it belongs to:",
 				lines: refusal.productSkus.map(names.product),
 			}
 		case "nozzle-does-not-fit":
