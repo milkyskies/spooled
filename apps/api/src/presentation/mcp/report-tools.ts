@@ -16,7 +16,6 @@ import type { ExpenseRepository } from "../../domain/repositories/expense-reposi
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import { answerTool } from "./tool-failure"
 
 const GetYearReportTool = Tool.make("GetYearReport", {
@@ -60,7 +59,7 @@ export const ReportsToolkit = Toolkit.make(
 export const ReportsToolHandlersLive = ReportsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | OrderRepository | SpoolRepository | ExpenseRepository | PrintJobRepository
+			OrderRepository | SpoolRepository | ExpenseRepository | PrintJobRepository
 		>()
 
 		return {

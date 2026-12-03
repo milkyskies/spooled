@@ -29,7 +29,6 @@ import type { QueueRepository } from "../../domain/repositories/queue-repository
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { FileLinks } from "../../domain/services/file-links"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import type { PrintStarts } from "../../domain/services/print-starts"
@@ -110,7 +109,6 @@ export const PrinterToolkit = Toolkit.make(
 export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PrinterMonitor
 			| QueueRepository
 			| OrderRepository

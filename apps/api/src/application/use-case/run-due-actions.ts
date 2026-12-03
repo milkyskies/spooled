@@ -2,6 +2,7 @@ import { Cause, DateTime, Effect, Option } from "effect"
 import type { Action } from "../../domain/models/action"
 import { ActionRepository } from "../../domain/repositories/action-repository"
 import { afterFailure } from "../../domain/services/action-outcome"
+import { noteFailure } from "./failure-log"
 import { reasonOf } from "./reason-of"
 import { startQueuedPlate } from "./start-queued-plate"
 
@@ -50,8 +51,9 @@ const attempt = (action: Action) =>
 			Effect.catchCauseIf(
 				(cause) => !Cause.hasInterrupts(cause),
 				(cause) =>
-					Effect.logError("an action failed", cause).pipe(
-						Effect.annotateLogs({ actionId: action.id, kind: action.kind }),
+					noteFailure("actions", `run the action ${action.kind}`, cause, {
+						actionId: action.id,
+					}).pipe(
 						Effect.andThen(
 							repository.finish(action.id, {
 								...afterFailure(action, now, reasonOf(cause)),

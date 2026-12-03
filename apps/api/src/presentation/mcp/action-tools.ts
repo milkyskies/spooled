@@ -7,7 +7,6 @@ import { Failure } from "../../domain/models/failure"
 import { PrintEvent } from "../../domain/models/print-event"
 import type { ActionRepository } from "../../domain/repositories/action-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import { answerTool } from "./tool-failure"
 
 const ListActionsTool = Tool.make("ListActions", {
@@ -30,7 +29,7 @@ export const ActionsToolkit = Toolkit.make(ListActionsTool, ListPrintEventsTool)
 
 export const ActionsToolHandlersLive = ActionsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<FailureLog | ActionRepository | PrintJobRepository>()
+		const services = yield* Effect.context<ActionRepository | PrintJobRepository>()
 
 		return {
 			ListActions: (input) =>

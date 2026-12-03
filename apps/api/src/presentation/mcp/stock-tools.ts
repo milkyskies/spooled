@@ -15,7 +15,6 @@ import { ProductNotFound } from "../../domain/models/product-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -51,9 +50,7 @@ export const StockToolkit = Toolkit.make(
 
 export const StockToolHandlersLive = StockToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<
-			FailureLog | ProductRepository | StockRepository | IdGenerator
-		>()
+		const services = yield* Effect.context<ProductRepository | StockRepository | IdGenerator>()
 
 		return {
 			RecordStockMovement: (input) => recordStockMovement(input).pipe(answerTool(services)),

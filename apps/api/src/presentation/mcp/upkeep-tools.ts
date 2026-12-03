@@ -23,7 +23,6 @@ import type { NozzleRepository } from "../../domain/repositories/nozzle-reposito
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { UpkeepRepository } from "../../domain/repositories/upkeep-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -55,7 +54,6 @@ export const UpkeepToolkit = Toolkit.make(GetUpkeepTool, CreateUpkeepTaskTool, M
 export const UpkeepToolHandlersLive = UpkeepToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| UpkeepRepository
 			| PrintJobRepository
 			| NozzleRepository

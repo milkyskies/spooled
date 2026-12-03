@@ -21,14 +21,13 @@ export const currentToolMiddleware = McpServer.middleware(
 
 // Ends every tool handler, so the assistant gets the same Failure the web app does, and an error that cannot say its category, retry and message does not compile here. A defect would otherwise reach the assistant as a bare "internal server error".
 export const answerTool =
-	<S>(services: Context.Context<S | FailureLog>) =>
+	<S>(services: Context.Context<S>) =>
 	<A, E extends Failing, R>(
 		self: Effect.Effect<A, E, R>,
-	): Effect.Effect<A, Failure, Exclude<R, S | FailureLog>> => {
-		const log = Context.get(services, FailureLog)
-
+	): Effect.Effect<A, Failure, Exclude<R, S>> => {
 		const keep = (failure: Failure) =>
 			Effect.gen(function* () {
+				const log = yield* FailureLog
 				const tool = yield* CurrentTool
 
 				yield* log.record({ source: "mcp", context: { tool }, failure })

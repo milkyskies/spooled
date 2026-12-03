@@ -25,7 +25,7 @@ const ids = Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("command-1
 
 const testLive = (
 	control: Layer.Layer<PrinterControl>,
-	log: Layer.Layer<FailureLog> = FailureLogDiscard,
+	log: Layer.Layer<never> = FailureLogDiscard,
 ) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log)
 
 const busy: DriverFailure = {
@@ -57,11 +57,7 @@ const latest = Effect.gen(function* () {
 const withDriver = <A, E>(
 	test: (
 		driver: FakeDriver,
-	) => Effect.Effect<
-		A,
-		E,
-		PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl | FailureLog
-	>,
+	) => Effect.Effect<A, E, PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl>,
 	refusal?: Effect.Effect<never, DriverFailed>,
 	logged?: Ref.Ref<ReadonlyArray<FailureEntry>>,
 ) =>

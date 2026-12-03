@@ -8,7 +8,6 @@ import { Expense } from "../../domain/models/expense"
 import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { Failure } from "../../domain/models/failure"
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -53,7 +52,7 @@ export const ExpensesToolkit = Toolkit.make(
 
 export const ExpensesToolHandlersLive = ExpensesToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<FailureLog | ExpenseRepository | IdGenerator>()
+		const services = yield* Effect.context<ExpenseRepository | IdGenerator>()
 
 		return {
 			RecordExpense: (input) => recordExpense(input).pipe(answerTool(services)),

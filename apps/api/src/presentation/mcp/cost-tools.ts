@@ -12,7 +12,6 @@ import { ProductCostBreakdown } from "../../domain/models/product-cost"
 import { ProductNotFound } from "../../domain/models/product-not-found"
 import { Settings } from "../../domain/models/settings"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import { answerTool } from "./tool-failure"
 
 const GetProductCostTool = Tool.make("GetProductCost", {
@@ -55,7 +54,7 @@ export const CostToolkit = Toolkit.make(
 
 export const CostToolHandlersLive = CostToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<FailureLog | DesignRepository | DesignCostRepositories>()
+		const services = yield* Effect.context<DesignRepository | DesignCostRepositories>()
 
 		return {
 			GetProductCost: (input) => getProductCost(input).pipe(answerTool(services)),

@@ -13,7 +13,6 @@ import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import { answerTool } from "./tool-failure"
 
 const GetFittedTool = Tool.make("GetFitted", {
@@ -36,7 +35,7 @@ export const FittedToolkit = Toolkit.make(GetFittedTool, SetFittedTool)
 export const FittedToolHandlersLive = FittedToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | FittedRepository | NozzleRepository | BedRepository | Transactor
+			FittedRepository | NozzleRepository | BedRepository | Transactor
 		>()
 
 		return {

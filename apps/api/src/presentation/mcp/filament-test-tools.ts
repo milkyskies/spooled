@@ -34,7 +34,6 @@ import type { FilamentTestRepository } from "../../domain/repositories/filament-
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -80,7 +79,6 @@ export const FilamentTestsToolkit = Toolkit.make(
 export const FilamentTestsToolHandlersLive = FilamentTestsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| FilamentRepository
 			| FilamentTestRepository
 			| NozzleRepository

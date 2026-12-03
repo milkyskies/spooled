@@ -32,7 +32,6 @@ import type { PrintJobRepository } from "../../domain/repositories/print-job-rep
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -87,7 +86,6 @@ export const PlateVersionsToolkit = Toolkit.make(
 export const PlateVersionsToolHandlersLive = PlateVersionsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PlateRepository
 			| PlateVersionRepository
 			| PrintJobRepository

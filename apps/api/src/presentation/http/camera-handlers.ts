@@ -6,7 +6,7 @@ import { watchCamera } from "../../application/use-case/watch-camera"
 import type { CameraProblem } from "../../domain/models/camera-errors"
 import { bugFailure, failureOf } from "../../domain/models/failure"
 import type { CameraFrame } from "../../domain/services/camera"
-import { FailureLog } from "../../domain/services/failure-log"
+import { FailureLog, type FailureLogService } from "../../domain/services/failure-log"
 import { Api } from "./api"
 import { httpFailure } from "./http-failure"
 
@@ -34,7 +34,7 @@ const part = (frame: CameraFrame): Uint8Array => {
 }
 
 // The answer has already started when the camera stops, so the failure log is the only place the reason can go.
-const keepCameraLoss = (log: FailureLog["Service"], cause: Cause.Cause<CameraProblem>) =>
+const keepCameraLoss = (log: FailureLogService, cause: Cause.Cause<CameraProblem>) =>
 	Cause.hasInterruptsOnly(cause)
 		? Effect.void
 		: log.record({

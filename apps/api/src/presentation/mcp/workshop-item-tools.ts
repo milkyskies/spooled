@@ -24,7 +24,6 @@ import { WorkshopItem } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { WorkshopItemRepository } from "../../domain/repositories/workshop-item-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -69,9 +68,7 @@ export const WorkshopItemsToolkit = Toolkit.make(
 
 export const WorkshopItemsToolHandlersLive = WorkshopItemsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<
-			FailureLog | WorkshopItemRepository | Transactor | IdGenerator
-		>()
+		const services = yield* Effect.context<WorkshopItemRepository | Transactor | IdGenerator>()
 
 		return {
 			ListWorkshopItems: (input) =>

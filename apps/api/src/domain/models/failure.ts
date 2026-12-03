@@ -94,3 +94,46 @@ export const bugFailure = (cause: Cause.Cause<unknown>): Failure => ({
 	fix: "The failure log has the details; spooled's code needs a fix",
 	detail: { cause: Cause.pretty(cause) },
 })
+
+// A failure the code named is described by its error; anything else that ended the work is a bug.
+export const failureOfCause = <E extends Failing>(cause: Cause.Cause<E>): Failure => {
+	const found = Cause.findErrorOption(cause)
+
+	return Option.isSome(found) && !Cause.hasDies(cause) ? failureOf(found.value) : bugFailure(cause)
+}
+
+const isFailureCategory = Schema.is(FailureCategory)
+const isRetry = Schema.is(Retry)
+
+// Background work runs code whose errors are not all typed, so a failure there is recognised by its shape.
+const isFailing = (error: unknown): error is Failing =>
+	Predicate.hasProperty(error, "_tag") &&
+	Predicate.isString(error._tag) &&
+	Predicate.hasProperty(error, "message") &&
+	Predicate.isString(error.message) &&
+	Predicate.hasProperty(error, "category") &&
+	isFailureCategory(error.category) &&
+	Predicate.hasProperty(error, "retry") &&
+	isRetry(error.retry)
+
+// An error that does not say its category and retry is a gap in spooled's code, so its fix is to name it.
+const unnamedFailure = (error: unknown, cause: Cause.Cause<unknown>): Failure => ({
+	kind: Predicate.hasProperty(error, "_tag") && Predicate.isString(error._tag) ? error._tag : "Bug",
+	message:
+		Predicate.hasProperty(error, "message") &&
+		Predicate.isString(error.message) &&
+		error.message !== ""
+			? error.message
+			: "spooled hit an error it does not name",
+	retry: "after-fix",
+	fix: "spooled's code should give this error a category, a retry and a fix",
+	detail: { cause: Cause.pretty(cause) },
+})
+
+export const failureOfAnyCause = (cause: Cause.Cause<unknown>): Failure => {
+	const found = Cause.findErrorOption(cause)
+
+	if (Option.isNone(found) || Cause.hasDies(cause)) return bugFailure(cause)
+
+	return isFailing(found.value) ? failureOf(found.value) : unnamedFailure(found.value, cause)
+}

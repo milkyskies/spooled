@@ -22,7 +22,6 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -93,12 +92,7 @@ export const CatalogueToolkit = Toolkit.make(
 export const CatalogueToolHandlersLive = CatalogueToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
-			| DesignRepository
-			| ProductRepository
-			| FilamentRepository
-			| Transactor
-			| IdGenerator
+			DesignRepository | ProductRepository | FilamentRepository | Transactor | IdGenerator
 		>()
 
 		return {

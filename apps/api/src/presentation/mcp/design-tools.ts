@@ -12,7 +12,6 @@ import { Failure } from "../../domain/models/failure"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { DesignSizeRepository } from "../../domain/repositories/design-size-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -58,7 +57,7 @@ export const DesignsToolkit = Toolkit.make(
 export const DesignsToolHandlersLive = DesignsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | DesignRepository | DesignSizeRepository | Transactor | IdGenerator
+			DesignRepository | DesignSizeRepository | Transactor | IdGenerator
 		>()
 
 		return {

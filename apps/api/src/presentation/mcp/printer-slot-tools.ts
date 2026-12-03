@@ -9,7 +9,6 @@ import type { PrinterSlotRepository } from "../../domain/repositories/printer-sl
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -33,12 +32,7 @@ export const PrinterSlotsToolkit = Toolkit.make(LoadSpoolTool, ListSlotsTool)
 export const PrinterSlotsToolHandlersLive = PrinterSlotsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
-			| IdGenerator
-			| PrinterSlotRepository
-			| SpoolRepository
-			| Transactor
-			| TrayProfileRepository
+			IdGenerator | PrinterSlotRepository | SpoolRepository | Transactor | TrayProfileRepository
 		>()
 
 		return {

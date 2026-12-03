@@ -11,7 +11,6 @@ import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-foun
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -43,7 +42,7 @@ export const BedsToolkit = Toolkit.make(ListBedsTool, CreateBedTool, UpdateBedTo
 export const BedsToolHandlersLive = BedsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | BedRepository | FittedRepository | Transactor | IdGenerator
+			BedRepository | FittedRepository | Transactor | IdGenerator
 		>()
 
 		return {

@@ -40,6 +40,7 @@ import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
 import { confirmPrintStart } from "./confirm-print-start"
 import { confirmPrinterCommand } from "./confirm-printer-command"
+import { noteFailure } from "./failure-log"
 import { type FollowedUnits, followUnits, noUnits } from "./follow-ams-units"
 import { followPlateClearance } from "./follow-plate-clearance"
 import { linkPrintedCodes } from "./link-printed-codes"
@@ -104,20 +105,20 @@ const readSlots = Effect.gen(function* () {
 	)
 })
 
-const logUnlessInterrupted =
-	<A>(message: string, otherwise: A) =>
+const noteUnlessInterrupted =
+	<A>(doing: string, otherwise: A) =>
 	<E, R>(effect: Effect.Effect<A, E, R>) =>
 		effect.pipe(
 			Effect.catchCauseIf(
 				(cause) => !Cause.hasInterrupts(cause),
-				(cause) => Effect.logError(message, cause).pipe(Effect.as(otherwise)),
+				(cause) => noteFailure("printer-listener", doing, cause).pipe(Effect.as(otherwise)),
 			),
 		)
 
 // A print whose setup cannot be read is recorded without one.
 const readSetup = readFitted.pipe(
 	Effect.map(printSetup),
-	logUnlessInterrupted("could not read what is fitted", unknownSetup),
+	noteUnlessInterrupted("read what is fitted", unknownSetup),
 )
 
 // The saved codes, the setup of the stored print and its handled first layer commit together, so a restart cannot keep one without the others. A failure is only logged. The next print with the same choice saves the code.
@@ -136,13 +137,13 @@ const linkCodes = (run: Option.Option<RunRecord>, setup: PrintSetup) =>
 		})
 
 		return yield* transactor.run(link)
-	}).pipe(logUnlessInterrupted("could not save the printer's codes", setup))
+	}).pipe(noteUnlessInterrupted("save the printer's codes", setup))
 
 // A plate that cannot be read is never charged from.
 const readPlate = (plateName: string, start: RunStart) =>
 	readPlateAtStart(plateName, start).pipe(
-		logUnlessInterrupted(
-			"could not read the plate of the print",
+		noteUnlessInterrupted(
+			"read the plate of the print",
 			distrusted("spooled could not read the plate when the print started"),
 		),
 		Effect.annotateLogs({ plate: plateName }),
@@ -189,7 +190,7 @@ const endingsOf = (
 	Effect.forEach(Arr.getSomes(changes.map((change) => endOf(change, heardAt))), (ended) =>
 		readSlots.pipe(
 			Effect.asSome,
-			logUnlessInterrupted("could not read the printer slots", Option.none()),
+			noteUnlessInterrupted("read the printer slots", Option.none()),
 			Effect.map((slots): Ending => ({ ...ended, setup, slots, heardAt })),
 		),
 	)
@@ -214,7 +215,7 @@ const storeEnds = (endings: ReadonlyArray<Ending>) =>
 	Effect.forEach(endings, (ending) =>
 		storeEnd(ending).pipe(
 			Effect.as(Option.none<Ending>()),
-			logUnlessInterrupted("could not store the end of a print", Option.some(ending)),
+			noteUnlessInterrupted("store the end of a print", Option.some(ending)),
 			Effect.annotateLogs({ print: JSON.stringify(ending) }),
 		),
 	).pipe(Effect.map(Arr.getSomes))
@@ -253,15 +254,13 @@ const saveRunning = (
 				Effect.tap(() =>
 					alertFilamentShort(record).pipe(
 						Effect.asVoid,
-						logUnlessInterrupted<void>("could not alert a filament shortfall", undefined),
+						noteUnlessInterrupted<void>("alert a filament shortfall", undefined),
 					),
 				),
 				Effect.as<Saving>({ ...stored, inserted: true }),
 			)
 
-			return yield* insert.pipe(
-				logUnlessInterrupted("could not store the running print", unchanged),
-			)
+			return yield* insert.pipe(noteUnlessInterrupted("store the running print", unchanged))
 		}
 
 		if (!isStale(previous.value, record, now)) return unchanged
@@ -270,7 +269,7 @@ const saveRunning = (
 			.update(record)
 			.pipe(
 				Effect.as<Saving>({ ...stored, inserted: false }),
-				logUnlessInterrupted("could not update the running print", unchanged),
+				noteUnlessInterrupted("update the running print", unchanged),
 			)
 	})
 
@@ -282,7 +281,7 @@ const noteProblem = (noted: ProblemReading, reading: ProblemReading) => {
 
 	return notePrinterProblem(reading).pipe(
 		Effect.as(reading),
-		logUnlessInterrupted("could not note the printer's error", noted),
+		noteUnlessInterrupted("note the printer's error", noted),
 	)
 }
 
@@ -312,7 +311,7 @@ const track = (followed: Followed, event: PrinterEvent) =>
 		yield* confirmPrinterCommand(reading)
 		yield* confirmPrintStart(reading)
 		yield* followPlateClearance(changes).pipe(
-			logUnlessInterrupted<void>("could not record the plate's state", undefined),
+			noteUnlessInterrupted<void>("record the plate's state", undefined),
 		)
 
 		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed))]
@@ -367,7 +366,7 @@ const restore = Effect.gen(function* () {
 		}),
 	})
 }).pipe(
-	Effect.tapCause((cause) => Effect.logError("could not read the running print", cause)),
+	Effect.tapCause((cause) => noteFailure("printer-listener", "read the running print", cause)),
 	// A report followed without the stored print would record that print twice, so the listener waits for it.
 	Effect.retry(backoff),
 )
@@ -395,7 +394,9 @@ const updateSlots = (event: PrinterEvent) => {
 
 	return applyTrayReport(event.ams).pipe(
 		Effect.flatMap((written) => (written ? alertSlotMismatch : Effect.void)),
-		Effect.catchCause((cause) => Effect.logError("could not update the printer slots", cause)),
+		Effect.catchCause((cause) =>
+			noteFailure("printer-listener", "update the printer slots", cause),
+		),
 	)
 }
 
@@ -403,7 +404,7 @@ const updateFitted = (event: PrinterEvent) => {
 	if (event._tag !== "Reported" || event.fitted === undefined) return Effect.void
 
 	return applyFittedReport(event.fitted).pipe(
-		Effect.catchCause((cause) => Effect.logError("could not update what is fitted", cause)),
+		Effect.catchCause((cause) => noteFailure("printer-listener", "update what is fitted", cause)),
 	)
 }
 
@@ -439,7 +440,7 @@ export const followPrinter = Effect.gen(function* () {
 		// Settling downloads a file, and reports keep arriving while it does. One call runs at a time.
 		Stream.buffer({ capacity: "unbounded" }),
 		Stream.runForEach((call) =>
-			settlePrints(call).pipe(logUnlessInterrupted<void>("could not settle the prints", undefined)),
+			settlePrints(call).pipe(noteUnlessInterrupted<void>("settle the prints", undefined)),
 		),
 		// A listener that has stopped knows nothing about the printer any more.
 		Effect.ensuring(goOffline),

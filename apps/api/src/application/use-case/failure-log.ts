@@ -1,7 +1,8 @@
-import { DateTime, Effect, Layer } from "effect"
+import { type Cause, DateTime, Effect, Layer } from "effect"
 import { AlertSubject } from "../../domain/models/alert"
 import type { DriverFailure } from "../../domain/models/driver-failure"
-import { FailureRecord } from "../../domain/models/failure-record"
+import { failureOfAnyCause } from "../../domain/models/failure"
+import { FailureRecord, type FailureSource } from "../../domain/models/failure-record"
 import type { AlertRepository } from "../../domain/repositories/alert-repository"
 import type { AlertSettingsRepository } from "../../domain/repositories/alert-settings-repository"
 import { FailureRepository } from "../../domain/repositories/failure-repository"
@@ -72,3 +73,19 @@ export const FailureLogLive = Layer.effect(
 		})
 	}),
 )
+
+// For work nobody waits on: the server's output gets the whole cause, and the failure log gets what someone has to look at.
+export const noteFailure = (
+	source: FailureSource,
+	doing: string,
+	cause: Cause.Cause<unknown>,
+	context: Readonly<Record<string, unknown>> = {},
+) =>
+	Effect.logError(`could not ${doing}`, cause).pipe(
+		Effect.annotateLogs(context),
+		Effect.andThen(
+			FailureLog.use((log) =>
+				log.record({ source, context: { doing, ...context }, failure: failureOfAnyCause(cause) }),
+			),
+		),
+	)

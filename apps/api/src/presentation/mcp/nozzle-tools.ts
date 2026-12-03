@@ -12,7 +12,6 @@ import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-foun
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -44,7 +43,7 @@ export const NozzlesToolkit = Toolkit.make(ListNozzlesTool, CreateNozzleTool, Up
 export const NozzlesToolHandlersLive = NozzlesToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | NozzleRepository | FittedRepository | Transactor | IdGenerator
+			NozzleRepository | FittedRepository | Transactor | IdGenerator
 		>()
 
 		return {

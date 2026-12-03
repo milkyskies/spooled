@@ -45,7 +45,6 @@ import type { PlatformRepository } from "../../domain/repositories/platform-repo
 import type { PlatformRuleRepository } from "../../domain/repositories/platform-rule-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -144,7 +143,6 @@ export const ListingsToolkit = Toolkit.make(
 export const ListingsToolHandlersLive = ListingsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PlatformRepository
 			| PlatformRuleRepository
 			| ProductRepository

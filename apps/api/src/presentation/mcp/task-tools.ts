@@ -16,7 +16,6 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -80,7 +79,7 @@ export const TasksToolkit = Toolkit.make(
 export const TasksToolHandlersLive = TasksToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | TaskRepository | DesignRepository | PlateRepository | Transactor | IdGenerator
+			TaskRepository | DesignRepository | PlateRepository | Transactor | IdGenerator
 		>()
 
 		return {

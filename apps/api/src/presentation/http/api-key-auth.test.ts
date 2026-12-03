@@ -119,26 +119,28 @@ const makeServer = (logged: Array<Record<string, unknown>> = [], frontendRoot = 
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
 
 describe("API key authentication", () => {
-	it.effect("refuses a missing, unknown or revoked key with the same 401 and KeyRefused failure", () =>
-		Effect.gen(function* () {
-			const send = yield* makeServer()
+	it.effect(
+		"refuses a missing, unknown or revoked key with the same 401 and KeyRefused failure",
+		() =>
+			Effect.gen(function* () {
+				const send = yield* makeServer()
 
-			for (const headers of [{}, bearer("spk_unknown"), bearer(revokedKey)]) {
-				for (const path of ["/api/designs", "/mcp", "/api/no-such-route"]) {
-					const response = yield* send(path, { headers })
+				for (const headers of [{}, bearer("spk_unknown"), bearer(revokedKey)]) {
+					for (const path of ["/api/designs", "/mcp", "/api/no-such-route"]) {
+						const response = yield* send(path, { headers })
 
-					expect(response.status).toBe(401)
-					expect(yield* Effect.promise(() => response.json())).toMatchObject({
-						kind: "KeyRefused",
-						retry: "after-fix",
-					})
+						expect(response.status).toBe(401)
+						expect(yield* Effect.promise(() => response.json())).toMatchObject({
+							kind: "KeyRefused",
+							retry: "after-fix",
+						})
+					}
 				}
-			}
 
-			const allowed = yield* send("/api/designs", { headers: bearer(activeKey) })
+				const allowed = yield* send("/api/designs", { headers: bearer(activeKey) })
 
-			expect(allowed.status).toBe(200)
-		}),
+				expect(allowed.status).toBe(200)
+			}),
 	)
 
 	it.effect("opens only the listed GET paths, spelled exactly", () =>

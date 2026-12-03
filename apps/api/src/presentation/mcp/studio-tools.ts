@@ -21,7 +21,6 @@ import {
 } from "../../domain/models/studio-job"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { FileLinks } from "../../domain/services/file-links"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import type { PrinterControl } from "../../domain/services/printer-control"
@@ -87,7 +86,6 @@ export const StudioToolkit = Toolkit.make(
 export const StudioToolHandlersLive = StudioToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PrinterControl
 			| FilamentRepository
 			| PrinterSlotRepository

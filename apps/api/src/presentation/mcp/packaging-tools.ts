@@ -17,7 +17,6 @@ import { ProductNotFound } from "../../domain/models/product-not-found"
 import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -52,7 +51,7 @@ export const PackagingToolkit = Toolkit.make(
 export const PackagingToolHandlersLive = PackagingToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | PackagingRepository | ProductRepository | Transactor | IdGenerator
+			PackagingRepository | ProductRepository | Transactor | IdGenerator
 		>()
 
 		return {

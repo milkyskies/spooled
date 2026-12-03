@@ -20,7 +20,6 @@ import type { ProductRepository } from "../../domain/repositories/product-reposi
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -66,7 +65,6 @@ export const OrdersToolkit = Toolkit.make(
 export const OrdersToolHandlersLive = OrdersToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PlatformRepository
 			| ProductRepository
 			| ListingRepository

@@ -38,7 +38,6 @@ import type { ReorderSettingsRepository } from "../../domain/repositories/reorde
 import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -122,7 +121,6 @@ export const SpoolsToolkit = Toolkit.make(
 export const SpoolsToolHandlersLive = SpoolsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| FilamentRepository
 			| PlateRepository
 			| PrinterSlotRepository

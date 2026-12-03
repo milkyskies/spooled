@@ -19,6 +19,7 @@ import {
 import { alertKeys } from "../../domain/services/alert-keys"
 import { alertMessage } from "../../domain/services/alert-message"
 import { isQuiet } from "../../domain/services/quiet-hours"
+import { noteFailure } from "./failure-log"
 import { newAlert } from "./raise-alert"
 
 const attemptTimeout = "10 seconds"
@@ -161,10 +162,7 @@ export const sendDueAlerts = Effect.gen(function* () {
 				// One alert that cannot be sent does not stop the others.
 				Effect.catchCauseIf(
 					(cause) => !Cause.hasInterrupts(cause),
-					(cause) =>
-						Effect.logError("could not send an alert", cause).pipe(
-							Effect.annotateLogs({ alertId: alert.id }),
-						),
+					(cause) => noteFailure("alerts", "send an alert", cause, { alertId: alert.id }),
 				),
 			),
 		{ concurrency, discard: true },

@@ -32,7 +32,6 @@ import type { SlicedFileRepository } from "../../domain/repositories/sliced-file
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { TaskRepository } from "../../domain/repositories/task-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -87,7 +86,6 @@ export const PlatesToolkit = Toolkit.make(
 export const PlatesToolHandlersLive = PlatesToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			| FailureLog
 			| PrinterSlotRepository
 			| DesignRepository
 			| ProductRepository

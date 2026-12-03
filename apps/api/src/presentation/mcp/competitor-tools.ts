@@ -13,7 +13,6 @@ import { Failure } from "../../domain/models/failure"
 import { ListingNotFound } from "../../domain/models/listing-not-found"
 import type { CompetitorSnapshotRepository } from "../../domain/repositories/competitor-snapshot-repository"
 import type { ListingRepository } from "../../domain/repositories/listing-repository"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -41,7 +40,7 @@ export const CompetitorsToolkit = Toolkit.make(
 export const CompetitorsToolHandlersLive = CompetitorsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | ListingRepository | CompetitorSnapshotRepository | IdGenerator
+			ListingRepository | CompetitorSnapshotRepository | IdGenerator
 		>()
 
 		return {

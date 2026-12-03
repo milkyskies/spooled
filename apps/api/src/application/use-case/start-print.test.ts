@@ -67,7 +67,7 @@ const links = Layer.succeed(
 	signedFileLinks(Option.some("http://ceres:3000"), new Uint8Array(32)),
 )
 
-type Services = PrinterControl | PrintStarts | PrinterMonitor | IdGenerator | FileLinks | FailureLog
+type Services = PrinterControl | PrintStarts | PrinterMonitor | IdGenerator | FileLinks
 
 const withDriver = <A, E>(
 	test: (driver: FakeDriver) => Effect.Effect<A, E, Services | PlateClearanceRepository>,

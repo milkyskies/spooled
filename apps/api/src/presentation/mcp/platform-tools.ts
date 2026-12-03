@@ -11,7 +11,6 @@ import { ListedPlatform, PlatformFee } from "../../domain/models/platform"
 import type { PlatformRepository } from "../../domain/repositories/platform-repository"
 import type { PlatformRuleRepository } from "../../domain/repositories/platform-rule-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
-import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -47,7 +46,7 @@ export const PlatformsToolkit = Toolkit.make(
 export const PlatformsToolHandlersLive = PlatformsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			FailureLog | PlatformRepository | PlatformRuleRepository | Transactor | IdGenerator
+			PlatformRepository | PlatformRuleRepository | Transactor | IdGenerator
 		>()
 
 		return {
