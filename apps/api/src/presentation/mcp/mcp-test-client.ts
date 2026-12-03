@@ -1,6 +1,7 @@
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer, Option, Redacted } from "effect"
 import { HttpRouter } from "effect/http"
+import { DriverFailureLogLive } from "../../application/use-case/driver-failure-log"
 import { ApiKey, ApiKeyId } from "../../domain/models/api-key"
 import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
@@ -11,6 +12,7 @@ import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { PrinterControlOff } from "../../domain/services/printer-control"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { PresetBundlesLive, StudioJobsLive } from "../../domain/services/studio-jobs"
 import { TestLive } from "../../infrastructure/db/test-database"
 import { apiKeyAuthLive } from "../http/api-key-auth"
 import { McpServerHttpLive } from "./server"
@@ -42,6 +44,9 @@ const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-he
 	Layer.provide(KeysLive),
 	Layer.provideMerge(PrinterMonitorLive),
 	Layer.provideMerge(PrinterCommandsLive),
+	Layer.provideMerge(StudioJobsLive),
+	Layer.provideMerge(PresetBundlesLive),
+	Layer.provideMerge(DriverFailureLogLive),
 	Layer.provideMerge(PrintStartsLive),
 	Layer.provideMerge(PrinterControlOff),
 	Layer.provideMerge(FileLinksOff),

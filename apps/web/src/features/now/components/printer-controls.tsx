@@ -9,6 +9,7 @@ import {
 	printButtons,
 } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
+import { canRetry } from "@/models/driver-failure"
 import { orderOf, type PrinterOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
@@ -82,11 +83,14 @@ export function PrinterControls(props: PrinterControlsProps) {
 				</div>
 			)}
 			{failed !== undefined && !busy && (
-				<div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-late">
-					<p className="font-medium">{failed.reason ?? "The command did not go through"}</p>
-					<Button size="sm" variant="outline" onClick={() => go(orderOf(failed))}>
-						Retry
-					</Button>
+				<div role="alert" className="flex flex-col items-start gap-1 text-sm text-late">
+					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
+					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
+					{failed.error !== undefined && canRetry(failed.error) && (
+						<Button size="sm" variant="outline" onClick={() => go(orderOf(failed))}>
+							Retry
+						</Button>
+					)}
 				</div>
 			)}
 			{send.isError && (

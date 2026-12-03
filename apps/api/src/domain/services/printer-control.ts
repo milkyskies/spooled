@@ -1,6 +1,8 @@
-import { Context, Data, Effect, Layer } from "effect"
+import { Context, Data, Effect, Layer, type Option } from "effect"
+import { DriverFailed, type DriverFailure } from "../models/driver-failure"
 import type { StudioMappingRow } from "../models/print-start"
 import type { PrinterOrder } from "../models/printer-command"
+import type { StudioSlot } from "../models/studio-job"
 
 // What spooled asks the driver to do. A print starts in two steps: print-prepare opens the file and its Send dialog and stops there, so spooled can check the dialog's slots before print-send presses Send.
 export type DriverCommand =
@@ -8,11 +10,9 @@ export type DriverCommand =
 	| { readonly kind: "print-prepare"; readonly fileUrl: string; readonly plate: number }
 	| { readonly kind: "print-send"; readonly prepareId: string }
 	| { readonly kind: "print-cancel"; readonly prepareId: string }
-
-// The driver could not take or check a command. The reason is written for the owner.
-export class ControlRefused extends Data.TaggedError("ControlRefused")<{
-	readonly reason: string
-}> {}
+	| { readonly kind: "presets-import"; readonly fileUrl: string }
+	| { readonly kind: "presets-delete"; readonly names: readonly [string, ...Array<string>] }
+	| { readonly kind: "slot-set"; readonly slot: StudioSlot; readonly preset: string }
 
 // How far the driver got with a command. Sent means the click went through, not that the printer obeyed. Prepared is a finished print-prepare, with the slots its Send dialog shows.
 export type DriverProgress = Data.TaggedEnum<{
@@ -22,9 +22,18 @@ export type DriverProgress = Data.TaggedEnum<{
 		readonly prepareId: string
 		readonly mapping: ReadonlyArray<StudioMappingRow>
 	}
-	Failed: { readonly reason: string }
+	Failed: { readonly failure: DriverFailure }
 }>
 export const DriverProgress = Data.taggedEnum<DriverProgress>()
+
+// A filament preset Studio keeps in its user folder on the Mac.
+export type HeldPreset = { readonly name: string; readonly filamentId: Option.Option<string> }
+
+// A Studio system preset with its parents merged in, and the version of the vendor bundle it came from.
+export type SystemPreset = {
+	readonly version: string
+	readonly settings: Readonly<Record<string, unknown>>
+}
 
 // The way a command reaches the printer. The Studio driver clicks Bambu Studio's own buttons, because the printer obeys only commands that Bambu's software signs.
 export class PrinterControl extends Context.Service<
@@ -32,15 +41,31 @@ export class PrinterControl extends Context.Service<
 	{
 		readonly setUp: boolean
 		// The driver's id for the command.
-		readonly send: (command: DriverCommand) => Effect.Effect<string, ControlRefused>
-		readonly progress: (id: string) => Effect.Effect<DriverProgress, ControlRefused>
+		readonly send: (command: DriverCommand) => Effect.Effect<string, DriverFailed>
+		readonly progress: (id: string) => Effect.Effect<DriverProgress, DriverFailed>
+		readonly heldPresets: Effect.Effect<ReadonlyArray<HeldPreset>, DriverFailed>
+		// None when Studio has no system preset of that name.
+		readonly systemPreset: (
+			name: string,
+		) => Effect.Effect<Option.Option<SystemPreset>, DriverFailed>
 	}
 >()("PrinterControl") {}
 
-const notSetUp = Effect.fail(new ControlRefused({ reason: "Printer control is not set up" }))
+const notSetUp = Effect.fail(
+	new DriverFailed({
+		failure: {
+			kind: "StudioMissing",
+			message: "Printer control is not set up",
+			retry: "after-fix",
+			fix: "Set STUDIO_DRIVER_URL and STUDIO_DRIVER_TOKEN on the server",
+		},
+	}),
+)
 
 export const PrinterControlOff = Layer.succeed(PrinterControl, {
 	setUp: false,
 	send: () => notSetUp,
 	progress: () => notSetUp,
+	heldPresets: notSetUp,
+	systemPreset: () => notSetUp,
 })

@@ -455,6 +455,179 @@ export interface CameraOffEncoded {
   _tag: _CameraOffEncodedTag;
 }
 
+export type _PresetBundleNotFoundEncodedTag = typeof _PresetBundleNotFoundEncodedTag[keyof typeof _PresetBundleNotFoundEncodedTag];
+
+
+export const _PresetBundleNotFoundEncodedTag = {
+  PresetBundleNotFound: 'PresetBundleNotFound',
+} as const;
+
+export interface PresetBundleNotFoundEncoded {
+  _tag: _PresetBundleNotFoundEncodedTag;
+  id: string;
+}
+
+/**
+ * The command spooled asked the driver for, such as { kind: "pause" } or { kind: "slot-set", slot: "A2", preset: "…" }. Signed file links are left out.
+ */
+export type DriverFailureRecordEncodedCommand = { [key: string]: unknown };
+
+export type DriverFailureKind = typeof DriverFailureKind[keyof typeof DriverFailureKind];
+
+
+export const DriverFailureKind = {
+  StudioMissing: 'StudioMissing',
+  Busy: 'Busy',
+  DialogOpen: 'DialogOpen',
+  ControlMissing: 'ControlMissing',
+  SelectionMismatch: 'SelectionMismatch',
+  NotConfirmed: 'NotConfirmed',
+  PrinterRefused: 'PrinterRefused',
+  BadRequest: 'BadRequest',
+  FileUnavailable: 'FileUnavailable',
+  DriverCrashed: 'DriverCrashed',
+  DriverUnreachable: 'DriverUnreachable',
+  SlotsDiffer: 'SlotsDiffer',
+} as const;
+
+/**
+ * safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type DriverFailureRetry = typeof DriverFailureRetry[keyof typeof DriverFailureRetry];
+
+
+export const DriverFailureRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed.
+ */
+export type DriverFailureDetail = {[key: string]: string};
+
+export interface DriverFailure {
+  kind: DriverFailureKind;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: DriverFailureRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed. */
+  detail?: DriverFailureDetail;
+}
+
+export interface DriverFailureRecordEncoded {
+  id: string;
+  at: string;
+  /** The command spooled asked the driver for, such as { kind: "pause" } or { kind: "slot-set", slot: "A2", preset: "…" }. Signed file links are left out. */
+  command: DriverFailureRecordEncodedCommand;
+  failure: DriverFailure;
+}
+
+export type _StudioPresetsUnreadableEncodedTag = typeof _StudioPresetsUnreadableEncodedTag[keyof typeof _StudioPresetsUnreadableEncodedTag];
+
+
+export const _StudioPresetsUnreadableEncodedTag = {
+  StudioPresetsUnreadable: 'StudioPresetsUnreadable',
+} as const;
+
+export interface StudioPresetsUnreadableEncoded {
+  _tag: _StudioPresetsUnreadableEncodedTag;
+  error: DriverFailure;
+}
+
+export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
+
+
+export const _PrinterControlNotSetUpEncodedTag = {
+  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
+} as const;
+
+export interface PrinterControlNotSetUpEncoded {
+  _tag: _PrinterControlNotSetUpEncodedTag;
+}
+
+export type StudioPresetsEncodedHeldItem = {
+  name: string;
+  filamentId: string | null;
+};
+
+export interface StudioPresetsEncoded {
+  /** The studio filaments spooled lists now, by the name Studio shows. */
+  listed: string[];
+  /** The user filament presets in Studio's folder on the Mac. */
+  held: StudioPresetsEncodedHeldItem[];
+  /** Presets Studio holds with a spooled-style filament id that spooled no longer lists. These are the ones to delete. */
+  leftOver: string[];
+}
+
+export type StudioJobEncodedKind = typeof StudioJobEncodedKind[keyof typeof StudioJobEncodedKind];
+
+
+export const StudioJobEncodedKind = {
+  'presets-import': 'presets-import',
+  'presets-delete': 'presets-delete',
+  'slot-set': 'slot-set',
+} as const;
+
+export type StudioJobEncodedState = typeof StudioJobEncodedState[keyof typeof StudioJobEncodedState];
+
+
+export const StudioJobEncodedState = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export type StudioJobEncodedSlot = typeof StudioJobEncodedSlot[keyof typeof StudioJobEncodedSlot] | null;
+
+
+export const StudioJobEncodedSlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export interface StudioJobEncoded {
+  id: string;
+  kind: StudioJobEncodedKind;
+  state: StudioJobEncodedState;
+  /** The presets the job imports, deletes, or sets the slot to, by the name Studio shows. */
+  presets: string[];
+  slot: StudioJobEncodedSlot;
+  error: DriverFailure | null;
+  requestedAt: string;
+  settledAt: string | null;
+}
+
+export type _StudioJobRefusedEncodedTag = typeof _StudioJobRefusedEncodedTag[keyof typeof _StudioJobRefusedEncodedTag];
+
+
+export const _StudioJobRefusedEncodedTag = {
+  StudioJobRefused: 'StudioJobRefused',
+} as const;
+
+export interface StudioJobRefusedEncoded {
+  _tag: _StudioJobRefusedEncodedTag;
+  reason: string;
+}
+
+export type _StudioJobWaitingEncodedTag = typeof _StudioJobWaitingEncodedTag[keyof typeof _StudioJobWaitingEncodedTag];
+
+
+export const _StudioJobWaitingEncodedTag = {
+  StudioJobWaiting: 'StudioJobWaiting',
+} as const;
+
+export interface StudioJobWaitingEncoded {
+  _tag: _StudioJobWaitingEncodedTag;
+}
+
 export type _SlicedFileNotFoundEncodedTag = typeof _SlicedFileNotFoundEncodedTag[keyof typeof _SlicedFileNotFoundEncodedTag];
 
 
@@ -529,7 +702,7 @@ export interface PrintStartEncoded {
   plateName: string;
   /** preparing: Studio is opening the file and its Send dialog. starting: Studio pressed Send, and spooled waits for the printer to report the plate running. started: the printer reported it. failed: the start stopped, with a reason. */
   state: PrintStartEncodedState;
-  reason: string | null;
+  error: DriverFailure | null;
   /** Each difference between the slots Studio chose and the slots spooled expects, when that stopped the start. Empty otherwise. */
   mismatches: string[];
   requestedAt: string;
@@ -559,17 +732,6 @@ export const _PrintStartRefusedEncodedTag = {
 export interface PrintStartRefusedEncoded {
   _tag: _PrintStartRefusedEncodedTag;
   reason: string;
-}
-
-export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
-
-
-export const _PrinterControlNotSetUpEncodedTag = {
-  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
-} as const;
-
-export interface PrinterControlNotSetUpEncoded {
-  _tag: _PrinterControlNotSetUpEncodedTag;
 }
 
 export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
@@ -617,7 +779,7 @@ export interface PrinterCommandEncoded {
   id: string;
   kind: PrinterCommandEncodedKind;
   state: PrinterCommandEncodedState;
-  reason: string | null;
+  error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
 }
@@ -8483,6 +8645,36 @@ export type PrintFilesGetPrintFileParams = {
   signature: string;
 };
 
+export type StudioDeleteStudioPresetsBody = {
+  /** @minItems 1 */
+  names: [string, ...string[]];
+};
+
+export type StudioSetStudioSlotBodySlot = typeof StudioSetStudioSlotBodySlot[keyof typeof StudioSetStudioSlotBodySlot];
+
+
+export const StudioSetStudioSlotBodySlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export type StudioSetStudioSlotBody = {
+  slot: StudioSetStudioSlotBodySlot;
+  preset: string;
+};
+
+export type StudioListDriverFailuresParams = {
+  limit?: string;
+};
+
+export type PresetBundlesGetPresetBundleParams = {
+  expires: string;
+  signature: string;
+};
+
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -14415,6 +14607,308 @@ export const printFilesGetPrintFile = async (id: string,
     params: PrintFilesGetPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<printFilesGetPrintFileResponse> => {
 
   return apiFetch<printFilesGetPrintFileResponse>(getPrintFilesGetPrintFileUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type studioImportStudioPresetsResponse200 = {
+  data: StudioJobEncoded
+  status: 200
+}
+
+export type studioImportStudioPresetsResponse409 = {
+  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
+  status: 409
+}
+
+export type studioImportStudioPresetsResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type studioImportStudioPresetsResponseSuccess = (studioImportStudioPresetsResponse200) & {
+  headers: Headers;
+};
+export type studioImportStudioPresetsResponseError = (studioImportStudioPresetsResponse409 | studioImportStudioPresetsResponse503) & {
+  headers: Headers;
+};
+
+export type studioImportStudioPresetsResponse = (studioImportStudioPresetsResponseSuccess | studioImportStudioPresetsResponseError)
+
+export const getStudioImportStudioPresetsUrl = () => {
+
+
+
+
+  return `/api/studio/presets/import`
+}
+
+export const studioImportStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioImportStudioPresetsResponse> => {
+
+  return apiFetch<studioImportStudioPresetsResponse>(getStudioImportStudioPresetsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type studioDeleteStudioPresetsResponse200 = {
+  data: StudioJobEncoded
+  status: 200
+}
+
+export type studioDeleteStudioPresetsResponse409 = {
+  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
+  status: 409
+}
+
+export type studioDeleteStudioPresetsResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type studioDeleteStudioPresetsResponseSuccess = (studioDeleteStudioPresetsResponse200) & {
+  headers: Headers;
+};
+export type studioDeleteStudioPresetsResponseError = (studioDeleteStudioPresetsResponse409 | studioDeleteStudioPresetsResponse503) & {
+  headers: Headers;
+};
+
+export type studioDeleteStudioPresetsResponse = (studioDeleteStudioPresetsResponseSuccess | studioDeleteStudioPresetsResponseError)
+
+export const getStudioDeleteStudioPresetsUrl = () => {
+
+
+
+
+  return `/api/studio/presets/delete`
+}
+
+export const studioDeleteStudioPresets = async (studioDeleteStudioPresetsBody: StudioDeleteStudioPresetsBody, options?: Parameters<typeof apiFetch>[1]): Promise<studioDeleteStudioPresetsResponse> => {
+
+  return apiFetch<studioDeleteStudioPresetsResponse>(getStudioDeleteStudioPresetsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(studioDeleteStudioPresetsBody)
+  }
+);}
+
+
+
+export type studioSetStudioSlotResponse200 = {
+  data: StudioJobEncoded
+  status: 200
+}
+
+export type studioSetStudioSlotResponse409 = {
+  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
+  status: 409
+}
+
+export type studioSetStudioSlotResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type studioSetStudioSlotResponseSuccess = (studioSetStudioSlotResponse200) & {
+  headers: Headers;
+};
+export type studioSetStudioSlotResponseError = (studioSetStudioSlotResponse409 | studioSetStudioSlotResponse503) & {
+  headers: Headers;
+};
+
+export type studioSetStudioSlotResponse = (studioSetStudioSlotResponseSuccess | studioSetStudioSlotResponseError)
+
+export const getStudioSetStudioSlotUrl = () => {
+
+
+
+
+  return `/api/studio/slots`
+}
+
+export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStudioSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<studioSetStudioSlotResponse> => {
+
+  return apiFetch<studioSetStudioSlotResponse>(getStudioSetStudioSlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(studioSetStudioSlotBody)
+  }
+);}
+
+
+
+export type studioGetStudioJobResponse200 = {
+  data: StudioJobEncoded | null
+  status: 200
+}
+
+export type studioGetStudioJobResponseSuccess = (studioGetStudioJobResponse200) & {
+  headers: Headers;
+};
+;
+
+export type studioGetStudioJobResponse = (studioGetStudioJobResponseSuccess)
+
+export const getStudioGetStudioJobUrl = () => {
+
+
+
+
+  return `/api/studio/job`
+}
+
+export const studioGetStudioJob = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioGetStudioJobResponse> => {
+
+  return apiFetch<studioGetStudioJobResponse>(getStudioGetStudioJobUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type studioListStudioPresetsResponse200 = {
+  data: StudioPresetsEncoded
+  status: 200
+}
+
+export type studioListStudioPresetsResponse502 = {
+  data: StudioPresetsUnreadableEncoded
+  status: 502
+}
+
+export type studioListStudioPresetsResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type studioListStudioPresetsResponseSuccess = (studioListStudioPresetsResponse200) & {
+  headers: Headers;
+};
+export type studioListStudioPresetsResponseError = (studioListStudioPresetsResponse502 | studioListStudioPresetsResponse503) & {
+  headers: Headers;
+};
+
+export type studioListStudioPresetsResponse = (studioListStudioPresetsResponseSuccess | studioListStudioPresetsResponseError)
+
+export const getStudioListStudioPresetsUrl = () => {
+
+
+
+
+  return `/api/studio/presets`
+}
+
+export const studioListStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioListStudioPresetsResponse> => {
+
+  return apiFetch<studioListStudioPresetsResponse>(getStudioListStudioPresetsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type studioListDriverFailuresResponse200 = {
+  data: DriverFailureRecordEncoded[]
+  status: 200
+}
+
+export type studioListDriverFailuresResponseSuccess = (studioListDriverFailuresResponse200) & {
+  headers: Headers;
+};
+;
+
+export type studioListDriverFailuresResponse = (studioListDriverFailuresResponseSuccess)
+
+export const getStudioListDriverFailuresUrl = (params?: StudioListDriverFailuresParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/studio/failures?${stringifiedParams}` : `/api/studio/failures`
+}
+
+export const studioListDriverFailures = async (params?: StudioListDriverFailuresParams, options?: Parameters<typeof apiFetch>[1]): Promise<studioListDriverFailuresResponse> => {
+
+  return apiFetch<studioListDriverFailuresResponse>(getStudioListDriverFailuresUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type presetBundlesGetPresetBundleResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type presetBundlesGetPresetBundleResponse404 = {
+  data: PresetBundleNotFoundEncoded
+  status: 404
+}
+
+export type presetBundlesGetPresetBundleResponseSuccess = (presetBundlesGetPresetBundleResponse200) & {
+  headers: Headers;
+};
+export type presetBundlesGetPresetBundleResponseError = (presetBundlesGetPresetBundleResponse404) & {
+  headers: Headers;
+};
+
+export type presetBundlesGetPresetBundleResponse = (presetBundlesGetPresetBundleResponseSuccess | presetBundlesGetPresetBundleResponseError)
+
+export const getPresetBundlesGetPresetBundleUrl = (id: string,
+    params: PresetBundlesGetPresetBundleParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/preset-bundles/${id}/spooled.bbsflmt?${stringifiedParams}` : `/api/preset-bundles/${id}/spooled.bbsflmt`
+}
+
+export const presetBundlesGetPresetBundle = async (id: string,
+    params: PresetBundlesGetPresetBundleParams, options?: Parameters<typeof apiFetch>[1]): Promise<presetBundlesGetPresetBundleResponse> => {
+
+  return apiFetch<presetBundlesGetPresetBundleResponse>(getPresetBundlesGetPresetBundleUrl(id,params),
   {
     ...options,
     method: 'GET'

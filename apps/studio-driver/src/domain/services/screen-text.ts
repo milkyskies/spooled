@@ -50,17 +50,13 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 
 export type Point = { readonly x: number; readonly y: number }
 
-// A point in a full-resolution screenshot, moved to cua-driver's click space: the screenshot scaled down so its long side fits max_image_dimension.
-export const toClickSpace = (point: Point, image: ImageSize, maxImageDimension: number) => {
-	const longSide = Math.max(image.width, image.height)
-	const scale =
-		maxImageDimension > 0 && longSide > maxImageDimension ? maxImageDimension / longSide : 1
+// cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's screenshot and divides by the display's backing scale itself. Earlier versions scaled to max_image_dimension, and a click on Studio's 3000 pixel main window then landed at half the distance.
+export const toClickSpace = (point: Point): Point => ({
+	x: Math.round(point.x),
+	y: Math.round(point.y),
+})
 
-	return { x: Math.round(point.x * scale), y: Math.round(point.y * scale) }
-}
-
-export const clickPoint = (line: TextLine, image: ImageSize, maxImageDimension: number) =>
-	toClickSpace(center(line), image, maxImageDimension)
+export const clickPoint = (line: TextLine) => toClickSpace(center(line))
 
 export type DialogAnswer = Data.TaggedEnum<{
 	// The button that carries out the command.

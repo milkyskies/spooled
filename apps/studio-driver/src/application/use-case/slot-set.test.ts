@@ -1,0 +1,163 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Effect, Option } from "effect"
+import type { Command, CommandStatus } from "../../domain/models/command"
+import type { Failure } from "../../domain/models/failure"
+import type { FilamentPreset } from "../../domain/services/preset-files"
+import {
+	cameraStoppedShot,
+	deviceSlotsShot,
+	type FakeStudio,
+	fakeStudioLayer,
+	makeFakeStudio,
+} from "../../test-support/fake-studio"
+import { settled } from "../../test-support/settled-command"
+import { checkStudio } from "./check-studio"
+import { aliasOf, rowCandidates, vendorOf } from "./slot-set"
+import { submitCommand } from "./submit-command"
+
+const black = "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle"
+const white = "ELEGOO 高速 PETG ホワイト @BBL X2D 0.4 nozzle"
+const genesis = "GENESIS PLA+ 白 @BBL X2D 0.4 nozzle"
+
+const preset = (name: string, vendor: string): FilamentPreset => ({
+	name,
+	settings: { filament_vendor: [vendor], filament_id: "P7f49cd9" },
+})
+
+// White comes first, so picking black by its Latin words alone would take white.
+const held = [preset(white, "ELEGOO"), preset(black, "ELEGOO"), preset(genesis, "GENESIS")]
+
+const slotStudio = (overrides: Partial<FakeStudio> = {}) =>
+	makeFakeStudio({ mainShot: deviceSlotsShot, presetFiles: held, ...overrides })
+
+const run = (studio: FakeStudio, command: Command) =>
+	Effect.gen(function* () {
+		const { id } = yield* submitCommand(command)
+
+		return yield* settled(id)
+	}).pipe(Effect.provide(fakeStudioLayer(studio)))
+
+const errorOf = (status: CommandStatus): Partial<Failure> =>
+	Option.getOrElse(status.error, () => ({}))
+
+const setA2 = { kind: "slot-set", slot: "A2", preset: black } as const
+
+describe("the names slot-set looks for", () => {
+	it("drops the printer and nozzle from a preset's name, as Studio's slot dialog does", () => {
+		expect(aliasOf(black)).toBe("ELEGOO 高速 PETG ブラック")
+	})
+
+	it("groups a preset under its vendor, or Other", () => {
+		expect(vendorOf(preset(black, "ELEGOO"))).toBe("ELEGOO")
+		expect(vendorOf({ name: black, settings: {} })).toBe("Other")
+	})
+
+	it("counts every row with the alias's Latin words, top first, when Vision misreads the Japanese", () => {
+		const row = (text: string, y: number) => ({ text, x: 0, y, width: 100, height: 20 })
+		const rows = rowCandidates(
+			[row("ELEGOO # PETG #", 140), row("ELEGOO # PETG #", 100), row("ELEGOO TPU 95A #", 180)],
+			aliasOf(black),
+		)
+
+		expect(rows.map((each) => each.y)).toEqual([100, 140])
+	})
+})
+
+describe("slot-set", () => {
+	it.live(
+		"opens the slot's pencil, picks the preset under its brand, checks Studio's field, and confirms",
+		() => {
+			const studio = slotStudio()
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, setA2)
+
+				expect(status.state).toBe("sent")
+				expect(studio.slotsSent).toEqual([{ slot: "A2", filament: aliasOf(black) }])
+				expect(studio.refreshedSlots).toEqual([])
+				expect(Option.isNone(studio.setting)).toBe(true)
+				expect(Option.isNone(studio.picker)).toBe(true)
+			})
+		},
+	)
+
+	it.live("confirms straight away when the slot already shows the preset", () => {
+		const studio = slotStudio({ slotFilaments: new Map([["A2", aliasOf(black)]]) })
+
+		return Effect.gen(function* () {
+			expect((yield* run(studio, setA2)).state).toBe("sent")
+			expect(studio.slotsSent).toEqual([{ slot: "A2", filament: aliasOf(black) }])
+		})
+	})
+
+	it.live("fails as ControlMissing when the pencil does not open AMS Materials Setting", () => {
+		const studio = slotStudio({ pencilOpens: false })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, setA2)
+
+			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing", retry: "never" })
+			expect(studio.slotsSent).toEqual([])
+		})
+	})
+
+	it.live("fails as ControlMissing when the Device tab shows no such slot", () => {
+		const studio = slotStudio({ mainShot: cameraStoppedShot })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, setA2)
+
+			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing" })
+			expect(studio.clicks).toEqual([])
+		})
+	})
+
+	it.live(
+		"fails as PrinterRefused and closes the dialog when Studio will not change a slot while printing",
+		() => {
+			const studio = slotStudio({ settingRefuses: true })
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, setA2)
+
+				expect(errorOf(status)).toMatchObject({ kind: "PrinterRefused", retry: "after-fix" })
+				expect(studio.slotsSent).toEqual([])
+			})
+		},
+	)
+
+	it.live("fails as DialogOpen when Studio keeps the dialog open after Confirm", () => {
+		const studio = slotStudio({ confirmKeepsOpen: true })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, setA2)
+
+			expect(errorOf(status)).toMatchObject({ kind: "DialogOpen" })
+		})
+	})
+
+	it.live("refuses a preset Studio does not hold before touching the Device tab", () => {
+		const studio = slotStudio()
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { ...setA2, preset: "Not a preset @BBL X2D 0.4 nozzle" })
+
+			expect(errorOf(status)).toMatchObject({ kind: "BadRequest" })
+			expect(studio.clicks).toEqual([])
+		})
+	})
+})
+
+describe("the self-check's slot and preset controls", () => {
+	it.live("finds the slots by their names on the Device tab and the preset menu items", () => {
+		const studio = slotStudio()
+
+		return Effect.gen(function* () {
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(studio)))
+
+			expect(health.controls.slots).toBe("found")
+			expect(health.controls.presets).toBe("found")
+			expect(studio.clicks).toEqual([])
+		})
+	})
+})

@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { DriverFailure } from "./driver-failure"
 import { ColourHex } from "./filament"
 import { QueueEntryId } from "./queue-entry"
 
@@ -27,8 +28,9 @@ export class PrintStart extends Schema.Class<PrintStart>("PrintStart")({
 	queueEntryId: QueueEntryId,
 	plateName: Schema.String,
 	state: PrintStartState,
-	reason: Schema.OptionFromNullOr(Schema.String).annotate({
-		description: "Why the start failed, in words for the owner. Null unless failed.",
+	error: Schema.OptionFromNullOr(DriverFailure).annotate({
+		description:
+			"Why the start failed, whether to try again, and what to fix first. Null unless failed.",
 	}),
 	mismatches: Schema.Array(Schema.String).annotate({
 		description:

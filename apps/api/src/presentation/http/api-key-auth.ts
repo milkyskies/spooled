@@ -9,7 +9,8 @@ import { makeFrontend } from "./frontend"
 const openPaths: ReadonlySet<string> = new Set(["/api/health", "/api/openapi.json", "/api/docs"])
 
 // A file for the Studio driver carries its own signature, which its handler checks.
-const signedPath = /^\/api\/print-files\/[0-9a-f-]+$/u
+const signedPath =
+	/^\/api\/(print-files\/[0-9a-f-]+|preset-bundles\/[0-9a-f-]+\/spooled\.bbsflmt)$/u
 
 const isOpen = (request: HttpServerRequest.HttpServerRequest) => {
 	const path = request.url.replace(/\?.*$/su, "")

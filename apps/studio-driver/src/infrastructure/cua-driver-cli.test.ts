@@ -14,7 +14,7 @@ const DriverTest = CuaDriverLive.pipe(
 )
 
 describe("the cua-driver command line adapter", () => {
-	it.live("reads Studio's pid, windows, tree and the screenshot size limit", () =>
+	it.live("reads Studio's pid, windows and tree", () =>
 		Effect.gen(function* () {
 			const driver = yield* CuaDriver
 
@@ -24,7 +24,6 @@ describe("the cua-driver command line adapter", () => {
 			expect(
 				parseAxTree(yield* driver.windowTree(41756, 30934)).map((element) => element.help),
 			).toContainEqual(Option.some("Pause"))
-			expect(yield* driver.maxImageDimension).toBe(1568)
 		}).pipe(Effect.provide(DriverTest)),
 	)
 

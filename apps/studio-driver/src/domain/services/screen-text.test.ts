@@ -98,16 +98,8 @@ describe("answering Studio's confirmation", () => {
 })
 
 describe("click space", () => {
-	it("scales a wide screenshot down to cua-driver's long side", () => {
-		const button = line("Still turn it Off", 1437, 290)
-
-		expect(clickPoint(button, lightDialogShot, 1568)).toEqual({ x: 1342, y: 275 })
-	})
-
-	it("keeps a small screenshot's own pixels", () => {
-		expect(clickPoint(line("OK", 100, 50), { width: 800, height: 400 }, 1568)).toEqual({
-			x: 150,
-			y: 65,
-		})
+	it("clicks the centre of a line in the screenshot's own pixels, however wide it is", () => {
+		expect(clickPoint(line("Device", 755, 92))).toEqual({ x: 805, y: 107 })
+		expect(clickPoint(line("OK", 100, 50))).toEqual({ x: 150, y: 65 })
 	})
 })

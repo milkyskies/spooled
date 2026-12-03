@@ -1,12 +1,19 @@
 import { Effect, Option } from "effect"
 import { findButton } from "../../domain/models/ax-element"
 import type { ButtonCommand, ButtonKind } from "../../domain/models/command"
+import {
+	badRequest,
+	controlMissing,
+	dialogOpen,
+	notConfirmed,
+	printerRefused,
+} from "../../domain/models/failure"
 import { findInfoDialog, findSendDialog } from "../../domain/models/studio-window"
 import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { answerDialog, DialogAnswer, dialogText } from "../../domain/services/screen-text"
 import { type DevicePage, readElements } from "./open-device-page"
-import { clickLine, fail, listWindows, readWindow as readDialog, waitFor } from "./studio-steps"
+import { clickLine, listWindows, readWindow as readDialog, waitFor } from "./studio-steps"
 
 const openDialog = (pid: number) => listWindows(pid).pipe(Effect.map(findInfoDialog))
 
@@ -18,16 +25,20 @@ const answerConfirmation = (pid: number, kind: ButtonKind) =>
 
 		if (Option.isNone(dialog)) return
 
-		const { screenshot, lines } = yield* readDialog(dialog.value)
+		const { lines } = yield* readDialog(dialog.value)
 		const answer = answerDialog(lines, kind)
 
 		yield* DialogAnswer.$match(answer, {
-			Confirm: ({ button }) => clickLine(pid, dialog.value, button, screenshot),
+			Confirm: ({ button }) => clickLine(pid, dialog.value, button),
 			Refuse: ({ text, dismiss }) =>
 				Effect.gen(function* () {
-					if (Option.isSome(dismiss)) yield* clickLine(pid, dialog.value, dismiss.value, screenshot)
+					if (Option.isSome(dismiss)) yield* clickLine(pid, dialog.value, dismiss.value)
 
-					return yield* fail(`Studio answered: ${text}`)
+					return yield* printerRefused(
+						`Studio answered: ${text}`,
+						"Read Studio's answer and change what it asks for, then send the command again",
+						{ dialog: text },
+					)
 				}),
 		})
 
@@ -39,7 +50,7 @@ const answerConfirmation = (pid: number, kind: ButtonKind) =>
 		)
 
 		if (Option.isNone(closed))
-			return yield* fail("Studio's confirmation stayed open after the driver answered it")
+			return yield* notConfirmed("Studio's confirmation stayed open after the driver answered it")
 	})
 
 const labelFor = (kind: ButtonKind) => {
@@ -65,8 +76,10 @@ export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 		const driver = yield* CuaDriver
 
 		if (Option.isSome(findSendDialog(yield* listWindows(page.pid))))
-			return yield* fail(
-				"Studio shows the Send print job dialog, which blocks its other windows. Send or cancel the prepared print first",
+			return yield* dialogOpen(
+				"Studio shows the Send print job dialog, which blocks its other windows",
+				"",
+				"Send or cancel the prepared print first",
 			)
 
 		const existing = yield* openDialog(page.pid)
@@ -74,7 +87,7 @@ export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 		if (Option.isSome(existing)) {
 			const { lines } = yield* readDialog(existing.value)
 
-			return yield* fail(`Studio already shows a dialog: ${dialogText(lines)}`)
+			return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
 		}
 
 		const { press, otherwise } = labelFor(command.kind)
@@ -86,19 +99,25 @@ export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 				Option.isSome(findButton(elements, label)),
 			)
 
-			return yield* fail(
-				Option.match(shown, {
-					onSome: ({ label, reason }) => `Studio shows ${label}, so ${reason}`,
-					onNone: () => `Studio's Device page shows no ${press} button`,
-				}),
-			)
+			return yield* Option.match(shown, {
+				onSome: ({ label, reason }) =>
+					badRequest(
+						`Studio shows ${label}, so ${reason}`,
+						"Read the printer's state before choosing the command",
+					),
+				onNone: () => controlMissing(`Studio's Device page shows no ${press} button`),
+			})
 		}
 
-		if (button.value.disabled) return yield* fail(`Studio shows the ${press} button greyed out`)
+		if (button.value.disabled)
+			return yield* printerRefused(
+				`Studio shows the ${press} button greyed out`,
+				"Look at Studio's Device tab for why the printer does not take the command",
+			)
 
 		yield* Option.match(button.value.index, {
 			onSome: (index) => driver.pressElement(page.pid, page.window.window_id, index),
-			onNone: () => fail(`Studio's ${press} button cannot be pressed`),
+			onNone: () => controlMissing(`Studio's ${press} button cannot be pressed`),
 		})
 
 		yield* answerConfirmation(page.pid, command.kind)

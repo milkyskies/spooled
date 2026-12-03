@@ -1,0 +1,11 @@
+[
+	{ "height": 24, "text": "Import result", "width": 174, "x": 164, "y": 24 },
+	{
+		"height": 26,
+		"text": "There is 1 config imported. (Only non-system and compatible configs)",
+		"width": 734,
+		"x": 242,
+		"y": 108
+	},
+	{ "height": 24, "text": "OK", "width": 42, "x": 1038, "y": 266 }
+]

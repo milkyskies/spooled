@@ -35,6 +35,7 @@ import { SettingsHandlersLive } from "./settings-handlers"
 import { PrintFilesHandlersLive, SlicedFilesHandlersLive } from "./sliced-file-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
+import { PresetBundlesHandlersLive, StudioHandlersLive } from "./studio-handlers"
 import { TasksHandlersLive } from "./task-handlers"
 import { UpkeepHandlersLive } from "./upkeep-handlers"
 import { WorkshopItemsHandlersLive } from "./workshop-item-handlers"
@@ -66,6 +67,8 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PlatesHandlersLive,
 		SlicedFilesHandlersLive,
 		PrintFilesHandlersLive,
+		StudioHandlersLive,
+		PresetBundlesHandlersLive,
 		ActionsHandlersLive,
 		PlateVersionsHandlersLive,
 		QueueHandlersLive,

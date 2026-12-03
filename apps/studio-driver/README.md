@@ -35,19 +35,85 @@ The agent runs in the logged-in session, because cua-driver needs the session's 
 
 Every request carries `Authorization: Bearer <STUDIO_DRIVER_TOKEN>`. A missing or wrong token gets 401.
 
-- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print }, camera: "stopped" | "playing" | "unknown" }`.
+- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots }, camera: "stopped" | "playing" | "unknown" }`.
 - `POST /commands` with `{ kind: "pause" | "resume" | "stop" }` answers 202 `{ id }`. A second command while one runs gets 409 `{ reason }`. A missing Studio, or a Device tab the driver cannot open, gets 503 `{ reason }`.
 - `POST /commands` with `{ kind: "print-prepare", fileUrl, plate }` downloads the sliced `.3mf` from `fileUrl`, opens it in Studio, and opens the Send print job dialog for that plate on talos. It stops there. `plate` counts from 1.
 - `POST /commands` with `{ kind: "print-send", prepareId }` presses Send in that open dialog. `{ kind: "print-cancel", prepareId }` closes the dialog and sends nothing. Both get 503 when Studio is missing, and 409 like any other command.
-- `GET /commands/:id` answers `{ state: "running" | "sent" | "failed", reason?, mapping?, prepareId? }`. A finished print-prepare carries `mapping: [{ filament, colourHex, slot }]` read from the dialog, with `slot` as the dialog writes it ("A2", "Ext", or "-" for a filament Studio could not map) and `colourHex` as `#rrggbb` or null, and the `prepareId` that print-send and print-cancel name.
+- `POST /commands` with `{ kind: "presets-import", fileUrl }`, `{ kind: "presets-delete", names }` or `{ kind: "slot-set", slot, preset }` runs the preset and slot commands below, with the same 202, 409 and 503 answers.
+- `GET /presets/user` answers the user filament presets Studio holds, each `{ name, filamentId }`, read from Studio's user folder. spooled finds the left-over presets in this list.
+- `GET /presets/system?name=` answers one of Studio's system presets with its parents merged in, `{ version, settings }`, or 404. spooled builds its presets on top of these.
+- `GET /commands/:id` answers `{ state: "running" | "sent" | "failed", error?, mapping?, prepareId? }`. A failed command carries `error`, described in "Failures" below. A finished print-prepare carries `mapping: [{ filament, colourHex, slot }]` read from the dialog, with `slot` as the dialog writes it ("A2", "Ext", or "-" for a filament Studio could not map) and `colourHex` as `#rrggbb` or null, and the `prepareId` that print-send and print-cancel name.
 
 `sent` means the click and any confirmation went through. Only the printer's own report proves the printer obeyed, and spooled waits for that report. For print-send, `sent` means Studio closed its dialog after Send, which Studio does once the job reached the printer.
 
-A print-send or print-cancel fails with a reason when its `prepareId` is unknown, already sent or cancelled, or replaced by a newer print-prepare, or when the dialog is no longer open. While a prepared dialog is open, pause, resume and stop fail, because the dialog is modal and blocks Studio's other windows.
+A print-send or print-cancel fails when its `prepareId` is unknown, already sent or cancelled, or replaced by a newer print-prepare, or when the dialog is no longer open. While a prepared dialog is open, pause, resume and stop fail, because the dialog is modal and blocks Studio's other windows.
+
+## Failures
+
+Every failed command answers `{ state: "failed", error: { kind, message, retry, fix?, detail? } }`. spooled passes the same object on through its HTTP API, its MCP tools and the printer card, and stores each one in its failure log (`GET /api/studio/failures`, MCP `ListDriverFailures`).
+
+- `message` says what happened, in words for the owner.
+- `retry` is `safe` when sending the same command again cannot double its effect, `after-fix` when it fails again until someone does what `fix` says, and `never` when repeating it is wrong, such as a send that may already have reached the printer.
+- `fix` says what the owner or an agent should do first.
+- `detail` holds named facts as text: a dialog's words, the asked and ticked presets, cua-driver's output, and the paths of the evidence saved below.
+
+| kind                | retry     | When                                                                                                                                                             |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StudioMissing`     | after-fix | Studio is not running or shows no main window.                                                                                                                   |
+| `Busy`              | safe      | Another command holds Studio.                                                                                                                                    |
+| `DialogOpen`        | after-fix | Studio shows a dialog the driver did not open or cannot answer. `detail.dialog` has its text.                                                                    |
+| `ControlMissing`    | never     | A control the driver finds by its label is gone after a Studio update. The code needs a fix, and spooled sends the self-check's phone alert.                     |
+| `SelectionMismatch` | after-fix | Batch Preset Management ticked other presets than the command named. Nothing was deleted.                                                                        |
+| `NotConfirmed`      | safe      | The driver pressed what it should, but Studio never showed the result in time. spooled reports it as `never` for print-send until it has read the printer again. |
+| `PrinterRefused`    | after-fix | Studio or the printer said no: a busy printer, a grey Send, a pre-print warning.                                                                                 |
+| `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                                                                                         |
+| `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                                                                                                      |
+| `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.                                                                              |
+
+spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
+
+On every failure the driver saves a screenshot and the accessibility tree of each Studio window on screen into a folder under `STUDIO_DRIVER_EVIDENCE_PATH` (default `~/Library/Logs/spooled-studio-driver-evidence`), and names the files in `detail`. It keeps the last 50 folders.
+
+## Filament presets
+
+spooled builds a `.bbsflmt`, a zip of preset JSON files, from the studio filaments it lists, each on top of its Studio system preset. The driver reads Studio's preset folders directly: user presets in `~/Library/Application Support/BambuStudio/user/<user id>/filament/base/`, system presets in `.../system/BBL/`.
+
+### presets-import
+
+1. **Download.** The driver saves the bundle from `fileUrl` and reads the presets inside.
+2. **Open the panel.** It presses File > Import > Import Configs through System Events, which reaches Studio's closed menus without bringing Studio to the front.
+3. **Pick the file.** The macOS file panel opens in a folder Studio remembers, and Cmd+Shift+G does not open its go-to sheet while Studio is in the background. So the driver copies the bundle into the folder the panel shows, chooses it by name, and removes the copy when Studio has read it. A panel showing a folder Studio's settings do not name fails as BadRequest.
+4. **Answer Studio.** "Overwrite config" is answered with Yes to All, so the file's presets replace any of the same name. "Import result" is answered with OK. Any other dialog fails as DialogOpen with its text.
+5. **Check the folder.** `sent` only when Studio's user folder holds every preset of the file with the file's settings. Studio rewrites values as it saves (`"10.0"` as `10`, one value as one per nozzle), and those count as the same. Otherwise NotConfirmed with the missing and differing presets in `detail`.
+
+### presets-delete
+
+1. **Check the names.** Every name must be a user preset Studio holds, or the command fails as BadRequest before Studio is touched. spooled refuses any name it still lists before it calls the driver.
+2. **Open the manager.** File > Batch Preset Management opens "Management user presets" on its Printer presets tab. Its tabs are drawn, so the driver clicks the "Filament presets" text it reads from the screenshot.
+3. **Tick exactly the names.** The window can open with presets already ticked, so the driver clears every tick first, ticks the named rows, and reads the ticks back through System Events. cua-driver's tree leaves out a checkbox's value. Group rows tick themselves when all their presets are ticked, so only rows that are presets count.
+4. **Refuse any difference.** A ticked set other than `names` unticks everything, closes the window and fails as SelectionMismatch with `detail.asked` and `detail.ticked`.
+5. **Delete.** The driver presses the drawn Delete. Studio asks "N Filament Preset will be deleted." in a modal over the manager. The driver presses Cancel and fails as SelectionMismatch when N is not the number of names. Otherwise it presses Delete, and presses again only while the dialog stays open: on 2026-12-03 it ignored the first posted click and took the second.
+6. **Check the folder.** `sent` only once the named presets' files are gone. A preset the command did not name that disappeared too fails the command as DriverCrashed with `detail.lost`.
+
+On 2026-12-03, during the first real delete test, the manager opened with `GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle` ticked, and that preset was lost from Studio. Re-importing fab's bundle restored it. The tests keep that case: a window that opens with another preset ticked deletes only the named one.
+
+## slot-set
+
+`{ kind: "slot-set", slot: "A1".."A4" | "Ext", preset }` sets an AMS slot's filament on the Device tab, the way the owner does by hand. The steps come from Studio's source (`AMSItem.cpp`, `AMSMaterialsSetting.cpp`, `FilamentSelectDialog.cpp`).
+
+1. **Check the preset.** It must be a user preset Studio holds, or the command fails as BadRequest. Studio lists a user preset in the slot dialog only when it inherits nothing, names the X2D in `compatible_printers` and has a `filament_id`, which spooled's presets do.
+2. **Find the slot.** The slot's name ("A2") is drawn above the slot, and the driver reads it from the Device page's screenshot. The name is AMSrefresh, whose click re-reads the spool's RFID, so the driver never clicks it.
+3. **Open AMS Materials Setting.** The slot and its pencil are drawn, with no accessibility element. The driver clicks the slot's body 48 points below the name's centre to select it, then the pencil strip 78 points below. Load and Unload sit at least 59 points below that strip.
+4. **Choose the filament.** If AMS Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
+5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when AMS Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
+
+Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the AMS report to show that slot's `tray_info_idx` equal to the preset's `filament_id`.
 
 ## Self-check
 
 `pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when Studio or any control is missing or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
+
+`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
 
 `print` is `found` when Studio's program is at `STUDIO_APP_PATH`, because the driver hands files to Studio through it. The print button and the Send print job dialog live on Studio's Prepare and Preview tabs, and the self-check stays on the Device tab, so a renamed print button or dialog shows up only as a failed print-prepare with its reason.
 
@@ -80,7 +146,7 @@ Studio's Device tab has a Camera panel that plays the printer's camera. While it
 
 Text is read with macOS Vision through the small Swift helper in `ocr/`. Vision ships with macOS, so the Mac needs nothing from Homebrew, and Vision reads Studio's small anti-aliased interface text reliably and returns a box for every line, which the click needs. Tesseract would add a dependency and misreads small interface text more often.
 
-cua-driver clicks in the coordinates of its own screenshots, which are scaled so the long side fits `max_image_dimension` (1568 by default). The driver reads that setting and scales the full-resolution boxes from Vision to match.
+cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's screenshot and turns them into screen points by the display's backing scale, so the driver clicks Vision's boxes as they are. Earlier cua-driver versions scaled clicks to `max_image_dimension`; with that, a click on Studio's main window, wider than 1568 pixels, landed at half the distance, and the Device tab ignored it on 2026-12-03.
 
 ## Tests
 
@@ -88,11 +154,13 @@ cua-driver clicks in the coordinates of its own screenshots, which are scaled so
 
 ## Not yet verified on the real printer
 
+- **slot-set is UNVERIFIED.** On 2026-12-03 Studio had lost its cloud connection and showed "No printer", so the Device tab had no AMS. The click offsets, the Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
+- presets-import and presets-delete ran end to end on the real Studio on 2026-12-03: a throwaway preset was imported and deleted, and the seven real presets were untouched.
+
 - Pause, Resume and Stop have never been pressed on the real Studio, so their confirmations, if any, are unknown. The first real test is a small test print the owner starts.
 - The driver's own camera stop: the stop button was clicked at the point the driver computes on 2026-12-03 and the panel stopped, but the driver's code has only found that point in saved screenshots, because the panel was already stopped afterwards.
 - How soon Studio restarts the Camera panel by itself. It stayed stopped on the Device tab for the 5 minutes watched.
 - Whether Pause and Stop stay in the accessibility tree while the printer is idle.
-- Opening the Device tab by its text: the tab was already open on 2026-12-03, so the click was tested against a saved screenshot only.
 - **Every step of starting a print is UNVERIFIED.** Nothing has opened a file, pressed Print plate, or pressed Send in the real Studio. The steps come from Studio's source and from read-only snapshots. The first real send runs with the owner watching. These are the parts most likely to need a fix:
   - Whether `BambuStudio --single-instance <file>` hands the file to the running Studio and exits, and whether Studio raises its window when it does.
   - Whether the Send print job dialog's painted text and the filament boxes read cleanly through Vision, and how an X2D's two nozzles lay out the boxes.

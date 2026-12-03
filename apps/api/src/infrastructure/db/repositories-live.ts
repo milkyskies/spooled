@@ -10,6 +10,7 @@ import { CompetitorSnapshotRepositoryLive } from "./competitor-snapshot-reposito
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { DesignSizeRepositoryLive } from "./design-size-repository"
+import { DriverFailureRepositoryLive } from "./driver-failure-repository"
 import { ExpenseRepositoryLive } from "./expense-repository"
 import { FilamentRepositoryLive } from "./filament-repository"
 import { FilamentTestRepositoryLive } from "./filament-test-repository"
@@ -76,6 +77,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	PrinterSampleRepositoryLive,
 	PlateRepositoryLive,
 	PlateClearanceRepositoryLive,
+	DriverFailureRepositoryLive,
 	PlateVersionRepositoryLive,
 	QueueRepositoryLive,
 	RunningPrintRepositoryLive,

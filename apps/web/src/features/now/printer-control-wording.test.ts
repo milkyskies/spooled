@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest"
+import { canRetry, type DriverFailure } from "@/models/driver-failure"
 import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
@@ -10,8 +11,15 @@ import {
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
 	kind: "pause",
 	state: "pending",
-	reason: undefined,
+	error: undefined,
 	...overrides,
+})
+
+const failure = (retry: DriverFailure["retry"]): DriverFailure => ({
+	kind: "NotConfirmed",
+	message: "Studio didn't get the command through",
+	retry,
+	fix: "Look at Studio's window to see what it did",
 })
 
 const control = (latest: PrinterCommand): PrinterControl => ({ setUp: true, command: latest })
@@ -33,11 +41,17 @@ describe("printer control wording", () => {
 	})
 
 	it("shows a failed pause while the print still runs, and drops it once the print has ended", () => {
-		const failed = control(
-			command({ state: "failed", reason: "Studio didn't get the command through" }),
-		)
+		const failed = control(command({ state: "failed", error: failure("safe") }))
 
-		expect(failedCommand(failed, "printing")?.reason).toBe("Studio didn't get the command through")
+		expect(failedCommand(failed, "printing")?.error?.message).toBe(
+			"Studio didn't get the command through",
+		)
 		expect(failedCommand(failed, "finished")).toBeUndefined()
+	})
+
+	it("offers Retry only when sending the command again is safe", () => {
+		expect(canRetry(failure("safe"))).toBe(true)
+		expect(canRetry(failure("after-fix"))).toBe(false)
+		expect(canRetry(failure("never"))).toBe(false)
 	})
 })

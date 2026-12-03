@@ -25,6 +25,7 @@ import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
+import { Retry } from "../../domain/models/driver-failure"
 import { ExpenseCategory } from "../../domain/models/expense"
 import { materialPattern, studioIdPattern } from "../../domain/models/filament"
 import { FilamentLimitsBasis, maxFlowLimitMm3PerS } from "../../domain/models/filament-limits"
@@ -1422,5 +1423,24 @@ export const plateClearanceTable = pgTable(
 	(table) => [
 		check("plate_clearance_state_check", isOneOf(table.state, PlateClearanceState.literals)),
 		index("plate_clearance_at_idx").on(table.at),
+	],
+)
+
+// Every driver command that failed, newest last. Rows are never changed.
+export const driverFailureTable = pgTable(
+	"driver_failure",
+	{
+		id: uuid("id").primaryKey(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+		command: jsonb("command").notNull(),
+		kind: text("kind").notNull(),
+		message: text("message").notNull(),
+		retry: text("retry").notNull(),
+		fix: text("fix"),
+		detail: jsonb("detail"),
+	},
+	(table) => [
+		check("driver_failure_retry_check", isOneOf(table.retry, Retry.literals)),
+		index("driver_failure_at_idx").on(table.at),
 	],
 )

@@ -1,16 +1,30 @@
 import { readFileSync } from "node:fs"
 import { Duration, Effect, Layer, Option, Schema } from "effect"
+import { PNG } from "pngjs"
+import { importMenu, managerMenu, managerTitle } from "../application/use-case/presets"
+import {
+	belowName,
+	pencilBelowName,
+	selectTitle,
+	settingTitle,
+	slotBodyBelowName,
+} from "../application/use-case/slot-set"
+import { fileUnavailable } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
-import { CuaDriver, type Screenshot, TextReader } from "../domain/services/cua-driver"
+import { AppControls, type Checkbox, type OpenPanel } from "../domain/services/app-controls"
+import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
+import { Evidence } from "../domain/services/evidence"
+import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
-import { TextLine } from "../domain/services/screen-text"
+import { clickPoint, TextLine } from "../domain/services/screen-text"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
 	MemoryPreparedPrintsLive,
 	StudioLockLive,
 } from "../infrastructure/memory-command-store"
+import { pngSize } from "../infrastructure/png-size"
 import { preprintCheckShot, sendReadyShot } from "./print-dialogs"
 
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/${name}`, import.meta.url))
@@ -61,6 +75,106 @@ export const lightDialogShot: Shot = {
 	lines: ocrFixture("light-dialog.ocr.json"),
 }
 
+const shotFixture = (name: string): Shot => {
+	const png = new Uint8Array(fixture(`${name}.png`))
+
+	return { png, ...pngSize(png), lines: ocrFixture(`${name}.ocr.json`) }
+}
+
+// Studio's preset windows as they looked on 2026-12-03, saved while the driver imported and deleted a throwaway preset.
+export const managerPrinterShot = shotFixture("presets/manager-printer-tab")
+export const managerFilamentShot = shotFixture("presets/manager-filament-tab")
+export const managerFilamentTree = fixture("presets/manager-filament-tab.tree.md").toString("utf8")
+export const deleteConfirmShot = shotFixture("presets/delete-confirm")
+export const overwriteShot = shotFixture("presets/overwrite-config")
+export const importResultShot = shotFixture("presets/import-result")
+
+export const managerWindowId = 31700
+export const panelWindowId = 31800
+export const settingWindowId = 31900
+export const pickerWindowId = 32000
+
+const textLine = (text: string, x: number, y: number, width: number, height = 28): TextLine => ({
+	text,
+	x,
+	y,
+	width,
+	height,
+})
+
+const blankPng = (() => {
+	const image = new PNG({ width: 700, height: 500 })
+
+	image.data.fill(60)
+
+	return PNG.sync.write(image)
+})()
+
+// A drawn window the fake reads back by its text alone. Each shot gets its own bytes, because the fake reader finds a shot's lines by its PNG.
+const drawnShot = (lines: ReadonlyArray<TextLine>): Shot => ({
+	png: new Uint8Array(blankPng),
+	width: 700,
+	height: 500,
+	lines,
+})
+
+export const slotNames = ["A1", "A2", "A3", "A4", "Ext"] as const
+
+// The Device page with the AMS slot names drawn under the camera, where AMSControl puts them. Their places are made up: the real Device tab has not been seen with the AMS since the driver learned slots.
+export const deviceSlotsShot: Shot = {
+	...cameraStoppedShot,
+	png: new Uint8Array(cameraStoppedShot.png),
+	lines: [
+		...cameraStoppedShot.lines,
+		...slotNames.map((name, index) => textLine(name, 1880 - 400 + index * 70, 700, 30, 24)),
+	],
+}
+
+// Vision misreads Japanese in Studio's small text, and keeps the Latin words.
+const garbled = (text: string) => text.replace(/[^ -~]+/gu, "#")
+
+// The checkboxes of the Filament presets tab as the saved accessibility tree lists them: each AXCheckBox takes its label from the AXStaticText that follows it.
+export const checkboxesOf = (tree: string): Array<Checkbox> => {
+	const rows = tree.split("\n")
+
+	return rows.flatMap((row, index) => {
+		if (!row.includes("AXCheckBox")) return []
+
+		const label = /AXStaticText = "([^"]*)"/u.exec(rows[index + 1] ?? "")?.[1] ?? ""
+
+		return [{ label, ticked: false }]
+	})
+}
+
+const isPresetRow = (box: Checkbox) => box.label.includes(" @")
+
+// Studio ticks a filament's group row by itself when every preset under it is ticked.
+const followGroups = (rows: Array<Checkbox>) => {
+	for (let index = 0; index < rows.length; index++) {
+		const row = rows[index]
+
+		if (row === undefined || isPresetRow(row) || row.label === "" || row.label === "Select All")
+			continue
+
+		const children: Array<Checkbox> = []
+
+		for (let next = index + 1; next < rows.length; next++) {
+			const child = rows[next]
+
+			if (child === undefined || !isPresetRow(child)) break
+
+			children.push(child)
+		}
+
+		rows[index] = { ...row, ticked: children.length > 0 && children.every((child) => child.ticked) }
+	}
+}
+
+export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPreset> =>
+	rows
+		.filter(isPresetRow)
+		.map((row, index) => ({ name: row.label, settings: { filament_id: `P0000${index}` } }))
+
 export type FakeStudio = {
 	running: boolean
 	tree: string
@@ -88,6 +202,53 @@ export type FakeStudio = {
 	sendDialog: Option.Option<Shot>
 	onSend: "closes" | "fails" | "preprint"
 	preprintShot: Shot
+	// Studio's user folder.
+	presetFiles: Array<FilamentPreset>
+	// The presets inside the .bbsflmt the import downloads.
+	bundle: ReadonlyArray<FilamentPreset>
+	// How Studio saves an imported preset.
+	saveAs: (preset: FilamentPreset) => FilamentPreset
+	downloadFails: boolean
+	menuPresses: Array<string>
+	// The Filament presets tab's checkboxes the next time Batch Preset Management opens.
+	managerRows: Array<Checkbox>
+	manager: Option.Option<{ tab: "printer" | "filament"; rows: Array<Checkbox> }>
+	// Checkboxes whose tick a click does not change.
+	stuckRows: ReadonlySet<number>
+	toggles: Array<number>
+	// Leaves the deleted presets' files in place.
+	deleteKeepsFiles: boolean
+	// Clicks on the delete confirmation that Studio ignores before one takes, as the real one ignored the first.
+	confirmIgnores: number
+	// Presets whose files Studio also removes on a delete, as a broken Studio might.
+	deleteAlsoRemoves: ReadonlyArray<string>
+	panel: Option.Option<OpenPanel>
+	// Folder names Studio remembers, so the bundle can be put there.
+	panelFolders: ReadonlyArray<string>
+	placed: Array<string>
+	removed: Array<string>
+	evidence: Array<string>
+	// Fails every cua-driver call with this reason.
+	driverFails: Option.Option<string>
+	// Each slot's filament as AMS Materials Setting shows it, by alias.
+	slotFilaments: Map<string, string>
+	// The slot whose AMS Materials Setting is open, and the filament its field shows.
+	setting: Option.Option<{ slot: string; chosen: string }>
+	picker: Option.Option<{
+		tab: "manager" | "system"
+		brand: string | undefined
+		picked: string | undefined
+	}>
+	selectedSlot: string | undefined
+	// Slot names clicked, which on the real Device tab re-reads the spool's RFID.
+	refreshedSlots: Array<string>
+	// False when the pencil sits somewhere other than the driver computes.
+	pencilOpens: boolean
+	// Shows Studio's tip that a slot cannot change while printing.
+	settingRefuses: boolean
+	// Keeps AMS Materials Setting open after Confirm.
+	confirmKeepsOpen: boolean
+	slotsSent: Array<{ slot: string; filament: string }>
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -111,6 +272,33 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	sendDialog: Option.none(),
 	onSend: "closes",
 	preprintShot: preprintCheckShot,
+	presetFiles: heldPresetsOf(checkboxesOf(managerFilamentTree)),
+	bundle: [],
+	saveAs: (preset) => preset,
+	downloadFails: false,
+	menuPresses: [],
+	managerRows: checkboxesOf(managerFilamentTree),
+	manager: Option.none(),
+	stuckRows: new Set(),
+	toggles: [],
+	deleteKeepsFiles: false,
+	deleteAlsoRemoves: [],
+	confirmIgnores: 0,
+	panel: Option.none(),
+	panelFolders: ["prints"],
+	placed: [],
+	removed: [],
+	evidence: [],
+	driverFails: Option.none(),
+	slotFilaments: new Map([["A2", "GENESIS PLA+ 白"]]),
+	setting: Option.none(),
+	picker: Option.none(),
+	selectedSlot: undefined,
+	refreshedSlots: [],
+	pencilOpens: true,
+	settingRefuses: false,
+	confirmKeepsOpen: false,
+	slotsSent: [],
 	...overrides,
 })
 
@@ -127,9 +315,62 @@ const dialogWindow = (title: string): StudioWindow => ({
 const showsPrintButton = (tree: string) => tree.includes('"Print plate"')
 
 // Stands in for cua-driver and Vision with saved trees and screenshots, and records every press and click.
+const managerWindow: StudioWindow = {
+	window_id: managerWindowId,
+	title: managerTitle,
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 788, height: 567 },
+}
+
+const settingWindow: StudioWindow = {
+	window_id: settingWindowId,
+	title: settingTitle,
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 350, height: 250 },
+}
+
+const pickerWindow: StudioWindow = {
+	window_id: pickerWindowId,
+	title: selectTitle,
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 350, height: 250 },
+}
+
+const panelWindow: StudioWindow = {
+	window_id: panelWindowId,
+	title: "Open",
+	layer: 8,
+	is_on_screen: true,
+	bounds: { width: 880, height: 448 },
+}
+
+// Whether a click in cua-driver's click space lands on the centre of the line of that text.
+const hits = (shot: Shot, text: string | RegExp, x: number, y: number) =>
+	shot.lines.some((line) => {
+		if (typeof text === "string" ? line.text !== text : !text.test(line.text)) return false
+
+		const point = clickPoint(line)
+
+		return point.x === x && point.y === y
+	})
+
 export const fakeStudioLayer = (studio: FakeStudio) => {
+	const managerShot = () =>
+		Option.match(studio.manager, {
+			onNone: () => emptyShot,
+			onSome: ({ tab }) => (tab === "filament" ? managerFilamentShot : managerPrinterShot),
+		})
 	const shotFor = (windowId: number) => {
 		if (windowId === dialogWindowId) return Option.getOrElse(studio.dialog, () => studio.mainShot)
+
+		if (windowId === managerWindowId) return managerShot()
+
+		if (windowId === settingWindowId) return settingShot()
+
+		if (windowId === pickerWindowId) return pickerShot()
 
 		if (windowId === sendWindowId) return Option.getOrElse(studio.sendDialog, () => emptyShot)
 
@@ -137,9 +378,254 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	}
 	const shots = () => [
 		studio.mainShot,
+		managerShot(),
+		...drawn,
 		...Option.toArray(studio.dialog),
 		...Option.toArray(studio.sendDialog),
 	]
+
+	const showDialog = (title: string, shot: Shot) => {
+		studio.dialog = Option.some(shot)
+		studio.dialogTitle = title
+	}
+
+	const closeDialog = () => {
+		studio.dialog = Option.none()
+		studio.dialogTitle = infoDialogTitle
+	}
+
+	const importBundle = () => {
+		const names = new Set(studio.bundle.map((preset) => preset.name))
+
+		studio.presetFiles = [
+			...studio.presetFiles.filter((preset) => !names.has(preset.name)),
+			...studio.bundle.map(studio.saveAs),
+		]
+		showDialog("Import result", importResultShot)
+	}
+
+	const deleteTicked = () => {
+		const rows = Option.match(studio.manager, { onNone: () => [], onSome: ({ rows }) => rows })
+		const ticked = new Set(
+			rows.filter((row) => row.ticked && isPresetRow(row)).map((row) => row.label),
+		)
+
+		if (!studio.deleteKeepsFiles)
+			studio.presetFiles = studio.presetFiles.filter(
+				(preset) => !ticked.has(preset.name) && !studio.deleteAlsoRemoves.includes(preset.name),
+			)
+
+		studio.manager = Option.map(studio.manager, (manager) => ({
+			...manager,
+			rows: manager.rows.filter((row) => !ticked.has(row.label)),
+		}))
+	}
+
+	const drawn: Array<Shot> = []
+
+	const mainBounds = () =>
+		savedWindows.find((window) => window.window_id === mainWindowId)?.bounds ?? {
+			width: 0,
+			height: 0,
+		}
+
+	const draw = (lines: ReadonlyArray<TextLine>) => {
+		const shot = drawnShot(lines)
+
+		drawn.push(shot)
+
+		return shot
+	}
+
+	const settingShot = () =>
+		Option.match(studio.setting, {
+			onNone: () => emptyShot,
+			onSome: ({ chosen }) =>
+				draw([
+					textLine(settingTitle, 20, 10, 300),
+					textLine("Filament", 40, 100, 100),
+					textLine(garbled(chosen), 200, 100, 300),
+					...(studio.settingRefuses
+						? [
+								textLine(
+									"Tip: Setting AMS slot information while printing is not supported",
+									40,
+									300,
+									600,
+								),
+							]
+						: [textLine("Confirm", 400, 420, 100), textLine("Close", 540, 420, 80)]),
+				]),
+		})
+
+	const pickerRows = () =>
+		Option.match(studio.picker, {
+			onNone: () => [],
+			onSome: ({ brand }) =>
+				brand === undefined
+					? []
+					: studio.presetFiles
+							.filter((preset) => [preset.settings.filament_vendor].flat()[0] === brand)
+							.map((preset) => preset.name.replace(/\s*@.*$/u, "")),
+		})
+
+	const pickerShot = () =>
+		Option.match(studio.picker, {
+			onNone: () => emptyShot,
+			onSome: ({ tab }) =>
+				draw([
+					textLine(selectTitle, 20, 10, 200),
+					textLine("Filament Manager", 20, 50, 150),
+					textLine("System presets", 200, 50, 150),
+					...(tab === "system"
+						? [
+								...[
+									...new Set(
+										studio.presetFiles.map((preset) =>
+											String([preset.settings.filament_vendor].flat()[0]),
+										),
+									),
+								].map((brand, index) => textLine(brand, 20, 100 + index * 40, 120)),
+								...pickerRows().map((alias, index) =>
+									textLine(garbled(alias), 200, 100 + index * 40, 400),
+								),
+							]
+						: []),
+					textLine("Confirm", 400, 440, 100),
+					textLine("Close", 540, 440, 80),
+				]),
+		})
+
+	const hitLine = (shot: Shot, x: number, y: number) =>
+		shot.lines.find((line) => {
+			const point = clickPoint(line)
+
+			return point.x === x && point.y === y
+		})
+
+	const clickSlots = (windowId: number, x: number, y: number) => {
+		if (windowId === mainWindowId) {
+			for (const name of studio.mainShot.lines) {
+				const at = (points: number) => belowName(name, studio.mainShot, mainBounds().width, points)
+				const body = at(slotBodyBelowName)
+				const pencil = at(pencilBelowName)
+
+				if (body.x === x && body.y === y) studio.selectedSlot = name.text
+
+				if (
+					pencil.x === x &&
+					pencil.y === y &&
+					studio.pencilOpens &&
+					studio.selectedSlot === name.text
+				)
+					studio.setting = Option.some({
+						slot: name.text,
+						chosen: studio.slotFilaments.get(name.text) ?? "",
+					})
+
+				if (
+					slotNames.some((slot) => slot === name.text) &&
+					clickPoint(name).x === x &&
+					clickPoint(name).y === y
+				)
+					studio.refreshedSlots.push(name.text)
+			}
+
+			return studio.mainShot === deviceSlotsShot
+		}
+
+		if (windowId === settingWindowId && Option.isSome(studio.setting)) {
+			const text = hitLine(settingShot(), x, y)?.text
+			const setting = studio.setting.value
+
+			if (text === "Close") studio.setting = Option.none()
+
+			if (text === "Confirm" && !studio.confirmKeepsOpen) {
+				studio.slotsSent.push({ slot: setting.slot, filament: setting.chosen })
+				studio.setting = Option.none()
+			}
+
+			if (text === garbled(setting.chosen))
+				studio.picker = Option.some({ tab: "manager", brand: undefined, picked: undefined })
+
+			return true
+		}
+
+		if (windowId === pickerWindowId && Option.isSome(studio.picker)) {
+			const picker = studio.picker.value
+			const text = hitLine(pickerShot(), x, y)?.text
+
+			if (text === "System presets") studio.picker = Option.some({ ...picker, tab: "system" })
+			else if (text === "Close") studio.picker = Option.none()
+			else if (text === "Confirm") {
+				if (picker.picked !== undefined)
+					studio.setting = Option.map(studio.setting, (setting) => ({
+						...setting,
+						chosen: picker.picked ?? setting.chosen,
+					}))
+
+				studio.picker = Option.none()
+			} else if (text !== undefined) {
+				const rowY = hitLine(pickerShot(), x, y)?.y
+				const row = pickerRows().find((_alias, index) => 100 + index * 40 === rowY && x > 200)
+
+				studio.picker = Option.some(
+					row === undefined ? { ...picker, brand: text } : { ...picker, picked: row },
+				)
+			}
+
+			return true
+		}
+
+		return false
+	}
+
+	// The preset windows' drawn buttons. Answers whether the click was one of them.
+	const clickPresetWindows = (windowId: number, x: number, y: number) => {
+		if (windowId === managerWindowId) {
+			if (hits(managerPrinterShot, /^Filament presets/u, x, y))
+				studio.manager = Option.map(studio.manager, (manager) => ({ ...manager, tab: "filament" }))
+
+			if (hits(managerFilamentShot, "Delete", x, y))
+				showDialog("Bambu Studio - Delete", deleteConfirmShot)
+
+			return true
+		}
+
+		if (windowId !== dialogWindowId) return false
+
+		switch (studio.dialogTitle) {
+			case "Bambu Studio - Delete":
+				if (studio.confirmIgnores > 0) {
+					studio.confirmIgnores -= 1
+
+					return true
+				}
+
+				if (hits(deleteConfirmShot, "Delete", x, y)) deleteTicked()
+
+				closeDialog()
+
+				return true
+			case "Overwrite config":
+				if (hits(overwriteShot, "Yes to All", x, y)) importBundle()
+				else closeDialog()
+
+				return true
+			case "Import result":
+				if (hits(importResultShot, "OK", x, y)) closeDialog()
+
+				return true
+			default:
+				return false
+		}
+	}
+
+	const failing = <A>(effect: Effect.Effect<A>): Effect.Effect<A, DriverError> =>
+		Option.match(studio.driverFails, {
+			onNone: () => effect,
+			onSome: (reason) => Effect.fail(new DriverError({ reason })),
+		})
 
 	const clickSendDialog = (x: number, y: number) => {
 		const send = studio.sendDialog.pipe(
@@ -179,8 +665,27 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 						: window,
 				),
 				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
+				...Option.toArray(Option.as(studio.manager, managerWindow)),
+				...Option.toArray(Option.as(studio.panel, panelWindow)),
+				...Option.toArray(Option.as(studio.setting, settingWindow)),
+				...Option.toArray(Option.as(studio.picker, pickerWindow)),
 			]),
-		windowTree: () => Effect.sync(() => studio.tree),
+		windowTree: (_pid, windowId) =>
+			failing(
+				Effect.sync(() => {
+					if (windowId === settingWindowId)
+						return Option.match(studio.setting, {
+							onNone: () => "",
+							onSome: ({ chosen }) =>
+								`- AXApplication "Bambu Studio"\n  - [0] AXWindow "${settingTitle}"\n    - AXStaticText = "Filament"\n    - AXStaticText = "${chosen}"`,
+						})
+
+					if (windowId === pickerWindowId)
+						return `- AXApplication "Bambu Studio"\n  - [0] AXWindow "${selectTitle}"`
+
+					return studio.tree
+				}),
+			),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
 		pressElement: (_pid, _windowId, index) =>
 			Effect.sync(() => {
@@ -198,6 +703,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.clicks.push({ windowId, x, y })
 
+				if (clickPresetWindows(windowId, x, y)) return
+
+				if (clickSlots(windowId, x, y)) return
+
 				if (windowId === mainWindowId && studio.tree !== studio.deviceTree)
 					studio.tree = studio.deviceTree
 				else if (windowId === mainWindowId && studio.mainShot === cameraPlayingShot)
@@ -210,7 +719,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (windowId === sendWindowId) clickSendDialog(x, y)
 			}),
-		maxImageDimension: Effect.succeed(1568),
 		pressKey: (_pid, key) =>
 			Effect.sync(() => {
 				studio.keys.push(key)
@@ -234,6 +742,113 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		studioInstalled: Effect.sync(() => studio.studioInstalled),
 	})
 
+	const controls = AppControls.of({
+		pressMenuItem: (_pid, path) =>
+			Effect.sync(() => {
+				studio.menuPresses.push(path.join(" > "))
+
+				if (path.join(">") === managerMenu.join(">"))
+					studio.manager = Option.some({
+						tab: "printer",
+						rows: studio.managerRows.map((row) => ({ ...row })),
+					})
+
+				if (path.join(">") === importMenu.join(">"))
+					studio.panel = Option.some({ folder: "prints", files: ["holder.3mf"] })
+			}),
+		hasMenuItem: () => Effect.succeed(true),
+		checkboxes: () =>
+			Option.match(studio.manager, {
+				onNone: () => Effect.fail(new DriverError({ reason: "no such window" })),
+				onSome: ({ tab, rows }) =>
+					Effect.succeed(
+						tab === "filament"
+							? rows.map((row) => ({ ...row }))
+							: [
+									{ label: "", ticked: false },
+									{ label: "Select All", ticked: false },
+								],
+					),
+			}),
+		toggleCheckbox: (_pid, _title, position) =>
+			Effect.sync(() => {
+				studio.toggles.push(position)
+
+				if (studio.stuckRows.has(position) || Option.isNone(studio.manager)) return
+
+				const rows = studio.manager.value.rows
+				const row = rows[position]
+
+				if (row !== undefined) rows[position] = { ...row, ticked: !row.ticked }
+
+				followGroups(rows)
+			}),
+		closeWindow: () =>
+			Effect.sync(() => {
+				studio.manager = Option.none()
+			}),
+		openPanel: () => Effect.sync(() => studio.panel),
+		chooseFile: (_pid, fileName) =>
+			Effect.sync(() => {
+				if (!Option.exists(studio.panel, (panel) => panel.files.includes(fileName))) return false
+
+				studio.panel = Option.none()
+
+				const held = new Set(studio.presetFiles.map((preset) => preset.name))
+
+				if (studio.bundle.some((preset) => held.has(preset.name)))
+					showDialog("Overwrite config", overwriteShot)
+				else importBundle()
+
+				return true
+			}),
+		cancelOpenPanel: () =>
+			Effect.sync(() => {
+				studio.panel = Option.none()
+			}),
+	})
+
+	const presets = PresetFiles.of({
+		download: () =>
+			studio.downloadFails
+				? Effect.fail(
+						fileUnavailable("The preset file could not be fetched: the link answered 404"),
+					)
+				: Effect.succeed({ path: "/tmp/spooled/spooled.bbsflmt", presets: studio.bundle }),
+		placeForPanel: (_path, folderName) =>
+			Effect.sync(() => {
+				if (!studio.panelFolders.includes(folderName)) return Option.none()
+
+				const name = `spooled-presets-${studio.placed.length + 1}.bbsflmt`
+
+				studio.placed.push(name)
+				studio.panel = Option.map(studio.panel, (panel) => ({
+					...panel,
+					files: [...panel.files, name],
+				}))
+
+				return Option.some(`/fab/${folderName}/${name}`)
+			}),
+		removePlaced: (path) =>
+			Effect.sync(() => {
+				studio.removed.push(path)
+			}),
+		userPresets: Effect.sync(() => [...studio.presetFiles]),
+		systemPreset: () => Effect.succeed(Option.none()),
+	})
+
+	const evidence = Evidence.of({
+		capture: (label) =>
+			Effect.sync(() => {
+				studio.evidence.push(label)
+
+				return {
+					screenshot: `/evidence/${label}/main.png`,
+					tree: `/evidence/${label}/main.tree.md`,
+				}
+			}),
+	})
+
 	const reader = TextReader.of({
 		read: (png) => Effect.sync(() => shots().find((shot) => shot.png === png)?.lines ?? []),
 	})
@@ -251,6 +866,9 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			printTimeout: Duration.seconds(2),
 		}),
 		Layer.succeed(PrintFiles, files),
+		Layer.succeed(AppControls, controls),
+		Layer.succeed(PresetFiles, presets),
+		Layer.succeed(Evidence, evidence),
 		MemoryCommandStoreLive,
 		MemoryPreparedPrintsLive,
 		StudioLockLive,

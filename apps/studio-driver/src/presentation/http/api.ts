@@ -1,3 +1,4 @@
+import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import {
 	Command,
@@ -9,6 +10,7 @@ import {
 	StudioUnavailable,
 } from "../../domain/models/command"
 import { Health } from "../../domain/models/health"
+import { HeldPresets, PresetNotFound, SystemPreset } from "../../domain/models/preset"
 
 const DriverGroup = HttpApiGroup.make("driver").add(
 	HttpApiEndpoint.get("health", "/health", { success: Health }),
@@ -27,4 +29,20 @@ const DriverGroup = HttpApiGroup.make("driver").add(
 	}),
 )
 
-export class Api extends HttpApi.make("studio-driver").add(DriverGroup) {}
+// Studio's preset folders on the Mac, which spooled reads to build the presets it imports and to find presets it no longer lists.
+const PresetsGroup = HttpApiGroup.make("presets").add(
+	HttpApiEndpoint.get("heldPresets", "/presets/user", {
+		success: HeldPresets,
+		error: StudioUnavailable.pipe(HttpApiSchema.status(503)),
+	}),
+	HttpApiEndpoint.get("systemPreset", "/presets/system", {
+		query: { name: Schema.String },
+		success: SystemPreset,
+		error: [
+			PresetNotFound.pipe(HttpApiSchema.status(404)),
+			StudioUnavailable.pipe(HttpApiSchema.status(503)),
+		],
+	}),
+)
+
+export class Api extends HttpApi.make("studio-driver").add(DriverGroup).add(PresetsGroup) {}

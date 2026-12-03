@@ -24,8 +24,6 @@ const Windows = Schema.Struct({ windows: Schema.Array(StudioWindow) })
 
 const WindowState = Schema.Struct({ tree_markdown: Schema.String })
 
-const DriverSettings = Schema.fromJsonString(Schema.Struct({ max_image_dimension: Schema.Number }))
-
 const decode =
 	<S extends Schema.Top>(schema: S, tool: string) =>
 	(input: unknown) =>
@@ -117,12 +115,6 @@ export const CuaDriverLive = Layer.effect(
 				),
 			clickAt: (pid, windowId, x, y) =>
 				call("click", { pid, window_id: windowId, x, y }).pipe(Effect.asVoid),
-			maxImageDimension: call("get_config", {}).pipe(
-				Effect.flatMap((envelope) =>
-					decode(DriverSettings, "get_config")(text(envelope).replace(/^[^{]*/u, "")),
-				),
-				Effect.map((settings) => settings.max_image_dimension),
-			),
 			pressKey: (pid, key) => call("press_key", { pid, key }).pipe(Effect.asVoid),
 		})
 	}),

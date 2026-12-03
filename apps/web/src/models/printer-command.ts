@@ -1,3 +1,4 @@
+import { type DriverFailure, driverFailureFromApi } from "@/models/driver-failure"
 import type {
 	PrinterCommandEncoded,
 	PrinterControlStatusEncoded,
@@ -10,7 +11,7 @@ export type PrinterOrder = { readonly kind: PrinterCommandKind }
 export interface PrinterCommand {
 	readonly kind: PrinterCommandKind
 	readonly state: "pending" | "confirmed" | "failed"
-	readonly reason: string | undefined
+	readonly error: DriverFailure | undefined
 }
 
 export interface PrinterControl {
@@ -21,7 +22,7 @@ export interface PrinterControl {
 export const printerCommandFromApi = (dto: PrinterCommandEncoded): PrinterCommand => ({
 	kind: dto.kind,
 	state: dto.state,
-	reason: dto.reason ?? undefined,
+	error: dto.error === null ? undefined : driverFailureFromApi(dto.error),
 })
 
 export const printerControlFromApi = (dto: PrinterControlStatusEncoded): PrinterControl => ({

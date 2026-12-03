@@ -23,14 +23,13 @@ export class CuaDriver extends Context.Service<
 			windowId: number,
 			elementIndex: number,
 		) => Effect.Effect<void, DriverError>
-		// x and y are in cua-driver's click space, the screenshot scaled to maxImageDimension.
+		// x and y are pixels of the window's full-resolution screenshot.
 		readonly clickAt: (
 			pid: number,
 			windowId: number,
 			x: number,
 			y: number,
 		) => Effect.Effect<void, DriverError>
-		readonly maxImageDimension: Effect.Effect<number, DriverError>
 		// Posts one key, such as "escape", to the app's event queue. The app does not need to be in front.
 		readonly pressKey: (pid: number, key: string) => Effect.Effect<void, DriverError>
 	}

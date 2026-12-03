@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Failure } from "./failure"
 
 export const ButtonKind = Schema.Literals(["pause", "resume", "stop"])
 export type ButtonKind = typeof ButtonKind.Type
@@ -26,7 +27,39 @@ export const PrintCancel = Schema.Struct({
 })
 export type PrintCancel = typeof PrintCancel.Type
 
-export const Command = Schema.Union([ButtonCommand, PrintPrepare, PrintSend, PrintCancel])
+// fileUrl links to a .bbsflmt: a zip of filament preset files, the format Studio's File > Import > Import Configs reads.
+export const PresetsImport = Schema.Struct({
+	kind: Schema.Literal("presets-import"),
+	fileUrl: Schema.String,
+})
+export type PresetsImport = typeof PresetsImport.Type
+
+export const PresetsDelete = Schema.Struct({
+	kind: Schema.Literal("presets-delete"),
+	names: Schema.NonEmptyArray(Schema.String.check(Schema.isNonEmpty())),
+})
+export type PresetsDelete = typeof PresetsDelete.Type
+
+// The AMS slots and the external spool holder, as Studio's Device tab names them.
+export const SlotName = Schema.Literals(["A1", "A2", "A3", "A4", "Ext"])
+export type SlotName = typeof SlotName.Type
+
+export const SlotSet = Schema.Struct({
+	kind: Schema.Literal("slot-set"),
+	slot: SlotName,
+	preset: Schema.String.check(Schema.isNonEmpty()),
+})
+export type SlotSet = typeof SlotSet.Type
+
+export const Command = Schema.Union([
+	ButtonCommand,
+	PrintPrepare,
+	PrintSend,
+	PrintCancel,
+	PresetsImport,
+	PresetsDelete,
+	SlotSet,
+])
 export type Command = typeof Command.Type
 
 export const CommandId = Schema.String.check(Schema.isUUID())
@@ -41,10 +74,10 @@ export const SlotMapping = Schema.Struct({
 })
 export type SlotMapping = typeof SlotMapping.Type
 
-// sent means the click and any confirmation went through, not that the printer obeyed. A finished print-prepare also carries the dialog's mapping and the prepareId that print-send and print-cancel name.
+// sent means the click and any confirmation went through, not that the printer obeyed. A finished print-prepare also carries the dialog's mapping and the prepareId that print-send and print-cancel name. A failed command carries its failure.
 export const CommandStatus = Schema.Struct({
 	state: CommandState,
-	reason: Schema.OptionFromOptionalKey(Schema.String),
+	error: Schema.OptionFromOptionalKey(Failure),
 	mapping: Schema.OptionFromOptionalKey(Schema.Array(SlotMapping)),
 	prepareId: Schema.OptionFromOptionalKey(Schema.String),
 })
@@ -52,17 +85,17 @@ export type CommandStatus = typeof CommandStatus.Type
 
 export const CommandAccepted = Schema.Struct({ id: CommandId })
 
+// The command was not taken, because another one holds Studio.
 export class CommandBusy extends Schema.TaggedError<CommandBusy>()("CommandBusy", {
-	reason: Schema.String,
+	error: Failure,
 }) {}
 
+// The command was not taken, because Studio cannot be driven now.
 export class StudioUnavailable extends Schema.TaggedError<StudioUnavailable>()(
 	"StudioUnavailable",
-	{
-		reason: Schema.String,
-	},
+	{ error: Failure },
 ) {}
 
 export class CommandNotFound extends Schema.TaggedError<CommandNotFound>()("CommandNotFound", {
-	reason: Schema.String,
+	id: Schema.String,
 }) {}
