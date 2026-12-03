@@ -48,18 +48,19 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 	)
 }
 
-export const findLampLabel = (lines: ReadonlyArray<TextLine>) =>
-	Option.fromNullishOr(lines.find((line) => normalise(line.text) === "lamp"))
+export type Point = { readonly x: number; readonly y: number }
 
-// A click on a text line lands in cua-driver's click space: the window screenshot scaled down so its long side fits max_image_dimension.
-export const clickPoint = (line: TextLine, image: ImageSize, maxImageDimension: number) => {
+// A point in a full-resolution screenshot, moved to cua-driver's click space: the screenshot scaled down so its long side fits max_image_dimension.
+export const toClickSpace = (point: Point, image: ImageSize, maxImageDimension: number) => {
 	const longSide = Math.max(image.width, image.height)
 	const scale =
 		maxImageDimension > 0 && longSide > maxImageDimension ? maxImageDimension / longSide : 1
-	const point = center(line)
 
 	return { x: Math.round(point.x * scale), y: Math.round(point.y * scale) }
 }
+
+export const clickPoint = (line: TextLine, image: ImageSize, maxImageDimension: number) =>
+	toClickSpace(center(line), image, maxImageDimension)
 
 export type DialogAnswer = Data.TaggedEnum<{
 	// The button that carries out the command.
@@ -69,29 +70,21 @@ export type DialogAnswer = Data.TaggedEnum<{
 }>
 export const DialogAnswer = Data.taggedEnum<DialogAnswer>()
 
-const commandWords = (kind: CommandKind, on: Option.Option<boolean>): ReadonlyArray<RegExp> => {
+const commandWords = (kind: CommandKind): RegExp => {
 	switch (kind) {
 		case "pause":
-			return [/^pause( print(ing)?)?$/u]
+			return /^pause( print(ing)?)?$/u
 		case "resume":
-			return [/^resume( print(ing)?)?$/u]
+			return /^resume( print(ing)?)?$/u
 		case "stop":
-			return [/^stop( print(ing)?)?$/u]
-		case "light":
-			return Option.match(on, {
-				onNone: () => [/^(still )?turn (it |the lights? )?(on|off)$/u],
-				onSome: (wanted) =>
-					wanted
-						? [/^(still )?turn (it |the lights? )?on$/u]
-						: [/^(still )?turn (it |the lights? )?off$/u],
-			})
+			return /^stop( print(ing)?)?$/u
 	}
 }
 
 // OK, Yes and Confirm carry out the command only beside a way out. A dialog with OK alone is a message, such as an error.
 const genericConfirm = /^(ok|yes|confirm)$/u
 const wayOut = /^(cancel|no|keep it (on|off))$/u
-const dismissal = /^(ok|cancel|close|no)$/u
+const dismissal = /^(ok|cancel|close|no|keep it (on|off))$/u
 
 // The dialog's words without its title. Single characters are icons read as letters.
 export const dialogText = (lines: ReadonlyArray<TextLine>) =>
@@ -101,18 +94,14 @@ export const dialogText = (lines: ReadonlyArray<TextLine>) =>
 		.filter((text) => text.length > 1)
 		.join(" ")
 
-export const answerDialog = (
-	lines: ReadonlyArray<TextLine>,
-	kind: CommandKind,
-	on: Option.Option<boolean>,
-): DialogAnswer => {
+export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: CommandKind): DialogAnswer => {
 	const body = lines.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
-	const words = commandWords(kind, on)
+	const word = commandWords(kind)
 	const hasWayOut = body.some((line) => wayOut.test(normalise(line.text)))
 	const button = body.find((line) => {
 		const text = normalise(line.text)
 
-		return words.some((word) => word.test(text)) || (hasWayOut && genericConfirm.test(text))
+		return word.test(text) || (hasWayOut && genericConfirm.test(text))
 	})
 
 	if (button !== undefined) return DialogAnswer.Confirm({ button })

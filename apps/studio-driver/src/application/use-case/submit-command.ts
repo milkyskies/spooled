@@ -8,8 +8,22 @@ import {
 } from "../../domain/models/command"
 import { CommandStore, IdGenerator, StudioLock } from "../../domain/repositories/command-store"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { keepCameraStopped } from "./keep-camera-stopped"
 import { type DevicePage, openDevicePage } from "./open-device-page"
 import { CommandFailed, pressControl } from "./press-control"
+
+// A command leaves the Device tab open, so it also stops the Camera panel. A camera that cannot be stopped does not fail the command; the self-check reports it.
+const stopCameraAfter = (page: DevicePage) =>
+	keepCameraStopped(page).pipe(
+		Effect.tap(({ camera }) =>
+			camera === "playing"
+				? Effect.logWarning("Studio's Camera panel is still playing")
+				: Effect.void,
+		),
+		Effect.catchTag("DriverError", (error) =>
+			Effect.logWarning(`Studio's Camera panel could not be checked: ${error.reason}`),
+		),
+	)
 
 const runInBackground = (id: string, command: Command, page: DevicePage) =>
 	Effect.gen(function* () {
@@ -18,30 +32,32 @@ const runInBackground = (id: string, command: Command, page: DevicePage) =>
 		const timing = yield* DriverTiming
 		const seconds = Duration.toSeconds(timing.commandTimeout)
 
-		const outcome = yield* lock.withStudio(pressControl(command, page)).pipe(
-			Effect.catchTag("DriverError", (error) =>
-				Effect.fail(new CommandFailed({ reason: `cua-driver failed: ${error.reason}` })),
-			),
-			Effect.catchDefect((defect) =>
-				Effect.fail(new CommandFailed({ reason: `The driver crashed: ${String(defect)}` })),
-			),
-			Effect.timeoutOrElse({
-				duration: timing.commandTimeout,
-				orElse: () =>
-					Effect.fail(
-						new CommandFailed({
-							reason: `Studio did not finish the command within ${seconds} seconds`,
-						}),
-					),
-			}),
-			Effect.match({
-				onSuccess: (): CommandStatus => ({ state: "sent", reason: Option.none() }),
-				onFailure: (error): CommandStatus => ({
-					state: "failed",
-					reason: Option.some(error.reason),
+		const outcome = yield* lock
+			.withStudio(pressControl(command, page).pipe(Effect.tap(() => stopCameraAfter(page))))
+			.pipe(
+				Effect.catchTag("DriverError", (error) =>
+					Effect.fail(new CommandFailed({ reason: `cua-driver failed: ${error.reason}` })),
+				),
+				Effect.catchDefect((defect) =>
+					Effect.fail(new CommandFailed({ reason: `The driver crashed: ${String(defect)}` })),
+				),
+				Effect.timeoutOrElse({
+					duration: timing.commandTimeout,
+					orElse: () =>
+						Effect.fail(
+							new CommandFailed({
+								reason: `Studio did not finish the command within ${seconds} seconds`,
+							}),
+						),
 				}),
-			}),
-		)
+				Effect.match({
+					onSuccess: (): CommandStatus => ({ state: "sent", reason: Option.none() }),
+					onFailure: (error): CommandStatus => ({
+						state: "failed",
+						reason: Option.some(error.reason),
+					}),
+				}),
+			)
 
 		yield* store.save(id, outcome)
 	}).pipe(Effect.ensuring(CommandStore.use((store) => store.release)))

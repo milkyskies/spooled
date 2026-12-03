@@ -7,14 +7,18 @@ export const Controls = Schema.Struct({
 	pause: ControlPresence,
 	resume: ControlPresence,
 	stop: ControlPresence,
-	lamp: ControlPresence,
 })
 export type Controls = typeof Controls.Type
+
+// Studio's Camera panel holds the printer's camera while it plays, and the printer then answers spooled's own camera busy.
+export const CameraState = Schema.Literals(["stopped", "playing", "unknown"])
+export type CameraState = typeof CameraState.Type
 
 export const Health = Schema.Struct({
 	studio: Schema.Literals(["running", "missing"]),
 	signedIn: Schema.Boolean,
 	printer: Schema.OptionFromNullOr(Schema.String),
 	controls: Controls,
+	camera: CameraState,
 })
 export type Health = typeof Health.Type

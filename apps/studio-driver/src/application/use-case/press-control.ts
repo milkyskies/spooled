@@ -4,13 +4,11 @@ import type { Command, CommandKind } from "../../domain/models/command"
 import { findInfoDialog, type StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
-import { lampIconRegion, regionIsLit } from "../../domain/services/lamp-light"
 import {
 	answerDialog,
 	clickPoint,
 	DialogAnswer,
 	dialogText,
-	findLampLabel,
 } from "../../domain/services/screen-text"
 import { type DevicePage, readElements } from "./open-device-page"
 
@@ -64,7 +62,7 @@ const clickLine = (
 	})
 
 // Studio may answer a press with a "Bambu Studio info" window whose buttons are drawn, not exposed to accessibility. The driver reads the window and presses the button that carries out the command.
-const answerConfirmation = (pid: number, kind: CommandKind, on: Option.Option<boolean>) =>
+const answerConfirmation = (pid: number, kind: CommandKind) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const dialog = yield* waitFor(openDialog(pid), timing.dialogWait)
@@ -72,7 +70,7 @@ const answerConfirmation = (pid: number, kind: CommandKind, on: Option.Option<bo
 		if (Option.isNone(dialog)) return
 
 		const { screenshot, lines } = yield* readDialog(dialog.value)
-		const answer = answerDialog(lines, kind, on)
+		const answer = answerDialog(lines, kind)
 
 		yield* DialogAnswer.$match(answer, {
 			Confirm: ({ button }) => clickLine(pid, dialog.value, button, screenshot),
@@ -95,18 +93,6 @@ const answerConfirmation = (pid: number, kind: CommandKind, on: Option.Option<bo
 			return yield* fail("Studio's confirmation stayed open after the driver answered it")
 	})
 
-const lampIsOn = (page: DevicePage) =>
-	Effect.gen(function* () {
-		if (!page.window.is_on_screen) return Option.none<boolean>()
-
-		const driver = yield* CuaDriver
-		const reader = yield* TextReader
-		const screenshot = yield* driver.screenshot(page.window.window_id)
-		const label = findLampLabel(yield* reader.read(screenshot.png))
-
-		return Option.map(label, (line) => regionIsLit(screenshot.png, lampIconRegion(line)))
-	})
-
 const labelFor = (kind: CommandKind) => {
 	switch (kind) {
 		case "pause":
@@ -121,21 +107,8 @@ const labelFor = (kind: CommandKind) => {
 			}
 		case "stop":
 			return { press: "Stop", otherwise: Option.none() }
-		case "light":
-			return { press: "Lamp", otherwise: Option.none() }
 	}
 }
-
-// Wanted light state, or none when the command asks for a toggle and the lamp cannot be seen.
-const wantedLight = (command: Command, page: DevicePage) =>
-	Effect.gen(function* () {
-		const current = yield* lampIsOn(page)
-
-		return {
-			current,
-			wanted: Option.orElse(command.on, () => Option.map(current, (lit) => !lit)),
-		}
-	})
 
 // Presses the button for one command on the open Device page and answers any confirmation. Succeeding means the click went through, not that the printer obeyed.
 export const pressControl = (command: Command, page: DevicePage) =>
@@ -148,15 +121,6 @@ export const pressControl = (command: Command, page: DevicePage) =>
 
 			return yield* fail(`Studio already shows a dialog: ${dialogText(lines)}`)
 		}
-
-		const light =
-			command.kind === "light" ? Option.some(yield* wantedLight(command, page)) : Option.none()
-		const wanted = Option.flatMap(light, ({ wanted }) => wanted)
-		const alreadyThere = Option.exists(light, ({ current, wanted }) =>
-			Option.isSome(current) && Option.isSome(wanted) ? current.value === wanted.value : false,
-		)
-
-		if (alreadyThere) return
 
 		const { press, otherwise } = labelFor(command.kind)
 		const elements = yield* readElements(page.pid, page.window.window_id)
@@ -182,5 +146,5 @@ export const pressControl = (command: Command, page: DevicePage) =>
 			onNone: () => fail(`Studio's ${press} button cannot be pressed`),
 		})
 
-		yield* answerConfirmation(page.pid, command.kind, wanted)
+		yield* answerConfirmation(page.pid, command.kind)
 	})

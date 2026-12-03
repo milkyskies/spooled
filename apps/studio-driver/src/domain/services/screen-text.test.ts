@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { devicePageShot, lightDialogShot } from "../../test-support/fake-studio"
+import { devicePageLines, lightDialogShot } from "../../test-support/fake-studio"
 import {
 	answerDialog,
 	clickPoint,
@@ -27,12 +27,12 @@ const buttonText = (answer: DialogAnswer) =>
 describe("reading Studio's screen", () => {
 	it("finds the Device tab, whose icon reads as a stray letter", () => {
 		expect(
-			Option.map(findDeviceTab(devicePageShot.lines, devicePageShot), (tab) => tab.text),
+			Option.map(findDeviceTab(devicePageLines, { width: 3022, height: 1896 }), (tab) => tab.text),
 		).toEqual(Option.some("E Device"))
 	})
 
 	it("reads the selected printer above the Status entry", () => {
-		expect(readPrinterName(devicePageShot.lines)).toEqual(Option.some("talos"))
+		expect(readPrinterName(devicePageLines)).toEqual(Option.some("talos"))
 	})
 
 	it("reads no printer when the Device page is not shown", () => {
@@ -43,10 +43,31 @@ describe("reading Studio's screen", () => {
 })
 
 describe("answering Studio's confirmation", () => {
-	it("turns the light off during a print with Still turn it Off", () => {
-		const answer = answerDialog(lightDialogShot.lines, "light", Option.some(false))
+	it("refuses Studio's light warning for a pause, quoting it and closing it with Keep it On", () => {
+		const answer = answerDialog(lightDialogShot.lines, "pause")
 
-		expect(buttonText(answer)).toEqual(Option.some("Still turn it Off"))
+		expect(
+			DialogAnswer.$match(answer, {
+				Confirm: () => Option.none(),
+				Refuse: ({ text, dismiss }) =>
+					Option.some({ text, dismiss: Option.map(dismiss, (button) => button.text) }),
+			}),
+		).toEqual(
+			Option.some({
+				text: "Turning the lights off during a task will cause the failure of Al monitoring such as spaghetti detection. Please choose carefully. Keep it On Still turn it Off ogress",
+				dismiss: Option.some("Keep it On"),
+			}),
+		)
+	})
+
+	it("presses the button named after the command", () => {
+		const lines = [
+			line("Pause the print?", 300, 130),
+			line("Pause", 1200, 290),
+			line("Cancel", 1400, 290),
+		]
+
+		expect(buttonText(answerDialog(lines, "pause"))).toEqual(Option.some("Pause"))
 	})
 
 	it("presses OK when the dialog also offers Cancel", () => {
@@ -56,7 +77,7 @@ describe("answering Studio's confirmation", () => {
 			line("Cancel", 1400, 290),
 		]
 
-		expect(buttonText(answerDialog(lines, "stop", Option.none()))).toEqual(Option.some("OK"))
+		expect(buttonText(answerDialog(lines, "stop"))).toEqual(Option.some("OK"))
 	})
 
 	it("refuses a message with only OK, quoting it and closing it with OK", () => {
@@ -65,19 +86,13 @@ describe("answering Studio's confirmation", () => {
 			line("The printer is offline.", 300, 130),
 			line("OK", 1200, 290),
 		]
-		const answer = answerDialog(lines, "pause", Option.none())
+		const answer = answerDialog(lines, "pause")
 
 		expect(answer).toEqual(
 			DialogAnswer.Refuse({
 				text: "The printer is offline. OK",
 				dismiss: Option.some(line("OK", 1200, 290)),
 			}),
-		)
-	})
-
-	it("never turns the light off when it was asked to turn it on", () => {
-		expect(buttonText(answerDialog(lightDialogShot.lines, "light", Option.some(true)))).toEqual(
-			Option.none(),
 		)
 	})
 })

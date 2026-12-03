@@ -1,13 +1,9 @@
 import { Schema } from "effect"
 
-export const CommandKind = Schema.Literals(["pause", "resume", "stop", "light"])
+export const CommandKind = Schema.Literals(["pause", "resume", "stop"])
 export type CommandKind = typeof CommandKind.Type
 
-// on applies only to light. Leaving it out toggles the light.
-export const Command = Schema.Struct({
-	kind: CommandKind,
-	on: Schema.OptionFromOptionalKey(Schema.Boolean),
-})
+export const Command = Schema.Struct({ kind: CommandKind })
 export type Command = typeof Command.Type
 
 export const CommandId = Schema.String.check(Schema.isUUID())

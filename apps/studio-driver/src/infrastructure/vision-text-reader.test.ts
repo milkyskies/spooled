@@ -24,14 +24,15 @@ describe.skipIf(process.platform !== "darwin" || !existsSync(ocrPath))(
 		it.live("reads the custom-drawn buttons that accessibility cannot see", () =>
 			Effect.gen(function* () {
 				const lines = yield* TextReader.use((reader) => reader.read(new Uint8Array(dialog)))
-				const answer = answerDialog(lines, "light", Option.some(false))
+				const answer = answerDialog(lines, "stop")
 
+				// Neither drawn button carries out a stop, so the driver refuses and closes the dialog with its way out.
 				expect(
 					DialogAnswer.$match(answer, {
-						Confirm: ({ button }) => button.text,
-						Refuse: ({ text }) => text,
+						Confirm: () => Option.none(),
+						Refuse: ({ dismiss }) => Option.map(dismiss, (button) => button.text),
 					}),
-				).toBe("Still turn it Off")
+				).toEqual(Option.some("Keep it On"))
 			}).pipe(Effect.provide(ReaderTest)),
 		)
 	},

@@ -6,15 +6,15 @@ import { findButton, parseAxTree } from "./ax-element"
 describe("Studio's Device page tree", () => {
 	const elements = parseAxTree(devicePrintingTree)
 
-	it("finds Pause, Stop and Lamp by their labels during a print", () => {
+	it("finds Pause, Stop and Fan by their labels during a print", () => {
 		expect(Option.flatMap(findButton(elements, "Pause"), (button) => button.index)).toEqual(
 			Option.some(1),
 		)
 		expect(Option.flatMap(findButton(elements, "Stop"), (button) => button.index)).toEqual(
 			Option.some(2),
 		)
-		expect(Option.flatMap(findButton(elements, "Lamp"), (button) => button.index)).toEqual(
-			Option.some(26),
+		expect(Option.flatMap(findButton(elements, "Fan"), (button) => button.index)).toEqual(
+			Option.some(24),
 		)
 	})
 
@@ -26,7 +26,7 @@ describe("Studio's Device page tree", () => {
 		expect(Option.map(findButton(elements, "Home"), (button) => button.disabled)).toEqual(
 			Option.some(true),
 		)
-		expect(Option.map(findButton(elements, "Lamp"), (button) => button.disabled)).toEqual(
+		expect(Option.map(findButton(elements, "Fan"), (button) => button.disabled)).toEqual(
 			Option.some(false),
 		)
 	})
@@ -35,7 +35,7 @@ describe("Studio's Device page tree", () => {
 		const prepare = parseAxTree(prepareTabTree)
 
 		expect(
-			["Pause", "Stop", "Lamp"].map((label) => Option.isSome(findButton(prepare, label))),
+			["Pause", "Stop", "Fan"].map((label) => Option.isSome(findButton(prepare, label))),
 		).toEqual([false, false, false])
 	})
 })

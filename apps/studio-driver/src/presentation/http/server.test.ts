@@ -51,6 +51,14 @@ const withServer = <A>(
 const post = (body: object): RequestInit => ({ method: "POST", body: JSON.stringify(body) })
 
 describe("the driver's HTTP contract", () => {
+	it.live("refuses the removed light command as a bad request", () =>
+		withServer(makeFakeStudio(), async (send) => {
+			const response = await send("/commands", post({ kind: "light", on: false }))
+
+			expect(response.status).toBe(400)
+		}),
+	)
+
 	it.live("answers 401 without the right token", () =>
 		withServer(makeFakeStudio(), async (send) => {
 			const missing = await send("/health", { headers: { authorization: "" } })
@@ -71,7 +79,8 @@ describe("the driver's HTTP contract", () => {
 				studio: "missing",
 				signedIn: false,
 				printer: null,
-				controls: { pause: "missing", resume: "missing", stop: "missing", lamp: "missing" },
+				controls: { pause: "missing", resume: "missing", stop: "missing" },
+				camera: "unknown",
 			})
 		}),
 	)
@@ -99,9 +108,9 @@ describe("the driver's HTTP contract", () => {
 	it.live("answers 409 while another command runs and 503 when Studio is missing", () =>
 		Effect.gen(function* () {
 			const busy = yield* withServer(
-				makeFakeStudio({ dialogOnPress: new Map([[26, lightDialogShot]]), dialogCloses: false }),
+				makeFakeStudio({ dialogOnPress: new Map([[2, lightDialogShot]]), dialogCloses: false }),
 				async (send) => {
-					await send("/commands", post({ kind: "light", on: false }))
+					await send("/commands", post({ kind: "stop" }))
 					const second = await send("/commands", post({ kind: "pause" }))
 
 					return { status: second.status, body: await second.json() }

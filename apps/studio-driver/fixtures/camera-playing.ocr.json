@@ -1,0 +1,121 @@
+[
+	{
+		"height": 25,
+		"text": "holder",
+		"width": 87,
+		"x": 167,
+		"y": 22
+	},
+	{
+		"height": 30,
+		"text": "Prepare",
+		"width": 101,
+		"x": 208,
+		"y": 90
+	},
+	{
+		"height": 27,
+		"text": "Preview",
+		"width": 104,
+		"x": 478,
+		"y": 90
+	},
+	{
+		"height": 27,
+		"text": "Device",
+		"width": 90,
+		"x": 757,
+		"y": 90
+	},
+	{
+		"height": 30,
+		"text": "Project",
+		"width": 93,
+		"x": 1027,
+		"y": 90
+	},
+	{
+		"height": 27,
+		"text": "Calibration",
+		"width": 142,
+		"x": 1273,
+		"y": 90
+	},
+	{
+		"height": 31,
+		"text": "Filament Mana...",
+		"width": 219,
+		"x": 1508,
+		"y": 90
+	},
+	{
+		"height": 25,
+		"text": "talos",
+		"width": 68,
+		"x": 107,
+		"y": 178
+	},
+	{
+		"height": 28,
+		"text": "Camera",
+		"width": 104,
+		"x": 495,
+		"y": 180
+	},
+	{
+		"height": 27,
+		"text": "Cor",
+		"width": 44,
+		"x": 1834,
+		"y": 180
+	},
+	{
+		"height": 25,
+		"text": "Status",
+		"width": 93,
+		"x": 85,
+		"y": 273
+	},
+	{
+		"height": 25,
+		"text": "Live",
+		"width": 55,
+		"x": 530,
+		"y": 279
+	},
+	{
+		"height": 36,
+		"text": "Storage",
+		"width": 107,
+		"x": 83,
+		"y": 363
+	},
+	{
+		"height": 33,
+		"text": "Update",
+		"width": 97,
+		"x": 84,
+		"y": 455
+	},
+	{
+		"height": 33,
+		"text": "Assistant (HMS)",
+		"width": 210,
+		"x": 85,
+		"y": 547
+	},
+	{
+		"height": 41,
+		"text": "оf",
+		"width": 30,
+		"x": 1847,
+		"y": 640
+	},
+	{
+		"height": 28,
+		"text": "Printing Progress",
+		"width": 213,
+		"x": 495,
+		"y": 1096
+	}
+]

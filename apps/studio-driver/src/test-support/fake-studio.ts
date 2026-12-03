@@ -28,23 +28,26 @@ const savedWindows = Schema.decodeUnknownSync(
 
 export type Shot = Screenshot & { readonly lines: ReadonlyArray<TextLine> }
 
-// The whole Device page, read by Vision on 2026-12-03 during a print. Only its text is kept, so its picture is empty.
-export const devicePageShot: Shot = {
-	png: new Uint8Array(),
-	width: 3022,
-	height: 1896,
-	lines: ocrFixture("device-printing.ocr.json"),
+// The Device page in the light theme, read by Vision on 2026-12-03 during a print. Only its text is kept.
+export const devicePageLines = ocrFixture("device-printing.ocr.json")
+
+// The Device page in the dark theme on 2026-12-03, with the camera video blanked out except its Live badge.
+export const cameraPlayingShot: Shot = {
+	png: new Uint8Array(fixture("camera-playing.png")),
+	width: 1880,
+	height: 1140,
+	lines: ocrFixture("camera-playing.ocr.json"),
 }
 
-// The temperature, fan and lamp panel of the same screenshot, with the lamp lit.
-export const deviceControlsShot: Shot = {
-	png: new Uint8Array(fixture("device-controls.png")),
-	width: 400,
-	height: 620,
-	lines: ocrFixture("device-controls.ocr.json"),
+// The same page after its Camera panel's stop button was clicked.
+export const cameraStoppedShot: Shot = {
+	png: new Uint8Array(fixture("camera-stopped.png")),
+	width: 1880,
+	height: 1140,
+	lines: ocrFixture("camera-stopped.ocr.json"),
 }
 
-// The confirmation Studio opened when Lamp was pressed during a print.
+// The confirmation Studio opened when Lamp was pressed during a print, the only "Bambu Studio info" dialog seen so far.
 export const lightDialogShot: Shot = {
 	png: new Uint8Array(fixture("light-dialog.png")),
 	width: 1738,
@@ -71,7 +74,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	running: true,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
-	mainShot: deviceControlsShot,
+	mainShot: cameraStoppedShot,
 	dialogOnPress: new Map(),
 	dialog: Option.none(),
 	dialogCloses: true,
@@ -94,12 +97,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		windowId === dialogWindowId
 			? Option.getOrElse(studio.dialog, () => studio.mainShot)
 			: studio.mainShot
-	const shots = () => [
-		studio.mainShot,
-		...Option.toArray(studio.dialog),
-		lightDialogShot,
-		devicePageShot,
-	]
+	const shots = () => [studio.mainShot, ...Option.toArray(studio.dialog)]
 
 	const driver = CuaDriver.of({
 		findRunningApp: () =>
@@ -120,7 +118,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.clicks.push({ windowId, x, y })
 
-				if (windowId === mainWindowId) studio.tree = studio.deviceTree
+				if (windowId === mainWindowId && studio.tree !== studio.deviceTree)
+					studio.tree = studio.deviceTree
+				else if (windowId === mainWindowId && studio.mainShot === cameraPlayingShot)
+					studio.mainShot = cameraStoppedShot
 
 				if (windowId === dialogWindowId && studio.dialogCloses) studio.dialog = Option.none()
 			}),
