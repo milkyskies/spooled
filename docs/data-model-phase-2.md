@@ -175,7 +175,7 @@ An end is recorded in two steps:
 - The end is stored in the row first, with the spool in each slot then.
 - The job is then recorded and the row removed, in one transaction with its [spool charges](#print_job_spool_charge), spool weights, stock and queue entry. An end stored or settled twice gives one job and one set of charges. A slot is charged to the spool it held when the row was first stored. The spool it held at the end counts when it held none at first, or when the printer left it `asked`.
 - A failed attempt is tried again after 10 s, 30 s, 1 min, 2 min, 5 min, 5 min, 10 min, 15 min and 20 min, and every ended row is tried when the server starts. After the tenth failure the job is recorded with no grams and `needsReview`. If that fails too, the row waits for the next start.
-- An end first reported after a dropped connection or a restart gives a job with no end time, no minutes and `needsReview`.
+- An end first reported after a dropped connection or a restart belongs to the run when the run's task id is `Confirmed` and the report gives that task id. The job is recorded as an end seen live, with the time of that report as its end time and a note giving the seconds since spooled last heard the run. The printer reports no end time of its own. Any other end first reported then gives a job with no end time, no minutes and `needsReview`.
 - A run with an end not seen gives a `failed` job with no end time, no minutes and no grams, with `needsReview`. Its queue entry stays as it was.
 
 ### Grams from the plate

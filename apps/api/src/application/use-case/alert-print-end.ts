@@ -30,7 +30,7 @@ export const alertPrintEnd = ({
 		Seen: ({ print }) =>
 			Effect.gen(function* () {
 				const now = yield* DateTime.nowAsDate
-				const reportedLate = Option.isNone(print.finishedAt)
+				const reportedLate = Option.isNone(print.finishedAt) || Option.isSome(print.endGapSeconds)
 				const long = Option.exists(
 					heardAt,
 					(at) => now.getTime() - at.getTime() > Duration.toMillis(oldNews),
