@@ -16,10 +16,12 @@ const minutesBetween = (from: Date, to: Date) =>
 
 const printerReport = {
 	designSlug: Option.none(),
-	notes: Option.none(),
 	source: Option.some("printer" as const),
 	outputs: Option.none(),
 }
+
+const lateEndNote = (gap: number) =>
+	`spooled restarted or lost the printer as this print ended, and heard the end ${gap} seconds after the last report before. The print ended within those ${gap} seconds before its end time.`
 
 // The job of a finished print before any filament is charged to it.
 const withoutGrams = (
@@ -28,6 +30,7 @@ const withoutGrams = (
 	failureReason: Option.Option<string>,
 ) => ({
 	...printerReport,
+	notes: Option.map(print.endGapSeconds, lateEndNote),
 	failureReason,
 	startedAt: print.startedAt,
 	finishedAt: print.finishedAt,
@@ -114,6 +117,7 @@ export const reportOfUnsettledPrint = (
 // A job cannot be stored without a result, so an end nobody saw is stored as failed and flagged.
 export const reportOfUnseenEnd = (run: RunRecord, setup: PrintSetup): ReportedPrint => ({
 	...printerReport,
+	notes: Option.none(),
 	failureReason: Option.none(),
 	...unchargedForReview(
 		"spooled did not see this print end. The printer went idle or showed another print. It is stored as failed, with no minutes, no grams and its queue entry unchanged.",

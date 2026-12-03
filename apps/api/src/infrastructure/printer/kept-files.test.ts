@@ -123,6 +123,7 @@ const print = (changes: Partial<FinishedPrint> = {}): FinishedPrint => ({
 	},
 	plate: Option.none(),
 	faults: Option.none(),
+	endGapSeconds: Option.none(),
 	...changes,
 })
 

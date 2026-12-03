@@ -155,11 +155,27 @@ const rememberStartedPlates = (tracker: PrintTracker, changes: ReadonlyArray<Pri
 			readPlate(plateName, start).pipe(Effect.map((plate) => rememberPlate(held, plate))),
 	)
 
-const endOf = (change: PrintChange) =>
+// The gap runs from the last report of the run, or from its first sight when no report was heard, to the report that showed its end.
+const gapSeconds = (run: RunRecord, heardAt: Option.Option<Date>, endedAt: Date) => {
+	const since = Option.getOrElse(heardAt, () => run.firstSeenAt)
+
+	return Math.max(0, Math.round((endedAt.getTime() - since.getTime()) / 1000))
+}
+
+const endOf = (change: PrintChange, heardAt: Option.Option<Date>) =>
 	PrintChange.$match(change, {
 		Started: () => Option.none<Pick<Ending, "run" | "end">>(),
 		FirstLayer: () => Option.none(),
-		Finished: ({ run, print }) => Option.some({ run, end: PrintEnd.cases.Seen.make({ print }) }),
+		Finished: ({ run, print, heardLate }) => {
+			const endGapSeconds = heardLate
+				? Option.map(print.finishedAt, (endedAt) => gapSeconds(run, heardAt, endedAt))
+				: Option.none()
+
+			return Option.some({
+				run,
+				end: PrintEnd.cases.Seen.make({ print: { ...print, endGapSeconds } }),
+			})
+		},
 		EndNotSeen: ({ run }) => Option.some({ run, end: PrintEnd.cases.NotSeen.make({}) }),
 	})
 
@@ -168,7 +184,7 @@ const endingsOf = (
 	changes: ReadonlyArray<PrintChange>,
 	{ setup, heardAt }: Pick<Followed, "setup" | "heardAt">,
 ) =>
-	Effect.forEach(Arr.getSomes(changes.map(endOf)), (ended) =>
+	Effect.forEach(Arr.getSomes(changes.map((change) => endOf(change, heardAt))), (ended) =>
 		readSlots.pipe(
 			Effect.asSome,
 			logUnlessInterrupted("could not read the printer slots", Option.none()),
