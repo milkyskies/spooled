@@ -1,33 +1,32 @@
 # Commands through Bambu Studio
 
-The X2D obeys only commands that Bambu's own software signs. Without Developer Mode, spooled cannot pause a print or switch the light itself, and Developer Mode needs LAN Only Mode, which cuts off Bambu Handy and the cloud. Bambu Studio already sends those commands, signed, from its Device tab.
+The X2D obeys only commands that Bambu's own software signs. Without Developer Mode, spooled cannot pause a print itself, and Developer Mode needs LAN Only Mode, which cuts off Bambu Handy and the cloud. Bambu Studio already sends those commands, signed, from its Device tab.
 
 A small click service, the Studio driver, runs beside a signed-in Bambu Studio and presses the Device tab's buttons when spooled asks. The printer's own status reports, which spooled already reads over the local connection, decide what the screen shows. A click never counts as proof.
 
 An example from the shop. The owner sees on the phone that a hook has lifted at layer 40 and taps Pause on the printer card. The button turns to "Pausing…" at once. The driver presses Pause in Studio. Four seconds later the printer reports itself paused, and the card says Paused with a Resume button. Had no report shown the pause within 20 seconds, the card would say "Studio didn't get the command through" with a Retry button.
 
-**Status.** built in spooled (as built below); the Studio driver is its own work under the same issue · **Owns.** how spooled sends pause, resume, stop and the chamber light through the Studio driver, and how a command is judged · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
+**Status.** built in spooled (as built below); the Studio driver is its own work under the same issue · **Owns.** how spooled sends pause, resume and stop through the Studio driver, and how a command is judged · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
 
 ## Decision
 
-The owner decided to send commands through Bambu Studio instead of Developer Mode. For pause, resume, stop and the chamber light, this route replaces Developer Mode in [pause, resume and stop](pause-resume-stop.md) and [speed, light, temperatures and fans](speed-light-temperatures-fans.md). The rest of [sending commands to the printer](printer-commands.md) still describes a Developer Mode sender that is not built.
+The owner decided to send commands through Bambu Studio instead of Developer Mode. For pause, resume and stop, this route replaces Developer Mode in [pause, resume and stop](pause-resume-stop.md). The rest of [sending commands to the printer](printer-commands.md) still describes a Developer Mode sender that is not built.
 
 A command is judged only by the printer's next status report. The driver's answer can fail a command, because a button it could not press was never pressed. The driver's "sent" proves only that the click went through.
 
 One command waits at a time. A second command while one is pending is refused, from the card and from the assistants alike.
 
-The assistants Moss and Muse may pause, resume, stop and switch the light through their tools. This replaces the earlier proposal that only the owner's web key sends commands.
+The assistants Moss and Muse may pause, resume and stop through their tools. This replaces the earlier proposal that only the owner's web key sends commands.
 
 ## Behaviour
 
 1. **Not set up.** Without the driver's address and token in the server's settings, every control is greyed and the card says "Printer control is not set up".
-2. **Which buttons.** While a print runs, the card shows Pause and Stop. While it is paused, Resume and Stop. The light switch shows whenever the printer reports, and follows the printer's reported chamber light.
-3. **Pending.** A tapped button shows "Pausing…", "Resuming…", "Stopping…" or "Turning the light on…", and every control is disabled until the command settles.
-4. **Confirmed.** The command ends when a printer report shows the effect: a paused print for Pause, a running print for Resume, a finished, failed or idle printer for Stop, and the chamber light in the asked mode for the light.
+2. **Which buttons.** While a print runs, the card shows Pause and Stop. While it is paused, Resume and Stop.
+3. **Pending.** A tapped button shows "Pausing…", "Resuming…", or "Stopping…", and every control is disabled until the command settles.
+4. **Confirmed.** The command ends when a printer report shows the effect: a paused print for Pause, a running print for Resume, and a finished, failed or idle printer for Stop.
 5. **Timed out.** No such report within 20 seconds ends the command with "Studio didn't get the command through" and a Retry button.
 6. **Stop asks first.** Stop names the plate and progress and says it cannot be undone. Keep printing sits first. Only "Stop and cancel this print" sends it.
-7. **The light during a print.** Switching the light off while printing first says that spaghetti detection needs the light. Studio asks the same, and the driver answers Studio's dialog.
-8. **Assistants.** The same four commands are tools, and each returns the same command record: pending, confirmed, or failed with a reason. A tool reads the latest command to learn how it ended.
+7. **Assistants.** The same three commands are tools, and each returns the same command record: pending, confirmed, or failed with a reason. A tool reads the latest command to learn how it ended.
 
 ## Edge cases
 
@@ -60,7 +59,7 @@ The assistants Moss and Muse may pause, resume, stop and switch the light throug
 
 ## Consequences
 
-- The owner can pause, resume, stop and switch the light from the phone, with Bambu Handy and the cloud still working.
+- The owner can pause, resume and stop from the phone, with Bambu Handy and the cloud still working.
 - Commands stop while the Mac sleeps. The card says so.
 - A Studio update can rename a button. The driver's self-check catches it, and the card shows the driver's reason meanwhile.
 - The assistants can stop a print. Their tool descriptions say to stop only when the owner asked.
@@ -68,22 +67,21 @@ The assistants Moss and Muse may pause, resume, stop and switch the light throug
 ## Not in this feature
 
 - The Studio driver itself: finding the buttons, answering Studio's dialogs and the self-check.
-- Fan, temperatures, speed, AMS load and drying, which come later through the same driver.
+- The chamber light, fan, temperatures, speed, AMS load and drying, which come later through the same driver.
 - Starting a print: [starting a print](start-print.md).
 - The Linux driver on the home server.
 
 ## How we know it works
 
-- Tests with a fake driver: a pending pause confirmed by a paused report, a light confirmed only by its own mode, the 20-second timeout, the driver's failure, a busy driver, a missing Studio, an unreachable driver, a missing setup, a second command refused while one waits, and a report that confirms with no command.
+- Tests with a fake driver: a pending pause confirmed by a paused report, the 20-second timeout, the driver's failure, a busy driver, a missing Studio, an unreachable driver, a missing setup, a second command refused while one waits, and a report that confirms with no command.
 - Tests of the driver connection against canned answers: the token on every request, the driver's reasons on 409 and 503, a wrong token, and no answer.
-- On the real X2D with the owner watching: pause and resume a small test print from the phone, then switch the light while idle. None of this has been tried.
+- On the real X2D with the owner watching: pause and resume a small test print from the phone. None of this has been tried.
 
 ## Open
 
-- Whether the X2D names its chamber light the way spooled reads it. Read in Bambu's public message notes, not checked on our X2D.
 - Whether 20 seconds is long enough for a pause, which waits for the current move. The first real timings decide.
 
 ## Sources
 
 - GitHub issue 132, the contract between spooled and the driver
-- spooled: apps/api/src/application/use-case/send-printer-command.ts, apps/api/src/application/use-case/confirm-printer-command.ts, apps/api/src/infrastructure/printer/studio-driver.ts, apps/api/src/infrastructure/printer/report.ts, apps/web/src/features/now/components/printer-controls.tsx
+- spooled: apps/api/src/application/use-case/send-printer-command.ts, apps/api/src/application/use-case/confirm-printer-command.ts, apps/api/src/infrastructure/printer/studio-driver.ts, apps/web/src/features/now/components/printer-controls.tsx

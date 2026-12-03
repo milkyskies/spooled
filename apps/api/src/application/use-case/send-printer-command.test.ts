@@ -16,16 +16,8 @@ import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-prin
 import { getPrinterControl } from "./get-printer-control"
 import { notThrough, sendPrinterCommand } from "./send-printer-command"
 
-const readingOf = (state: PrinterState, chamberLight: Option.Option<boolean> = Option.none()) => {
-	const blank = blankReading({ connected: true, state, updatedAt: Option.none() })
-
-	return blankReading({
-		connected: true,
-		state,
-		updatedAt: Option.none(),
-		details: { ...blank, chamberLight },
-	})
-}
+const readingOf = (state: PrinterState) =>
+	blankReading({ connected: true, state, updatedAt: Option.none() })
 
 const ids = Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("command-1") })
 
@@ -82,26 +74,6 @@ describe("sending a printer command", () => {
 				)
 
 				yield* TestClock.adjust("30 seconds")
-
-				expect(Option.map(yield* latest, ({ state }) => state)).toStrictEqual(
-					Option.some("confirmed"),
-				)
-			}),
-		),
-	)
-
-	it.effect("confirms the light only when the report shows the mode asked for", () =>
-		withDriver(() =>
-			Effect.gen(function* () {
-				yield* printing
-				yield* sendPrinterCommand({ kind: "light", on: false })
-				yield* confirmPrinterCommand(readingOf("printing", Option.some(true)))
-
-				expect(Option.map(yield* latest, ({ state }) => state)).toStrictEqual(
-					Option.some("pending"),
-				)
-
-				yield* confirmPrinterCommand(readingOf("printing", Option.some(false)))
 
 				expect(Option.map(yield* latest, ({ state }) => state)).toStrictEqual(
 					Option.some("confirmed"),

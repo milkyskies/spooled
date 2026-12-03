@@ -48,7 +48,7 @@ const connection = { url: "http://studio-mac:4870", token: Redacted.make("driver
 const driverWith = (client: Layer.Layer<HttpClient.HttpClient>) =>
 	Layer.effect(PrinterControl, studioDriver(connection)).pipe(Layer.provide(client))
 
-const send = PrinterControl.use((control) => control.send({ kind: "light", on: true }))
+const send = PrinterControl.use((control) => control.send({ kind: "pause" }))
 
 describe("the Studio driver", () => {
 	it.effect("posts the command with the token and returns the driver's id", () =>

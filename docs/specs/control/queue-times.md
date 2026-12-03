@@ -22,7 +22,7 @@ Proposal: planned pauses come from the sliced file. spooled shows them in the fi
 
 ## Behaviour
 
-**Finish of the running print.** The card shows the printer's remaining minutes added to the time of the report. The printer rescales its estimate when the speed mode changes, and Bambuddy treats a figure worked out from the slicer's numbers as valid only in Standard mode ([speed, light, temperatures and fans](speed-light-temperatures-fans.md)). When the mode is not Standard, spooled uses only the printer's number and marks it "estimate changes with speed". A paused print has no finish: the card says "Paused at 14:20".
+**Finish of the running print.** The card shows the printer's remaining minutes added to the time of the report. The printer rescales its estimate when the speed mode changes, and Bambuddy treats a figure worked out from the slicer's numbers as valid only in Standard mode ([speed, temperatures and fans](speed-temperatures-fans.md)). When the mode is not Standard, spooled uses only the printer's number and marks it "estimate changes with speed". A paused print has no finish: the card says "Paused at 14:20".
 
 **Finish of queued runs.** Each run's finish is the previous finish plus the gap plus the run's own minutes. The first queued run counts from the running print's finish, and from now when nothing runs. A run's own minutes come from its sliced plate, as today. When the previous run is a repeat after a failure, the sheet counts the repeat, not the failed one.
 

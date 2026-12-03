@@ -2,13 +2,10 @@ import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
 import type { PrinterCommand, PrinterOrder } from "../models/printer-command"
 
-export const orderOf = (command: PrinterCommand): PrinterOrder =>
-	command.kind === "light"
-		? { kind: "light", on: Option.getOrElse(command.lightOn, () => false) }
-		: { kind: command.kind }
+export const orderOf = (command: PrinterCommand): PrinterOrder => ({ kind: command.kind })
 
 // Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests.
-export const reportShows = (order: PrinterOrder, { state, chamberLight }: PrinterReading) => {
+export const reportShows = (order: PrinterOrder, { state }: PrinterReading) => {
 	switch (order.kind) {
 		case "pause":
 			return state === "paused"
@@ -16,10 +13,8 @@ export const reportShows = (order: PrinterOrder, { state, chamberLight }: Printe
 			return state === "printing"
 		case "stop":
 			return state === "finished" || state === "failed" || state === "idle"
-		case "light":
-			return Option.contains(chamberLight, order.on)
 		default: {
-			const _exhaustive: never = order
+			const _exhaustive: never = order.kind
 			return _exhaustive
 		}
 	}
@@ -41,10 +36,8 @@ export const refusalOf = (
 			return state === "printing" || state === "paused"
 				? Option.none()
 				: Option.some("No print is running")
-		case "light":
-			return Option.none()
 		default: {
-			const _exhaustive: never = order
+			const _exhaustive: never = order.kind
 			return _exhaustive
 		}
 	}

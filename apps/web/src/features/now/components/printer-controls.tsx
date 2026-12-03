@@ -1,6 +1,5 @@
-import { Switch } from "@base-ui/react/switch"
 import { useQuery } from "@tanstack/react-query"
-import { Lightbulb, Pause, Play, Square } from "lucide-react"
+import { Pause, Play, Square } from "lucide-react"
 import { useState } from "react"
 import {
 	failedCommand,
@@ -19,7 +18,7 @@ const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
 
-type Asking = "stop" | "lightOff" | undefined
+type Asking = "stop" | undefined
 
 interface PrinterControlsProps {
 	status: PrinterStatus
@@ -37,22 +36,12 @@ export function PrinterControls(props: PrinterControlsProps) {
 	const setUp = control?.setUp ?? false
 	const busy = pending !== undefined || send.isPending
 	const disabled = !setUp || busy
-	const lightOn = pending?.kind === "light" ? pending.lightOn : props.status.chamberLight
 
 	if (state === "offline") return null
 
 	const go = (order: PrinterOrder) => {
 		setAsking(undefined)
 		send.mutate(order)
-	}
-
-	const switchLight = (on: boolean) => {
-		if (!on && state === "printing") {
-			setAsking("lightOff")
-			return
-		}
-
-		go({ kind: "light", on })
 	}
 
 	return (
@@ -73,19 +62,6 @@ export function PrinterControls(props: PrinterControlsProps) {
 						</Button>
 					)
 				})}
-				<div className="ml-auto flex items-center gap-2 text-sm">
-					<Lightbulb className="size-4" />
-					{pending?.kind === "light" ? pendingWords(pending) : "Light"}
-					<Switch.Root
-						aria-label="Chamber light"
-						checked={lightOn ?? false}
-						disabled={disabled}
-						onCheckedChange={switchLight}
-						className="relative flex h-6 w-10 rounded-full bg-muted p-0.5 transition-colors data-checked:bg-primary data-disabled:opacity-50"
-					>
-						<Switch.Thumb className="size-5 rounded-full bg-background shadow transition-transform data-checked:translate-x-4" />
-					</Switch.Root>
-				</div>
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
 			{asking === "stop" && (
@@ -101,20 +77,6 @@ export function PrinterControls(props: PrinterControlsProps) {
 						<Button onClick={() => setAsking(undefined)}>Keep printing</Button>
 						<Button variant="destructive" onClick={() => go({ kind: "stop" })}>
 							Stop and cancel this print
-						</Button>
-					</div>
-				</div>
-			)}
-			{asking === "lightOff" && (
-				<div role="alertdialog" aria-label="Turn the light off" className="flex flex-col gap-2">
-					<p className="text-sm">
-						Spaghetti detection needs the light. With it off, the printer cannot spot a failed
-						print.
-					</p>
-					<div className="flex gap-2">
-						<Button onClick={() => setAsking(undefined)}>Keep it on</Button>
-						<Button variant="outline" onClick={() => go({ kind: "light", on: false })}>
-							Turn it off
 						</Button>
 					</div>
 				</div>

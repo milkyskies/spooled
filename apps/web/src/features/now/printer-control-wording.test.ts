@@ -9,7 +9,6 @@ import {
 
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
 	kind: "pause",
-	lightOn: undefined,
 	state: "pending",
 	reason: undefined,
 	...overrides,
@@ -26,7 +25,6 @@ describe("printer control wording", () => {
 
 	it("names what a pending command waits for", () => {
 		expect(pendingWords(command({ kind: "pause" }))).toBe("Pausing…")
-		expect(pendingWords(command({ kind: "light", lightOn: false }))).toBe("Turning the light off…")
 	})
 
 	it("treats only a pending command as pending", () => {

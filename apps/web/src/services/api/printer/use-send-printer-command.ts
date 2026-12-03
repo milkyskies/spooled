@@ -7,7 +7,6 @@ import {
 import {
 	printerPausePrint,
 	printerResumePrint,
-	printerSetChamberLight,
 	printerStopPrint,
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
@@ -36,10 +35,8 @@ const call = (order: PrinterOrder) => {
 			return printerResumePrint()
 		case "stop":
 			return printerStopPrint()
-		case "light":
-			return printerSetChamberLight({ on: order.on })
 		default: {
-			const _exhaustive: never = order
+			const _exhaustive: never = order.kind
 			return _exhaustive
 		}
 	}

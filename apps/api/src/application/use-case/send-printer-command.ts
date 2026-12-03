@@ -1,4 +1,4 @@
-import { DateTime, Effect, Option, Schedule, Schema } from "effect"
+import { DateTime, Effect, Option, Schedule } from "effect"
 import {
 	PrinterCommand,
 	PrinterCommandNotAllowed,
@@ -11,11 +11,6 @@ import { refusalOf } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
-
-export const SetChamberLightInput = Schema.Struct({
-	on: Schema.Boolean.annotate({ description: "True to switch the chamber light on." }),
-})
-export type SetChamberLightInput = typeof SetChamberLightInput.Type
 
 // A command that no report confirms in this time is given up, so the owner can try again.
 export const commandWindow = "20 seconds"
@@ -77,7 +72,6 @@ export const sendPrinterCommand = (order: PrinterOrder) =>
 		const command = new PrinterCommand({
 			id: yield* ids.nextId(),
 			kind: order.kind,
-			lightOn: order.kind === "light" ? Option.some(order.on) : Option.none(),
 			state: "pending",
 			reason: Option.none(),
 			requestedAt: yield* DateTime.nowAsDate,

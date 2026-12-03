@@ -17,8 +17,5 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("getPrinterControl", () => getPrinterControl)
 		.handle("pausePrint", () => sendPrinterCommand({ kind: "pause" }))
 		.handle("resumePrint", () => sendPrinterCommand({ kind: "resume" }))
-		.handle("stopPrint", () => sendPrinterCommand({ kind: "stop" }))
-		.handle("setChamberLight", ({ payload }) =>
-			sendPrinterCommand({ kind: "light", on: payload.on }),
-		),
+		.handle("stopPrint", () => sendPrinterCommand({ kind: "stop" })),
 )

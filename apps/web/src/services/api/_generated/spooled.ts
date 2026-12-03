@@ -496,7 +496,6 @@ export const PrinterCommandEncodedKind = {
   pause: 'pause',
   resume: 'resume',
   stop: 'stop',
-  light: 'light',
 } as const;
 
 export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
@@ -511,7 +510,6 @@ export const PrinterCommandEncodedState = {
 export interface PrinterCommandEncoded {
   id: string;
   kind: PrinterCommandEncodedKind;
-  lightOn: boolean | null;
   state: PrinterCommandEncodedState;
   reason: string | null;
   requestedAt: string;
@@ -716,7 +714,6 @@ export interface LivePrinterStatus {
   bed: LivePrinterStatusBed;
   chamber: LivePrinterStatusChamber;
   doorOpen: boolean | null;
-  chamberLight: boolean | null;
   fans: LivePrinterStatusFansItem[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
@@ -8360,11 +8357,6 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
-export type PrinterSetChamberLightBody = {
-  /** True to switch the chamber light on. */
-  on: boolean;
-};
-
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -14064,51 +14056,6 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
     method: 'POST'
 
 
-  }
-);}
-
-
-
-export type printerSetChamberLightResponse200 = {
-  data: PrinterCommandEncoded
-  status: 200
-}
-
-export type printerSetChamberLightResponse409 = {
-  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
-  status: 409
-}
-
-export type printerSetChamberLightResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type printerSetChamberLightResponseSuccess = (printerSetChamberLightResponse200) & {
-  headers: Headers;
-};
-export type printerSetChamberLightResponseError = (printerSetChamberLightResponse409 | printerSetChamberLightResponse503) & {
-  headers: Headers;
-};
-
-export type printerSetChamberLightResponse = (printerSetChamberLightResponseSuccess | printerSetChamberLightResponseError)
-
-export const getPrinterSetChamberLightUrl = () => {
-
-
-
-
-  return `/api/printer/control/light`
-}
-
-export const printerSetChamberLight = async (printerSetChamberLightBody: PrinterSetChamberLightBody, options?: Parameters<typeof apiFetch>[1]): Promise<printerSetChamberLightResponse> => {
-
-  return apiFetch<printerSetChamberLightResponse>(getPrinterSetChamberLightUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(printerSetChamberLightBody)
   }
 );}
 
