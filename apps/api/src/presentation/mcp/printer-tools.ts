@@ -3,7 +3,6 @@ import { Tool, Toolkit } from "effect/ai"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
 import {
-	SetChamberLightInput,
 	sendPrinterCommand,
 } from "../../application/use-case/send-printer-command"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
@@ -28,7 +27,7 @@ import type { PrinterMonitor } from "../../domain/services/printer-monitor"
 
 const GetPrinterStatusTool = Tool.make("GetPrinterStatus", {
 	description:
-		"Read what the printer is doing right now, from its latest report: state, plate, progress, minutes left, layers, start time and the queue entry being printed, slotLines, which warn when a slot holds fewer grams than the plate needs, and faults, the errors the printer lists now with their code as its screen shows it and Bambu's sentence (text is null when Bambu's table has none). chamberLight is whether the chamber light is on. updatedAt is when the last report arrived. offline means nothing is known: the printer is unreachable or has not reported yet, the listener is not set up, or this server runs over stdio, which has no listener. connected tells an open connection apart from none. A null field is one the printer has not said, and the print fields are all null while offline or idle.",
+		"Read what the printer is doing right now, from its latest report: state, plate, progress, minutes left, layers, start time and the queue entry being printed, slotLines, which warn when a slot holds fewer grams than the plate needs, and faults, the errors the printer lists now with their code as its screen shows it and Bambu's sentence (text is null when Bambu's table has none). updatedAt is when the last report arrived. offline means nothing is known: the printer is unreachable or has not reported yet, the listener is not set up, or this server runs over stdio, which has no listener. connected tells an open connection apart from none. A null field is one the printer has not said, and the print fields are all null while offline or idle.",
 	success: LivePrinterStatus,
 }).annotate(Tool.Readonly, true)
 
@@ -59,13 +58,6 @@ const StopPrintTool = Tool.make("StopPrint", {
 	failure: commandFailures,
 }).annotate(Tool.Destructive, true)
 
-const SetChamberLightTool = Tool.make("SetChamberLight", {
-	description: `Switch the chamber light on or off. During a print, spaghetti detection needs the light on. ${commandResult}`,
-	parameters: SetChamberLightInput,
-	success: PrinterCommand,
-	failure: commandFailures,
-})
-
 const GetPrinterCommandTool = Tool.make("GetPrinterCommand", {
 	description:
 		"Read whether printer control is set up and the latest command sent since the server started, with its state: pending, confirmed or failed with a reason.",
@@ -77,7 +69,6 @@ export const PrinterToolkit = Toolkit.make(
 	PausePrintTool,
 	ResumePrintTool,
 	StopPrintTool,
-	SetChamberLightTool,
 	GetPrinterCommandTool,
 )
 
@@ -106,8 +97,6 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			PausePrint: () => sendPrinterCommand({ kind: "pause" }).pipe(Effect.provide(services)),
 			ResumePrint: () => sendPrinterCommand({ kind: "resume" }).pipe(Effect.provide(services)),
 			StopPrint: () => sendPrinterCommand({ kind: "stop" }).pipe(Effect.provide(services)),
-			SetChamberLight: ({ on }) =>
-				sendPrinterCommand({ kind: "light", on }).pipe(Effect.provide(services)),
 			GetPrinterCommand: () => getPrinterControl.pipe(Effect.provide(services)),
 		}
 	}),

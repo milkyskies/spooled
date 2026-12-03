@@ -11569,75 +11569,6 @@
 				}
 			}
 		},
-		"/api/printer/control/light": {
-			"post": {
-				"tags": [
-					"printer"
-				],
-				"operationId": "printer.setChamberLight",
-				"parameters": [],
-				"security": [],
-				"responses": {
-					"200": {
-						"description": "PrinterCommand",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/PrinterCommandEncoded"
-								}
-							}
-						}
-					},
-					"409": {
-						"description": "PrinterCommandWaiting | PrinterCommandNotAllowed",
-						"content": {
-							"application/json": {
-								"schema": {
-									"anyOf": [
-										{
-											"$ref": "#/components/schemas/PrinterCommandWaitingEncoded"
-										},
-										{
-											"$ref": "#/components/schemas/PrinterCommandNotAllowedEncoded"
-										}
-									]
-								}
-							}
-						}
-					},
-					"503": {
-						"description": "PrinterControlNotSetUp",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
-								}
-							}
-						}
-					}
-				},
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"on": {
-										"type": "boolean",
-										"description": "True to switch the chamber light on."
-									}
-								},
-								"required": [
-									"on"
-								],
-								"additionalProperties": false
-							}
-						}
-					},
-					"required": true
-				}
-			}
-		},
 		"/api/camera/still": {
 			"get": {
 				"tags": [
@@ -13680,18 +13611,7 @@
 						"enum": [
 							"pause",
 							"resume",
-							"stop",
-							"light"
-						]
-					},
-					"lightOn": {
-						"anyOf": [
-							{
-								"type": "boolean"
-							},
-							{
-								"type": "null"
-							}
+							"stop"
 						]
 					},
 					"state": {
@@ -13729,7 +13649,6 @@
 				"required": [
 					"id",
 					"kind",
-					"lightOn",
 					"state",
 					"reason",
 					"requestedAt",
@@ -14072,16 +13991,6 @@
 							}
 						]
 					},
-					"chamberLight": {
-						"anyOf": [
-							{
-								"type": "boolean"
-							},
-							{
-								"type": "null"
-							}
-						]
-					},
 					"fans": {
 						"type": "array",
 						"items": {
@@ -14316,7 +14225,6 @@
 					"bed",
 					"chamber",
 					"doorOpen",
-					"chamberLight",
 					"fans",
 					"queueEntryId",
 					"slotLines"

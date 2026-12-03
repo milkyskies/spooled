@@ -1,23 +1,18 @@
 import { Schema } from "effect"
 
-export const PrinterCommandKind = Schema.Literals(["pause", "resume", "stop", "light"])
+export const PrinterCommandKind = Schema.Literals(["pause", "resume", "stop"])
 export type PrinterCommandKind = typeof PrinterCommandKind.Type
 
 export const PrinterCommandState = Schema.Literals(["pending", "confirmed", "failed"])
 export type PrinterCommandState = typeof PrinterCommandState.Type
 
-// What the owner or an assistant asked the printer to do. The chamber light alone takes a value.
-export type PrinterOrder =
-	| { readonly kind: "pause" | "resume" | "stop" }
-	| { readonly kind: "light"; readonly on: boolean }
+// What the owner or an assistant asked the printer to do.
+export type PrinterOrder = { readonly kind: PrinterCommandKind }
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({
 	id: Schema.String,
 	kind: PrinterCommandKind,
-	lightOn: Schema.OptionFromNullOr(Schema.Boolean).annotate({
-		description: "The light state asked for. Null for every kind but light.",
-	}),
 	state: PrinterCommandState,
 	reason: Schema.OptionFromNullOr(Schema.String).annotate({
 		description: "Why the command failed, in words for the owner. Null unless failed.",

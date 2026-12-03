@@ -54,7 +54,6 @@ import { RecordStockMovementInput } from "../../application/use-case/record-stoc
 import { RegisterAlertPhoneInput } from "../../application/use-case/register-alert-phone"
 import { ReorderListingImagesDetails } from "../../application/use-case/reorder-listing-images"
 import { SaveCompetitorSnapshotDetails } from "../../application/use-case/save-competitor-snapshot"
-import { SetChamberLightInput } from "../../application/use-case/send-printer-command"
 import { SetDesignSizesDetails } from "../../application/use-case/set-design-sizes"
 import { SetFittedChanges } from "../../application/use-case/set-fitted"
 import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-fee"
@@ -1221,11 +1220,6 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 		error: commandErrors,
 	}),
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
-		success: PrinterCommand,
-		error: commandErrors,
-	}),
-	HttpApiEndpoint.post("setChamberLight", "/printer/control/light", {
-		payload: SetChamberLightInput,
 		success: PrinterCommand,
 		error: commandErrors,
 	}),

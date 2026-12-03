@@ -50,7 +50,6 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 	bed: heaterOf(latest.bedTemp, latest.bedTarget),
 	chamber: heaterOf(latest.chamberTemp, undefined),
 	doorOpen: Option.fromNullishOr(latest.doorOpen),
-	chamberLight: Option.fromNullishOr(latest.chamberLight),
 	fans: [
 		...fanOf("Part cooling", latest.partFan),
 		...fanOf("Left auxiliary", latest.leftAuxFan),

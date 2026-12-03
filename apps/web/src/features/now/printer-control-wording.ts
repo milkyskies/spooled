@@ -11,8 +11,6 @@ export const pendingWords = (command: PrinterCommand): string => {
 			return "Resuming…"
 		case "stop":
 			return "Stopping…"
-		case "light":
-			return command.lightOn ? "Turning the light on…" : "Turning the light off…"
 		default: {
 			const _exhaustive: never = command.kind
 			return _exhaustive
@@ -38,10 +36,7 @@ export const failedCommand = (control: PrinterControl | undefined, state: Printe
 
 	if (command?.state !== "failed") return undefined
 
-	const offered: ReadonlyArray<PrinterCommandKind> = [
-		...printButtons(state),
-		...(state === "offline" ? [] : ["light" as const]),
-	]
+	const offered: ReadonlyArray<PrinterCommandKind> = printButtons(state)
 
 	return offered.includes(command.kind) ? command : undefined
 }

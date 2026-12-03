@@ -370,7 +370,7 @@ const restore = Effect.gen(function* () {
 const goOffline = Effect.gen(function* () {
 	const monitor = yield* PrinterMonitor
 	const { updatedAt, ...last } = yield* monitor.latest
-	const { stage, nozzle, bed, chamber, doorOpen, chamberLight, fans } = last
+	const { stage, nozzle, bed, chamber, doorOpen, fans } = last
 
 	// The details stay, so the card can show them greyed out with the time of the last report.
 	yield* monitor.publish(
@@ -378,7 +378,7 @@ const goOffline = Effect.gen(function* () {
 			connected: false,
 			state: "offline",
 			updatedAt,
-			details: { stage, nozzle, bed, chamber, doorOpen, chamberLight, fans },
+			details: { stage, nozzle, bed, chamber, doorOpen, fans },
 		}),
 	)
 })

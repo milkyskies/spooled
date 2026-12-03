@@ -61,8 +61,7 @@ const refusedBy = (response: HttpClientResponse.HttpClientResponse) => {
 	}
 }
 
-const orderBody = (order: PrinterOrder) =>
-	order.kind === "light" ? { kind: order.kind, on: order.on } : { kind: order.kind }
+const orderBody = (order: PrinterOrder) => ({ kind: order.kind })
 
 export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 	Effect.gen(function* () {

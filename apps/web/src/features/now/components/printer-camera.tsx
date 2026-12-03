@@ -93,12 +93,10 @@ export function PrinterCamera(props: PrinterCameraProps) {
 								<Camera aria-hidden />
 								{mode.kind === "taking" ? "Taking a picture" : "Camera"}
 							</Button>
-							{camera.picture && (
-								<Button variant="outline" onClick={camera.watchLive}>
-									<Radio aria-hidden />
-									Watch live
-								</Button>
-							)}
+							<Button variant="outline" onClick={camera.watchLive}>
+								<Radio aria-hidden />
+								Watch live
+							</Button>
 						</>
 					)}
 				</div>

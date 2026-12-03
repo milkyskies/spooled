@@ -17,7 +17,7 @@ Build the still and live video together, with one shared camera connection behin
 
 Everything else that wants a picture from the camera asks the same server code for it: [the timelapse](timelapse.md), [alerts with a photo](phone-alerts.md), [failure spotting](failure-spotting.md) and [print photos](../records/print-photos.md). None of them opens the camera on its own. A request that arrives while the connection is open joins it and receives the newest picture. This is Bambuddy's answer to a bug where a snapshot and a detection poll knocked the live stream over.
 
-The camera never switches the chamber light by itself. A dark chamber gives a black picture. Bambuddy can switch the light on for the camera and off again 15 seconds later. That would be a printer command nobody asked for, so spooled leaves it out unless the owner turns it on.
+The camera never switches the chamber light by itself. A dark chamber gives a black picture. Bambuddy can switch the light on for the camera and off again 15 seconds later. That would be a printer command nobody asked for, and spooled has no light command.
 
 The phone fetches the still and the video with the key it already holds, the same way it fetches a design picture. The picture never travels in a bare image link, so no link has to expire. The coordinator had picked 10 minutes for such a link on 2026-12-03, and the build made the link unneeded.
 
@@ -89,7 +89,6 @@ ffmpeg repeats the camera address, access code included, in its errors. The serv
 - Saving pictures with a print: [print photos](../records/print-photos.md).
 - A video of the whole print: [timelapse](timelapse.md).
 - Automatic checks of the picture: [failure spotting](failure-spotting.md).
-- Switching the chamber light: [speed, light, temperatures and fans](../control/speed-light-temperatures-fans.md).
 - A still for the assistants through MCP.
 
 ## How we know it works
