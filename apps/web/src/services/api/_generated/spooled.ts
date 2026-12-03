@@ -455,6 +455,75 @@ export interface CameraOffEncoded {
   _tag: _CameraOffEncodedTag;
 }
 
+export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
+
+
+export const _PrinterCommandNotAllowedEncodedTag = {
+  PrinterCommandNotAllowed: 'PrinterCommandNotAllowed',
+} as const;
+
+export interface PrinterCommandNotAllowedEncoded {
+  _tag: _PrinterCommandNotAllowedEncodedTag;
+  reason: string;
+}
+
+export type _PrinterCommandWaitingEncodedTag = typeof _PrinterCommandWaitingEncodedTag[keyof typeof _PrinterCommandWaitingEncodedTag];
+
+
+export const _PrinterCommandWaitingEncodedTag = {
+  PrinterCommandWaiting: 'PrinterCommandWaiting',
+} as const;
+
+export interface PrinterCommandWaitingEncoded {
+  _tag: _PrinterCommandWaitingEncodedTag;
+}
+
+export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
+
+
+export const _PrinterControlNotSetUpEncodedTag = {
+  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
+} as const;
+
+export interface PrinterControlNotSetUpEncoded {
+  _tag: _PrinterControlNotSetUpEncodedTag;
+}
+
+export type PrinterCommandEncodedKind = typeof PrinterCommandEncodedKind[keyof typeof PrinterCommandEncodedKind];
+
+
+export const PrinterCommandEncodedKind = {
+  pause: 'pause',
+  resume: 'resume',
+  stop: 'stop',
+  light: 'light',
+} as const;
+
+export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
+
+
+export const PrinterCommandEncodedState = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export interface PrinterCommandEncoded {
+  id: string;
+  kind: PrinterCommandEncodedKind;
+  lightOn: boolean | null;
+  state: PrinterCommandEncodedState;
+  reason: string | null;
+  requestedAt: string;
+  settledAt: string | null;
+}
+
+export interface PrinterControlStatusEncoded {
+  /** False when the server has no Studio driver to send commands through. */
+  setUp: boolean;
+  command: PrinterCommandEncoded | null;
+}
+
 export interface PrinterSampleEncoded {
   at: string;
   nozzle: number | null;
@@ -647,6 +716,7 @@ export interface LivePrinterStatus {
   bed: LivePrinterStatusBed;
   chamber: LivePrinterStatusChamber;
   doorOpen: boolean | null;
+  chamberLight: boolean | null;
   fans: LivePrinterStatusFansItem[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
@@ -8290,6 +8360,11 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
+export type PrinterSetChamberLightBody = {
+  /** True to switch the chamber light on. */
+  on: boolean;
+};
+
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -13821,6 +13896,219 @@ export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistory
     method: 'GET'
 
 
+  }
+);}
+
+
+
+export type printerGetPrinterControlResponse200 = {
+  data: PrinterControlStatusEncoded
+  status: 200
+}
+
+export type printerGetPrinterControlResponseSuccess = (printerGetPrinterControlResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrinterControlResponse = (printerGetPrinterControlResponseSuccess)
+
+export const getPrinterGetPrinterControlUrl = () => {
+
+
+
+
+  return `/api/printer/control`
+}
+
+export const printerGetPrinterControl = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterControlResponse> => {
+
+  return apiFetch<printerGetPrinterControlResponse>(getPrinterGetPrinterControlUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerPausePrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerPausePrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerPausePrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerPausePrintResponseSuccess = (printerPausePrintResponse200) & {
+  headers: Headers;
+};
+export type printerPausePrintResponseError = (printerPausePrintResponse409 | printerPausePrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerPausePrintResponse = (printerPausePrintResponseSuccess | printerPausePrintResponseError)
+
+export const getPrinterPausePrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/pause`
+}
+
+export const printerPausePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerPausePrintResponse> => {
+
+  return apiFetch<printerPausePrintResponse>(getPrinterPausePrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerResumePrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerResumePrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerResumePrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerResumePrintResponseSuccess = (printerResumePrintResponse200) & {
+  headers: Headers;
+};
+export type printerResumePrintResponseError = (printerResumePrintResponse409 | printerResumePrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerResumePrintResponse = (printerResumePrintResponseSuccess | printerResumePrintResponseError)
+
+export const getPrinterResumePrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/resume`
+}
+
+export const printerResumePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerResumePrintResponse> => {
+
+  return apiFetch<printerResumePrintResponse>(getPrinterResumePrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerStopPrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerStopPrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerStopPrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerStopPrintResponseSuccess = (printerStopPrintResponse200) & {
+  headers: Headers;
+};
+export type printerStopPrintResponseError = (printerStopPrintResponse409 | printerStopPrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerStopPrintResponse = (printerStopPrintResponseSuccess | printerStopPrintResponseError)
+
+export const getPrinterStopPrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/stop`
+}
+
+export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerStopPrintResponse> => {
+
+  return apiFetch<printerStopPrintResponse>(getPrinterStopPrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerSetChamberLightResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerSetChamberLightResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerSetChamberLightResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerSetChamberLightResponseSuccess = (printerSetChamberLightResponse200) & {
+  headers: Headers;
+};
+export type printerSetChamberLightResponseError = (printerSetChamberLightResponse409 | printerSetChamberLightResponse503) & {
+  headers: Headers;
+};
+
+export type printerSetChamberLightResponse = (printerSetChamberLightResponseSuccess | printerSetChamberLightResponseError)
+
+export const getPrinterSetChamberLightUrl = () => {
+
+
+
+
+  return `/api/printer/control/light`
+}
+
+export const printerSetChamberLight = async (printerSetChamberLightBody: PrinterSetChamberLightBody, options?: Parameters<typeof apiFetch>[1]): Promise<printerSetChamberLightResponse> => {
+
+  return apiFetch<printerSetChamberLightResponse>(getPrinterSetChamberLightUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSetChamberLightBody)
   }
 );}
 

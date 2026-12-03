@@ -6,6 +6,8 @@ An example from the shop. The hook coupon plate is at layer 40 and the owner see
 
 spooled shows the printer's state today and follows a print from start to end, including a print cancelled on the printer. It sends no command. Every command here goes through [sending commands to the printer](printer-commands.md), which owns Developer Mode, refusals, repeated taps, lost connections and who may send.
 
+**Through Bambu Studio.** The owner chose to send pause, resume and stop through Bambu Studio instead of Developer Mode. [Commands through Bambu Studio](through-studio.md) owns how they are sent, judged and shown, and replaces the Developer Mode route below for these three.
+
 **Status.** proposed, not built · **Owns.** the three commands, their confirmations, and what they do to the print's record and the queue · **Needs.** the printer connection, Developer Mode · **Size.** medium
 
 ## Decision

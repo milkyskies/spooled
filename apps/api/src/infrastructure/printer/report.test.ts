@@ -26,4 +26,23 @@ describe("decodeReport", () => {
 			Option.some(expect.not.objectContaining({ hms: expect.anything() })),
 		)
 	})
+
+	it("reads the chamber light from the light reports and leaves the other lights out", () => {
+		const lights = (mode: string) => ({
+			lights_report: [
+				{ node: "work_light", mode: "flashing" },
+				{ node: "chamber_light", mode },
+			],
+		})
+
+		expect(reported(lights("on"))).toEqual(
+			Option.some(expect.objectContaining({ chamberLight: true })),
+		)
+		expect(reported(lights("off"))).toEqual(
+			Option.some(expect.objectContaining({ chamberLight: false })),
+		)
+		expect(reported({ lights_report: [{ node: "work_light", mode: "on" }] })).toEqual(
+			Option.some(expect.not.objectContaining({ chamberLight: expect.anything() })),
+		)
+	})
 })

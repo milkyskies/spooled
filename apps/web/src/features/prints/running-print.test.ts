@@ -19,6 +19,7 @@ const status = (state: PrinterState, connected = true) =>
 		bed: undefined,
 		chamber: undefined,
 		doorOpen: undefined,
+		chamberLight: undefined,
 		fans: [],
 		queueEntryId: undefined,
 		slotLines: [],

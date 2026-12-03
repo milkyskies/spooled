@@ -28,6 +28,19 @@ const AirDuct = Schema.Struct({
 // A heater packs its current temperature in the low 16 bits and its target in the high ones.
 const lowSixteenBits = 0xffff
 
+// The light reports name each light. The chamber light is the one Studio's Lamp button switches.
+const LightsReport = Schema.Array(Schema.Struct({ node: Schema.String, mode: Schema.String }))
+
+const chamberLightOf = (lights: typeof LightsReport.Type): PrinterStatus => {
+	const mode = lights.find((light) => light.node === "chamber_light")?.mode
+
+	if (mode === "on") return { chamberLight: true }
+
+	if (mode === "off") return { chamberLight: false }
+
+	return {}
+}
+
 const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
 
@@ -105,6 +118,7 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Numeric, print.home_flag, (flags) => ({
 		doorOpen: ((Math.trunc(flags) >> doorBit) & 1) === 1,
 	})),
+	...read(LightsReport, print.lights_report, chamberLightOf),
 	...deviceStatus(print),
 	...read(TrayMapping, print.mapping, (trayMapping) => ({ trayMapping })),
 })

@@ -88,6 +88,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -373,6 +374,7 @@ const makeTestLive = (
 		PrinterErrorTextsNone,
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
+		PrinterCommandsLive,
 		Layer.succeed(PrinterFiles, {
 			slicedLayers: () =>
 				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),

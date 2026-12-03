@@ -6,6 +6,8 @@ An example from the shop. The owner is at work, a PETG print is at layer 90, and
 
 spooled shows none of these settings today, and sends no command. Every command here goes through [sending commands to the printer](printer-commands.md).
 
+**Through Bambu Studio.** The owner chose to send the chamber light through Bambu Studio instead of Developer Mode. [Commands through Bambu Studio](through-studio.md) owns how the light commands are sent, judged and shown, and replaces the Developer Mode route below for the light.
+
 **Status.** proposed, not built · **Owns.** which settings the owner can change from the phone, their limits, confirmations and the hold timer on a heater · **Needs.** the printer connection, Developer Mode · **Size.** medium
 
 ## Decision
