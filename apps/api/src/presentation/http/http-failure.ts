@@ -144,7 +144,7 @@ export class FailureResponses extends HttpApiMiddleware.Service<FailureResponses
 // A query string can carry a file link's signature, so only the path is kept.
 const requestContext = (endpoint: HttpApiEndpoint.Top) =>
 	HttpServerRequest.HttpServerRequest.useSync((request) => ({
-		endpoint: endpoint.name,
+		endpoint: endpoint.identifier,
 		method: request.method,
 		path: request.url.replace(/\?.*$/su, ""),
 	}))
