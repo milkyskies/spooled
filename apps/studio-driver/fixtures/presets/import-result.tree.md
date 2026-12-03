@@ -1,5 +1,5 @@
 ✅ Bambu Studio — 19 elements, turn 121 + screenshot
-⚠️  Screenshot is 1176px wide. Use `zoom` to inspect regions at full resolution.
+⚠️ Screenshot is 1176px wide. Use `zoom` to inspect regions at full resolution.
 
 - AXApplication "Bambu Studio"
   - [0] AXWindow "Import result" actions=[AXRaise]

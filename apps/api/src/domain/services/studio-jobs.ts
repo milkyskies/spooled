@@ -58,10 +58,8 @@ const keptBundles = 3
 export const PresetBundlesLive = Layer.effect(
 	PresetBundles,
 	Effect.gen(function* () {
-		const held = yield* Ref.make({
-			order: [] as ReadonlyArray<string>,
-			bytes: HashMap.empty<string, Uint8Array>(),
-		})
+		const empty: ReadonlyArray<string> = []
+		const held = yield* Ref.make({ order: empty, bytes: HashMap.empty<string, Uint8Array>() })
 
 		return PresetBundles.of({
 			put: (id, bytes) =>

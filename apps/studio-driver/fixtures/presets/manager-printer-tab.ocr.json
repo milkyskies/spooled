@@ -1,1 +1,9 @@
-[{"height":27,"text":"Management user presets","width":339,"x":167,"y":23},{"height":28,"text":"Printer presets (0)","width":257,"x":325,"y":119},{"height":30,"text":"Filament presets (8)","width":261,"x":669,"y":119},{"height":28,"text":"Process presets (0)","width":252,"x":1017,"y":119},{"height":25,"text":"No content","width":147,"x":715,"y":717},{"height":27,"text":"Select All","width":126,"x":135,"y":1047},{"height":28,"text":"Delete","width":87,"x":1390,"y":1051}]
+[
+	{ "height": 27, "text": "Management user presets", "width": 339, "x": 167, "y": 23 },
+	{ "height": 28, "text": "Printer presets (0)", "width": 257, "x": 325, "y": 119 },
+	{ "height": 30, "text": "Filament presets (8)", "width": 261, "x": 669, "y": 119 },
+	{ "height": 28, "text": "Process presets (0)", "width": 252, "x": 1017, "y": 119 },
+	{ "height": 25, "text": "No content", "width": 147, "x": 715, "y": 717 },
+	{ "height": 27, "text": "Select All", "width": 126, "x": 135, "y": 1047 },
+	{ "height": 28, "text": "Delete", "width": 87, "x": 1390, "y": 1051 }
+]

@@ -57,18 +57,18 @@ Every failed command answers `{ state: "failed", error: { kind, message, retry, 
 - `fix` says what the owner or an agent should do first.
 - `detail` holds named facts as text: a dialog's words, the asked and ticked presets, cua-driver's output, and the paths of the evidence saved below.
 
-| kind                | retry     | When                                                                                     |
-| ------------------- | --------- | ---------------------------------------------------------------------------------------- |
-| `StudioMissing`     | after-fix | Studio is not running or shows no main window.                                           |
-| `Busy`              | safe      | Another command holds Studio.                                                            |
-| `DialogOpen`        | after-fix | Studio shows a dialog the driver did not open or cannot answer. `detail.dialog` has its text. |
-| `ControlMissing`    | never     | A control the driver finds by its label is gone after a Studio update. The code needs a fix, and spooled sends the self-check's phone alert. |
-| `SelectionMismatch` | after-fix | Batch Preset Management ticked other presets than the command named. Nothing was deleted. |
+| kind                | retry     | When                                                                                                                                                             |
+| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StudioMissing`     | after-fix | Studio is not running or shows no main window.                                                                                                                   |
+| `Busy`              | safe      | Another command holds Studio.                                                                                                                                    |
+| `DialogOpen`        | after-fix | Studio shows a dialog the driver did not open or cannot answer. `detail.dialog` has its text.                                                                    |
+| `ControlMissing`    | never     | A control the driver finds by its label is gone after a Studio update. The code needs a fix, and spooled sends the self-check's phone alert.                     |
+| `SelectionMismatch` | after-fix | Batch Preset Management ticked other presets than the command named. Nothing was deleted.                                                                        |
 | `NotConfirmed`      | safe      | The driver pressed what it should, but Studio never showed the result in time. spooled reports it as `never` for print-send until it has read the printer again. |
-| `PrinterRefused`    | after-fix | Studio or the printer said no: a busy printer, a grey Send, a pre-print warning.          |
-| `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                 |
-| `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                              |
-| `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.      |
+| `PrinterRefused`    | after-fix | Studio or the printer said no: a busy printer, a grey Send, a pre-print warning.                                                                                 |
+| `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                                                                                         |
+| `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                                                                                                      |
+| `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.                                                                              |
 
 spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
 

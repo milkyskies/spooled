@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "6f2550e9-6629-408b-bb3b-edf43e1c5160",
+  "id": "5676a28b-278c-4a1f-8d11-4dfd37dcdfc3",
   "prevIds": [
-    "6a831e7b-c325-45a5-8767-8775761be8a5"
+    "7c6505e8-5a07-4ac9-a46e-afca7db24296"
   ],
   "ddl": [
     {
@@ -3687,6 +3687,19 @@
       "generated": null,
       "identity": null,
       "name": "bed_c",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "plate_filament"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "position",
       "entityType": "columns",
       "schema": "public",
       "table": "plate_filament"
@@ -11029,6 +11042,13 @@
     {
       "value": "\"grams\" > 0",
       "name": "plate_filament_grams_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "plate_filament"
+    },
+    {
+      "value": "\"position\" in ('left-nozzle', 'right-nozzle')",
+      "name": "plate_filament_position_check",
       "entityType": "checks",
       "schema": "public",
       "table": "plate_filament"
