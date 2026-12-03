@@ -169,6 +169,7 @@ import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
 import { PlateVersionPictureNotFound } from "../../domain/models/plate-version-picture-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
+import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintEvent } from "../../domain/models/print-event"
 import { PrintJobDetail } from "../../domain/models/print-job"
@@ -1290,6 +1291,12 @@ const StudioGroup = HttpApiGroup.make("studio").add(
 			PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
 			StudioPresetsUnreadable.pipe(HttpApiSchema.status(502)),
 		],
+	}),
+	HttpApiEndpoint.get("getPresetSyncStatus", "/studio/presets/sync", {
+		success: Schema.OptionFromNullOr(PresetSyncStatus),
+	}),
+	HttpApiEndpoint.post("syncPresetsNow", "/studio/presets/sync", {
+		success: Schema.OptionFromNullOr(PresetSyncStatus),
 	}),
 	HttpApiEndpoint.get("listDriverFailures", "/studio/failures", {
 		query: {

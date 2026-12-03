@@ -10,6 +10,7 @@ import {
 	listStudioPresets,
 	setStudioSlot,
 } from "../../application/use-case/studio-jobs"
+import { getPresetSyncStatus, syncPresetsNow } from "../../application/use-case/sync-studio-presets"
 import { Api } from "./api"
 
 export const StudioHandlersLive = HttpApiBuilder.group(Api, "studio", (handlers) =>
@@ -31,6 +32,8 @@ export const StudioHandlersLive = HttpApiBuilder.group(Api, "studio", (handlers)
 		.handle("listStudioPresets", () =>
 			listStudioPresets.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
 		)
+		.handle("getPresetSyncStatus", () => getPresetSyncStatus)
+		.handle("syncPresetsNow", () => syncPresetsNow)
 		.handle("listDriverFailures", ({ query }) =>
 			listDriverFailures(query.limit ?? 50).pipe(
 				Effect.catchTag("DbError", (error) => Effect.die(error)),

@@ -15,6 +15,13 @@ vi.mock("@/services/api/api-key", () => ({
 
 let api: FakeStudioApi
 
+const unreachableFailure = {
+	kind: "DriverUnreachable",
+	message: "The Mac with Bambu Studio is not reachable",
+	retry: "safe",
+	fix: "Check that the Mac is awake and the Studio driver runs on it",
+} as const
+
 beforeEach(() => {
 	api = new FakeStudioApi()
 	vi.stubGlobal("fetch", api.fetch)
@@ -25,7 +32,7 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-const syncButton = () => screen.findByRole("button", { name: "Sync presets to Studio" })
+const syncButton = () => screen.findByRole("button", { name: "Sync now" })
 
 const startSync = async () => {
 	const view = renderWithApi(<StudioPresetsPanel />)
@@ -36,7 +43,7 @@ const startSync = async () => {
 	return view
 }
 
-describe("Sync presets to Studio", () => {
+describe("Sync now", () => {
 	it("shows Syncing… and stays disabled while the import runs", async () => {
 		await startSync()
 
@@ -168,10 +175,7 @@ describe("Remove a left-over preset", () => {
 			"disabled",
 			true,
 		)
-		expect(screen.getByRole("button", { name: "Sync presets to Studio" })).toHaveProperty(
-			"disabled",
-			true,
-		)
+		expect(screen.getByRole("button", { name: "Sync now" })).toHaveProperty("disabled", true)
 		expect(api.posted("/api/studio/presets/delete")[0]?.body).toEqual({ names: [leftOver] })
 	})
 
@@ -215,5 +219,83 @@ describe("Remove a left-over preset", () => {
 			await screen.findByText("Open Batch Preset Management and untick every preset"),
 		).toBeDefined()
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+	})
+})
+
+describe("The presets' sync status", () => {
+	const checked = (
+		state: "in-sync" | "syncing",
+		differences: Array<{ preset: string; keys: Array<string> }>,
+	) => ({
+		state,
+		lastCheck: { at: new Date(2026, 11, 3, 14, 5).toISOString(), differences },
+		lastImport: null,
+		lastFailure: null,
+	})
+
+	it("says the presets are in sync and when spooled last checked", async () => {
+		api.presetSync = checked("in-sync", [])
+		renderWithApi(<StudioPresetsPanel />)
+
+		expect(await screen.findByText("Studio presets: in sync · checked 14:05")).toBeDefined()
+	})
+
+	it("names the changed preset while the sync imports it", async () => {
+		api.presetSync = checked("syncing", [
+			{ preset: "PETG white @BBL X2D 0.4 nozzle", keys: ["nozzle_temperature"] },
+		])
+		renderWithApi(<StudioPresetsPanel />)
+
+		expect(
+			await screen.findByText("Out of date: PETG white @BBL X2D 0.4 nozzle changed · syncing…"),
+		).toBeDefined()
+	})
+
+	it("says a sleeping Mac will sync when it wakes", async () => {
+		api.presetSync = {
+			...checked("in-sync", []),
+			state: "failed",
+			lastFailure: {
+				at: new Date().toISOString(),
+				trigger: "hourly",
+				error: unreachableFailure,
+				waiting: true,
+			},
+		}
+		renderWithApi(<StudioPresetsPanel />)
+
+		expect(await screen.findByText("Mac asleep, will sync when it wakes")).toBeDefined()
+	})
+
+	it("shows the failure's message and fix when the sync needs a fix", async () => {
+		api.presetSync = {
+			...checked("in-sync", []),
+			state: "failed",
+			lastFailure: {
+				at: new Date().toISOString(),
+				trigger: "filament-changed",
+				error: {
+					kind: "BadRequest",
+					message: "PETG white has no temperature limits in spooled",
+					retry: "after-fix",
+					fix: "Fix the studio filament in spooled; the change syncs it",
+				},
+				waiting: false,
+			},
+		}
+		renderWithApi(<StudioPresetsPanel />)
+
+		expect(await screen.findByText("PETG white has no temperature limits in spooled")).toBeDefined()
+		expect(
+			screen.getByText("Fix the studio filament in spooled; the change syncs it"),
+		).toBeDefined()
+	})
+
+	it("counts the left-over presets above their Remove buttons", async () => {
+		api.leftOver = ["PLA old red @BBL X2D 0.4 nozzle", "PLA old blue @BBL X2D 0.4 nozzle"]
+		renderWithApi(<StudioPresetsPanel />)
+
+		expect(await screen.findByText("2 left-over presets in Studio")).toBeDefined()
+		expect(screen.getAllByRole("button", { name: "Remove" })).toHaveLength(2)
 	})
 })

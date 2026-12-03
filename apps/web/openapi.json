@@ -12117,6 +12117,62 @@
 				}
 			}
 		},
+		"/api/studio/presets/sync": {
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.getPresetSyncStatus",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PresetSyncStatusEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.syncPresetsNow",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PresetSyncStatusEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/studio/failures": {
 			"get": {
 				"tags": [
@@ -14285,6 +14341,140 @@
 					"kind",
 					"message",
 					"retry"
+				],
+				"additionalProperties": false
+			},
+			"PresetSyncStatusEncoded": {
+				"type": "object",
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"unchecked",
+							"checking",
+							"in-sync",
+							"syncing",
+							"failed"
+						],
+						"description": "unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why."
+					},
+					"lastCheck": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"differences": {
+										"type": "array",
+										"items": {
+											"$ref": "#/components/schemas/PresetDifference"
+										}
+									}
+								},
+								"required": [
+									"at",
+									"differences"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastImport": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"differences": {
+										"type": "array",
+										"items": {
+											"$ref": "#/components/schemas/PresetDifference"
+										}
+									}
+								},
+								"required": [
+									"at",
+									"differences"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastFailure": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"trigger": {
+										"type": "string",
+										"enum": [
+											"filament-changed",
+											"hourly",
+											"reconnected",
+											"manual"
+										]
+									},
+									"error": {
+										"$ref": "#/components/schemas/DriverFailure"
+									},
+									"waiting": {
+										"type": "boolean",
+										"description": "True when Studio was only busy or out of reach, such as a dialog open or the Mac asleep. The next trigger tries again without anyone doing anything."
+									}
+								},
+								"required": [
+									"at",
+									"trigger",
+									"error",
+									"waiting"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"state",
+					"lastCheck",
+					"lastImport",
+					"lastFailure"
+				],
+				"additionalProperties": false
+			},
+			"PresetDifference": {
+				"type": "object",
+				"properties": {
+					"preset": {
+						"type": "string",
+						"description": "The preset by the name Studio shows."
+					},
+					"keys": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The settings Studio holds with another value than spooled would import. Empty when Studio lacks the whole preset."
+					}
+				},
+				"required": [
+					"preset",
+					"keys"
 				],
 				"additionalProperties": false
 			},

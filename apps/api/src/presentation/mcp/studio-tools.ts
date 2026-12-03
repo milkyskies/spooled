@@ -8,7 +8,9 @@ import {
 	listStudioPresets,
 	setStudioSlot,
 } from "../../application/use-case/studio-jobs"
+import { getPresetSyncStatus } from "../../application/use-case/sync-studio-presets"
 import { DriverFailureRecord } from "../../domain/models/driver-failure-record"
+import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
 import {
 	StudioJob,
@@ -64,6 +66,12 @@ const ListStudioPresetsTool = Tool.make("ListStudioPresets", {
 	failure: Schema.Union([PrinterControlNotSetUp, StudioPresetsUnreadable]),
 }).annotate(Tool.Readonly, true)
 
+const GetPresetSyncStatusTool = Tool.make("GetPresetSyncStatus", {
+	description:
+		"Read how spooled keeps Studio's filament presets in sync. spooled compares the presets it would import with Studio's user folder whenever a studio filament changes, every hour, and when the Studio driver answers again after it could not be reached, and imports only when they differ. lastCheck and lastImport carry the differences by preset and key (no keys means Studio lacked the whole preset). lastFailure carries the error { kind, message, retry, fix, detail }; waiting true means Studio was only busy or asleep and the next trigger tries again by itself. Auto-sync never deletes: left-over presets stay for DeleteStudioPresets. Null on a server that runs no sync, such as the MCP server on stdio.",
+	success: Schema.OptionFromNullOr(PresetSyncStatus),
+}).annotate(Tool.Readonly, true)
+
 const ListDriverFailuresTool = Tool.make("ListDriverFailures", {
 	description:
 		"Read the latest failed Studio driver commands, newest first: when, the command, and the failure with its kind, message, retry, fix and detail. detail can name a screenshot and an accessibility tree saved on the Mac at the moment of failure. limit defaults to 50.",
@@ -79,6 +87,7 @@ export const StudioToolkit = Toolkit.make(
 	SetStudioSlotTool,
 	GetStudioJobTool,
 	ListStudioPresetsTool,
+	GetPresetSyncStatusTool,
 	ListDriverFailuresTool,
 )
 
@@ -117,6 +126,7 @@ export const StudioToolHandlersLive = StudioToolkit.toLayer(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),
 					Effect.provide(services),
 				),
+			GetPresetSyncStatus: () => getPresetSyncStatus.pipe(Effect.provide(services)),
 			ListDriverFailures: ({ limit }) =>
 				listDriverFailures(limit ?? 50).pipe(
 					Effect.catchTag("DbError", (error) => Effect.die(error)),

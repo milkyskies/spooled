@@ -528,6 +528,63 @@ export interface DriverFailureRecordEncoded {
   failure: DriverFailure;
 }
 
+/**
+ * unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why.
+ */
+export type PresetSyncStatusEncodedState = typeof PresetSyncStatusEncodedState[keyof typeof PresetSyncStatusEncodedState];
+
+
+export const PresetSyncStatusEncodedState = {
+  unchecked: 'unchecked',
+  checking: 'checking',
+  'in-sync': 'in-sync',
+  syncing: 'syncing',
+  failed: 'failed',
+} as const;
+
+export interface PresetDifference {
+  /** The preset by the name Studio shows. */
+  preset: string;
+  /** The settings Studio holds with another value than spooled would import. Empty when Studio lacks the whole preset. */
+  keys: string[];
+}
+
+export type PresetSyncStatusEncodedLastCheck = {
+  at: string;
+  differences: PresetDifference[];
+} | null;
+
+export type PresetSyncStatusEncodedLastImport = {
+  at: string;
+  differences: PresetDifference[];
+} | null;
+
+export type PresetSyncStatusEncodedLastFailureTrigger = typeof PresetSyncStatusEncodedLastFailureTrigger[keyof typeof PresetSyncStatusEncodedLastFailureTrigger];
+
+
+export const PresetSyncStatusEncodedLastFailureTrigger = {
+  'filament-changed': 'filament-changed',
+  hourly: 'hourly',
+  reconnected: 'reconnected',
+  manual: 'manual',
+} as const;
+
+export type PresetSyncStatusEncodedLastFailure = {
+  at: string;
+  trigger: PresetSyncStatusEncodedLastFailureTrigger;
+  error: DriverFailure;
+  /** True when Studio was only busy or out of reach, such as a dialog open or the Mac asleep. The next trigger tries again without anyone doing anything. */
+  waiting: boolean;
+} | null;
+
+export interface PresetSyncStatusEncoded {
+  /** unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why. */
+  state: PresetSyncStatusEncodedState;
+  lastCheck: PresetSyncStatusEncodedLastCheck;
+  lastImport: PresetSyncStatusEncodedLastImport;
+  lastFailure: PresetSyncStatusEncodedLastFailure;
+}
+
 export type _StudioPresetsUnreadableEncodedTag = typeof _StudioPresetsUnreadableEncodedTag[keyof typeof _StudioPresetsUnreadableEncodedTag];
 
 
@@ -14827,6 +14884,72 @@ export const studioListStudioPresets = async ( options?: Parameters<typeof apiFe
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export type studioGetPresetSyncStatusResponse200 = {
+  data: PresetSyncStatusEncoded | null
+  status: 200
+}
+
+export type studioGetPresetSyncStatusResponseSuccess = (studioGetPresetSyncStatusResponse200) & {
+  headers: Headers;
+};
+;
+
+export type studioGetPresetSyncStatusResponse = (studioGetPresetSyncStatusResponseSuccess)
+
+export const getStudioGetPresetSyncStatusUrl = () => {
+
+
+
+
+  return `/api/studio/presets/sync`
+}
+
+export const studioGetPresetSyncStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioGetPresetSyncStatusResponse> => {
+
+  return apiFetch<studioGetPresetSyncStatusResponse>(getStudioGetPresetSyncStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type studioSyncPresetsNowResponse200 = {
+  data: PresetSyncStatusEncoded | null
+  status: 200
+}
+
+export type studioSyncPresetsNowResponseSuccess = (studioSyncPresetsNowResponse200) & {
+  headers: Headers;
+};
+;
+
+export type studioSyncPresetsNowResponse = (studioSyncPresetsNowResponseSuccess)
+
+export const getStudioSyncPresetsNowUrl = () => {
+
+
+
+
+  return `/api/studio/presets/sync`
+}
+
+export const studioSyncPresetsNow = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioSyncPresetsNowResponse> => {
+
+  return apiFetch<studioSyncPresetsNowResponse>(getStudioSyncPresetsNowUrl(),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

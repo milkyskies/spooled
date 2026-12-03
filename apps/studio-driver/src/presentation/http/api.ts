@@ -10,7 +10,13 @@ import {
 	StudioUnavailable,
 } from "../../domain/models/command"
 import { Health } from "../../domain/models/health"
-import { HeldPresets, PresetNotFound, SystemPreset } from "../../domain/models/preset"
+import {
+	HeldPresets,
+	PresetComparison,
+	PresetNotFound,
+	PresetsToCompare,
+	SystemPreset,
+} from "../../domain/models/preset"
 
 const DriverGroup = HttpApiGroup.make("driver").add(
 	HttpApiEndpoint.get("health", "/health", { success: Health }),
@@ -33,6 +39,11 @@ const DriverGroup = HttpApiGroup.make("driver").add(
 const PresetsGroup = HttpApiGroup.make("presets").add(
 	HttpApiEndpoint.get("heldPresets", "/presets/user", {
 		success: HeldPresets,
+		error: StudioUnavailable.pipe(HttpApiSchema.status(503)),
+	}),
+	HttpApiEndpoint.post("comparePresets", "/presets/compare", {
+		payload: PresetsToCompare,
+		success: PresetComparison,
 		error: StudioUnavailable.pipe(HttpApiSchema.status(503)),
 	}),
 	HttpApiEndpoint.get("systemPreset", "/presets/system", {

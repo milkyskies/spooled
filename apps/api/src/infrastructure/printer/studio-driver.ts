@@ -37,6 +37,12 @@ const HeldPresets = Schema.Struct({
 		Schema.Struct({ name: Schema.String, filamentId: Schema.OptionFromNullOr(Schema.String) }),
 	),
 })
+const Comparison = Schema.Struct({
+	missing: Schema.Array(Schema.String),
+	differing: Schema.Array(
+		Schema.Struct({ name: Schema.String, keys: Schema.Array(Schema.String) }),
+	),
+})
 const SystemPresetBody = Schema.Struct({
 	version: Schema.String,
 	settings: Schema.Record(Schema.String, Schema.Unknown),
@@ -165,6 +171,19 @@ export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 					response.status === 200 ? bodyOf(HeldPresets, response) : refusedBy(response),
 				),
 				Effect.map(({ presets }) => presets),
+			),
+			comparePresets: (presets) =>
+				call(
+					HttpClientRequest.post("/presets/compare").pipe(
+						HttpClientRequest.bodyJsonUnsafe({ presets }),
+					),
+				).pipe(
+					Effect.flatMap((response) =>
+						response.status === 200 ? bodyOf(Comparison, response) : refusedBy(response),
+					),
+				),
+			reachable: call(HttpClientRequest.get("/health")).pipe(
+				Effect.flatMap((response) => (response.status === 200 ? Effect.void : refusedBy(response))),
 			),
 			systemPreset: (name) =>
 				call(

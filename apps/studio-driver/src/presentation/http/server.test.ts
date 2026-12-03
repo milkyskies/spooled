@@ -195,4 +195,32 @@ describe("the driver's HTTP contract", () => {
 			})
 		}),
 	)
+	it.live("compares presets with Studio's user folder by preset and key", () =>
+		withServer(
+			makeFakeStudio({
+				presetFiles: [
+					{ name: "PLA white", settings: { nozzle_temperature: ["215", "215"] } },
+					{ name: "PETG black", settings: { nozzle_temperature: ["240"] } },
+				],
+			}),
+			async (send) => {
+				const response = await send(
+					"/presets/compare",
+					post({
+						presets: [
+							{ name: "PLA white", settings: { nozzle_temperature: "215.0" } },
+							{ name: "PETG black", settings: { nozzle_temperature: ["250"] } },
+							{ name: "ASA grey", settings: {} },
+						],
+					}),
+				)
+
+				expect(response.status).toBe(200)
+				expect(await response.json()).toEqual({
+					missing: ["ASA grey"],
+					differing: [{ name: "PETG black", keys: ["nozzle_temperature"] }],
+				})
+			},
+		),
+	)
 })
