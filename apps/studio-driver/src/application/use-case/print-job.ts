@@ -1,0 +1,402 @@
+import { Duration, Effect, Option } from "effect"
+import { type AxElement, findButton } from "../../domain/models/ax-element"
+import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
+import {
+	findOtherDialogs,
+	findSendDialog,
+	pickMainWindow,
+	type StudioWindow,
+} from "../../domain/models/studio-window"
+import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
+import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
+import { DriverTiming } from "../../domain/services/driver-timing"
+import { PrintFiles } from "../../domain/services/print-file"
+import { dialogText, findDeviceTab, type TextLine } from "../../domain/services/screen-text"
+import {
+	blockingStatus,
+	findSendButton,
+	isSyncing,
+	printerName,
+	readMapping,
+	sendEnabled,
+	sendFailed,
+	showsPrinter,
+} from "../../domain/services/send-dialog"
+import { readElements, studioBundleId } from "./open-device-page"
+import { clickLine, fail, listWindows, readWindow, waitFor } from "./studio-steps"
+
+export type PrintResult = {
+	readonly mapping: Option.Option<ReadonlyArray<SlotMapping>>
+	readonly prepareId: Option.Option<string>
+}
+
+const noResult: PrintResult = { mapping: Option.none(), prepareId: Option.none() }
+
+// The labels Studio's print button takes. Its drop-down relabels it, and only "Print plate" opens the Send print job dialog for the current plate; "Send" saves the file to the printer's storage instead.
+const printButtonLabels = [
+	"Print plate",
+	"Print all",
+	"Send",
+	"Send all",
+	"Export plate sliced file",
+	"Export all sliced file",
+	"Send to BFMC",
+	"Send to Multi-device",
+]
+
+const findPrintButton = (elements: ReadonlyArray<AxElement>) =>
+	Option.firstSomeOf(printButtonLabels.map((label) => findButton(elements, label)))
+
+const lineText = (line: TextLine) => line.text.trim().replace(/\s+/gu, " ").toLowerCase()
+
+const findLine = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
+	Option.fromNullishOr(lines.find((line) => pattern.test(lineText(line))))
+
+const seconds = (duration: Duration.Duration) => Duration.toSeconds(duration)
+
+export const studioWindows = Effect.gen(function* () {
+	const driver = yield* CuaDriver
+	const pid = yield* driver.findRunningApp(studioBundleId)
+
+	if (Option.isNone(pid)) return yield* fail("Bambu Studio is not running")
+
+	const windows = yield* driver.listWindows(pid.value)
+	const main = pickMainWindow(windows)
+
+	if (Option.isNone(main)) return yield* fail("Bambu Studio has no main window open")
+
+	return { pid: pid.value, main: main.value, windows }
+})
+
+// A dialog Studio already shows was put there by someone else, so the driver reads it and leaves it alone.
+const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWindow) =>
+	Effect.gen(function* () {
+		const sendDialog = findSendDialog(windows)
+
+		if (Option.isSome(sendDialog))
+			return yield* fail(
+				"Studio already shows the Send print job dialog. Send or cancel that print first",
+			)
+
+		const other = findOtherDialogs(windows, main.window_id)[0]
+
+		if (other === undefined) return
+
+		const { lines } = yield* readWindow(other)
+
+		return yield* fail(`Studio already shows a dialog: ${other.title} ${dialogText(lines)}`.trim())
+	})
+
+// The print button lives on Studio's Prepare and Preview tabs and is absent from the accessibility tree on the Device tab. Starting from the Device tab makes the button's appearance the sign that Studio loaded the new file and switched to Preview, and not a leftover from the project that was open before.
+const leavePlater = (pid: number, main: StudioWindow) =>
+	Effect.gen(function* () {
+		if (Option.isNone(findPrintButton(yield* readElements(pid, main.window_id)))) return
+
+		if (!main.is_on_screen)
+			return yield* fail(
+				"Studio's window is minimised or hidden, so the driver cannot switch it to the Device tab before loading the file",
+			)
+
+		const driver = yield* CuaDriver
+		const reader = yield* TextReader
+		const timing = yield* DriverTiming
+		const screenshot = yield* driver.screenshot(main.window_id)
+		const tab = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
+
+		if (Option.isNone(tab)) return yield* fail("The Device tab cannot be found in Studio's window")
+
+		yield* clickLine(pid, main, tab.value, screenshot)
+		yield* Effect.sleep(timing.settle)
+
+		if (Option.isSome(findPrintButton(yield* readElements(pid, main.window_id))))
+			return yield* fail("Studio did not switch to the Device tab before loading the file")
+	})
+
+// Answers one dialog Studio raises while it loads a file. Unsaved work is never thrown away: the unsaved project prompt is cancelled and the print fails.
+const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
+	Effect.gen(function* () {
+		const { screenshot, lines } = yield* readWindow(dialog)
+		const text = dialogText(lines)
+		const press = (pattern: RegExp) =>
+			Option.match(findLine(lines, pattern), {
+				onNone: () => Effect.void,
+				onSome: (line) => clickLine(pid, dialog, line, screenshot),
+			})
+
+		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {
+			yield* press(/^cancel$/u)
+
+			return yield* fail(
+				"Studio's open project has unsaved changes. Save or close it in Studio first; the driver does not throw work away",
+			)
+		}
+
+		if (/^(customized preset|modified g-codes)$/iu.test(dialog.title.trim())) {
+			yield* press(/^ok$/u)
+
+			return
+		}
+
+		yield* press(/^(ok|cancel|close|no)$/u)
+
+		return yield* fail(`Studio answered: ${`${dialog.title} ${text}`.trim()}`)
+	})
+
+const loadStep = (pid: number, main: StudioWindow) =>
+	Effect.gen(function* () {
+		const dialog = findOtherDialogs(yield* listWindows(pid), main.window_id)[0]
+
+		if (dialog !== undefined) {
+			yield* answerLoadDialog(pid, dialog)
+
+			return Option.none<AxElement>()
+		}
+
+		return findPrintButton(yield* readElements(pid, main.window_id))
+	})
+
+const pressPrintPlate = (pid: number, main: StudioWindow, button: AxElement) =>
+	Effect.gen(function* () {
+		const label = Option.getOrElse(
+			Option.orElse(button.title, () => button.help),
+			() => "",
+		)
+
+		if (label.trim().toLowerCase() !== "print plate")
+			return yield* fail(
+				`Studio's print button is set to "${label.trim()}". Switch it back to Print plate in Studio`,
+			)
+
+		if (button.disabled) return yield* fail("Studio shows Print plate greyed out")
+
+		const index = button.index
+
+		if (Option.isNone(index)) return yield* fail("Studio's Print plate button cannot be pressed")
+
+		yield* CuaDriver.use((driver) => driver.pressElement(pid, main.window_id, index.value))
+	})
+
+type DialogView = {
+	readonly window: StudioWindow
+	readonly lines: ReadonlyArray<TextLine>
+	readonly screenshot: Screenshot
+}
+
+const viewSendDialog = (pid: number) =>
+	Effect.gen(function* () {
+		const dialog = findSendDialog(yield* listWindows(pid))
+
+		if (Option.isNone(dialog)) return Option.none<DialogView>()
+
+		const { screenshot, lines } = yield* readWindow(dialog.value)
+
+		return Option.some({ window: dialog.value, lines, screenshot })
+	})
+
+const closeSendDialog = (pid: number) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+
+		// Escape reaches the dialog's close handler, the same one as its close box, because the modal dialog is Studio's key window.
+		yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape"))
+
+		return yield* waitFor(
+			listWindows(pid).pipe(
+				Effect.map((windows) =>
+					Option.isNone(findSendDialog(windows)) ? Option.some(true) : Option.none(),
+				),
+			),
+			timing.dialogWait,
+		)
+	})
+
+const readyMapping = (view: DialogView) =>
+	!isSyncing(view.lines) && showsPrinter(view.lines)
+		? readMapping(view.lines, view.screenshot.png)
+		: Option.none()
+
+const notReadyReason = (view: DialogView, wait: Duration.Duration) => {
+	if (!showsPrinter(view.lines))
+		return `Studio's Send print job dialog does not show the printer ${printerName}`
+
+	if (isSyncing(view.lines))
+		return `Studio was still synchronizing with the printer after ${seconds(wait)} seconds`
+
+	return `Studio's Send print job dialog shows no filament mapping: ${dialogText(view.lines)}`
+}
+
+// Downloads the sliced file, loads it into Studio, and opens the Send print job dialog for the plate on talos. It stops there: nothing is sent until print-send.
+export const preparePrint = (command: PrintPrepare) =>
+	Effect.gen(function* () {
+		const files = yield* PrintFiles
+		const timing = yield* DriverTiming
+		const prepared = yield* PreparedPrints
+		const { pid, main, windows } = yield* studioWindows
+
+		yield* refuseOpenDialogs(windows, main)
+
+		const download = yield* files.download(command.fileUrl)
+		const firstSliced = download.slicedPlates[0]
+
+		if (!download.slicedPlates.includes(command.plate))
+			return yield* fail(
+				`The file has no sliced plate ${command.plate}. Its sliced plates are: ${download.slicedPlates.join(", ") || "none"}`,
+			)
+
+		// Studio selects the first sliced plate when it loads a file, and the dialog always prints the selected plate. Its plate picker is drawn on the 3D canvas, out of the driver's reach.
+		if (firstSliced !== command.plate)
+			return yield* fail(
+				`Studio opens a file on its first sliced plate, ${firstSliced}, and the driver cannot pick plate ${command.plate}. Export plate ${command.plate} on its own`,
+			)
+
+		yield* leavePlater(pid, main)
+		yield* prepared.clear
+		yield* files.openInStudio(download.path)
+
+		const loaded = yield* waitFor(loadStep(pid, main), timing.loadWait)
+
+		if (Option.isNone(loaded))
+			return yield* fail(`Studio did not load the file within ${seconds(timing.loadWait)} seconds`)
+
+		yield* pressPrintPlate(pid, main, loaded.value)
+
+		const ready = yield* waitFor(
+			viewSendDialog(pid).pipe(
+				Effect.map((view) =>
+					Option.flatMap(view, (seen) =>
+						Option.map(readyMapping(seen), (mapping) => ({ window: seen.window, mapping })),
+					),
+				),
+			),
+			timing.loadWait,
+		)
+
+		if (Option.isNone(ready)) {
+			const last = yield* viewSendDialog(pid)
+
+			if (Option.isNone(last))
+				return yield* fail("Studio did not open the Send print job dialog after Print plate")
+
+			yield* closeSendDialog(pid)
+
+			return yield* fail(notReadyReason(last.value, timing.loadWait))
+		}
+
+		const prepareId = yield* IdGenerator.use((ids) => ids.next)
+
+		yield* prepared.set({ prepareId, dialogWindowId: ready.value.window.window_id })
+
+		return { mapping: Option.some(ready.value.mapping), prepareId: Option.some(prepareId) }
+	})
+
+// The prepared print named by prepareId, with its dialog still on screen. Anything else fails, and a dialog that is gone forgets the print.
+const openPrepared = (prepareId: string) =>
+	Effect.gen(function* () {
+		const prepared = yield* PreparedPrints
+		const current = yield* prepared.current
+		const { pid } = yield* studioWindows
+
+		if (Option.isNone(current) || current.value.prepareId !== prepareId)
+			return yield* fail(
+				`No prepared print ${prepareId}: it was sent, cancelled, or replaced by a newer print-prepare`,
+			)
+
+		const view = yield* viewSendDialog(pid)
+
+		if (Option.isNone(view) || view.value.window.window_id !== current.value.dialogWindowId) {
+			yield* prepared.clear
+
+			return yield* fail("Studio's Send print job dialog is no longer open")
+		}
+
+		return { pid, view: view.value }
+	})
+
+type SendStep = { readonly kind: "sent" } | { readonly kind: "failed"; readonly reason: string }
+
+const preprintTitle = /^pre-print check$/iu
+
+// After Send, Studio may raise a "Pre-print check" with warnings. The owner has not seen those warnings, so the driver cancels it and reports them instead of confirming.
+const sendStep = (pid: number, dialogWindowId: number) =>
+	Effect.gen(function* () {
+		const windows = yield* listWindows(pid)
+		const preprint = windows.find(
+			(window) => window.is_on_screen && preprintTitle.test(window.title.trim()),
+		)
+
+		if (preprint !== undefined) {
+			const { screenshot, lines } = yield* readWindow(preprint)
+
+			yield* Option.match(findLine(lines, /^cancel$/u), {
+				onNone: () => Effect.void,
+				onSome: (line) => clickLine(pid, preprint, line, screenshot),
+			})
+
+			return Option.some<SendStep>({
+				kind: "failed",
+				reason: `Studio's pre-print check warned, so nothing was sent: ${dialogText(lines)}`,
+			})
+		}
+
+		const dialog = findSendDialog(windows)
+
+		if (Option.isNone(dialog) || dialog.value.window_id !== dialogWindowId)
+			return Option.some<SendStep>({ kind: "sent" })
+
+		const { lines } = yield* readWindow(dialog.value)
+
+		return Option.map(
+			sendFailed(lines),
+			(reason): SendStep => ({ kind: "failed", reason: `Studio answered: ${reason}` }),
+		)
+	})
+
+// Presses Send in the prepared dialog. Studio closes the dialog once the job reached the printer, so a closed dialog means sent.
+export const sendPrint = (command: PrintSend) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const prepared = yield* PreparedPrints
+		const { pid, view } = yield* openPrepared(command.prepareId)
+
+		if (!showsPrinter(view.lines))
+			return yield* fail(`Studio's Send print job dialog does not show the printer ${printerName}`)
+
+		const blocked = blockingStatus(view.lines)
+
+		if (Option.isSome(blocked)) return yield* fail(`Studio cannot send: ${blocked.value}`)
+
+		const button = findSendButton(view.lines)
+
+		if (Option.isNone(button))
+			return yield* fail("The Send button cannot be found in Studio's Send print job dialog")
+
+		if (!sendEnabled(view.screenshot.png, button.value))
+			return yield* fail(`Studio shows Send greyed out: ${dialogText(view.lines)}`)
+
+		yield* clickLine(pid, view.window, button.value, view.screenshot)
+
+		const outcome = yield* waitFor(sendStep(pid, view.window.window_id), timing.sendWait)
+
+		if (Option.isNone(outcome))
+			return yield* fail(`Studio did not finish sending within ${seconds(timing.sendWait)} seconds`)
+
+		if (outcome.value.kind === "failed") return yield* fail(outcome.value.reason)
+
+		yield* prepared.clear
+
+		return noResult
+	})
+
+// Closes the prepared dialog without sending anything.
+export const cancelPrint = (command: PrintCancel) =>
+	Effect.gen(function* () {
+		const prepared = yield* PreparedPrints
+		const { pid } = yield* openPrepared(command.prepareId)
+		const closed = yield* closeSendDialog(pid)
+
+		if (Option.isNone(closed)) return yield* fail("Studio's Send print job dialog stayed open")
+
+		yield* prepared.clear
+
+		return noResult
+	})

@@ -10,9 +10,15 @@ export const StudioWindow = Schema.Struct({
 export type StudioWindow = typeof StudioWindow.Type
 
 export const infoDialogTitle = "Bambu Studio info"
+export const sendDialogTitle = "Send print job"
 
 // Studio keeps its settings, send and import windows alive off screen. The main window is titled after the open project, so it is found by elimination.
-const secondaryTitles = [/^Bambu ?Studio\b/u, /^Send print job$/u, /^Import /u]
+const secondaryTitles = [
+	/^Bambu ?Studio\b/u,
+	/^Send print job$/u,
+	/^Import /u,
+	/^Pre-print check$/u,
+]
 
 const isMainCandidate = (window: StudioWindow) =>
 	window.layer === 0 &&
@@ -33,4 +39,20 @@ export const pickMainWindow = (windows: ReadonlyArray<StudioWindow>) =>
 export const findInfoDialog = (windows: ReadonlyArray<StudioWindow>) =>
 	Option.fromNullishOr(
 		windows.find((window) => window.is_on_screen && window.title === infoDialogTitle),
+	)
+
+export const findSendDialog = (windows: ReadonlyArray<StudioWindow>) =>
+	Option.fromNullishOr(
+		windows.find((window) => window.is_on_screen && window.title === sendDialogTitle),
+	)
+
+// Every other titled window Studio shows on screen while a file loads or a print is sent is a question or a message, such as the unsaved project prompt.
+export const findOtherDialogs = (windows: ReadonlyArray<StudioWindow>, mainWindowId: number) =>
+	windows.filter(
+		(window) =>
+			window.is_on_screen &&
+			window.layer === 0 &&
+			window.window_id !== mainWindowId &&
+			window.title.trim() !== "" &&
+			window.title !== sendDialogTitle,
 	)

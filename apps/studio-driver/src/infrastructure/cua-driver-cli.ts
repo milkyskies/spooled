@@ -123,6 +123,7 @@ export const CuaDriverLive = Layer.effect(
 				),
 				Effect.map((settings) => settings.max_image_dimension),
 			),
+			pressKey: (pid, key) => call("press_key", { pid, key }).pipe(Effect.asVoid),
 		})
 	}),
 )

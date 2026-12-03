@@ -31,6 +31,8 @@ export class CuaDriver extends Context.Service<
 			y: number,
 		) => Effect.Effect<void, DriverError>
 		readonly maxImageDimension: Effect.Effect<number, DriverError>
+		// Posts one key, such as "escape", to the app's event queue. The app does not need to be in front.
+		readonly pressKey: (pid: number, key: string) => Effect.Effect<void, DriverError>
 	}
 >()("CuaDriver") {}
 
