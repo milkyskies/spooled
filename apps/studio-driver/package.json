@@ -1,0 +1,29 @@
+{
+	"name": "@spooled/studio-driver",
+	"version": "0.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build:ocr": "mkdir -p bin && swiftc -O ocr/ocr.swift -o bin/ocr",
+		"dev": "bun --hot src/main.ts",
+		"start": "bun src/main.ts",
+		"self-check": "bun src/self-check.ts",
+		"typecheck": "tsc --noEmit",
+		"lint": "biome check .",
+		"test": "bunx --bun vitest run"
+	},
+	"dependencies": {
+		"@effect/platform-bun": "^4.1.7",
+		"effect": "^4.1.7",
+		"pngjs": "^7.0.0"
+	},
+	"devDependencies": {
+		"@biomejs/biome": "^2.6.9",
+		"@effect/vitest": "^4.1.7",
+		"@milkyskies/biome-config": "^0.1.2",
+		"@types/bun": "^1.4.5",
+		"@types/pngjs": "^6.0.5",
+		"typescript": "^7.0.2",
+		"vitest": "^5.1.2"
+	}
+}

@@ -1,0 +1,9 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "holder" actions=[AXRaise]
+    - AXGroup
+      - [1] AXButton "Slice plate" actions=[AXPress]
+      - [2] AXButton "Print plate" actions=[AXPress]
+    - [3] AXButton
+    - [4] AXButton help="this button also has an action to zoom the window" actions=[AXZoomWindow, AXShowMenu]
+    - [5] AXButton
+    - AXStaticText = "holder"

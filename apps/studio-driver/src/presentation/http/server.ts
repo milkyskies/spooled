@@ -1,0 +1,24 @@
+import { BunHttpServer } from "@effect/platform-bun"
+import { Effect, Layer, type Redacted } from "effect"
+import { HttpRouter } from "effect/http"
+import { HttpApiBuilder } from "effect/http-api"
+import { ServerConfig } from "../../infrastructure/config"
+import { Api } from "./api"
+import { DriverHandlersLive } from "./driver-handlers"
+import { tokenAuthLive } from "./token-auth"
+
+export const routesLive = (token: Redacted.Redacted<string>) =>
+	Layer.mergeAll(
+		HttpApiBuilder.layer(Api).pipe(Layer.provide(DriverHandlersLive)),
+		tokenAuthLive(token),
+	)
+
+export const HttpServerLive = Layer.unwrap(
+	Effect.gen(function* () {
+		const config = yield* ServerConfig
+
+		return HttpRouter.serve(routesLive(config.token)).pipe(
+			Layer.provide(BunHttpServer.layer({ port: config.port })),
+		)
+	}),
+)
