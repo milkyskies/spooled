@@ -375,8 +375,14 @@ const makeTestLive = (
 		inMemoryRunningPrints(store.runningPrints),
 		Layer.succeed(PrintReportRepository, {
 			find: () => Effect.sync(() => store.printReport.current),
-			save: (report) => Effect.sync(() => void (store.printReport.current = Option.some(report))),
-			clear: () => Effect.sync(() => void (store.printReport.current = Option.none())),
+			save: (report) =>
+				Effect.sync(() => {
+					store.printReport.current = Option.some(report)
+				}),
+			clear: () =>
+				Effect.sync(() => {
+					store.printReport.current = Option.none()
+				}),
 		}),
 		makeFittedLive(store.fitted),
 		makeAlertsLive(store.alerts),
