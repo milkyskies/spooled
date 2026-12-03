@@ -2,7 +2,7 @@
 
 The X2D has a camera in the chamber. Its picture reaches other devices through port 322 on the printer, and that port refuses every connection until LAN Only Liveview is switched on. On our X2D the switch sits in the touchscreen's network settings under that name, and the owner turned it on on 2026-12-03. LAN Only Mode stays off. A program needs the printer's access code to read the picture.
 
-With this feature, the printer card in spooled shows what the chamber looks like. A tap on the card gives one still picture, taken a moment ago. "Watch live" starts live video for as long as the owner keeps watching. Example: the owner is at work, a hook coupon plate has been running for two hours, and one look at the phone shows whether the first layer is clean or the part is lifting at a corner.
+With this feature, the printer card in spooled shows what the chamber looks like. The card offers live video only: "Watch live" starts the video for as long as the owner keeps watching. The owner decided on 2026-12-03 that the card needs no one-off still. Stills stay on the server for the assistants and for later checks such as [failure spotting](failure-spotting.md). Example: the owner is at work, a hook coupon plate has been running for two hours, and one look at the phone shows whether the first layer is clean or the part is lifting at a corner.
 
 Bambuddy treats the camera as its central feature and has fixed more than a dozen camera bugs. Most of them come from one fact in its source: Bambu firmware allows one camera connection at a time. A second program that opens the camera either gets refused or kicks the first one off. On our X2D, firmware 01.03.00.00, the second program waits: with the camera open in Bambu Handy, a reader on the server connected and got the stream's description, then no picture for 45 seconds. A picture came at once after Handy closed its camera. Seen on 2026-12-03.
 
@@ -12,7 +12,7 @@ Bambuddy treats the camera as its central feature and has fixed more than a doze
 
 Build the still and live video together, with one shared camera connection behind both.
 
-1. The still. The server opens the camera when a viewer asks, takes one picture, and hands it to the phone. Nothing is recorded. The card shows the picture with the time it was taken.
+1. The still. The server opens the camera when a caller asks, takes one picture, and hands it back from `GET /camera/still`. Nothing is recorded. The printer card does not ask for stills; the assistants and later checks do.
 2. Live video. The server keeps one connection to the camera while at least one viewer watches, passes the same pictures to every viewer, and closes the connection 5 seconds after the last viewer leaves. The 5 seconds is Bambuddy's number. A still keeps the connection for the same 5 seconds, so a second still or "Watch live" right after it reuses the connection.
 
 Everything else that wants a picture from the camera asks the same server code for it: [the timelapse](timelapse.md), [alerts with a photo](phone-alerts.md), [failure spotting](failure-spotting.md) and [print photos](../records/print-photos.md). None of them opens the camera on its own. A request that arrives while the connection is open joins it and receives the newest picture. This is Bambuddy's answer to a bug where a snapshot and a detection poll knocked the live stream over.
@@ -35,18 +35,19 @@ The server turns the video into JPEG pictures, four a second at 1280 pixels wide
 
 ## Behaviour
 
-1. The owner opens the printer card. Under the state there is a Camera button, shown while the printer is connected.
-2. A tap fetches one still. The button reads "Taking a picture" and then the picture shows with its age. Tapping the picture gets a fresh still.
-3. A "Watch live" button under the still starts the video. The picture updates four times a second and carries a "live" badge. The button turns into "Stop".
-4. The owner closes the card, locks the phone or switches app. The phone stops the video at once, and the server closes the camera 5 seconds later.
-5. The access code never reaches the phone. The phone talks to spooled only, with the key it already has.
+1. The owner opens the printer card. Under the state there is a "Watch live" button, shown while the printer is connected.
+2. A tap starts the video. The picture updates four times a second and carries a "live" badge. The button turns into "Stop".
+3. A tap on the live picture, or the Full screen button in its corner, opens the video full screen through the browser's Fullscreen API. The picture fills the screen on black without cropping, and the phone turns to landscape where the browser allows a lock. The back gesture, Esc or the exit button leaves full screen, and the video keeps playing on the card. Stop stays on the card.
+4. After Stop, the last picture stays with its age, and "Watch live" comes back.
+5. The owner closes the card, locks the phone or switches app. The phone stops the video at once, and the server closes the camera 5 seconds later.
+6. The access code never reaches the phone. The phone talks to spooled only, with the key it already has.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
-| LAN Only Liveview is off on the printer | The card says "The camera is off on the printer. Turn on LAN Only Liveview in the printer's network settings." Nothing is retried. The check runs again when the owner taps Camera |
-| The printer is offline | No camera button. The last still stays on screen, marked with its age and greyed out |
+| LAN Only Liveview is off on the printer | The card says "The camera is off on the printer. Turn on LAN Only Liveview in the printer's network settings." Nothing is retried. The check runs again when the owner taps "Watch live" |
+| The printer is offline | No "Watch live" button. The last picture stays on screen, marked with its age and greyed out |
 | Two phones ask at once | One camera connection serves both. Each gets pictures |
 | Bambu Studio or Bambu Handy is showing the camera | The printer holds spooled's connection open and sends nothing. After 15 seconds the card says "The camera is busy. Close the camera in Bambu Handy or Bambu Studio to watch it here." with a Try again button. Nothing retries by itself |
 | An assistant asks for a still while the owner watches live | The assistant gets the picture the live stream already holds, not a new connection. No assistant tool asks for a still yet |
@@ -55,13 +56,13 @@ The server turns the video into JPEG pictures, four a second at 1280 pixels wide
 | A still is taken while the print is ending | The picture can show the head still moving or the bed already lowered. Bambuddy's finish photos had both faults. Stills show their age, and the finish photo has its own timing in [alerts](phone-alerts.md) |
 | The server restarts during live video | The stream stops. The phone shows the lost connection and offers Try again. No automatic reconnect loop |
 | The owner taps "Watch live" five times | One camera connection. Each tap replaces the phone's own video |
-| The owner is away from home | Video is heavy on mobile data. The still is the default, and live video needs its own tap. Reaching spooled from outside is in [the phone app](../upkeep/phone-app.md) |
+| The owner is away from home | Video is heavy on mobile data, and live video needs its own tap. Reaching spooled from outside is in [the phone app](../upkeep/phone-app.md) |
 
 ## Errors
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| The printer refuses the connection | "The camera is off on the printer. Turn on LAN Only Liveview in the printer's network settings." | Nothing. The last good still stays |
+| The printer refuses the connection | "The camera is off on the printer. Turn on LAN Only Liveview in the printer's network settings." | Nothing. The last good picture stays |
 | The access code is wrong | "The printer did not accept the access code." | Nothing |
 | ffmpeg is missing on the server | "The server cannot decode the camera picture." | Nothing |
 | No picture within 15 seconds of connecting | The busy message, with Try again | Nothing |
@@ -74,7 +75,7 @@ ffmpeg repeats the camera address, access code included, in its errors. The serv
 
 - **Link to Bambu Studio or the Bambu phone app for the camera.** No work, but the owner leaves spooled, and those programs can hold the single camera connection.
 - **A separate camera on the shelf.** Not one connection to share, but another device to buy and mount. Bambuddy supports such cameras, and nobody here has asked for one.
-- **Live video only.** One code path, but a still is what the owner wants most of the time, and video costs data and printer time.
+- **A still button on the card.** Built first, then removed on 2026-12-03: the owner watches live and has no use for a one-off still on the card.
 - **Short-lived picture links.** An image link cannot carry the phone's key, so Bambuddy hands out links that last 60 minutes. spooled's phone fetches with its key instead, which needs no link and no expiry.
 
 ## Consequences
@@ -103,7 +104,7 @@ Checked with a fake stream in the tests:
 
 Checked on the real X2D after the deploy:
 
-- A still with the chamber light on and off.
+- Live video with the chamber light on and off.
 - Live video for ten minutes during a print.
 - Two phones watching, and the printer sees one connection.
 - Closing the card, and Bambu Handy can open its own view after 5 seconds.
@@ -112,7 +113,7 @@ Checked on the real X2D after the deploy:
 
 ## Open
 
-- Does the camera see the whole plate? The owner can say from the first still.
+- Does the camera see the whole plate? The owner can say from the first live view.
 - Should the card say that the chamber light is off? It needs the light's state from the printer report.
 
 ## Sources

@@ -1,18 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react"
 import { type CameraPicture, type CameraProblem, CameraRefused } from "@/models/camera"
-import { takeCameraStill } from "@/services/api/camera/take-camera-still"
 import { watchCamera } from "@/services/api/camera/watch-camera"
 
 export type CameraMode =
 	| { readonly kind: "closed" }
-	| { readonly kind: "taking" }
-	| { readonly kind: "still" }
+	| { readonly kind: "stopped" }
 	| { readonly kind: "live" }
-	| {
-			readonly kind: "problem"
-			readonly problem: CameraProblem
-			readonly retry: "still" | "live"
-	  }
+	| { readonly kind: "problem"; readonly problem: CameraProblem }
 
 const problemOf = (error: unknown): CameraProblem =>
 	error instanceof CameraRefused ? error.problem : "lost"
@@ -29,18 +23,6 @@ export const useCamera = () => {
 		watching.current = undefined
 	}, [])
 
-	const takeStill = useCallback(async () => {
-		stopWatching()
-		setMode({ kind: "taking" })
-
-		try {
-			setPicture(await takeCameraStill())
-			setMode({ kind: "still" })
-		} catch (error) {
-			setMode({ kind: "problem", problem: problemOf(error), retry: "still" })
-		}
-	}, [stopWatching])
-
 	const watchLive = useCallback(async () => {
 		stopWatching()
 
@@ -51,17 +33,17 @@ export const useCamera = () => {
 		try {
 			await watchCamera(controller.signal, setPicture)
 
-			if (!controller.signal.aborted) setMode({ kind: "problem", problem: "lost", retry: "live" })
+			if (!controller.signal.aborted) setMode({ kind: "problem", problem: "lost" })
 		} catch (error) {
 			if (controller.signal.aborted || isAbort(error)) return
 
-			setMode({ kind: "problem", problem: problemOf(error), retry: "live" })
+			setMode({ kind: "problem", problem: problemOf(error) })
 		}
 	}, [stopWatching])
 
 	const stop = useCallback(() => {
 		stopWatching()
-		setMode({ kind: "still" })
+		setMode({ kind: "stopped" })
 	}, [stopWatching])
 
 	// A locked phone or another app in front stops the video, so the server can let the camera go.
@@ -77,7 +59,7 @@ export const useCamera = () => {
 
 	useEffect(() => stopWatching, [stopWatching])
 
-	return { mode, picture, takeStill, watchLive, stop }
+	return { mode, picture, watchLive, stop }
 }
 
 export const usePictureUrl = (picture: CameraPicture | undefined) => {

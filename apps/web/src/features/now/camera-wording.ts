@@ -10,5 +10,5 @@ export const cameraProblemText: Record<CameraProblem, string> = {
 	lost: "The camera connection was lost.",
 }
 
-// The owner asked for a button to try a busy camera again and for none on a switched-off camera. The camera button checks every problem again when tapped.
+// The owner asked for a button to try a busy camera again and for none on a switched-off camera. "Watch live" checks every problem again when tapped.
 export const offersRetry = (problem: CameraProblem) => problem === "busy" || problem === "lost"
