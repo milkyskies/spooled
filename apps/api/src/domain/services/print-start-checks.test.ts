@@ -52,7 +52,14 @@ describe("comparing Studio's slots with spooled's", () => {
 		])
 	})
 
-	it("tells two colours of one material apart", () => {
+	it("tells two colours of one material apart, and allows for a colour read from the screen", () => {
 		expect(mappingMismatches([white], [row("PETG", "#000000", "A2")])).toHaveLength(2)
+		expect(mappingMismatches([white], [row("PETG", "#F4F4F2", "A2")])).toStrictEqual([])
+	})
+
+	it("names a filament Studio could not map", () => {
+		expect(mappingMismatches([white], [row("PETG", "#FFFFFF", "-")])).toStrictEqual([
+			"Studio could not give White PETG a slot, and spooled expects A2",
+		])
 	})
 })

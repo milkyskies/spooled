@@ -29,7 +29,7 @@ A start is judged by the printer's report alone. The driver pressing Send proves
     - printer control and `SPOOLED_URL` are set.
 3. **The sheet.** The sheet names the plate and the plate's state. A plate not cleared shows "Plate not cleared" with a Plate cleared button the owner taps after looking, which sets the same state as the tap on the printer card. The last line reads "The printer will heat and move. Is the plate empty and clean?" with Start, which stays grey until the plate is cleared.
 4. **Prepare.** spooled signs a link to the plate's latest kept file that works for 10 minutes and asks the driver for `print-prepare` with that link and the plate number inside the file. The driver downloads the file, opens it in Studio, opens the Send print job dialog for printer talos and stops there. The card says "Opening the print in Studio…".
-5. **Compare the slots.** The driver reads the dialog's mapping: each filament, its colour and the slot Studio chose, such as "A2" or "Ext". spooled compares the mapping with the slots its own slot lines expect, by material and colour. Any difference makes the driver close the dialog with `print-cancel`, and the start fails with "Studio's slots differ from spooled's" and each mismatch, such as "White PETG comes from A3 in Studio, but spooled expects A2".
+5. **Compare the slots.** The driver reads the dialog's mapping: each filament, its colour and the slot Studio chose, such as "A2", "Ext", or "-" for a filament Studio could not map. spooled compares the mapping with the slots its own slot lines expect, by material and colour. Any difference makes the driver close the dialog with `print-cancel`, and the start fails with "Studio's slots differ from spooled's" and each mismatch, such as "White PETG comes from A3 in Studio, but spooled expects A2".
 6. **Send.** When the slots agree, the driver presses Send with `print-send`. The card says "Starting".
 7. **Confirm.** The start ends when a printer report shows the run's plate running. The listener already ties a running plate to its queued run and moves the run to printing.
 8. **Timed out.** No such report within 60 seconds of Send fails the start with "The printer did not start", and the card offers Retry, which opens the sheet again.
@@ -105,7 +105,7 @@ The driver fetches the file from `GET /api/print-files/:id?expires=…&signature
 
 ## Open
 
-- How Studio's dialog writes a filament. spooled assumes the preset's name carries the material, such as "Bambu PETG HF", and that "Ext" names either external holder. The first real dialog decides.
+- How Studio's dialog writes a filament and its colour on our X2D. spooled looks for the material in the filament's text, allows a colour difference of 15 (CIE76) because the driver reads the colour from the screen, and takes "Ext" for either external holder. The first real dialog decides.
 - Whether 60 seconds is long enough for the X2D to report a print Studio sent. Bambuddy's changelog has slow printers that took over two minutes to read a new file.
 - How the file's name stays unique across designs while the tracker still matches the plate.
 

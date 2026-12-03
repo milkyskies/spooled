@@ -5,6 +5,7 @@ import type { StudioMappingRow } from "../models/print-start"
 import type { SlotName } from "../models/printer-slot"
 import type { QueueEntryId, QueueStatus } from "../models/queue-entry"
 import { SlotLine } from "../models/slot-line"
+import { deltaE76 } from "./colour-distance"
 import { describeSlotLine } from "./slot-lines"
 
 // A filament of the plate with the slot spooled expects Studio to feed it from.
@@ -91,12 +92,15 @@ export const studioSlotLabel = (slot: SlotName): string => {
 const sameSlot = (studio: string, slot: SlotName) =>
 	studio.trim().toUpperCase() === studioSlotLabel(slot).toUpperCase()
 
+// The driver reads a colour from the dialog's pixels, which never match the recorded hex exactly. Two whites are closer than this, and white to light grey is further.
+const colourTolerance = 15
+
 const sameColour = (studio: Option.Option<string>, expected: Option.Option<string>) =>
 	Option.isNone(studio) ||
 	Option.isNone(expected) ||
-	studio.value.toLowerCase() === expected.value.toLowerCase()
+	deltaE76(studio.value, expected.value) <= colourTolerance
 
-// Studio writes a filament by its preset name, such as "Bambu PETG HF", which carries the material.
+// Studio writes a filament by its type on its colour box, such as "PETG", and a preset name such as "Bambu PETG HF" carries it too.
 const sameFilament = (row: StudioMappingRow, expected: ExpectedFilament) =>
 	row.filament.toUpperCase().includes(expected.material.toUpperCase()) &&
 	sameColour(row.colourHex, expected.colourHex)
@@ -118,6 +122,12 @@ const rowMismatch = (
 	}
 
 	if (candidates.some((filament) => sameSlot(row.slot, filament.slot))) return Option.none()
+
+	if (row.slot.trim() === "-") {
+		return Option.some(
+			`Studio could not give ${first.name} a slot, and spooled expects ${studioSlotLabel(first.slot)}`,
+		)
+	}
 
 	return Option.some(
 		`${first.name} comes from ${row.slot} in Studio, but spooled expects ${studioSlotLabel(first.slot)}`,
