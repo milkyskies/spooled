@@ -157,6 +157,7 @@ import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
 import { PictureTooLarge } from "../../domain/models/picture-too-large"
 import { ListedPlate, PlateRecord } from "../../domain/models/plate"
+import { PlateClearance, PlateNotMarkedCleared } from "../../domain/models/plate-clearance"
 import { PlateHasPrintJobs } from "../../domain/models/plate-has-print-jobs"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateInUse } from "../../domain/models/plate-in-use"
@@ -180,6 +181,7 @@ import { PrintQuestion } from "../../domain/models/print-question"
 import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
 import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
 import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
+import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
 import { PrintStatistics } from "../../domain/models/print-statistics"
 import {
 	PrinterCommand,
@@ -1223,6 +1225,38 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 		success: PrinterCommand,
 		error: commandErrors,
 	}),
+	HttpApiEndpoint.post("startPrint", "/printer/start", {
+		payload: Schema.Struct({ queueEntryId: QueueEntryId }),
+		success: PrintStart,
+		error: [
+			PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
+			PrintStartRefused.pipe(HttpApiSchema.status(409)),
+			QueueEntryNotFound.pipe(HttpApiSchema.status(404)),
+		],
+	}),
+	HttpApiEndpoint.get("getPrintStart", "/printer/start", {
+		success: Schema.OptionFromNullOr(PrintStart),
+	}),
+	HttpApiEndpoint.get("getPlateClearance", "/printer/plate", {
+		success: PlateClearance,
+	}),
+	HttpApiEndpoint.post("clearPlate", "/printer/plate/cleared", {
+		success: PlateClearance,
+	}),
+	HttpApiEndpoint.post("undoPlateClear", "/printer/plate/not-cleared", {
+		success: PlateClearance,
+		error: PlateNotMarkedCleared.pipe(HttpApiSchema.status(409)),
+	}),
+)
+
+// The Studio driver fetches a file to print with a signed link and no key. A wrong or old signature answers as a missing file.
+const PrintFilesGroup = HttpApiGroup.make("printFiles").add(
+	HttpApiEndpoint.get("getPrintFile", "/print-files/:id", {
+		params: { id: SlicedFileId },
+		query: { expires: Schema.NumberFromString, signature: Schema.String },
+		success: SlicedFileBytes,
+		error: SlicedFileNotFound.pipe(HttpApiSchema.status(404)),
+	}),
 )
 
 // One multipart part per picture, which a browser shows as video in an img and a script can read part by part.
@@ -1336,6 +1370,7 @@ export class Api extends HttpApi.make("api")
 		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,
+		PrintFilesGroup,
 		CameraGroup,
 		AlertsGroup,
 		CompetitorsGroup,

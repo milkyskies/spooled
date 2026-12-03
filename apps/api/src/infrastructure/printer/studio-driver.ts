@@ -6,9 +6,10 @@ import {
 	type HttpClientResponse,
 	type HttpClientRequest as Request,
 } from "effect/http"
-import type { PrinterOrder } from "../../domain/models/printer-command"
+import { StudioMappingRow } from "../../domain/models/print-start"
 import {
 	ControlRefused,
+	type DriverCommand,
 	DriverProgress,
 	PrinterControl,
 	PrinterControlOff,
@@ -25,6 +26,8 @@ const Refusal = Schema.Struct({ reason: Schema.String })
 const Progress = Schema.Struct({
 	state: Schema.Literals(["running", "sent", "failed"]),
 	reason: Schema.optional(Schema.String),
+	prepareId: Schema.optional(Schema.String),
+	mapping: Schema.optional(Schema.Array(StudioMappingRow)),
 })
 
 const refused = (reason: string) => new ControlRefused({ reason })
@@ -61,8 +64,6 @@ const refusedBy = (response: HttpClientResponse.HttpClientResponse) => {
 	}
 }
 
-const orderBody = (order: PrinterOrder) => ({ kind: order.kind })
-
 export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 	Effect.gen(function* () {
 		const http = yield* HttpClient.HttpClient
@@ -82,11 +83,9 @@ export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 
 		return PrinterControl.of({
 			setUp: true,
-			send: (order) =>
+			send: (command: DriverCommand) =>
 				call(
-					HttpClientRequest.post("/commands").pipe(
-						HttpClientRequest.bodyJsonUnsafe(orderBody(order)),
-					),
+					HttpClientRequest.post("/commands").pipe(HttpClientRequest.bodyJsonUnsafe(command)),
 				).pipe(
 					Effect.flatMap((response) =>
 						response.status === 202 || response.status === 200
@@ -99,12 +98,14 @@ export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 					Effect.flatMap((response) =>
 						response.status === 200 ? bodyOf(Progress, response) : refusedBy(response),
 					),
-					Effect.map(({ state, reason }) => {
+					Effect.map(({ state, reason, prepareId, mapping }) => {
 						switch (state) {
 							case "running":
 								return DriverProgress.Running()
 							case "sent":
-								return DriverProgress.Sent()
+								return prepareId === undefined
+									? DriverProgress.Sent()
+									: DriverProgress.Prepared({ prepareId, mapping: mapping ?? [] })
 							case "failed":
 								return DriverProgress.Failed({
 									reason: reason ?? "Studio could not press the button",

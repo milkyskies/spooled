@@ -8,8 +8,14 @@ import { makeFrontend } from "./frontend"
 // Apart from these and the frontend's pages, every path needs a key, including ones added later. The raw path has to match exactly, so an unusual spelling of an API path is refused.
 const openPaths: ReadonlySet<string> = new Set(["/api/health", "/api/openapi.json", "/api/docs"])
 
-const isOpen = (request: HttpServerRequest.HttpServerRequest) =>
-	request.method === "GET" && openPaths.has(request.url.replace(/\?.*$/su, ""))
+// A file for the Studio driver carries its own signature, which its handler checks.
+const signedPath = /^\/api\/print-files\/[0-9a-f-]+$/u
+
+const isOpen = (request: HttpServerRequest.HttpServerRequest) => {
+	const path = request.url.replace(/\?.*$/su, "")
+
+	return request.method === "GET" && (openPaths.has(path) || signedPath.test(path))
+}
 
 const bearerKey = (request: HttpServerRequest.HttpServerRequest) =>
 	Option.fromNullishOr(request.headers.authorization?.match(/^Bearer +(\S+)$/iu)?.[1]).pipe(

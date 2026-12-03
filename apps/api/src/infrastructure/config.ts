@@ -54,3 +54,8 @@ export const StudioDriverConfig = Config.all({
 	),
 )
 export type StudioDriverConnection = Option.Option.Value<Config.Success<typeof StudioDriverConfig>>
+
+// The address at which the Studio driver's Mac reaches this server, such as http://ceres:3000. Without it spooled cannot give Studio a link to a file, and starting a print is off.
+export const SpooledUrlConfig = Config.option(Config.String("SPOOLED_URL")).pipe(
+	Config.map((url) => filled(url, (text) => text)),
+)

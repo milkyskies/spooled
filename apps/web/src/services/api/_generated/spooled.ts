@@ -455,6 +455,123 @@ export interface CameraOffEncoded {
   _tag: _CameraOffEncodedTag;
 }
 
+export type _SlicedFileNotFoundEncodedTag = typeof _SlicedFileNotFoundEncodedTag[keyof typeof _SlicedFileNotFoundEncodedTag];
+
+
+export const _SlicedFileNotFoundEncodedTag = {
+  SlicedFileNotFound: 'SlicedFileNotFound',
+} as const;
+
+export interface SlicedFileNotFoundEncoded {
+  _tag: _SlicedFileNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _PlateNotMarkedClearedEncodedTag = typeof _PlateNotMarkedClearedEncodedTag[keyof typeof _PlateNotMarkedClearedEncodedTag];
+
+
+export const _PlateNotMarkedClearedEncodedTag = {
+  PlateNotMarkedCleared: 'PlateNotMarkedCleared',
+} as const;
+
+export interface PlateNotMarkedClearedEncoded {
+  _tag: _PlateNotMarkedClearedEncodedTag;
+}
+
+/**
+ * cleared: someone said the last print's parts are off the build plate. not_cleared: a print ended and nobody has cleared the plate since. unknown: spooled did not see how the last print ended, or has never seen one. in_use: a print is on the plate.
+ */
+export type PlateClearanceEncodedState = typeof PlateClearanceEncodedState[keyof typeof PlateClearanceEncodedState];
+
+
+export const PlateClearanceEncodedState = {
+  cleared: 'cleared',
+  not_cleared: 'not_cleared',
+  unknown: 'unknown',
+  in_use: 'in_use',
+} as const;
+
+export type PlateClearanceEncodedClearedBy = {
+  kind: 'owner';
+} | {
+  kind: 'agent';
+  /** The agent that judged the still. */
+  name: string;
+  /** The camera still the agent judged. */
+  stillId: string;
+} | null;
+
+export interface PlateClearanceEncoded {
+  /** cleared: someone said the last print's parts are off the build plate. not_cleared: a print ended and nobody has cleared the plate since. unknown: spooled did not see how the last print ended, or has never seen one. in_use: a print is on the plate. */
+  state: PlateClearanceEncodedState;
+  clearedBy: PlateClearanceEncodedClearedBy;
+  changedAt: string | null;
+}
+
+/**
+ * preparing: Studio is opening the file and its Send dialog. starting: Studio pressed Send, and spooled waits for the printer to report the plate running. started: the printer reported it. failed: the start stopped, with a reason.
+ */
+export type PrintStartEncodedState = typeof PrintStartEncodedState[keyof typeof PrintStartEncodedState];
+
+
+export const PrintStartEncodedState = {
+  preparing: 'preparing',
+  starting: 'starting',
+  started: 'started',
+  failed: 'failed',
+} as const;
+
+export interface PrintStartEncoded {
+  id: string;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  queueEntryId: string;
+  plateName: string;
+  /** preparing: Studio is opening the file and its Send dialog. starting: Studio pressed Send, and spooled waits for the printer to report the plate running. started: the printer reported it. failed: the start stopped, with a reason. */
+  state: PrintStartEncodedState;
+  reason: string | null;
+  /** Each difference between the slots Studio chose and the slots spooled expects, when that stopped the start. Empty otherwise. */
+  mismatches: string[];
+  requestedAt: string;
+  settledAt: string | null;
+}
+
+export type _QueueEntryNotFoundEncodedTag = typeof _QueueEntryNotFoundEncodedTag[keyof typeof _QueueEntryNotFoundEncodedTag];
+
+
+export const _QueueEntryNotFoundEncodedTag = {
+  QueueEntryNotFound: 'QueueEntryNotFound',
+} as const;
+
+export interface QueueEntryNotFoundEncoded {
+  _tag: _QueueEntryNotFoundEncodedTag;
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+}
+
+export type _PrintStartRefusedEncodedTag = typeof _PrintStartRefusedEncodedTag[keyof typeof _PrintStartRefusedEncodedTag];
+
+
+export const _PrintStartRefusedEncodedTag = {
+  PrintStartRefused: 'PrintStartRefused',
+} as const;
+
+export interface PrintStartRefusedEncoded {
+  _tag: _PrintStartRefusedEncodedTag;
+  reason: string;
+}
+
+export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
+
+
+export const _PrinterControlNotSetUpEncodedTag = {
+  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
+} as const;
+
+export interface PrinterControlNotSetUpEncoded {
+  _tag: _PrinterControlNotSetUpEncodedTag;
+}
+
 export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
 
 
@@ -476,17 +593,6 @@ export const _PrinterCommandWaitingEncodedTag = {
 
 export interface PrinterCommandWaitingEncoded {
   _tag: _PrinterCommandWaitingEncodedTag;
-}
-
-export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
-
-
-export const _PrinterControlNotSetUpEncodedTag = {
-  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
-} as const;
-
-export interface PrinterControlNotSetUpEncoded {
-  _tag: _PrinterControlNotSetUpEncodedTag;
 }
 
 export type PrinterCommandEncodedKind = typeof PrinterCommandEncodedKind[keyof typeof PrinterCommandEncodedKind];
@@ -733,19 +839,6 @@ export interface DueDateSetByOrderEncoded {
   orderId: string;
 }
 
-export type _QueueEntryNotFoundEncodedTag = typeof _QueueEntryNotFoundEncodedTag[keyof typeof _QueueEntryNotFoundEncodedTag];
-
-
-export const _QueueEntryNotFoundEncodedTag = {
-  QueueEntryNotFound: 'QueueEntryNotFound',
-} as const;
-
-export interface QueueEntryNotFoundEncoded {
-  _tag: _QueueEntryNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
 /**
  * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
@@ -957,7 +1050,7 @@ export interface CheckedQueueEntry {
   readiness: CheckedQueueEntryReadiness;
   /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
-  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate. */
+  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate. */
   slotLines: CheckedQueueEntrySlotLinesItem[];
 }
 
@@ -1319,7 +1412,7 @@ export interface QueuedEntry {
   readiness: QueuedEntryReadiness;
   /** True when plateWashed, rightPlateOn and levelingOn are all ticked, and the readiness is ready or printAnyway is set. An entry without a plate needs only the three ticks. It never stops the printer. */
   readyToStart: boolean;
-  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate. */
+  /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate. */
   slotLines: QueuedEntrySlotLinesItem[];
   estimatedFinishAt: string;
   late: boolean;
@@ -1571,19 +1664,6 @@ export interface SlicedFileInfoEncoded {
   sizeBytes: number;
   fingerprint: string;
   storedAt: string;
-}
-
-export type _SlicedFileNotFoundEncodedTag = typeof _SlicedFileNotFoundEncodedTag[keyof typeof _SlicedFileNotFoundEncodedTag];
-
-
-export const _SlicedFileNotFoundEncodedTag = {
-  SlicedFileNotFound: 'SlicedFileNotFound',
-} as const;
-
-export interface SlicedFileNotFoundEncoded {
-  _tag: _SlicedFileNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 export type _UnsupportedSlicedFileEncodedTag = typeof _UnsupportedSlicedFileEncodedTag[keyof typeof _UnsupportedSlicedFileEncodedTag];
@@ -8357,6 +8437,16 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
+export type PrinterStartPrintBody = {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  queueEntryId: string;
+};
+
+export type PrintFilesGetPrintFileParams = {
+  expires: string;
+  signature: string;
+};
+
 export type AlertsUpdateAlertSettingsBodyQuietHours = {
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   start: string;
@@ -14054,6 +14144,244 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
   {
     ...options,
     method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerStartPrintResponse200 = {
+  data: PrintStartEncoded
+  status: 200
+}
+
+export type printerStartPrintResponse404 = {
+  data: QueueEntryNotFoundEncoded
+  status: 404
+}
+
+export type printerStartPrintResponse409 = {
+  data: PrintStartRefusedEncoded
+  status: 409
+}
+
+export type printerStartPrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerStartPrintResponseSuccess = (printerStartPrintResponse200) & {
+  headers: Headers;
+};
+export type printerStartPrintResponseError = (printerStartPrintResponse404 | printerStartPrintResponse409 | printerStartPrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerStartPrintResponse = (printerStartPrintResponseSuccess | printerStartPrintResponseError)
+
+export const getPrinterStartPrintUrl = () => {
+
+
+
+
+  return `/api/printer/start`
+}
+
+export const printerStartPrint = async (printerStartPrintBody: PrinterStartPrintBody, options?: Parameters<typeof apiFetch>[1]): Promise<printerStartPrintResponse> => {
+
+  return apiFetch<printerStartPrintResponse>(getPrinterStartPrintUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerStartPrintBody)
+  }
+);}
+
+
+
+export type printerGetPrintStartResponse200 = {
+  data: PrintStartEncoded | null
+  status: 200
+}
+
+export type printerGetPrintStartResponseSuccess = (printerGetPrintStartResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrintStartResponse = (printerGetPrintStartResponseSuccess)
+
+export const getPrinterGetPrintStartUrl = () => {
+
+
+
+
+  return `/api/printer/start`
+}
+
+export const printerGetPrintStart = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrintStartResponse> => {
+
+  return apiFetch<printerGetPrintStartResponse>(getPrinterGetPrintStartUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerGetPlateClearanceResponse200 = {
+  data: PlateClearanceEncoded
+  status: 200
+}
+
+export type printerGetPlateClearanceResponseSuccess = (printerGetPlateClearanceResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPlateClearanceResponse = (printerGetPlateClearanceResponseSuccess)
+
+export const getPrinterGetPlateClearanceUrl = () => {
+
+
+
+
+  return `/api/printer/plate`
+}
+
+export const printerGetPlateClearance = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPlateClearanceResponse> => {
+
+  return apiFetch<printerGetPlateClearanceResponse>(getPrinterGetPlateClearanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerClearPlateResponse200 = {
+  data: PlateClearanceEncoded
+  status: 200
+}
+
+export type printerClearPlateResponseSuccess = (printerClearPlateResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerClearPlateResponse = (printerClearPlateResponseSuccess)
+
+export const getPrinterClearPlateUrl = () => {
+
+
+
+
+  return `/api/printer/plate/cleared`
+}
+
+export const printerClearPlate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerClearPlateResponse> => {
+
+  return apiFetch<printerClearPlateResponse>(getPrinterClearPlateUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerUndoPlateClearResponse200 = {
+  data: PlateClearanceEncoded
+  status: 200
+}
+
+export type printerUndoPlateClearResponse409 = {
+  data: PlateNotMarkedClearedEncoded
+  status: 409
+}
+
+export type printerUndoPlateClearResponseSuccess = (printerUndoPlateClearResponse200) & {
+  headers: Headers;
+};
+export type printerUndoPlateClearResponseError = (printerUndoPlateClearResponse409) & {
+  headers: Headers;
+};
+
+export type printerUndoPlateClearResponse = (printerUndoPlateClearResponseSuccess | printerUndoPlateClearResponseError)
+
+export const getPrinterUndoPlateClearUrl = () => {
+
+
+
+
+  return `/api/printer/plate/not-cleared`
+}
+
+export const printerUndoPlateClear = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerUndoPlateClearResponse> => {
+
+  return apiFetch<printerUndoPlateClearResponse>(getPrinterUndoPlateClearUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printFilesGetPrintFileResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type printFilesGetPrintFileResponse404 = {
+  data: SlicedFileNotFoundEncoded
+  status: 404
+}
+
+export type printFilesGetPrintFileResponseSuccess = (printFilesGetPrintFileResponse200) & {
+  headers: Headers;
+};
+export type printFilesGetPrintFileResponseError = (printFilesGetPrintFileResponse404) & {
+  headers: Headers;
+};
+
+export type printFilesGetPrintFileResponse = (printFilesGetPrintFileResponseSuccess | printFilesGetPrintFileResponseError)
+
+export const getPrintFilesGetPrintFileUrl = (id: string,
+    params: PrintFilesGetPrintFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/print-files/${id}?${stringifiedParams}` : `/api/print-files/${id}`
+}
+
+export const printFilesGetPrintFile = async (id: string,
+    params: PrintFilesGetPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<printFilesGetPrintFileResponse> => {
+
+  return apiFetch<printFilesGetPrintFileResponse>(getPrintFilesGetPrintFileUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
 
 
   }

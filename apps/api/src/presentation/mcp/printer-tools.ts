@@ -1,9 +1,15 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
+import { getPlateClearance } from "../../application/use-case/get-plate-clearance"
+import { getPrintStart } from "../../application/use-case/get-print-start"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
+import type { ReadinessServices } from "../../application/use-case/readiness-services"
 import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
+import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
+import { PlateClearance } from "../../domain/models/plate-clearance"
+import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
 import {
 	PrinterCommand,
 	PrinterCommandNotAllowed,
@@ -11,13 +17,20 @@ import {
 	PrinterControlNotSetUp,
 	PrinterControlStatus,
 } from "../../domain/models/printer-command"
+import { QueueEntryId } from "../../domain/models/queue-entry"
+import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
+import type { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { FileLinks } from "../../domain/services/file-links"
 import type { IdGenerator } from "../../domain/services/id-generator"
+import type { PrintStarts } from "../../domain/services/print-starts"
 import type { PrinterCommands } from "../../domain/services/printer-commands"
 import type { PrinterControl } from "../../domain/services/printer-control"
 import type { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
@@ -56,6 +69,26 @@ const StopPrintTool = Tool.make("StopPrint", {
 	failure: commandFailures,
 }).annotate(Tool.Destructive, true)
 
+const StartPrintTool = Tool.make("StartPrint", {
+	description:
+		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries the reason, such as "The printer did not start" when no report shows it within 60 seconds of Send.',
+	parameters: Schema.Struct({ queueEntryId: QueueEntryId }),
+	success: PrintStart,
+	failure: Schema.Union([PrinterControlNotSetUp, PrintStartRefused, QueueEntryNotFound]),
+})
+
+const GetPrintStartTool = Tool.make("GetPrintStart", {
+	description:
+		"Read the latest print start since the server started: preparing, starting, started, or failed with a reason and, when Studio's slots differed from spooled's, each mismatch. Null when no start was asked for.",
+	success: Schema.OptionFromNullOr(PrintStart),
+}).annotate(Tool.Readonly, true)
+
+const GetPlateClearanceTool = Tool.make("GetPlateClearance", {
+	description:
+		"Read whether the build plate is cleared of the last print's parts: cleared, not_cleared after a print ended, unknown when spooled did not see the last end, or in_use while a print is on it, with who cleared it and when. A print starts only while it is cleared. Assistants cannot clear it: only the owner can, by a tap on the printer card.",
+	success: PlateClearance,
+}).annotate(Tool.Readonly, true)
+
 const GetPrinterCommandTool = Tool.make("GetPrinterCommand", {
 	description:
 		"Read whether printer control is set up and the latest command sent since the server started, with its state: pending, confirmed or failed with a reason.",
@@ -68,6 +101,9 @@ export const PrinterToolkit = Toolkit.make(
 	ResumePrintTool,
 	StopPrintTool,
 	GetPrinterCommandTool,
+	StartPrintTool,
+	GetPrintStartTool,
+	GetPlateClearanceTool,
 )
 
 export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
@@ -84,6 +120,12 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			| PrinterControl
 			| PrinterCommands
 			| IdGenerator
+			| PrintStarts
+			| FileLinks
+			| PlateClearanceRepository
+			| PlateRepository
+			| SlicedFileRepository
+			| ReadinessServices
 		>()
 
 		return {
@@ -96,6 +138,17 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			ResumePrint: () => sendPrinterCommand({ kind: "resume" }).pipe(Effect.provide(services)),
 			StopPrint: () => sendPrinterCommand({ kind: "stop" }).pipe(Effect.provide(services)),
 			GetPrinterCommand: () => getPrinterControl.pipe(Effect.provide(services)),
+			StartPrint: ({ queueEntryId }) =>
+				startQueuedRun(queueEntryId).pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
+			GetPrintStart: () => getPrintStart.pipe(Effect.provide(services)),
+			GetPlateClearance: () =>
+				getPlateClearance.pipe(
+					Effect.catchTag("DbError", (error) => Effect.die(error)),
+					Effect.provide(services),
+				),
 		}
 	}),
 )

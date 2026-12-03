@@ -28,6 +28,7 @@ import {
 	makeFittedStore,
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
+import { makePlateClearance } from "../../application/use-case/in-memory-plate-clearance"
 import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
 import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
@@ -88,6 +89,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { PrintStartsLive } from "../../domain/services/print-starts"
 import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
@@ -375,6 +377,8 @@ const makeTestLive = (
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		PrinterCommandsLive,
+		PrintStartsLive,
+		Layer.unwrap(makePlateClearance.pipe(Effect.map(({ live }) => live))),
 		Layer.succeed(PrinterFiles, {
 			slicedLayers: () =>
 				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),

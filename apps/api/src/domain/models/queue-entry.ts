@@ -82,7 +82,7 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 	}),
 	slotLines: Schema.Array(SlotLine).annotate({
 		description:
-			"For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate.",
+			"For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate.",
 	}),
 }) {}
 

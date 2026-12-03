@@ -28,6 +28,16 @@ The assistants Moss and Muse may pause, resume and stop through their tools. Thi
 6. **Stop asks first.** Stop names the plate and progress and says it cannot be undone. Keep printing sits first. Only "Stop and cancel this print" sends it.
 7. **Assistants.** The same three commands are tools, and each returns the same command record: pending, confirmed, or failed with a reason. A tool reads the latest command to learn how it ended.
 
+## Starting a print
+
+A start uses the same driver with three more commands, settled on 2026-12-03 beside the ones in issue 132. [Starting a print](start-print.md) owns how spooled uses them.
+
+- `POST /commands` with `{ kind: "print-prepare", fileUrl, plate }`. The driver downloads the sliced file from `fileUrl` with no key, opens it in Studio, opens the Send print job dialog for that plate on printer talos, and stops there. `GET /commands/:id` for a finished print-prepare answers `sent` with `prepareId` and `mapping: [{ filament, colourHex, slot }]`, read from the dialog, with `slot` as the dialog writes it, such as "A2" or "Ext".
+- `POST /commands` with `{ kind: "print-send", prepareId }` presses Send in that open dialog.
+- `POST /commands` with `{ kind: "print-cancel", prepareId }` closes the dialog and sends nothing.
+- A print-send or print-cancel with an unknown or stale `prepareId`, or with the dialog no longer open, answers `failed` with a reason.
+- `GET /health` adds `controls.print: "found" | "missing"`.
+
 ## Edge cases
 
 | Situation | What happens |
@@ -68,7 +78,7 @@ The assistants Moss and Muse may pause, resume and stop through their tools. Thi
 
 - The Studio driver itself: finding the buttons, answering Studio's dialogs and the self-check.
 - The chamber light, fan, temperatures, speed, AMS load and drying, which come later through the same driver.
-- Starting a print: [starting a print](start-print.md).
+- Starting a print, which uses the same driver: [starting a print](start-print.md).
 - The Linux driver on the home server.
 
 ## How we know it works

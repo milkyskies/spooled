@@ -11569,6 +11569,242 @@
 				}
 			}
 		},
+		"/api/printer/start": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.startPrint",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrintStart",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintStartEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "QueueEntryNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueEntryNotFoundEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrintStartRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrintStartRefusedEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"queueEntryId": {
+										"type": "string",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+										"format": "uuid"
+									}
+								},
+								"required": [
+									"queueEntryId"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			},
+			"get": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.getPrintStart",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrintStartEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/plate": {
+			"get": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.getPlateClearance",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateClearance",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateClearanceEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/plate/cleared": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.clearPlate",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateClearance",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateClearanceEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/plate/not-cleared": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.undoPlateClear",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateClearance",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateClearanceEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PlateNotMarkedCleared",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateNotMarkedClearedEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/print-files/{id}": {
+			"get": {
+				"tags": [
+					"printFiles"
+				],
+				"operationId": "printFiles.getPrintFile",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					},
+					{
+						"name": "expires",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					},
+					{
+						"name": "signature",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/octet-stream": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "SlicedFileNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/SlicedFileNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/camera/still": {
 			"get": {
 				"tags": [
@@ -13551,6 +13787,247 @@
 				],
 				"additionalProperties": false
 			},
+			"SlicedFileNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"SlicedFileNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PlateNotMarkedClearedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PlateNotMarkedCleared"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"PlateClearanceEncoded": {
+				"type": "object",
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"cleared",
+							"not_cleared",
+							"unknown",
+							"in_use"
+						],
+						"description": "cleared: someone said the last print's parts are off the build plate. not_cleared: a print ended and nobody has cleared the plate since. unknown: spooled did not see how the last print ended, or has never seen one. in_use: a print is on the plate."
+					},
+					"clearedBy": {
+						"anyOf": [
+							{
+								"anyOf": [
+									{
+										"type": "object",
+										"properties": {
+											"kind": {
+												"type": "string",
+												"enum": [
+													"owner"
+												]
+											}
+										},
+										"required": [
+											"kind"
+										],
+										"additionalProperties": false
+									},
+									{
+										"type": "object",
+										"properties": {
+											"kind": {
+												"type": "string",
+												"enum": [
+													"agent"
+												]
+											},
+											"name": {
+												"type": "string",
+												"description": "The agent that judged the still."
+											},
+											"stillId": {
+												"type": "string",
+												"description": "The camera still the agent judged."
+											}
+										},
+										"required": [
+											"kind",
+											"name",
+											"stillId"
+										],
+										"additionalProperties": false
+									}
+								],
+								"description": "Who said the plate is cleared."
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"changedAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"state",
+					"clearedBy",
+					"changedAt"
+				],
+				"additionalProperties": false
+			},
+			"PrintStartEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"queueEntryId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"plateName": {
+						"type": "string"
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"preparing",
+							"starting",
+							"started",
+							"failed"
+						],
+						"description": "preparing: Studio is opening the file and its Send dialog. starting: Studio pressed Send, and spooled waits for the printer to report the plate running. started: the printer reported it. failed: the start stopped, with a reason."
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"mismatches": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Each difference between the slots Studio chose and the slots spooled expects, when that stopped the start. Empty otherwise."
+					},
+					"requestedAt": {
+						"type": "string"
+					},
+					"settledAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"queueEntryId",
+					"plateName",
+					"state",
+					"reason",
+					"mismatches",
+					"requestedAt",
+					"settledAt"
+				],
+				"additionalProperties": false
+			},
+			"QueueEntryNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"QueueEntryNotFound"
+						]
+					},
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"PrintStartRefusedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrintStartRefused"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"PrinterControlNotSetUpEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrinterControlNotSetUp"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
 			"PrinterCommandNotAllowedEncoded": {
 				"type": "object",
 				"properties": {
@@ -13577,21 +14054,6 @@
 						"type": "string",
 						"enum": [
 							"PrinterCommandWaiting"
-						]
-					}
-				},
-				"required": [
-					"_tag"
-				],
-				"additionalProperties": false
-			},
-			"PrinterControlNotSetUpEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"PrinterControlNotSetUp"
 						]
 					}
 				},
@@ -14349,27 +14811,6 @@
 				],
 				"additionalProperties": false
 			},
-			"QueueEntryNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"QueueEntryNotFound"
-						]
-					},
-					"id": {
-						"type": "string",
-						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-						"format": "uuid"
-					}
-				},
-				"required": [
-					"_tag",
-					"id"
-				],
-				"additionalProperties": false
-			},
 			"CheckedQueueEntry": {
 				"type": "object",
 				"properties": {
@@ -14823,7 +15264,7 @@
 							],
 							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
 						},
-						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate."
+						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate."
 					}
 				},
 				"required": [
@@ -15424,7 +15865,7 @@
 							],
 							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
 						},
-						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only: it does not change readiness or readyToStart, and nothing stops the print. Empty for an entry without a plate."
+						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate."
 					},
 					"estimatedFinishAt": {
 						"type": "string"
@@ -16130,27 +16571,6 @@
 					"sizeBytes",
 					"fingerprint",
 					"storedAt"
-				],
-				"additionalProperties": false
-			},
-			"SlicedFileNotFoundEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"SlicedFileNotFound"
-						]
-					},
-					"id": {
-						"type": "string",
-						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-						"format": "uuid"
-					}
-				},
-				"required": [
-					"_tag",
-					"id"
 				],
 				"additionalProperties": false
 			},
@@ -25129,6 +25549,9 @@
 		},
 		{
 			"name": "printer"
+		},
+		{
+			"name": "printFiles"
 		},
 		{
 			"name": "camera"

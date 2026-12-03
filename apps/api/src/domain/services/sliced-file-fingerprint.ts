@@ -2,7 +2,7 @@ import { createHash } from "node:crypto"
 import { Option } from "effect"
 import { unzipSync } from "fflate"
 
-const gcodeEntry = /^Metadata\/plate_\d+\.gcode$/
+const gcodeEntry = /^Metadata\/plate_(\d+)\.gcode$/
 
 const sha256 = (data: Uint8Array | string): string =>
 	createHash("sha256").update(data).digest("hex")
@@ -30,4 +30,16 @@ export const slicedFileFingerprint = (bytes: Uint8Array): Option.Option<string> 
 					),
 				)
 	})
+}
+
+// The plate numbers inside a sliced 3MF that carry G-code, lowest first. Empty when the bytes are not a 3MF.
+export const slicedPlateNumbers = (bytes: Uint8Array): ReadonlyArray<number> => {
+	const names = Option.liftThrowable(() =>
+		Object.keys(unzipSync(bytes, { filter: (entry) => gcodeEntry.test(entry.name) })),
+	)()
+
+	return Option.getOrElse(names, () => [])
+		.map((name) => Number(gcodeEntry.exec(name)?.[1]))
+		.filter(Number.isInteger)
+		.toSorted((a, b) => a - b)
 }

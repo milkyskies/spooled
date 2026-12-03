@@ -38,8 +38,10 @@ import { alertPrintEnd } from "./alert-print-end"
 import { alertSlotMismatch } from "./alert-slot-mismatch"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { confirmPrintStart } from "./confirm-print-start"
 import { confirmPrinterCommand } from "./confirm-printer-command"
 import { type FollowedUnits, followUnits, noUnits } from "./follow-ams-units"
+import { followPlateClearance } from "./follow-plate-clearance"
 import { linkPrintedCodes } from "./link-printed-codes"
 import { notePrinterProblem } from "./note-printer-problem"
 import { readFitted } from "./read-fitted"
@@ -308,6 +310,10 @@ const track = (followed: Followed, event: PrinterEvent) =>
 
 		yield* monitor.publish(reading)
 		yield* confirmPrinterCommand(reading)
+		yield* confirmPrintStart(reading)
+		yield* followPlateClearance(changes).pipe(
+			logUnlessInterrupted<void>("could not record the plate's state", undefined),
+		)
 
 		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed))]
 		const unstored = yield* storeEnds(endings)

@@ -16,7 +16,7 @@ const spoolSlot = {
 	}),
 }
 
-// What spooled can say about one filament of a plate and the slot it comes from. It only warns, and never stops a print.
+// What spooled can say about one filament of a plate and the slot it comes from. It never stops a print started in Studio, but a start from spooled needs every line to pass.
 export const SlotLine = Schema.TaggedUnion({
 	Enough: spoolSlot,
 	Short: spoolSlot,
