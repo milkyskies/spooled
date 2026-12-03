@@ -37,6 +37,7 @@ const uses = (key: FilamentKey, grams: number): PlateFilament => ({
 	filamentKey: key,
 	grams: PositiveGrams.make(grams),
 	temperatures: Option.none(),
+	position: Option.none(),
 })
 
 const plate = ({

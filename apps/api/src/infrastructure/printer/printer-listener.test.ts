@@ -956,7 +956,12 @@ const hookPlate = (changes: Partial<PlateRecord> = {}) =>
 	new PlateRecord({
 		...clipsPlate,
 		filaments: [
-			{ filamentKey: whiteKey, grams: PositiveGrams.make(hookGrams), temperatures: Option.none() },
+			{
+				filamentKey: whiteKey,
+				grams: PositiveGrams.make(hookGrams),
+				temperatures: Option.none(),
+				position: Option.none(),
+			},
 		],
 		slice: Option.some({ current: true, changed: [], checkedAt: new Date(0) }),
 		...changes,
@@ -1011,7 +1016,12 @@ describe("printer listener, a file that cannot be read", () => {
 	const slicedAgain = (at: Date) =>
 		hookPlate({
 			filaments: [
-				{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+				{
+					filamentKey: whiteKey,
+					grams: PositiveGrams.make(27.84),
+					temperatures: Option.none(),
+					position: Option.none(),
+				},
 			],
 			updatedAt: at,
 		})
@@ -1115,7 +1125,12 @@ describe("printer listener, a file that cannot be read", () => {
 			plates: [
 				hookPlate({
 					filaments: [
-						{ filamentKey: supportKey, grams: PositiveGrams.make(5), temperatures: Option.none() },
+						{
+							filamentKey: supportKey,
+							grams: PositiveGrams.make(5),
+							temperatures: Option.none(),
+							position: Option.none(),
+						},
 					],
 				}),
 			],
@@ -1793,7 +1808,12 @@ describe("printer listener, nozzles and build plate", () => {
 			)
 			const slicedAgain = hookPlate({
 				filaments: [
-					{ filamentKey: whiteKey, grams: PositiveGrams.make(27.84), temperatures: Option.none() },
+					{
+						filamentKey: whiteKey,
+						grams: PositiveGrams.make(27.84),
+						temperatures: Option.none(),
+						position: Option.none(),
+					},
 				],
 				updatedAt: new Date(400_000),
 			})

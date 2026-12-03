@@ -1,6 +1,7 @@
 import { Schema } from "effect"
 import { BedType } from "./bed"
 import { DesignId } from "./design"
+import { NozzlePosition } from "./fitted-position"
 import { NozzleDiameterMm } from "./nozzle"
 import { PlateId } from "./plate-id"
 import { PlateSlice } from "./plate-slice"
@@ -15,6 +16,10 @@ export const PlateFilament = Schema.Struct({
 	grams: PositiveGrams,
 	temperatures: Schema.OptionFromNullOr(PrintTemperatures).annotate({
 		description: "Read from the finished slice. Null when unknown.",
+	}),
+	position: Schema.OptionFromNullOr(NozzlePosition).annotate({
+		description:
+			"The nozzle the filament prints from on this plate, read from the finished slice's filament_map. Null when unknown.",
 	}),
 })
 export type PlateFilament = typeof PlateFilament.Type

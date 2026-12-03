@@ -122,7 +122,14 @@ describe("isTestedOn", () => {
 
 describe("filamentWarnings", () => {
 	const plate = {
-		filaments: [{ filamentKey: settings.key, grams: Grams.make(10), temperatures: Option.none() }],
+		filaments: [
+			{
+				filamentKey: settings.key,
+				grams: Grams.make(10),
+				temperatures: Option.none(),
+				position: Option.none(),
+			},
+		],
 	}
 	const warn = (filament: Filament, setups: ReadonlyArray<typeof setup>) =>
 		filamentWarnings(plate, new Map([[filament.key, filament]]), setups)
@@ -153,5 +160,32 @@ describe("filamentWarnings", () => {
 		expect(
 			warn(exampleFilament({ limits, tests: describeTests([test(1)], settings) }), [setup]),
 		).toEqual([])
+	})
+
+	it("warns only about the nozzle the slice prints the filament from", () => {
+		const right = {
+			...setup,
+			position: "right-nozzle",
+			nozzleKey: NozzleKey.make("right-04"),
+		} as const
+		const filament = exampleFilament({ limits, tests: describeTests([test(1)], settings) })
+		const printsFrom = (position: "left-nozzle" | "right-nozzle") =>
+			filamentWarnings(
+				{
+					filaments: [
+						{
+							filamentKey: settings.key,
+							grams: Grams.make(10),
+							temperatures: Option.none(),
+							position: Option.some(position),
+						},
+					],
+				},
+				new Map([[filament.key, filament]]),
+				[setup, right],
+			).map(({ untestedOn }) => untestedOn)
+
+		expect(printsFrom("left-nozzle")).toEqual([])
+		expect(printsFrom("right-nozzle")).toEqual([[right]])
 	})
 })

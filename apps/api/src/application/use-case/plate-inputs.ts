@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { BedType } from "../../domain/models/bed"
+import { NozzlePosition } from "../../domain/models/fitted-position"
 import { NozzleDiameterMm } from "../../domain/models/nozzle"
 import { PlateFilament } from "../../domain/models/plate"
 import { SliceReport } from "../../domain/models/plate-slice"
@@ -69,6 +70,12 @@ const PlateFilamentLine = Schema.Struct({
 		PrintTemperatures.annotate({
 			description:
 				"The temperatures the filament prints with, read from the finished slice. Leave out or pass null when unknown.",
+		}),
+	),
+	position: Schema.OptionFromOptionalNullOr(
+		NozzlePosition.annotate({
+			description:
+				"The nozzle the filament prints from, read from the finished slice's filament_map. Leave out or pass null when unknown, which keeps the plate from being ready.",
 		}),
 	),
 })

@@ -516,11 +516,13 @@ export const plateFilamentTable = pgTable(
 		nozzleMinC: integer("nozzle_min_c"),
 		nozzleMaxC: integer("nozzle_max_c"),
 		bedC: integer("bed_c"),
+		position: text("position"),
 		...timestamps(),
 	},
 	(table) => [
 		primaryKey({ columns: [table.plateId, table.filamentId] }),
 		check("plate_filament_grams_check", sql`${table.grams} > 0`),
+		check("plate_filament_position_check", isOneOf(table.position, NozzlePosition.literals)),
 		// The nozzle range is stored whole or not at all, and a bed temperature only comes with it.
 		check(
 			"plate_filament_temperatures_check",
