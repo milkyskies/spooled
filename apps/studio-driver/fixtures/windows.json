@@ -1,0 +1,628 @@
+{
+	"windows": [
+		{
+			"window_id": 31526,
+			"title": "",
+			"layer": 103,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 19,
+				"width": 42,
+				"x": 955,
+				"y": 459
+			}
+		},
+		{
+			"window_id": 31443,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 250,
+				"width": 400,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31431,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 42,
+				"width": 300,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31430,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 269,
+				"width": 345,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31429,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 258,
+				"width": 501,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31428,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 63,
+				"width": 387,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31427,
+			"title": "Send print job",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 692,
+				"width": 700,
+				"x": 406,
+				"y": 162
+			}
+		},
+		{
+			"window_id": 31422,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 0,
+				"width": 0,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30972,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 0,
+				"width": 0,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30970,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 33,
+				"width": 1512,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30969,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 33,
+				"width": 1512,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30968,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 33,
+				"width": 1512,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30967,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 78,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30966,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 78,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30964,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 52,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30963,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 52,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30962,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 52,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30961,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 52,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30960,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 104,
+				"width": 259,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30959,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 250,
+				"width": 400,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30958,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 250,
+				"width": 400,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30957,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 351,
+				"width": 221,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30955,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 364,
+				"width": 216,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30952,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 208,
+				"width": 312,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30951,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 600,
+				"width": 750,
+				"x": 680,
+				"y": 382
+			}
+		},
+		{
+			"window_id": 30950,
+			"title": "",
+			"layer": 3,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 1,
+				"width": 1,
+				"x": 377,
+				"y": 253
+			}
+		},
+		{
+			"window_id": 30940,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 250,
+				"width": 400,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30939,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 52,
+				"width": 188,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30938,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 104,
+				"width": 259,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30937,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 104,
+				"width": 319,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30965,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 78,
+				"width": 224,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30956,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 364,
+				"width": 216,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30954,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 130,
+				"width": 542,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30953,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 403,
+				"width": 514,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30949,
+			"title": "Import SLA archive",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 123,
+				"width": 375,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30948,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 452,
+				"width": 412,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30947,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 351,
+				"width": 221,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30946,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 78,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30945,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 104,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30944,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 78,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30943,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 104,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30942,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 10,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30941,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 10,
+				"width": 151,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31425,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 156,
+				"width": 201,
+				"x": 1311,
+				"y": 102
+			}
+		},
+		{
+			"window_id": 31445,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 418,
+				"width": 750,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 31444,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 200,
+				"width": 200,
+				"x": 278,
+				"y": 191
+			}
+		},
+		{
+			"window_id": 30976,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 64,
+				"width": 64,
+				"x": 0,
+				"y": 482
+			}
+		},
+		{
+			"window_id": 30971,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 33,
+				"width": 1512,
+				"x": 0,
+				"y": 0
+			}
+		},
+		{
+			"window_id": 30936,
+			"title": "",
+			"layer": 101,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 360,
+				"width": 379,
+				"x": 1013,
+				"y": 102
+			}
+		},
+		{
+			"window_id": 30935,
+			"title": "BambuStudio - Settings",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 949,
+				"width": 1512,
+				"x": 1,
+				"y": 34
+			}
+		},
+		{
+			"window_id": 30934,
+			"title": "holder",
+			"layer": 0,
+			"is_on_screen": true,
+			"bounds": {
+				"height": 948,
+				"width": 1511,
+				"x": 1,
+				"y": 34
+			}
+		},
+		{
+			"window_id": 31446,
+			"title": "",
+			"layer": 0,
+			"is_on_screen": false,
+			"bounds": {
+				"height": 270,
+				"width": 400,
+				"x": 278,
+				"y": 191
+			}
+		}
+	]
+}

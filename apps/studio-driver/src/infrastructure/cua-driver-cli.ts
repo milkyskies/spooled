@@ -1,0 +1,128 @@
+import { Effect, FileSystem, Layer, Option, Schema } from "effect"
+import { ChildProcessSpawner } from "effect/process"
+import { StudioWindow } from "../domain/models/studio-window"
+import { CuaDriver, DriverError } from "../domain/services/cua-driver"
+import { ToolsConfig } from "./config"
+import { pngSize } from "./png-size"
+import { runProcess } from "./run-process"
+
+const Envelope = Schema.Struct({
+	content: Schema.Array(
+		Schema.Struct({ type: Schema.String, text: Schema.optionalKey(Schema.String) }),
+	),
+	structuredContent: Schema.optionalKey(Schema.Unknown),
+	isError: Schema.optionalKey(Schema.Boolean),
+})
+
+const Apps = Schema.Struct({
+	apps: Schema.Array(
+		Schema.Struct({ bundle_id: Schema.String, pid: Schema.Number, running: Schema.Boolean }),
+	),
+})
+
+const Windows = Schema.Struct({ windows: Schema.Array(StudioWindow) })
+
+const WindowState = Schema.Struct({ tree_markdown: Schema.String })
+
+const DriverSettings = Schema.fromJsonString(Schema.Struct({ max_image_dimension: Schema.Number }))
+
+const decode =
+	<S extends Schema.Top>(schema: S, tool: string) =>
+	(input: unknown) =>
+		Schema.decodeUnknownEffect(schema)(input).pipe(
+			Effect.mapError(
+				(error) =>
+					new DriverError({ reason: `${tool} answered in an unexpected shape: ${error.message}` }),
+			),
+		)
+
+const text = (envelope: typeof Envelope.Type) =>
+	envelope.content.map((block) => block.text ?? "").join("\n")
+
+export const CuaDriverLive = Layer.effect(
+	CuaDriver,
+	Effect.gen(function* () {
+		const { cuaDriverPath } = yield* ToolsConfig
+		const fs = yield* FileSystem.FileSystem
+		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
+
+		const call = (tool: string, args: object, extra: ReadonlyArray<string> = []) =>
+			Effect.gen(function* () {
+				const output = yield* runProcess(cuaDriverPath, [
+					"call",
+					tool,
+					JSON.stringify(args),
+					"--raw",
+					"--compact",
+					...extra,
+				]).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner))
+
+				if (output.stdout.trim() === "")
+					return yield* new DriverError({
+						reason: `${tool} failed: ${output.stderr.trim() || `exit code ${output.exitCode}`}`,
+					})
+
+				const envelope = yield* decode(Schema.fromJsonString(Envelope), tool)(output.stdout)
+
+				if (envelope.isError === true)
+					return yield* new DriverError({ reason: `${tool} failed: ${text(envelope)}` })
+
+				return envelope
+			})
+
+		const structured = <S extends Schema.Top>(tool: string, args: object, schema: S) =>
+			call(tool, args).pipe(
+				Effect.flatMap((envelope) => decode(schema, tool)(envelope.structuredContent)),
+			)
+
+		return CuaDriver.of({
+			findRunningApp: (bundleId) =>
+				structured("list_apps", {}, Apps).pipe(
+					Effect.map(({ apps }) =>
+						Option.fromNullishOr(
+							apps.find((app) => app.bundle_id === bundleId && app.running && app.pid > 0),
+						).pipe(Option.map((app) => app.pid)),
+					),
+				),
+			listWindows: (pid) =>
+				structured("list_windows", { pid }, Windows).pipe(Effect.map(({ windows }) => windows)),
+			windowTree: (pid, windowId) =>
+				structured("get_window_state", { pid, window_id: windowId }, WindowState).pipe(
+					Effect.map((state) => state.tree_markdown),
+				),
+			screenshot: (windowId) =>
+				Effect.scoped(
+					Effect.gen(function* () {
+						const file = yield* fs.makeTempFileScoped({ suffix: ".png" })
+
+						yield* call("screenshot", { window_id: windowId, format: "png" }, [
+							"--screenshot-out-file",
+							file,
+						])
+
+						const png = yield* fs.readFile(file)
+
+						return { png, ...pngSize(png) }
+					}),
+				).pipe(
+					Effect.catchTag("PlatformError", (error) =>
+						Effect.fail(
+							new DriverError({ reason: `screenshot could not be read: ${error.message}` }),
+						),
+					),
+				),
+			pressElement: (pid, windowId, elementIndex) =>
+				call("click", { pid, window_id: windowId, element_index: elementIndex }).pipe(
+					Effect.asVoid,
+				),
+			clickAt: (pid, windowId, x, y) =>
+				call("click", { pid, window_id: windowId, x, y }).pipe(Effect.asVoid),
+			maxImageDimension: call("get_config", {}).pipe(
+				Effect.flatMap((envelope) =>
+					decode(DriverSettings, "get_config")(text(envelope).replace(/^[^{]*/u, "")),
+				),
+				Effect.map((settings) => settings.max_image_dimension),
+			),
+		})
+	}),
+)

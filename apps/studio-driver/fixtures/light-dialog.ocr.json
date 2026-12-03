@@ -1,0 +1,44 @@
+[
+	{
+		"height": 10,
+		"text": "-",
+		"width": 15,
+		"x": 1405,
+		"y": 0
+	},
+	{
+		"height": 25,
+		"text": "Bambu Studio info",
+		"width": 237,
+		"x": 232,
+		"y": 48
+	},
+	{
+		"height": 23,
+		"text": "Turning the lights off during a task will cause the failure of Al monitoring such as spaghetti detection. Please choose carefully.",
+		"width": 1319,
+		"x": 308,
+		"y": 134
+	},
+	{
+		"height": 34,
+		"text": "Keep it On",
+		"width": 142,
+		"x": 1223,
+		"y": 289
+	},
+	{
+		"height": 30,
+		"text": "Still turn it Off",
+		"width": 189,
+		"x": 1437,
+		"y": 290
+	},
+	{
+		"height": 23,
+		"text": "ogress",
+		"width": 78,
+		"x": 0,
+		"y": 337
+	}
+]

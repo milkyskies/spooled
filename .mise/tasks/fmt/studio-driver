@@ -1,0 +1,5 @@
+#!/bin/bash
+#MISE description="Format the Studio driver"
+set -euo pipefail
+
+cd apps/studio-driver && pnpm exec biome check --write .

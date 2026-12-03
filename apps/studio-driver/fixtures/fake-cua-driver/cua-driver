@@ -1,0 +1,25 @@
+#!/bin/sh
+# Answers `cua-driver call <tool> <json> --raw --compact` with output saved from cua-driver 2026-12-03, so the CLI adapter's parsing is tested without macOS.
+tool="$2"
+case "$tool" in
+list_apps)
+	printf '%s\n' '{"content":[{"type":"text","text":"2 apps"}],"structuredContent":{"apps":[{"active":false,"bundle_id":"com.bambulab.bambu-studio","name":"Bambu Studio","pid":41756,"running":true},{"active":false,"bundle_id":"com.apple.TextEdit","name":"TextEdit","pid":0,"running":false}]}}'
+	;;
+list_windows)
+	printf '%s\n' '{"content":[{"type":"text","text":"1 window"}],"structuredContent":{"current_space_id":3,"windows":[{"app_name":"Bambu Studio","bounds":{"height":948,"width":1511,"x":1,"y":34},"is_on_screen":true,"layer":0,"on_current_space":true,"pid":41756,"space_ids":[3],"title":"holder","window_id":30934,"z_index":3}]}}'
+	;;
+get_window_state)
+	printf '%s\n' '{"content":[{"type":"text","text":"tree"}],"structuredContent":{"bundle_id":"com.bambulab.bambu-studio","element_count":2,"name":"Bambu Studio","pid":41756,"tree_markdown":"- AXApplication \"Bambu Studio\"\n  - [0] AXWindow \"holder\"\n    - [1] AXButton help=\"Pause\"","turn_id":1}}'
+	;;
+get_config)
+	printf '%s\n' '{"content":[{"text":"✅ {\n  \"capture_mode\" : \"ax\",\n  \"max_image_dimension\" : 1568\n}","type":"text"}]}'
+	;;
+click)
+	printf '%s\n' '{"content":[{"type":"text","text":"No cached AX state for pid 41756 window 30934. Call get_window_state first."}],"isError":true}'
+	exit 1
+	;;
+*)
+	echo "unknown tool $tool" >&2
+	exit 2
+	;;
+esac

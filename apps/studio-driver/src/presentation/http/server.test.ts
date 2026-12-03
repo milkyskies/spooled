@@ -1,0 +1,126 @@
+import { describe, expect, it } from "@effect/vitest"
+import { Effect, Layer, Redacted, Schema } from "effect"
+import { HttpRouter, HttpServer } from "effect/http"
+import {
+	type FakeStudio,
+	fakeStudioLayer,
+	lightDialogShot,
+	makeFakeStudio,
+} from "../../test-support/fake-studio"
+import { routesLive } from "./server"
+
+const token = "test-token"
+
+// The wire contract spooled relies on: status codes, bodies and the token.
+const withServer = <A>(
+	studio: FakeStudio,
+	use: (send: (path: string, init?: RequestInit) => Promise<Response>) => Promise<A>,
+) =>
+	Effect.scoped(
+		Effect.gen(function* () {
+			// One set of services for the whole test, so the command slot and the command list persist across requests.
+			const services = yield* Layer.build(fakeStudioLayer(studio))
+			const { handler, dispose } = HttpRouter.toWebHandler(
+				routesLive(Redacted.make(token)).pipe(
+					Layer.provide(Layer.succeedContext(services)),
+					Layer.provide(HttpServer.layerServices),
+				),
+				{ disableLogger: true },
+			)
+
+			yield* Effect.addFinalizer(() => Effect.promise(dispose))
+
+			return yield* Effect.promise(() =>
+				use((path, init) =>
+					handler(
+						new Request(`http://localhost${path}`, {
+							...init,
+							headers: {
+								authorization: `Bearer ${token}`,
+								"content-type": "application/json",
+								...init?.headers,
+							},
+						}),
+						services,
+					),
+				),
+			)
+		}),
+	)
+
+const post = (body: object): RequestInit => ({ method: "POST", body: JSON.stringify(body) })
+
+describe("the driver's HTTP contract", () => {
+	it.live("answers 401 without the right token", () =>
+		withServer(makeFakeStudio(), async (send) => {
+			const missing = await send("/health", { headers: { authorization: "" } })
+			const wrong = await send("/commands", {
+				...post({ kind: "pause" }),
+				headers: { authorization: "Bearer nope" },
+			})
+
+			expect([missing.status, wrong.status]).toEqual([401, 401])
+		}),
+	)
+
+	it.live("reports health with a null printer when Studio is missing", () =>
+		withServer(makeFakeStudio({ running: false }), async (send) => {
+			const response = await send("/health")
+
+			expect(await response.json()).toEqual({
+				studio: "missing",
+				signedIn: false,
+				printer: null,
+				controls: { pause: "missing", resume: "missing", stop: "missing", lamp: "missing" },
+			})
+		}),
+	)
+
+	it.live("accepts a command with 202 and reports it sent without a reason", () =>
+		withServer(makeFakeStudio(), async (send) => {
+			const accepted = await send("/commands", post({ kind: "pause" }))
+			const { id } = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))(
+				await accepted.json(),
+			)
+
+			expect(accepted.status).toBe(202)
+
+			let status: unknown = { state: "running" }
+
+			for (let poll = 0; poll < 200 && JSON.stringify(status).includes("running"); poll++) {
+				await Bun.sleep(1)
+				status = await (await send(`/commands/${id}`)).json()
+			}
+
+			expect(status).toEqual({ state: "sent" })
+		}),
+	)
+
+	it.live("answers 409 while another command runs and 503 when Studio is missing", () =>
+		Effect.gen(function* () {
+			const busy = yield* withServer(
+				makeFakeStudio({ dialogOnPress: new Map([[26, lightDialogShot]]), dialogCloses: false }),
+				async (send) => {
+					await send("/commands", post({ kind: "light", on: false }))
+					const second = await send("/commands", post({ kind: "pause" }))
+
+					return { status: second.status, body: await second.json() }
+				},
+			)
+			const missing = yield* withServer(makeFakeStudio({ running: false }), async (send) => {
+				const response = await send("/commands", post({ kind: "stop" }))
+
+				return { status: response.status, body: await response.json() }
+			})
+
+			expect(busy).toEqual({
+				status: 409,
+				body: { _tag: "CommandBusy", reason: "Another command is still running" },
+			})
+			expect(missing).toEqual({
+				status: 503,
+				body: { _tag: "StudioUnavailable", reason: "Bambu Studio is not running" },
+			})
+		}),
+	)
+})

@@ -1,0 +1,143 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "holder" actions=[AXRaise]
+    - AXStaticText = "Camera"
+    - AXImage
+    - AXImage
+    - AXStaticText
+    - AXStaticText
+    - AXStaticText = "Printing Progress"
+    - AXImage
+    - AXStaticText = "holder"
+    - AXImage
+    - AXStaticText = "4h42min21s"
+    - AXImage
+    - AXStaticText = "166.37g"
+    - [1] AXButton help="Pause"
+    - [2] AXButton help="Stop"
+    - AXStaticText = "26"
+    - AXStaticText = "%"
+    - AXStaticText = "-3h28min"
+    - AXStaticText = "Layer: 27/170"
+    - AXStaticText = "Printing"
+    - AXStaticText = "Estimated finish time: 18:41" help="The estimated printing time for
+      multi-color models may be inaccurate."
+    - AXStaticText = "Control"
+    - AXGroup
+      - AXGroup
+        - [3] AXScrollArea actions=[AXShowMenu, AXScrollToVisible]
+          - [4] AXWebArea actions=[AXShowMenu, AXScrollToVisible]
+            - [5] AXStaticText = "L" actions=[AXShowMenu, AXScrollToVisible]
+            - [6] AXStaticText = "246" actions=[AXShowMenu, AXScrollToVisible]
+            - [7] AXStaticText = "/" actions=[AXShowMenu, AXScrollToVisible]
+            - [8] AXTextField "Set Temperature" = "245" (Set Temperature) actions=[AXShowMenu, AXScrollToVisible]
+            - [9] AXGroup (°C) actions=[AXShowMenu, AXScrollToVisible]
+              - [10] AXGroup (Layer 1) actions=[AXShowMenu, AXScrollToVisible]
+            - [11] AXStaticText = "R" actions=[AXShowMenu, AXScrollToVisible]
+            - [12] AXStaticText = "49" actions=[AXShowMenu, AXScrollToVisible]
+            - [13] AXStaticText = "/" actions=[AXShowMenu, AXScrollToVisible]
+            - [14] AXTextField "Set Temperature" = "25" (Set Temperature) actions=[AXShowMenu, AXScrollToVisible]
+            - [15] AXImage (°C) actions=[AXShowMenu, AXScrollToVisible]
+            - [16] AXStaticText = "70" actions=[AXShowMenu, AXScrollToVisible]
+            - [17] AXStaticText = "/" actions=[AXShowMenu, AXScrollToVisible]
+            - [18] AXTextField "Set Temperature" = "70" (Set Temperature) actions=[AXShowMenu, AXScrollToVisible]
+            - [19] AXImage (°C) actions=[AXShowMenu, AXScrollToVisible]
+            - [20] AXStaticText = "32" actions=[AXShowMenu, AXScrollToVisible]
+            - [21] AXStaticText = "/" actions=[AXShowMenu, AXScrollToVisible]
+            - [22] AXTextField "Set Temperature" = "0" (Set Temperature) actions=[AXShowMenu, AXScrollToVisible]
+            - [23] AXImage (°C) actions=[AXShowMenu, AXScrollToVisible]
+            - [24] AXButton "Fan" help="Fan" actions=[AXShowMenu, AXScrollToVisible]
+            - [25] AXButton "100%" help="100%" actions=[AXShowMenu, AXScrollToVisible]
+            - [26] AXButton "Lamp" help="Lamp" actions=[AXShowMenu, AXScrollToVisible]
+            - [27] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [28] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [29] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [30] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [31] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [32] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [33] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [34] AXImage (This control is currently unavailable.) actions=[AXShowMenu, AXScrollToVisible]
+            - [35] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [36] AXStaticText = "Y" actions=[AXShowMenu, AXScrollToVisible]
+            - [37] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [38] AXStaticText = "-X" actions=[AXShowMenu, AXScrollToVisible]
+            - [39] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [40] AXStaticText = "-Y" actions=[AXShowMenu, AXScrollToVisible]
+            - [41] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [42] AXStaticText = "X" actions=[AXShowMenu, AXScrollToVisible]
+            - [43] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [44] AXStaticText = "+10" actions=[AXShowMenu, AXScrollToVisible]
+            - [45] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [46] AXStaticText = "+1" actions=[AXShowMenu, AXScrollToVisible]
+            - [47] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [48] AXStaticText = "-1" actions=[AXShowMenu, AXScrollToVisible]
+            - [49] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [50] AXStaticText = "-10" actions=[AXShowMenu, AXScrollToVisible]
+            - [51] AXButton "Home" (Home) help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [52] AXButton "10" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [53] AXButton "1" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [54] AXStaticText = "Bed" actions=[AXShowMenu, AXScrollToVisible]
+            - [55] AXButton "1" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [56] AXButton "10" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [57] AXGroup help="This control is currently unavailable." actions=[AXShowMenu, AXScrollToVisible]
+              - [58] AXButton "Main" DISABLED actions=[AXShowMenu, AXScrollToVisible]
+              - [59] AXButton "Auxiliary" DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [60] AXButton "E+" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [61] AXButton "E-" help="This control is currently unavailable." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+            - [62] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [63] AXStaticText = "Extruder" actions=[AXShowMenu, AXScrollToVisible]
+    - AXGroup
+      - AXGroup
+        - [64] AXScrollArea actions=[AXShowMenu, AXScrollToVisible]
+          - [65] AXWebArea actions=[AXShowMenu, AXScrollToVisible]
+            - [66] AXButton "AMS 0" (AMS 0) actions=[AXShowMenu, AXScrollToVisible]
+            - [67] AXButton "AMS 254" (AMS 254) actions=[AXShowMenu, AXScrollToVisible]
+            - [68] AXButton "AMS 255" (AMS 255) actions=[AXShowMenu, AXScrollToVisible]
+            - [69] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+            - [70] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [71] AXButton "Humidity" (Humidity) actions=[AXShowMenu, AXScrollToVisible]
+              - [72] AXButton "A1" (A1) actions=[AXShowMenu, AXScrollToVisible]
+              - [73] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [74] AXButton "A1" (A1) actions=[AXShowMenu, AXScrollToVisible]
+              - [75] AXButton "A2" (A2) actions=[AXShowMenu, AXScrollToVisible]
+              - [76] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [77] AXButton "A2 PETG" (A2 PETG) actions=[AXShowMenu, AXScrollToVisible]
+              - [78] AXButton "A3" (A3) actions=[AXShowMenu, AXScrollToVisible]
+              - [79] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [80] AXButton "A3" (A3) actions=[AXShowMenu, AXScrollToVisible]
+              - [81] AXButton "A4" (A4) actions=[AXShowMenu, AXScrollToVisible]
+              - [82] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [83] AXButton "A4" (A4) actions=[AXShowMenu, AXScrollToVisible]
+            - [84] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [85] AXStaticText = "Ext" actions=[AXShowMenu, AXScrollToVisible]
+              - [86] AXButton "Ext PLA" (Ext PLA) actions=[AXShowMenu, AXScrollToVisible]
+            - [87] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+            - [88] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [89] AXButton "Auto-refill" actions=[AXShowMenu, AXScrollToVisible]
+              - [90] AXButton "AMS Settings" (AMS Settings) actions=[AXShowMenu, AXScrollToVisible]
+              - [91] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [92] AXGroup actions=[AXShowMenu, AXScrollToVisible]
+              - [93] AXStaticText = "0.4 Std" actions=[AXShowMenu, AXScrollToVisible]
+              - [94] AXStaticText = "0.4 Std" actions=[AXShowMenu, AXScrollToVisible]
+              - [95] AXButton "Unload" help="The printer is busy with another print job." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+              - [96] AXButton "Load" help="The printer is busy with another print job." DISABLED actions=[AXShowMenu, AXScrollToVisible]
+    - [97] AXButton
+    - [98] AXButton help="this button also has an action to zoom the window" actions=[AXZoomWindow, AXShowMenu]
+      - AXGroup
+        - AXGroup
+    - [99] AXButton
+    - AXStaticText = "holder"
+  - [100] AXMenuBar actions=[AXCancel]
+    - [101] AXMenuBarItem "Apple" actions=[AXCancel, AXPick]
+      - [102] AXMenu actions=[AXCancel]
+    - [103] AXMenuBarItem "Bambu Studio" actions=[AXCancel, AXPick]
+      - [104] AXMenu actions=[AXCancel]
+    - [105] AXMenuBarItem "File" actions=[AXCancel, AXPick]
+      - [106] AXMenu actions=[AXCancel]
+    - [107] AXMenuBarItem "Edit" actions=[AXCancel, AXPick]
+      - [108] AXMenu actions=[AXCancel]
+    - [109] AXMenuBarItem "View" actions=[AXCancel, AXPick]
+      - [110] AXMenu actions=[AXCancel]
+    - [111] AXMenuBarItem "Window" actions=[AXCancel, AXPick]
+      - [112] AXMenu actions=[AXCancel]
+    - [113] AXMenuBarItem "Help" actions=[AXCancel, AXPick]
+      - [114] AXMenu actions=[AXCancel]

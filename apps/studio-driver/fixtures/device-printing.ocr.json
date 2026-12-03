@@ -1,0 +1,471 @@
+[
+	{
+		"height": 22,
+		"text": "holder",
+		"width": 92,
+		"x": 167,
+		"y": 22
+	},
+	{
+		"height": 28,
+		"text": "Prepare",
+		"width": 106,
+		"x": 206,
+		"y": 91
+	},
+	{
+		"height": 22,
+		"text": "talos",
+		"width": 79,
+		"x": 101,
+		"y": 180
+	},
+	{
+		"height": 28,
+		"text": "Status",
+		"width": 97,
+		"x": 83,
+		"y": 272
+	},
+	{
+		"height": 31,
+		"text": "Storage",
+		"width": 110,
+		"x": 83,
+		"y": 364
+	},
+	{
+		"height": 29,
+		"text": "Update",
+		"width": 102,
+		"x": 83,
+		"y": 455
+	},
+	{
+		"height": 26,
+		"text": "Assistant (HMS)",
+		"width": 215,
+		"x": 83,
+		"y": 549
+	},
+	{
+		"height": 22,
+		"text": "Preview",
+		"width": 105,
+		"x": 479,
+		"y": 92
+	},
+	{
+		"height": 29,
+		"text": "Camera",
+		"width": 106,
+		"x": 496,
+		"y": 179
+	},
+	{
+		"height": 26,
+		"text": "Live",
+		"width": 61,
+		"x": 527,
+		"y": 277
+	},
+	{
+		"height": 36,
+		"text": "E Device",
+		"width": 149,
+		"x": 698,
+		"y": 83
+	},
+	{
+		"height": 26,
+		"text": "Project",
+		"width": 97,
+		"x": 1028,
+		"y": 92
+	},
+	{
+		"height": 27,
+		"text": "Calibration",
+		"width": 145,
+		"x": 1274,
+		"y": 88
+	},
+	{
+		"height": 32,
+		"text": "Filament Mana...",
+		"width": 221,
+		"x": 1510,
+		"y": 87
+	},
+	{
+		"height": 31,
+		"text": "Printing Progress",
+		"width": 215,
+		"x": 496,
+		"y": 1093
+	},
+	{
+		"height": 26,
+		"text": "holder",
+		"width": 88,
+		"x": 764,
+		"y": 1198
+	},
+	{
+		"height": 31,
+		"text": "27%",
+		"width": 75,
+		"x": 769,
+		"y": 1238
+	},
+	{
+		"height": 26,
+		"text": "Printing",
+		"width": 88,
+		"x": 764,
+		"y": 1334
+	},
+	{
+		"height": 26,
+		"text": "Layer: 29/170",
+		"width": 154,
+		"x": 1177,
+		"y": 1242
+	},
+	{
+		"height": 22,
+		"text": "4h42min21s",
+		"width": 141,
+		"x": 1423,
+		"y": 1198
+	},
+	{
+		"height": 23,
+		"text": "-3h25min",
+		"width": 106,
+		"x": 1375,
+		"y": 1242
+	},
+	{
+		"height": 31,
+		"text": "Estimated finish time: 18:40",
+		"width": 365,
+		"x": 1116,
+		"y": 1334
+	},
+	{
+		"height": 26,
+		"text": "166.37g",
+		"width": 97,
+		"x": 1625,
+		"y": 1198
+	},
+	{
+		"height": 26,
+		"text": "Control",
+		"width": 97,
+		"x": 1836,
+		"y": 180
+	},
+	{
+		"height": 31,
+		"text": "245 |245 °C",
+		"width": 184,
+		"x": 1941,
+		"y": 285
+	},
+	{
+		"height": 35,
+		"text": "R",
+		"width": 40,
+		"x": 1876,
+		"y": 373
+	},
+	{
+		"height": 32,
+		"text": "49 /25",
+		"width": 106,
+		"x": 1941,
+		"y": 373
+	},
+	{
+		"height": 35,
+		"text": "°C",
+		"width": 40,
+		"x": 2069,
+		"y": 373
+	},
+	{
+		"height": 27,
+		"text": "70 |70",
+		"width": 105,
+		"x": 1898,
+		"y": 465
+	},
+	{
+		"height": 35,
+		"text": "°C",
+		"width": 35,
+		"x": 2029,
+		"y": 461
+	},
+	{
+		"height": 26,
+		"text": "31 /0",
+		"width": 83,
+		"x": 1902,
+		"y": 553
+	},
+	{
+		"height": 35,
+		"text": "°C",
+		"width": 40,
+		"x": 2025,
+		"y": 549
+	},
+	{
+		"height": 26,
+		"text": "Fan",
+		"width": 57,
+		"x": 1906,
+		"y": 650
+	},
+	{
+		"height": 28,
+		"text": "100%",
+		"width": 84,
+		"x": 1862,
+		"y": 780
+	},
+	{
+		"height": 26,
+		"text": "Lamp",
+		"width": 79,
+		"x": 2003,
+		"y": 781
+	},
+	{
+		"height": 35,
+		"text": "1011",
+		"width": 83,
+		"x": 1849,
+		"y": 882
+	},
+	{
+		"height": 31,
+		"text": "0",
+		"width": 22,
+		"x": 1977,
+		"y": 882
+	},
+	{
+		"height": 31,
+		"text": "O 26% *",
+		"width": 136,
+		"x": 2042,
+		"y": 970
+	},
+	{
+		"height": 31,
+		"text": "Empty",
+		"width": 83,
+		"x": 1884,
+		"y": 1159
+	},
+	{
+		"height": 26,
+		"text": "PETG",
+		"width": 75,
+		"x": 2016,
+		"y": 1154
+	},
+	{
+		"height": 35,
+		"text": "<",
+		"width": 31,
+		"x": 2038,
+		"y": 1194
+	},
+	{
+		"height": 26,
+		"text": "Auto-refill",
+		"width": 136,
+		"x": 1867,
+		"y": 1347
+	},
+	{
+		"height": 57,
+		"text": "Quờ",
+		"width": 53,
+		"x": 2051,
+		"y": 1334
+	},
+	{
+		"height": 31,
+		"text": "Printer Parts",
+		"width": 171,
+		"x": 2117,
+		"y": 180
+	},
+	{
+		"height": 39,
+		"text": "I10",
+		"width": 70,
+		"x": 2209,
+		"y": 751
+	},
+	{
+		"height": 35,
+		"text": "I1",
+		"width": 61,
+		"x": 2315,
+		"y": 750
+	},
+	{
+		"height": 31,
+		"text": "Print Options",
+		"width": 180,
+		"x": 2337,
+		"y": 180
+	},
+	{
+		"height": 31,
+		"text": "Y",
+		"width": 22,
+		"x": 2416,
+		"y": 316
+	},
+	{
+		"height": 35,
+		"text": "-Y",
+		"width": 35,
+		"x": 2407,
+		"y": 641
+	},
+	{
+		"height": 22,
+		"text": "Bed",
+		"width": 48,
+		"x": 2403,
+		"y": 755
+	},
+	{
+		"height": 31,
+		"text": "Safety Options",
+		"width": 202,
+		"x": 2565,
+		"y": 180
+	},
+	{
+		"height": 26,
+		"text": "Calibration",
+		"width": 141,
+		"x": 2824,
+		"y": 180
+	},
+	{
+		"height": 35,
+		"text": "x",
+		"width": 26,
+		"x": 2574,
+		"y": 478
+	},
+	{
+		"height": 22,
+		"text": "Main",
+		"width": 57,
+		"x": 2767,
+		"y": 285
+	},
+	{
+		"height": 27,
+		"text": "Auxiliary",
+		"width": 101,
+		"x": 2859,
+		"y": 285
+	},
+	{
+		"height": 31,
+		"text": "I10",
+		"width": 66,
+		"x": 2578,
+		"y": 751
+	},
+	{
+		"height": 22,
+		"text": "Extruder",
+		"width": 110,
+		"x": 2798,
+		"y": 777
+	},
+	{
+		"height": 26,
+		"text": "Empty",
+		"width": 79,
+		"x": 2139,
+		"y": 1163
+	},
+	{
+		"height": 44,
+		"text": "A4-",
+		"width": 44,
+		"x": 2280,
+		"y": 1023
+	},
+	{
+		"height": 26,
+		"text": "Empty",
+		"width": 83,
+		"x": 2262,
+		"y": 1163
+	},
+	{
+		"height": 35,
+		"text": "Ext",
+		"width": 53,
+		"x": 2662,
+		"y": 1027
+	},
+	{
+		"height": 26,
+		"text": "PLA",
+		"width": 57,
+		"x": 2662,
+		"y": 1154
+	},
+	{
+		"height": 26,
+		"text": "0.4 Std",
+		"width": 88,
+		"x": 2275,
+		"y": 1352
+	},
+	{
+		"height": 26,
+		"text": "-•",
+		"width": 22,
+		"x": 2376,
+		"y": 1347
+	},
+	{
+		"height": 27,
+		"text": "0.4 Std",
+		"width": 88,
+		"x": 2438,
+		"y": 1352
+	},
+	{
+		"height": 23,
+		"text": "Unload",
+		"width": 92,
+		"x": 2653,
+		"y": 1351
+	},
+	{
+		"height": 22,
+		"text": "Load",
+		"width": 66,
+		"x": 2864,
+		"y": 1352
+	}
+]
