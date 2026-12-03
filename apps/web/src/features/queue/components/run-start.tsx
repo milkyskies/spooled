@@ -3,8 +3,9 @@ import { Play } from "lucide-react"
 import { useId, useState } from "react"
 import { isStarting, startQuestion, startWords } from "@/features/queue/run-start-wording"
 import { Button } from "@/features/shared/ui/button"
-import { canRetry } from "@/models/failure"
+import { canRetry, failureText } from "@/models/failure"
 import type { QueueEntry } from "@/models/queue-entry"
+import { failureOfError } from "@/services/api/api-failure"
 import { getPlateClearanceQueryOptions } from "@/services/api/printer/get-plate-clearance-query-options"
 import { getPrintStartQueryOptions } from "@/services/api/printer/get-print-start-query-options"
 import { useClearPlate } from "@/services/api/printer/use-plate-clearance"
@@ -62,7 +63,7 @@ function StartSheet(props: StartSheetProps) {
 			</div>
 			{start.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					{start.error.message}
+					{failureText(failureOfError(start.error))}
 				</p>
 			)}
 		</div>

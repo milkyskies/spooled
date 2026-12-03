@@ -1,4 +1,5 @@
 import { ChoiceButton } from "@/features/shared/components/choice-button"
+import { problemText } from "@/features/shared/problem-text"
 import { ItemText } from "@/features/workshop/components/item-text"
 import { levelMarks } from "@/features/workshop/level-mark"
 import { levelLabels } from "@/features/workshop/workshop-groups"
@@ -55,7 +56,7 @@ export function SupplyRow(props: SupplyRowProps) {
 			</div>
 			{setLevel.isError && (
 				<p role="alert" className="pb-1 text-sm font-medium text-late">
-					The level did not change. Try again.
+					{problemText("The level did not change", setLevel.error)}
 				</p>
 			)}
 		</li>

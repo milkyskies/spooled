@@ -1,3 +1,4 @@
+import { problemText } from "@/features/shared/problem-text"
 import { PictureUnreadable } from "@/features/shared/shrink-picture"
 import { isRefusedPicture } from "@/services/api/api-failure"
 
@@ -12,5 +13,5 @@ export const pictureProblem = (error: unknown, largestMegabytes: number) => {
 
 	if (isRefusedPicture(error, "wrong-type")) return "That file is not a JPEG, PNG or WebP picture."
 
-	return "The picture was not saved. Try again."
+	return problemText("The picture was not saved", error)
 }

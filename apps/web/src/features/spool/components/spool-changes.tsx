@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { useId, useState } from "react"
 import { momentText } from "@/features/prints/print-detail-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
@@ -104,7 +105,7 @@ function WeighForm(props: WeighFormProps) {
 						: weighingText(props.spool.remainingGrams, read)}
 				</FieldDescription>
 			</Field>
-			{weigh.isError && <FieldError>Not saved. Try again.</FieldError>}
+			{weigh.isError && <FieldError>{problemText("Not saved", weigh.error)}</FieldError>}
 			<div className="flex gap-2">
 				<Button disabled={read === undefined || weigh.isPending} onClick={save}>
 					Save weighing

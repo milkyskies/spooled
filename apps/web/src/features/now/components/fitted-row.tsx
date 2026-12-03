@@ -3,6 +3,7 @@ import { useState } from "react"
 import type { FittedItem, FittedView } from "@/features/now/fitted-wording"
 import { AddPart } from "@/features/shared/components/add-part"
 import { positionLabels } from "@/features/shared/printer-setup"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { cn } from "@/lib/utils"
 import { useSetFitted } from "@/services/api/fitted/use-set-fitted"
@@ -130,7 +131,7 @@ export function FittedRow(props: FittedRowProps) {
 			)}
 			{setFitted.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The change was not saved. Try again.
+					{problemText("The change was not saved", setFitted.error)}
 				</p>
 			)}
 		</li>

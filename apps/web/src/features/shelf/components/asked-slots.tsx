@@ -1,4 +1,5 @@
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { ColourNames } from "@/models/colour-names"
@@ -73,7 +74,9 @@ export function AskedSlots(props: AskedSlotsProps) {
 				))}
 			</ul>
 			{loadSpool.isError && (
-				<p className="text-sm text-late">Could not load the spool. Try again.</p>
+				<p className="text-sm text-late">
+					{problemText("The spool was not loaded", loadSpool.error)}
+				</p>
 			)}
 		</Panel>
 	)

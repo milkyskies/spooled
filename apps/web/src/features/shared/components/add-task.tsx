@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { TaskForm } from "@/features/shared/components/task-form"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { cn } from "@/lib/utils"
 import type { TaskWho } from "@/models/task"
@@ -44,7 +45,7 @@ export function AddTask(props: AddTaskProps) {
 				submitLabel="Add"
 				cancelLabel="Close"
 				busy={create.isPending}
-				problem={create.isError ? "The task was not added. Try again." : undefined}
+				problem={create.isError ? problemText("The task was not added", create.error) : undefined}
 				onSubmit={add}
 				onCancel={() => {
 					create.reset()

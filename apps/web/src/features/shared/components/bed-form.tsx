@@ -3,6 +3,7 @@ import { type Choice, ChoiceField } from "@/features/shared/components/choice-fi
 import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
 import { isRefusedOnX2d } from "@/features/shared/printer-setup"
+import { problemText } from "@/features/shared/problem-text"
 import type { BedType } from "@/models/bed"
 import { useCreateBed } from "@/services/api/bed/use-create-bed"
 
@@ -43,7 +44,9 @@ export function BedForm(props: BedFormProps) {
 			submitLabel="Add"
 			busy={create.isPending}
 			complete={Boolean(name.trim() && bedType)}
-			problem={create.isError ? "The build plate was not added. Try again." : undefined}
+			problem={
+				create.isError ? problemText("The build plate was not added", create.error) : undefined
+			}
 			onSubmit={submit}
 			onCancel={props.onClose}
 		>

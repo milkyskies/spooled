@@ -4,7 +4,7 @@ import { queueUpdateQueueEntry } from "@/services/api/_generated/spooled"
 import { queueKeys } from "./queue-keys"
 
 interface ChangeRunOptions {
-	readonly onError: () => void
+	readonly onError: (error: Error) => void
 }
 
 export const useChangeRun = (id: string, options: ChangeRunOptions) => {

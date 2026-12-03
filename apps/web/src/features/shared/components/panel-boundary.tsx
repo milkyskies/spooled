@@ -1,7 +1,7 @@
 import { QueryErrorResetBoundary } from "@tanstack/react-query"
 import { type ReactNode, Suspense } from "react"
 import { ErrorBoundary } from "react-error-boundary"
-import { Button } from "@/features/shared/ui/button"
+import { FailureNotice } from "@/features/shared/components/failure-notice"
 
 interface PanelBoundaryProps {
 	failure?: string
@@ -19,15 +19,11 @@ export function PanelBoundary(props: PanelBoundaryProps) {
 				<ErrorBoundary
 					onReset={query.reset}
 					fallbackRender={(fallback) => (
-						<div className="flex flex-col items-start gap-2 tile p-3 text-sm">
-							{props.failure && <p className="font-medium">{props.failure}</p>}
-							<p className="text-destructive">
-								{fallback.error instanceof Error ? fallback.error.message : String(fallback.error)}
-							</p>
-							<Button variant="outline" onClick={fallback.resetErrorBoundary}>
-								Try again
-							</Button>
-						</div>
+						<FailureNotice
+							error={fallback.error}
+							{...(props.failure === undefined ? {} : { what: props.failure })}
+							onRetry={fallback.resetErrorBoundary}
+						/>
 					)}
 				>
 					<Suspense fallback={<PanelLoading />}>{props.children}</Suspense>

@@ -1,4 +1,5 @@
 import { type KeyboardEvent, useId, useRef, useState } from "react"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { FieldError } from "@/features/shared/ui/field"
 import { Textarea } from "@/features/shared/ui/textarea"
@@ -14,7 +15,7 @@ interface TextEditorProps {
 	sizes?: ReadonlyArray<ListingSize> | undefined
 	describe: (text: string) => { readonly text: string; readonly isPast: boolean }
 	busy: boolean
-	failed: boolean
+	error: Error | null
 	onSave: (text: string) => void
 	onCancel: () => void
 }
@@ -108,7 +109,7 @@ export function TextEditor(props: TextEditorProps) {
 					{props.busy ? "Saving" : "Save"}
 				</Button>
 			</div>
-			{props.failed && <FieldError>The text was not saved. Try again.</FieldError>}
+			{props.error && <FieldError>{problemText("The text was not saved", props.error)}</FieldError>}
 		</form>
 	)
 }

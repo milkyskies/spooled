@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock } from "@/lib/format"
 import type { Action, ActionKind } from "@/models/action"
@@ -49,7 +50,7 @@ function ActionRow(props: ActionRowProps) {
 			</div>
 			{change.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The change was not saved. Try again.
+					{problemText("The change was not saved", change.error)}
 				</p>
 			)}
 		</li>

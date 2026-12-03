@@ -8,6 +8,7 @@ import {
 } from "@/features/listings/competitor-groups"
 import { CompetitorForm } from "@/features/listings/components/competitor-form"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatDateOf, formatYen, japanClock } from "@/lib/format"
 import type { Listing } from "@/models/listing"
@@ -101,7 +102,7 @@ function CompetitorEntry(props: { competitor: CompetitorListing; listingId: stri
 				</ul>
 				{remove.isError && (
 					<p role="alert" className="text-sm font-medium text-late">
-						The snapshot was not deleted. Try again.
+						{problemText("The snapshot was not deleted", remove.error)}
 					</p>
 				)}
 			</details>

@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
@@ -89,7 +90,7 @@ export function HumidityLimitPanel(props: HumidityLimitPanelProps) {
 			</p>
 			{update.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The limit did not change. Try again.
+					{problemText("The limit did not change", update.error)}
 				</p>
 			)}
 		</Panel>

@@ -21,6 +21,7 @@ import { ChoiceButton } from "@/features/shared/components/choice-button"
 import { Panel } from "@/features/shared/components/panel"
 import { nameOfPart, outcomeLabels } from "@/features/shared/print-wording"
 import { fitsSide, positionLabels } from "@/features/shared/printer-setup"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import { Field, FieldError, FieldLabel } from "@/features/shared/ui/field"
@@ -299,7 +300,9 @@ export function CorrectPrintForm(props: CorrectPrintFormProps) {
 							<RefreshCw aria-hidden />
 							Reload
 						</Button>
-						{reload.isError && <p className="font-medium text-late">Not loaded. Try again.</p>}
+						{reload.isError && (
+							<p className="font-medium text-late">{problemText("Not loaded", reload.error)}</p>
+						)}
 					</div>
 				)}
 				<div className="grid grid-cols-2 gap-2">

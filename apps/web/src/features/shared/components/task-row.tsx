@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react"
 import { useState } from "react"
 import { EditTask } from "@/features/shared/components/edit-task"
 import { NeededBefore } from "@/features/shared/components/needed-before"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import type { FailedTick } from "@/features/shared/use-task-ticks"
@@ -22,7 +23,10 @@ interface TaskRowProps {
 }
 
 export const failedTickWording = (failed: FailedTick) =>
-	failed.done ? "The task was not marked done. Try again." : "The task was not opened again. Try"
+	problemText(
+		failed.done ? "The task was not marked done" : "The task was not opened again",
+		failed.error,
+	)
 
 export function TaskRow(props: TaskRowProps) {
 	const [editing, setEditing] = useState(false)

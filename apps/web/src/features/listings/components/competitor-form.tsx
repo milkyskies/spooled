@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useState } from "react"
 import { imageUrlsOf } from "@/features/listings/competitor-groups"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
@@ -129,7 +130,7 @@ export function CompetitorForm(props: CompetitorFormProps) {
 			)}
 			{save.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The snapshot was not saved. Try again.
+					{problemText("The snapshot was not saved", save.error)}
 				</p>
 			)}
 			<div className="grid grid-cols-2 gap-2">

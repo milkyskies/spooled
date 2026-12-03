@@ -80,7 +80,7 @@ export function ListingField(props: ListingFieldProps) {
 					sizes={props.sizes}
 					describe={props.describe}
 					busy={update.isPending}
-					failed={update.isError}
+					error={update.error}
 					onSave={save}
 					onCancel={() => setEditing(false)}
 				/>

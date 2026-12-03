@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from "react"
 import { firstQuietHours, quietHoursProblem } from "@/features/alerts/alert-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import { Field, FieldLabel } from "@/features/shared/ui/field"
@@ -91,7 +92,7 @@ export function QuietHoursPanel(props: QuietHoursPanelProps) {
 			</p>
 			{update.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					Quiet hours did not change. Try again.
+					{problemText("Quiet hours did not change", update.error)}
 				</p>
 			)}
 		</Panel>

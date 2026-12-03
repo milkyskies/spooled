@@ -1,6 +1,7 @@
 import { type ChangeEvent, useRef, useState } from "react"
 import { usePlateVersionPicture } from "@/features/designs/use-plate-version-picture"
 import { pictureProblem } from "@/features/shared/picture-problem"
+import { problemText } from "@/features/shared/problem-text"
 import { shrinkPicture } from "@/features/shared/shrink-picture"
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
@@ -49,7 +50,7 @@ export function VersionPicture(props: VersionPictureProps) {
 		setProblem(undefined)
 		remove.mutate(
 			{ plateId: version.plateId, versionId: version.id },
-			{ onError: () => setProblem("The picture was not removed. Try again.") },
+			{ onError: (error) => setProblem(problemText("The picture was not removed", error)) },
 		)
 	}
 

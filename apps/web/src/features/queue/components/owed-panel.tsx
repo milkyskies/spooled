@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatDay } from "@/lib/format"
 import { getOwedPrintsQueryOptions } from "@/services/api/queue/get-owed-prints-query-options"
@@ -47,7 +48,7 @@ export function OwedPanel() {
 			)}
 			{plan.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					Nothing was added. Try again.
+					{problemText("Nothing was added", plan.error)}
 				</p>
 			)}
 			{plan.isSuccess && !asking && <p className="text-sm">{queuedText(plan.data)}</p>}
