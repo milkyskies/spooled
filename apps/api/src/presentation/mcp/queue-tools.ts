@@ -8,13 +8,8 @@ import {
 	UpdateQueueEntryInput,
 	updateQueueEntry,
 } from "../../application/use-case/update-queue-entry"
-import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { Failure } from "../../domain/models/failure"
-import { OrderNotFound } from "../../domain/models/order-not-found"
-import { PlateNotFound } from "../../domain/models/plate-not-found"
-import { PlateNotReady } from "../../domain/models/plate-not-ready"
 import { CheckedQueueEntry, QueuedEntry } from "../../domain/models/queue-entry"
-import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"

@@ -9,11 +9,8 @@ import {
 	SetProductPackagingInput,
 	setProductPackaging,
 } from "../../application/use-case/set-product-packaging"
-import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
 import { Failure } from "../../domain/models/failure"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
-import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
-import { ProductNotFound } from "../../domain/models/product-not-found"
 import type { PackagingRepository } from "../../domain/repositories/packaging-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { Transactor } from "../../domain/repositories/transactor"

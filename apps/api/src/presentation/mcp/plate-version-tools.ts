@@ -21,11 +21,7 @@ import {
 	setPlateVersionVerdict,
 } from "../../application/use-case/set-plate-version-verdict"
 import { Failure } from "../../domain/models/failure"
-import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { BeganPlateVersion, PlateVersion } from "../../domain/models/plate-version"
-import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
-import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
-import { PrintOfAnotherPlate } from "../../domain/models/print-of-another-plate"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"

@@ -1,7 +1,7 @@
 import { lookup } from "node:dns/promises"
 import { request } from "node:https"
 import { isIP, type LookupFunction } from "node:net"
-import { Data, Effect, Option } from "effect"
+import { Data, Effect, Option, Result } from "effect"
 import { isPublicAddress } from "./public-address"
 
 // How the server reaches a push service. Tests replace it to reach a service on this machine.
@@ -103,11 +103,8 @@ export const postToPush = ({ url, headers, body }: PushPost, network: PushNetwor
 
 		sending.on("error", () => (refused ? refuse() : fail()))
 
-		try {
-			sending.end(body)
-		} catch {
-			fail()
-		}
+		// Node throws from end when the socket is already gone.
+		if (Result.isFailure(Result.try(() => sending.end(body)))) fail()
 
 		return Effect.sync(() => sending.destroy())
 	})

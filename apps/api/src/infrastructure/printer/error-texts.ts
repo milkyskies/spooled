@@ -1,4 +1,4 @@
-import { Deferred, Duration, Effect, Layer, Option, Ref, Schema } from "effect"
+import { type Cause, Data, Deferred, Duration, Effect, Layer, Option, Ref, Schema } from "effect"
 import { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterConfig } from "../config"
 
@@ -138,14 +138,17 @@ export const bambuErrorTexts = ({
 		})
 	})
 
-const download = (url: string) =>
-	Effect.tryPromise(async (signal) => {
-		const response = await fetch(url, { signal })
+class TextsRefused extends Data.TaggedError("TextsRefused")<{ readonly status: number }> {}
 
-		if (!response.ok) throw new Error(`Bambu answered ${response.status}`)
-
-		return response.text()
-	})
+const download = (url: string): Effect.Effect<string, Cause.UnknownError | TextsRefused> =>
+	Effect.tryPromise((signal) => fetch(url, { signal })).pipe(
+		Effect.flatMap(
+			(response): Effect.Effect<string, Cause.UnknownError | TextsRefused> =>
+				response.ok
+					? Effect.tryPromise(() => response.text())
+					: Effect.fail(new TextsRefused({ status: response.status })),
+		),
+	)
 
 export const PrinterErrorTextsLive = Layer.effect(
 	PrinterErrorTexts,

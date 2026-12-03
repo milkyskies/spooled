@@ -49,6 +49,7 @@ const trusted = (
 		grams: PositiveGrams.make(grams),
 	}))
 
+	// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 	if (head === undefined) throw new Error("a trusted plate lists a filament")
 
 	return Option.some({

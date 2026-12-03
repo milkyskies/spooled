@@ -1,10 +1,5 @@
 import { DateTime, Effect, Option } from "effect"
-import {
-	DriverFailed,
-	type DriverFailure,
-	driverCrashed,
-	notConfirmed,
-} from "../../domain/models/driver-failure"
+import { type DriverFailure, driverCrashed, notConfirmed } from "../../domain/models/driver-failure"
 import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
 import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"

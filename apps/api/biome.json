@@ -3,5 +3,10 @@
 	"extends": ["@milkyskies/biome-config/biome.json"],
 	"files": {
 		"includes": ["!drizzle/migrations", "!node_modules"]
-	}
+	},
+	"plugins": [
+		"./node_modules/@milkyskies/biome-config/plugins/no-as-cast.grit",
+		"../../biome-plugins/no-throw.grit",
+		"../../biome-plugins/no-try-catch.grit"
+	]
 }

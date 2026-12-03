@@ -5,7 +5,6 @@ import { ListExpensesInput, listExpenses } from "../../application/use-case/list
 import { RecordExpenseInput, recordExpense } from "../../application/use-case/record-expense"
 import { UpdateExpenseInput, updateExpense } from "../../application/use-case/update-expense"
 import { Expense } from "../../domain/models/expense"
-import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { Failure } from "../../domain/models/failure"
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import type { IdGenerator } from "../../domain/services/id-generator"

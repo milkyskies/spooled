@@ -9,15 +9,8 @@ import {
 	AssistantUpkeepDoneInput,
 	markUpkeepDone,
 } from "../../application/use-case/mark-upkeep-done"
-import { BedNotFound } from "../../domain/models/bed-not-found"
 import { Failure } from "../../domain/models/failure"
-import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { UpkeepLogEntry, UpkeepOverview, UpkeepTaskId } from "../../domain/models/upkeep"
-import {
-	UpkeepIntervalNeedsSource,
-	UpkeepOwnerMissing,
-	UpkeepTaskNotFound,
-} from "../../domain/models/upkeep-errors"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"

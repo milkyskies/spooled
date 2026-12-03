@@ -10,7 +10,6 @@ import {
 } from "../../application/use-case/save-competitor-snapshot"
 import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
 import { Failure } from "../../domain/models/failure"
-import { ListingNotFound } from "../../domain/models/listing-not-found"
 import type { CompetitorSnapshotRepository } from "../../domain/repositories/competitor-snapshot-repository"
 import type { ListingRepository } from "../../domain/repositories/listing-repository"
 import type { IdGenerator } from "../../domain/services/id-generator"

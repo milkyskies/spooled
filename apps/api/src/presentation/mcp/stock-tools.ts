@@ -9,9 +9,7 @@ import {
 	RecordStockMovementInput,
 	recordStockMovement,
 } from "../../application/use-case/record-stock-movement"
-import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Failure } from "../../domain/models/failure"
-import { ProductNotFound } from "../../domain/models/product-not-found"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"

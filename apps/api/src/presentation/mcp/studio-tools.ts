@@ -10,15 +10,7 @@ import {
 } from "../../application/use-case/studio-jobs"
 import { Failure } from "../../domain/models/failure"
 import { FailureRecord } from "../../domain/models/failure-record"
-import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
-import {
-	StudioJob,
-	StudioJobRefused,
-	StudioJobWaiting,
-	StudioPresets,
-	StudioPresetsUnreadable,
-	StudioSlot,
-} from "../../domain/models/studio-job"
+import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { FileLinks } from "../../domain/services/file-links"

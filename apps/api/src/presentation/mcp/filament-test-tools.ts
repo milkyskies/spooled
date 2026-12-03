@@ -16,18 +16,8 @@ import {
 	UpdateFilamentTestInput,
 	updateFilamentTest,
 } from "../../application/use-case/update-filament-test"
-import { BedNotFound } from "../../domain/models/bed-not-found"
-import { BedRetired } from "../../domain/models/bed-retired"
 import { Failure } from "../../domain/models/failure"
-import { FilamentHasNoSettings } from "../../domain/models/filament-has-no-settings"
-import { FilamentNotFound } from "../../domain/models/filament-not-found"
-import { FilamentNotUsableOnBed } from "../../domain/models/filament-not-usable-on-bed"
 import { FilamentTest } from "../../domain/models/filament-test"
-import { FilamentTestNotFound } from "../../domain/models/filament-test-not-found"
-import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
-import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
-import { NozzleRetired } from "../../domain/models/nozzle-retired"
-import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { FilamentTestRepository } from "../../domain/repositories/filament-test-repository"

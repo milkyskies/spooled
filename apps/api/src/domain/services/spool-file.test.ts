@@ -37,6 +37,7 @@ const header = "filamentKey,shop,purchasedOn,priceYen,netGrams"
 const plan = (text: string, existing: ReadonlyArray<ListedSpool> = []) => {
 	const read = readSpoolFile(text)
 
+	// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 	if (Result.isFailure(read)) throw new Error(read.failure.reason)
 
 	return planImport(read.success.cells, read.success.unknownColumns, known(existing))

@@ -3,7 +3,7 @@ import { Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
 import { DriverFailed, type DriverFailure } from "../../domain/models/driver-failure"
 import { blankReading, type PrinterState } from "../../domain/models/live-printer-status"
-import type { FailureEntry, FailureLog } from "../../domain/services/failure-log"
+import type { FailureEntry } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
 import {

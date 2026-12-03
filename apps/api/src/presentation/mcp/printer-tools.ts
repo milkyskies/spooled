@@ -10,16 +10,9 @@ import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Failure } from "../../domain/models/failure"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { PlateClearance } from "../../domain/models/plate-clearance"
-import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
-import {
-	PrinterCommand,
-	PrinterCommandNotAllowed,
-	PrinterCommandWaiting,
-	PrinterControlNotSetUp,
-	PrinterControlStatus,
-} from "../../domain/models/printer-command"
+import { PrintStart } from "../../domain/models/print-start"
+import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
 import { QueueEntryId } from "../../domain/models/queue-entry"
-import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"

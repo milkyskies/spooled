@@ -16,12 +16,8 @@ import {
 	UpdateWorkshopItemInput,
 	updateWorkshopItem,
 } from "../../application/use-case/update-workshop-item"
-import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-workshop-item-name"
-import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { Failure } from "../../domain/models/failure"
-import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
 import { WorkshopItem } from "../../domain/models/workshop-item"
-import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { WorkshopItemRepository } from "../../domain/repositories/workshop-item-repository"
 import type { IdGenerator } from "../../domain/services/id-generator"

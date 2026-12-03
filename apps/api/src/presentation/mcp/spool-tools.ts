@@ -21,7 +21,6 @@ import {
 	updateReorderSettings,
 } from "../../application/use-case/update-reorder-settings"
 import { Failure } from "../../domain/models/failure"
-import { FilamentNotFound } from "../../domain/models/filament-not-found"
 import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { ListedSpool, Spool } from "../../domain/models/spool"
@@ -89,7 +88,11 @@ const ListSpoolChangesTool = Tool.make("ListSpoolChanges", {
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
-const purchaseFailures = Schema.Union([SpoolNotFound, SpoolPurchaseChanged, NetGramsBelowRemaining])
+const _purchaseFailures = Schema.Union([
+	SpoolNotFound,
+	SpoolPurchaseChanged,
+	NetGramsBelowRemaining,
+])
 
 const PreviewSpoolPurchaseTool = Tool.make("PreviewSpoolPurchase", {
 	description:

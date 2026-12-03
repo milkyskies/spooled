@@ -79,179 +79,72 @@ import { UpdateSettingsInput } from "../../application/use-case/update-settings"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
 import { Action, ActionId, ActionState } from "../../domain/models/action"
-import { ActionCannotChange, ActionNotFound } from "../../domain/models/action-errors"
 import { AgentWrite, Assistant } from "../../domain/models/agent-write"
 import { AlertOverview } from "../../domain/models/alert-entry"
 import { AlertPhone, AlertPhoneId } from "../../domain/models/alert-phone"
-import { AlertPhoneNotFound } from "../../domain/models/alert-phone-not-found"
 import { AlertSettings } from "../../domain/models/alert-settings"
-import { AlertsNotSetUp } from "../../domain/models/alerts-not-set-up"
 import { AnsweredPrintJob } from "../../domain/models/answered-print-job"
 import { Bed } from "../../domain/models/bed"
-import { BedNotFound } from "../../domain/models/bed-not-found"
-import { BedRetired } from "../../domain/models/bed-retired"
-import {
-	CameraAccessRefused,
-	CameraBusy,
-	CameraDecoderMissing,
-	CameraLost,
-	CameraNotSetUp,
-	CameraOff,
-} from "../../domain/models/camera-errors"
 import { CashTotal } from "../../domain/models/cash-total"
 import { ColourNames } from "../../domain/models/colour-names"
 import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
-import { CompetitorSnapshotNotFound } from "../../domain/models/competitor-snapshot-not-found"
-import { DefectMustRemoveStock } from "../../domain/models/defect-must-remove-stock"
 import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
-import { DesignNotFound } from "../../domain/models/design-not-found"
-import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
 import { DesignSize } from "../../domain/models/design-size"
-import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
-import { DuplicateBedKey } from "../../domain/models/duplicate-bed-key"
-import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
-import { DuplicateFilamentKey } from "../../domain/models/duplicate-filament-key"
-import { DuplicateNozzleKey } from "../../domain/models/duplicate-nozzle-key"
-import { DuplicateNozzleSerial } from "../../domain/models/duplicate-nozzle-serial"
-import { DuplicatePackagingItemName } from "../../domain/models/duplicate-packaging-item-name"
-import { DuplicatePlateName } from "../../domain/models/duplicate-plate-name"
-import { DuplicateProductSku } from "../../domain/models/duplicate-product-sku"
-import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
-import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-workshop-item-name"
 import { Expense, ExpenseId } from "../../domain/models/expense"
-import { ExpenseNotFound } from "../../domain/models/expense-not-found"
 import { FailureRecord } from "../../domain/models/failure-record"
-import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
-import { FilamentHasNoSettings } from "../../domain/models/filament-has-no-settings"
-import { FilamentNotFound } from "../../domain/models/filament-not-found"
-import { FilamentNotUsableOnBed } from "../../domain/models/filament-not-usable-on-bed"
 import { FilamentTest, FilamentTestId } from "../../domain/models/filament-test"
-import { FilamentTestNotFound } from "../../domain/models/filament-test-not-found"
 import { Fitted } from "../../domain/models/fitted"
 import { FittedPosition } from "../../domain/models/fitted-position"
-import { LevelRequiresSupply } from "../../domain/models/level-requires-supply"
 import { ListingId } from "../../domain/models/listing"
 import { ListingDetail } from "../../domain/models/listing-detail"
-import { ListingFileNotFound } from "../../domain/models/listing-file-not-found"
 import { ListingImageId } from "../../domain/models/listing-image"
-import { ListingImageNotFound } from "../../domain/models/listing-image-not-found"
-import { ListingImageNotMade } from "../../domain/models/listing-image-not-made"
-import { ListingImageOrderMismatch } from "../../domain/models/listing-image-order-mismatch"
-import { ListingMismatch } from "../../domain/models/listing-mismatch"
-import { ListingNotFound } from "../../domain/models/listing-not-found"
-import { ListingNotLive } from "../../domain/models/listing-not-live"
-import { ListingNotReady } from "../../domain/models/listing-not-ready"
-import { ListingOfAnotherProduct } from "../../domain/models/listing-of-another-product"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
-import { NetGramsBelowRemaining } from "../../domain/models/net-grams-below-remaining"
 import { Nozzle } from "../../domain/models/nozzle"
-import { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
-import { NozzleNotFound } from "../../domain/models/nozzle-not-found"
-import { NozzleRetired } from "../../domain/models/nozzle-retired"
 import { OrderDetail, OrderId } from "../../domain/models/order"
-import { OrderNotFound } from "../../domain/models/order-not-found"
-import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import { OwnPrints } from "../../domain/models/own-prints"
 import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
-import { PackagingItemNotFound } from "../../domain/models/packaging-item-not-found"
-import { PictureTooLarge } from "../../domain/models/picture-too-large"
 import { ListedPlate, PlateRecord } from "../../domain/models/plate"
-import { PlateClearance, PlateNotMarkedCleared } from "../../domain/models/plate-clearance"
-import { PlateHasPrintJobs } from "../../domain/models/plate-has-print-jobs"
+import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
-import { PlateInUse } from "../../domain/models/plate-in-use"
-import { PlateNotFound } from "../../domain/models/plate-not-found"
-import { PlateNotReady } from "../../domain/models/plate-not-ready"
-import { PlateSetQuantityMismatch } from "../../domain/models/plate-set-quantity-mismatch"
 import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
-import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
-import { PlateVersionPictureNotFound } from "../../domain/models/plate-version-picture-not-found"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
-import { PrintEndsBeforeStart } from "../../domain/models/print-ends-before-start"
 import { PrintEvent } from "../../domain/models/print-event"
 import { PrintJobDetail } from "../../domain/models/print-job"
-import { PrintJobChanged } from "../../domain/models/print-job-changed"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
 import { PrintJobId } from "../../domain/models/print-job-id"
-import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
 import { PrintPhoto, PrintPhotoCount, PrintPhotoId } from "../../domain/models/print-photo"
-import { PrintPhotoNotFound } from "../../domain/models/print-photo-not-found"
 import { PrintQuestion } from "../../domain/models/print-question"
-import { PrintQuestionAnswered } from "../../domain/models/print-question-answered"
-import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
-import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
-import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
+import { PrintStart } from "../../domain/models/print-start"
 import { PrintStatistics } from "../../domain/models/print-statistics"
-import {
-	PrinterCommand,
-	PrinterCommandNotAllowed,
-	PrinterCommandWaiting,
-	PrinterControlNotSetUp,
-	PrinterControlStatus,
-} from "../../domain/models/printer-command"
+import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
 import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCostBreakdown } from "../../domain/models/product-cost"
-import { ProductNotFound } from "../../domain/models/product-not-found"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
-import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
-import { SetResultLocked } from "../../domain/models/set-result-locked"
 import { Settings } from "../../domain/models/settings"
 import { SlicedFileId, SlicedFileInfo, StoredSlicedFile } from "../../domain/models/sliced-file"
-import {
-	SlicedFileNotFound,
-	SlicedFileTooLarge,
-	UnsupportedSlicedFile,
-} from "../../domain/models/sliced-file-errors"
 import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
 import { SpoolChange } from "../../domain/models/spool-change"
 import { SpoolCharge } from "../../domain/models/spool-charge"
-import {
-	SpoolFileInvalid,
-	SpoolImportPreview,
-	SpoolImportResult,
-} from "../../domain/models/spool-file"
-import { SpoolNotFound } from "../../domain/models/spool-not-found"
+import { SpoolImportPreview, SpoolImportResult } from "../../domain/models/spool-file"
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
-import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
-import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import { StudioFilament } from "../../domain/models/studio-filament"
-import {
-	PresetBundleNotFound,
-	StudioJob,
-	StudioJobRefused,
-	StudioJobWaiting,
-	StudioPresets,
-	StudioPresetsUnreadable,
-	StudioSlot,
-} from "../../domain/models/studio-job"
+import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
 import { Task, TaskId } from "../../domain/models/task"
-import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
-import { TaskNotFound } from "../../domain/models/task-not-found"
-import { TemperatureOutsideLimits } from "../../domain/models/temperature-outside-limits"
-import { TooManyPrintPhotos } from "../../domain/models/too-many-print-photos"
-import { UnsupportedPicture } from "../../domain/models/unsupported-picture"
 import {
 	UpkeepLogEntry,
 	UpkeepLogEntryId,
 	UpkeepOverview,
 	UpkeepTaskId,
 } from "../../domain/models/upkeep"
-import {
-	UpkeepIntervalNeedsSource,
-	UpkeepLogEntryNotFound,
-	UpkeepOwnerMissing,
-	UpkeepTaskNotFound,
-} from "../../domain/models/upkeep-errors"
 import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
-import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import { YearReport } from "../../domain/models/year-report"
 import { FailureResponses } from "./http-failure"
 
