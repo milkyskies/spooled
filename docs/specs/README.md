@@ -19,7 +19,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 ## Shape of a spec
 
 1. **Title, then an overview of two to four short paragraphs**: the background, what the feature is with one concrete example from the shop, and what spooled does today.
-2. **The metadata line**: status, what the file owns, what it needs (nothing, the printer connection, Developer Mode, a USB stick, LAN live view), size (small, medium, large).
+2. **The metadata line**: status, what the file owns, what it needs (nothing, the printer connection, Developer Mode, a USB stick, LAN Only Liveview), size (small, medium, large).
 3. **Decision**: what we propose and why.
 4. **Behaviour**: what the owner sees and does, step by step, on the phone first.
 5. **Edge cases**: each situation and what happens, as a table.
@@ -46,6 +46,6 @@ A spec is written like a decision record and holds no code. Someone can read it 
 |---|---|
 | records | events-and-actions, save-print-at-start, editable-print-results, failure-reasons, grams-by-layer, spool-per-layer, stored-sliced-file, outcome-question, print-photos, print-history, print-statistics, orders-owed-prints, cost-follows-price, design-versions |
 | spools | slot-release-wait, wrong-material-warning, slot-write-back, filament-backup, load-unload, humidity-and-drying, pressure-advance, filament-shortfall, reorder-forecast, spool-labels, spool-import-export, colour-names, spool-search, filament-recipes, spool-history, product-line |
-| control | printer-commands, pause-resume-stop, speed-light-temperatures-fans, skip-object, printer-errors, start-print, plate-clear, queue-times |
+| control | [through-studio](control/through-studio.md), printer-commands, pause-resume-stop, speed-temperatures-fans, skip-object, printer-errors, start-print, plate-clear, queue-times |
 | eyes | camera, phone-alerts, lock-screen-countdown, timelapse, failure-spotting, live-details |
 | upkeep | maintenance, phone-app, gcode-preview, phone-slicing |

@@ -112,7 +112,8 @@ export type PrintChange = Data.TaggedEnum<{
 	Started: { readonly plateName: string; readonly start: RunStart }
 	// Reported once for a run whose start was seen, so what is fitted then is what the run started on.
 	FirstLayer: object
-	Finished: { readonly run: RunRecord; readonly print: FinishedPrint }
+	// heardLate is true for an end first reported after a dropped connection or a restart, which the run's confirmed task id ties to the run.
+	Finished: { readonly run: RunRecord; readonly print: FinishedPrint; readonly heardLate: boolean }
 	// A run that started under a plate name is gone, and its end was never reported.
 	EndNotSeen: { readonly run: RunRecord }
 }>
@@ -307,6 +308,27 @@ const unproven = distrusted(
 	"the printer connection dropped or spooled restarted, and the reports since then do not prove that this is the same print",
 )
 
+// A confirmed task id is the run's own, so a report that gives it shows this run and no other.
+const isTiedByTaskId = (run: Run, status: PrinterStatus) =>
+	HeldValue.$match(run.taskId, {
+		Unknown: () => false,
+		Provisional: () => false,
+		Confirmed: ({ value }) => Option.contains(shownIdsOf(status).taskId, value),
+	})
+
+// An end tied to the run by its task id keeps the plate, unless the run had already lost the proof of its plate before the break.
+const plateAfterBreak = (before: Option.Option<Run>, run: Run): Option.Option<PlateAtStart> => {
+	const provable = Option.exists(before, ({ continuity }) =>
+		RunContinuity.$match(continuity, {
+			Unbroken: () => true,
+			Unconfirmed: ({ plateProvable }) => plateProvable,
+			Rejoined: () => false,
+		}),
+	)
+
+	return provable ? run.plate : Option.some(unproven)
+}
+
 // The plate read for a run counts only while the run is known to be the print it was read for.
 const provenPlate = (run: Run): Option.Option<PlateAtStart> =>
 	RunContinuity.$match(run.continuity, {
@@ -395,7 +417,17 @@ export const runToStore = ({ run }: PrintTracker): Option.Option<RunRecord> =>
 		Option.map(recordOf),
 	)
 
-const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): PrintChange => {
+type EndHeard = {
+	readonly endedAt: Option.Option<Date>
+	readonly heardLate: boolean
+	readonly plate: Option.Option<PlateAtStart>
+}
+
+const finish = (
+	run: Run,
+	latest: PrinterStatus,
+	{ endedAt, heardLate, plate }: EndHeard,
+): PrintChange => {
 	const failedOutcome = run.cancelled ? ("cancelled" as const) : ("failed" as const)
 	const record = recordOf(run)
 	const print: FinishedPrint = {
@@ -416,11 +448,12 @@ const finish = (run: Run, latest: PrinterStatus, endedAt: Option.Option<Date>): 
 				Option.orElse(() => plateInFileName(latest.gcodeFile)),
 			),
 		},
-		plate: provenPlate(run),
+		plate,
 		faults: Option.some(run.faults),
+		endGapSeconds: Option.none(),
 	}
 
-	return PrintChange.Finished({ run: record, print })
+	return PrintChange.Finished({ run: record, print, heardLate })
 }
 
 // A run counts as started once it is printing and has a plate name, because the reports before that can still carry the name of the print before.
@@ -619,9 +652,19 @@ const report = (tracker: PrintTracker, status: PrinterStatus, now: Date): Step =
 
 	// The end was watched only if the run was already followed on this connection.
 	const watched = !tracker.unseen && Option.exists(tracker.run, isFollowed)
-	const endedAt = watched ? Option.some(now) : Option.none()
 
-	return [next, [...lost, finish(run.value, latest, endedAt)]]
+	if (watched) {
+		const end = { endedAt: Option.some(now), heardLate: false, plate: provenPlate(run.value) }
+
+		return [next, [...lost, finish(run.value, latest, end)]]
+	}
+
+	const tied = Option.exists(held.run, (heldRun) => isTiedByTaskId(heldRun, status))
+	const end: EndHeard = tied
+		? { endedAt: Option.some(now), heardLate: true, plate: plateAfterBreak(tracker.run, run.value) }
+		: { endedAt: Option.none(), heardLate: false, plate: provenPlate(run.value) }
+
+	return [next, [...lost, finish(run.value, latest, end)]]
 }
 
 const requestPrint = (tracker: PrintTracker, fileUrl: string): Step => {

@@ -90,6 +90,14 @@ import { AnsweredPrintJob } from "../../domain/models/answered-print-job"
 import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
+import {
+	CameraAccessRefused,
+	CameraBusy,
+	CameraDecoderMissing,
+	CameraLost,
+	CameraNotSetUp,
+	CameraOff,
+} from "../../domain/models/camera-errors"
 import { CashTotal } from "../../domain/models/cash-total"
 import { ColourNames } from "../../domain/models/colour-names"
 import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
@@ -173,6 +181,13 @@ import { PrintQuestionAnswered } from "../../domain/models/print-question-answer
 import { PrintQuestionNotFound } from "../../domain/models/print-question-not-found"
 import { PrintQuestionRefused } from "../../domain/models/print-question-refused"
 import { PrintStatistics } from "../../domain/models/print-statistics"
+import {
+	PrinterCommand,
+	PrinterCommandNotAllowed,
+	PrinterCommandWaiting,
+	PrinterControlNotSetUp,
+	PrinterControlStatus,
+} from "../../domain/models/printer-command"
 import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
@@ -1178,6 +1193,13 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 	}),
 )
 
+// A command the driver refused is not an error here. It comes back as a failed command, so the card can offer Retry.
+const commandErrors = [
+	PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
+	PrinterCommandWaiting.pipe(HttpApiSchema.status(409)),
+	PrinterCommandNotAllowed.pipe(HttpApiSchema.status(409)),
+]
+
 const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.get("getPrinterStatus", "/printer/status", {
 		success: LivePrinterStatus,
@@ -1185,6 +1207,47 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.get("getPrinterHistory", "/printer/history", {
 		query: GetPrinterHistoryInput,
 		success: PrinterHistory,
+	}),
+	HttpApiEndpoint.get("getPrinterControl", "/printer/control", {
+		success: PrinterControlStatus,
+	}),
+	HttpApiEndpoint.post("pausePrint", "/printer/control/pause", {
+		success: PrinterCommand,
+		error: commandErrors,
+	}),
+	HttpApiEndpoint.post("resumePrint", "/printer/control/resume", {
+		success: PrinterCommand,
+		error: commandErrors,
+	}),
+	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
+		success: PrinterCommand,
+		error: commandErrors,
+	}),
+)
+
+// One multipart part per picture, which a browser shows as video in an img and a script can read part by part.
+const CameraVideo = Schema.Uint8Array.pipe(
+	HttpApiSchema.asUint8Array({ contentType: "multipart/x-mixed-replace" }),
+)
+
+const cameraErrors = [
+	CameraOff.pipe(HttpApiSchema.status(503)),
+	CameraBusy.pipe(HttpApiSchema.status(503)),
+	CameraAccessRefused.pipe(HttpApiSchema.status(502)),
+	CameraLost.pipe(HttpApiSchema.status(502)),
+	CameraDecoderMissing.pipe(HttpApiSchema.status(500)),
+	CameraNotSetUp.pipe(HttpApiSchema.status(404)),
+]
+
+// The pictures are fetched with the caller's own key, so the printer's access code never leaves the server.
+const CameraGroup = HttpApiGroup.make("camera").add(
+	HttpApiEndpoint.get("takeCameraStill", "/camera/still", {
+		success: PictureBytes,
+		error: cameraErrors,
+	}),
+	HttpApiEndpoint.get("watchCamera", "/camera/live", {
+		success: CameraVideo,
+		error: cameraErrors,
 	}),
 )
 
@@ -1273,6 +1336,7 @@ export class Api extends HttpApi.make("api")
 		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,
+		CameraGroup,
 		AlertsGroup,
 		CompetitorsGroup,
 		AssistantsGroup,

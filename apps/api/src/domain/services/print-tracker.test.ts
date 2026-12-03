@@ -61,16 +61,42 @@ describe("trackPrint", () => {
 		expect(print).toMatchObject({ startKnown: true, startedAt: at(-30) })
 	})
 
-	it("does not know when a print ended if that happened while disconnected", () => {
-		const [print] = endedPrints([
+	it("times an end heard after a disconnection by the confirmed task id of the run", () => {
+		const ended = changes([
 			connected,
 			idle,
 			printing("7"),
 			connected,
 			reported({ full: true, gcodeState: "FINISH", taskId: "7", subtaskName: "plate-7" }),
+		]).filter(PrintChange.$is("Finished"))
+
+		expect(ended).toMatchObject([
+			{ heardLate: true, print: { startKnown: true, finishedAt: Option.some(at(4)) } },
+		])
+	})
+
+	it("does not know when a print ended while disconnected if its task id is not confirmed", () => {
+		const ended = changes([
+			connected,
+			reported({ gcodeState: "IDLE", taskId: "7" }),
+			printing("7"),
+			connected,
+			reported({ full: true, gcodeState: "FINISH", taskId: "7", subtaskName: "plate-7" }),
+		]).filter(PrintChange.$is("Finished"))
+
+		expect(ended).toMatchObject([{ heardLate: false, print: { finishedAt: Option.none() } }])
+	})
+
+	it("does not record the end of the print before for a run that never ran", () => {
+		const ended = endedPrints([
+			connected,
+			reported({ full: true, gcodeState: "FINISH", taskId: "6", subtaskName: "hotel" }),
+			reported({ gcodeState: "PREPARE" }),
+			connected,
+			reported({ full: true, gcodeState: "FINISH", taskId: "6", subtaskName: "hotel" }),
 		])
 
-		expect(print).toMatchObject({ startKnown: true, finishedAt: Option.none() })
+		expect(ended).toEqual([])
 	})
 
 	it("does not give one print the start of another that ran before a disconnection", () => {
@@ -375,17 +401,19 @@ describe("trackPrint, when a run holds an id from before it appeared", () => {
 	})
 
 	describe.each([
-		{ when: "a reprint with the same id", id: "6", early: [] },
+		// A reprint's id is the one shown before, so it stays provisional and cannot time the end.
+		{ when: "a reprint with the same id", id: "6", early: [], endTimed: false },
 		{
 			when: "an id sent just before it prepares",
 			id: "7",
 			early: [reported({ taskId: "7" })],
+			endTimed: true,
 		},
-	])("$when", ({ id, early }) => {
+	])("$when", ({ id, early, endTimed }) => {
 		const dropped = [...finishedBefore, ...early, preparing, running, progressed, connected]
 
 		it("is settled by the finish shown after a dropped connection", () => {
-			expect(results([...dropped, full("FINISH", id)])).toStrictEqual(oneSuccess(false))
+			expect(results([...dropped, full("FINISH", id)])).toStrictEqual(oneSuccess(endTimed))
 		})
 
 		it("is followed on by the running report shown after a dropped connection", () => {

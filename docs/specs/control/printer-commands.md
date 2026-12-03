@@ -1,6 +1,6 @@
 # Sending commands to the printer
 
-spooled only listens to the printer today. It reads the printer's status reports, asks once for a full report when the connection opens, and sends nothing else. Every control feature (pause, light, skip an object, start a print) needs the same four things before it can send anything: to know that the printer accepts commands, to notice a refusal, to learn whether a command worked, and to avoid sending an old or repeated command by accident. This file owns those four things. The other control specs link here and do not repeat them.
+spooled only listens to the printer today. It reads the printer's status reports, asks once for a full report when the connection opens, and sends nothing else. Every control feature (pause, skip an object, start a print) needs the same four things before it can send anything: to know that the printer accepts commands, to notice a refusal, to learn whether a command worked, and to avoid sending an old or repeated command by accident. This file owns those four things. The other control specs link here and do not repeat them.
 
 The printer takes no unsigned command while Developer Mode is off. On 2026-12-01 our X2D reported Developer Mode off, and the owner will turn it on. On the same day one unsigned command (setting an AMS slot's filament) was sent with Developer Mode off, and the printer refused it and raised its "command verification failed" error. That refusal is the only thing seen on our X2D. No command has been tried with Developer Mode on, so every statement below about how the X2D answers a working command is a proposal. Bambuddy's source and changelog show that Bambu printers often send no answer to a command at all, and that a refused command can look exactly like a healthy printer. Bambuddy had a user whose temperature changes reported success for a day while the printer ignored every one.
 
@@ -56,7 +56,7 @@ A command that fails a check is not sent. The owner reads which check failed in 
 | The state already matches, such as Pause on a paused print | Not sent. The card says "Already paused" |
 | Two phones tap the same command together | The first is sent. The second joins its wait and shows the same outcome |
 | Two phones or an assistant send opposite commands together, such as Pause and Resume | The first is sent. The second is refused while the first waits, and says who sent the first |
-| Two commands that do not touch the print's progress, such as the light and a fan | Both are sent. The service holds one wait per kind |
+| Two commands that do not touch the print's progress, such as two fans | Both are sent. The service holds one wait per kind |
 | The connection drops after the send | The outcome is "not known". Nothing is sent again after the reconnect, and the owner reads the printer's state |
 | The connection drops before the tap | Not sent. "The printer is not reachable" |
 | spooled's server restarts after the send | Open waits end as "not known". The printer carries on with what it was told. The first report after the restart shows the truth |
@@ -64,7 +64,7 @@ A command that fails a check is not sent. The owner reads which check failed in 
 | Another program sends a command, such as Claude's own printer tools in this workspace or Bambu Studio | spooled does not see the command. It sees the state change and logs it as "state changed at the printer". Those programs also meet the Developer Mode refusal |
 | Something changes the state with no command from spooled, such as a pause from Studio, the printer's screen or a filament run-out | The log records "state changed at the printer" with the old and new state and no sender, so the history of a print has no gaps |
 | The first report after a connection says the print is running | Fine. Commands use the state, not a memory of who started the print |
-| A print was started from Studio and spooled does not know its plate | Pause, resume, stop, light and speed still work, because they need only the state. Skip needs the object list and may not work |
+| A print was started from Studio and spooled does not know its plate | Pause, resume, stop and speed still work, because they need only the state. Skip needs the object list and may not work |
 | A command names a nozzle | The card and the log use the words left and right. The numbers inside a message are for the code, and Bambuddy's numbering for the right and left nozzle is opposite to the intuitive one, so the builder tests both on the X2D |
 | The status report is partial | A missing field is not a change. Only a field that is present and different counts as an effect |
 | The access code changed on the printer | The connection fails, and every command is "Not sent: the printer is not reachable". Fixing the code is a setup task, not a command |
@@ -77,7 +77,6 @@ Proposal, by what a command can do:
 
 | Kind | Commands | Web (the owner) | Moss, Muse, Claude |
 |---|---|---|---|
-| Harmless | light | Yes | Yes, once the owner switches assistant commands on |
 | Changes a print | pause, resume, speed, fans, skip an object | Yes, one tap | No |
 | Heats, moves or destroys | stop, temperatures, clear errors and retry, start a print | Yes, with a confirmation that names what will happen | No |
 
@@ -122,7 +121,7 @@ The command is never tried again by itself. Bambuddy's changelog (its issue 3454
 
 ## Not in this feature
 
-- The commands themselves: [pause, resume and stop](pause-resume-stop.md), [speed, light, temperatures and fans](speed-light-temperatures-fans.md), [skip an object](skip-object.md), [printer errors](printer-errors.md), [starting a print](start-print.md).
+- The commands themselves: [pause, resume and stop](pause-resume-stop.md), [speed, temperatures and fans](speed-temperatures-fans.md), [skip an object](skip-object.md), [printer errors](printer-errors.md), [starting a print](start-print.md).
 - Alerts on the phone when a command fails or a state changes without spooled: [phone alerts](../eyes/phone-alerts.md).
 - Sign-in, users and groups. One owner, with named keys, is enough.
 

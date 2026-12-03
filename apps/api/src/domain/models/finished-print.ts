@@ -31,5 +31,7 @@ export const FinishedPrint = Schema.Struct({
 	plate: Schema.OptionFromNullOr(PlateAtStart),
 	// The faults the printer listed during the run, oldest first. A print stored before this field existed has none.
 	faults: Schema.OptionFromOptionalNullOr(Schema.Array(SeenFault)),
+	// For an end first reported after a dropped connection or a restart, the seconds since spooled last heard the print. The print ended within that gap before finishedAt.
+	endGapSeconds: Schema.OptionFromOptionalKey(Schema.Int),
 })
 export type FinishedPrint = typeof FinishedPrint.Type

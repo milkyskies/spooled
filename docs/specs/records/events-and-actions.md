@@ -38,7 +38,7 @@ Proposal: which event leads to which actions is one complete match over every ki
 | Class | Examples | Tried again | Survives a restart |
 |---|---|---|---|
 | Safe to repeat | settle grams, send an alert, take a photo, make a video, check stock | Yes, by its own rule | Yes |
-| Send once | pause, resume, stop, light, temperatures, start a print | Never | Only its record survives. The command itself never waits |
+| Send once | pause, resume, stop, temperatures, start a print | Never | Only its record survives. The command itself never waits |
 
 A printer command does not go through the queue. The owner's tap goes straight to the command service in [sending commands to the printer](../control/printer-commands.md), which checks, sends once and judges the result. The command and its outcome are saved as events, so a print's history reads as one list. Bambuddy's issue 3454 shows why the classes stay apart: after a dropped connection it sent every unanswered command again, and a Stop from hours earlier cancelled a print four hours in.
 

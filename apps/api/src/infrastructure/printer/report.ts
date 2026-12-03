@@ -135,7 +135,7 @@ const toEvent = (print: Readonly<Record<string, unknown>>): Option.Option<Printe
 	)
 }
 
-// None for a message that says nothing about a print, such as the reply to a light switch.
+// None for a message that says nothing about a print, such as the reply to a command.
 export const decodeReport = (payload: string): Option.Option<PrinterEvent> =>
 	Schema.decodeUnknownOption(Message)(payload).pipe(
 		Option.flatMap((message) => toEvent(message.print)),

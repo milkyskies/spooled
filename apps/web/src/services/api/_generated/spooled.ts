@@ -388,6 +388,140 @@ export interface AlertOverviewEncoded {
   alerts: AlertEntryEncoded[];
 }
 
+export type _CameraNotSetUpEncodedTag = typeof _CameraNotSetUpEncodedTag[keyof typeof _CameraNotSetUpEncodedTag];
+
+
+export const _CameraNotSetUpEncodedTag = {
+  CameraNotSetUp: 'CameraNotSetUp',
+} as const;
+
+export interface CameraNotSetUpEncoded {
+  _tag: _CameraNotSetUpEncodedTag;
+}
+
+export type _CameraDecoderMissingEncodedTag = typeof _CameraDecoderMissingEncodedTag[keyof typeof _CameraDecoderMissingEncodedTag];
+
+
+export const _CameraDecoderMissingEncodedTag = {
+  CameraDecoderMissing: 'CameraDecoderMissing',
+} as const;
+
+export interface CameraDecoderMissingEncoded {
+  _tag: _CameraDecoderMissingEncodedTag;
+}
+
+export type _CameraLostEncodedTag = typeof _CameraLostEncodedTag[keyof typeof _CameraLostEncodedTag];
+
+
+export const _CameraLostEncodedTag = {
+  CameraLost: 'CameraLost',
+} as const;
+
+export interface CameraLostEncoded {
+  _tag: _CameraLostEncodedTag;
+  reason: string;
+}
+
+export type _CameraAccessRefusedEncodedTag = typeof _CameraAccessRefusedEncodedTag[keyof typeof _CameraAccessRefusedEncodedTag];
+
+
+export const _CameraAccessRefusedEncodedTag = {
+  CameraAccessRefused: 'CameraAccessRefused',
+} as const;
+
+export interface CameraAccessRefusedEncoded {
+  _tag: _CameraAccessRefusedEncodedTag;
+}
+
+export type _CameraBusyEncodedTag = typeof _CameraBusyEncodedTag[keyof typeof _CameraBusyEncodedTag];
+
+
+export const _CameraBusyEncodedTag = {
+  CameraBusy: 'CameraBusy',
+} as const;
+
+export interface CameraBusyEncoded {
+  _tag: _CameraBusyEncodedTag;
+}
+
+export type _CameraOffEncodedTag = typeof _CameraOffEncodedTag[keyof typeof _CameraOffEncodedTag];
+
+
+export const _CameraOffEncodedTag = {
+  CameraOff: 'CameraOff',
+} as const;
+
+export interface CameraOffEncoded {
+  _tag: _CameraOffEncodedTag;
+}
+
+export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
+
+
+export const _PrinterCommandNotAllowedEncodedTag = {
+  PrinterCommandNotAllowed: 'PrinterCommandNotAllowed',
+} as const;
+
+export interface PrinterCommandNotAllowedEncoded {
+  _tag: _PrinterCommandNotAllowedEncodedTag;
+  reason: string;
+}
+
+export type _PrinterCommandWaitingEncodedTag = typeof _PrinterCommandWaitingEncodedTag[keyof typeof _PrinterCommandWaitingEncodedTag];
+
+
+export const _PrinterCommandWaitingEncodedTag = {
+  PrinterCommandWaiting: 'PrinterCommandWaiting',
+} as const;
+
+export interface PrinterCommandWaitingEncoded {
+  _tag: _PrinterCommandWaitingEncodedTag;
+}
+
+export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
+
+
+export const _PrinterControlNotSetUpEncodedTag = {
+  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
+} as const;
+
+export interface PrinterControlNotSetUpEncoded {
+  _tag: _PrinterControlNotSetUpEncodedTag;
+}
+
+export type PrinterCommandEncodedKind = typeof PrinterCommandEncodedKind[keyof typeof PrinterCommandEncodedKind];
+
+
+export const PrinterCommandEncodedKind = {
+  pause: 'pause',
+  resume: 'resume',
+  stop: 'stop',
+} as const;
+
+export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
+
+
+export const PrinterCommandEncodedState = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export interface PrinterCommandEncoded {
+  id: string;
+  kind: PrinterCommandEncodedKind;
+  state: PrinterCommandEncodedState;
+  reason: string | null;
+  requestedAt: string;
+  settledAt: string | null;
+}
+
+export interface PrinterControlStatusEncoded {
+  /** False when the server has no Studio driver to send commands through. */
+  setUp: boolean;
+  command: PrinterCommandEncoded | null;
+}
+
 export interface PrinterSampleEncoded {
   at: string;
   nozzle: number | null;
@@ -13749,6 +13883,284 @@ export const getPrinterGetPrinterHistoryUrl = (params?: PrinterGetPrinterHistory
 export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterHistoryResponse> => {
 
   return apiFetch<printerGetPrinterHistoryResponse>(getPrinterGetPrinterHistoryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerGetPrinterControlResponse200 = {
+  data: PrinterControlStatusEncoded
+  status: 200
+}
+
+export type printerGetPrinterControlResponseSuccess = (printerGetPrinterControlResponse200) & {
+  headers: Headers;
+};
+;
+
+export type printerGetPrinterControlResponse = (printerGetPrinterControlResponseSuccess)
+
+export const getPrinterGetPrinterControlUrl = () => {
+
+
+
+
+  return `/api/printer/control`
+}
+
+export const printerGetPrinterControl = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterControlResponse> => {
+
+  return apiFetch<printerGetPrinterControlResponse>(getPrinterGetPrinterControlUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type printerPausePrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerPausePrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerPausePrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerPausePrintResponseSuccess = (printerPausePrintResponse200) & {
+  headers: Headers;
+};
+export type printerPausePrintResponseError = (printerPausePrintResponse409 | printerPausePrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerPausePrintResponse = (printerPausePrintResponseSuccess | printerPausePrintResponseError)
+
+export const getPrinterPausePrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/pause`
+}
+
+export const printerPausePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerPausePrintResponse> => {
+
+  return apiFetch<printerPausePrintResponse>(getPrinterPausePrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerResumePrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerResumePrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerResumePrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerResumePrintResponseSuccess = (printerResumePrintResponse200) & {
+  headers: Headers;
+};
+export type printerResumePrintResponseError = (printerResumePrintResponse409 | printerResumePrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerResumePrintResponse = (printerResumePrintResponseSuccess | printerResumePrintResponseError)
+
+export const getPrinterResumePrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/resume`
+}
+
+export const printerResumePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerResumePrintResponse> => {
+
+  return apiFetch<printerResumePrintResponse>(getPrinterResumePrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type printerStopPrintResponse200 = {
+  data: PrinterCommandEncoded
+  status: 200
+}
+
+export type printerStopPrintResponse409 = {
+  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
+  status: 409
+}
+
+export type printerStopPrintResponse503 = {
+  data: PrinterControlNotSetUpEncoded
+  status: 503
+}
+
+export type printerStopPrintResponseSuccess = (printerStopPrintResponse200) & {
+  headers: Headers;
+};
+export type printerStopPrintResponseError = (printerStopPrintResponse409 | printerStopPrintResponse503) & {
+  headers: Headers;
+};
+
+export type printerStopPrintResponse = (printerStopPrintResponseSuccess | printerStopPrintResponseError)
+
+export const getPrinterStopPrintUrl = () => {
+
+
+
+
+  return `/api/printer/control/stop`
+}
+
+export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerStopPrintResponse> => {
+
+  return apiFetch<printerStopPrintResponse>(getPrinterStopPrintUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+export type cameraTakeCameraStillResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type cameraTakeCameraStillResponse404 = {
+  data: CameraNotSetUpEncoded
+  status: 404
+}
+
+export type cameraTakeCameraStillResponse500 = {
+  data: CameraDecoderMissingEncoded
+  status: 500
+}
+
+export type cameraTakeCameraStillResponse502 = {
+  data: CameraAccessRefusedEncoded | CameraLostEncoded
+  status: 502
+}
+
+export type cameraTakeCameraStillResponse503 = {
+  data: CameraOffEncoded | CameraBusyEncoded
+  status: 503
+}
+
+export type cameraTakeCameraStillResponseSuccess = (cameraTakeCameraStillResponse200) & {
+  headers: Headers;
+};
+export type cameraTakeCameraStillResponseError = (cameraTakeCameraStillResponse404 | cameraTakeCameraStillResponse500 | cameraTakeCameraStillResponse502 | cameraTakeCameraStillResponse503) & {
+  headers: Headers;
+};
+
+export type cameraTakeCameraStillResponse = (cameraTakeCameraStillResponseSuccess | cameraTakeCameraStillResponseError)
+
+export const getCameraTakeCameraStillUrl = () => {
+
+
+
+
+  return `/api/camera/still`
+}
+
+export const cameraTakeCameraStill = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraTakeCameraStillResponse> => {
+
+  return apiFetch<cameraTakeCameraStillResponse>(getCameraTakeCameraStillUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type cameraWatchCameraResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type cameraWatchCameraResponse404 = {
+  data: CameraNotSetUpEncoded
+  status: 404
+}
+
+export type cameraWatchCameraResponse500 = {
+  data: CameraDecoderMissingEncoded
+  status: 500
+}
+
+export type cameraWatchCameraResponse502 = {
+  data: CameraAccessRefusedEncoded | CameraLostEncoded
+  status: 502
+}
+
+export type cameraWatchCameraResponse503 = {
+  data: CameraOffEncoded | CameraBusyEncoded
+  status: 503
+}
+
+export type cameraWatchCameraResponseSuccess = (cameraWatchCameraResponse200) & {
+  headers: Headers;
+};
+export type cameraWatchCameraResponseError = (cameraWatchCameraResponse404 | cameraWatchCameraResponse500 | cameraWatchCameraResponse502 | cameraWatchCameraResponse503) & {
+  headers: Headers;
+};
+
+export type cameraWatchCameraResponse = (cameraWatchCameraResponseSuccess | cameraWatchCameraResponseError)
+
+export const getCameraWatchCameraUrl = () => {
+
+
+
+
+  return `/api/camera/live`
+}
+
+export const cameraWatchCamera = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraWatchCameraResponse> => {
+
+  return apiFetch<cameraWatchCameraResponse>(getCameraWatchCameraUrl(),
   {
     ...options,
     method: 'GET'

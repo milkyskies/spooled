@@ -51,7 +51,7 @@ The state lives in spooled's database. It survives a restart of the server and a
 Proposal, not for the first version. When the owner has LAN live view on, spooled can take one picture of the plate after a print ends and compare it with a reference picture of the empty plate, and it adds a warning to the card: "Something may still be on the plate", with the picture. The tick stays the gate.
 
 - **Needs.** LAN live view, which our X2D has off (its camera port refused connections on 2026-12-01), and a reference picture of the empty plate for each build plate type the owner uses, taken by the owner on purpose. Bambuddy keeps up to five references per printer and compares a box in the lower middle of the frame. A difference above one percent of the pixels counts as "not empty". Those are Bambuddy's numbers, and neither has been tried on the X2D.
-- **Light.** The chamber light must be on for a fair picture. Bambuddy waits two and a half seconds after switching the light on. Switching the light is a command, so the owner enables it in settings, and the light is returned to its earlier state afterwards.
+- **Light.** The chamber light must be on for a fair picture. spooled has no light command, so a dark chamber gives "cannot tell".
 - **What it can say.** "Something may be on the plate", "looks empty", or "cannot tell" when the light is off, the reference is missing or the camera is down. "Looks empty" never ticks the box. A false "empty" costs a crash, and a false "not empty" costs a glance.
 - **Mistakes to expect.** Scraps of purge waste, a smudge, a different plate type or a change of room light will all differ from the reference. Textured and smooth plates look different. The owner can answer "It is fine", and the answer is logged so the warning can be tuned.
 - **Where the pictures live.** The reference pictures and the picture taken after each print belong to [print photos](../records/print-photos.md) and [camera](../eyes/camera.md). Both specs decide how long they are kept.
@@ -76,7 +76,7 @@ Proposal, not for the first version. When the owner has LAN live view on, spoole
 - One more tap after every print.
 - The Start sheet gains a check that can fail for an owner who forgot to tap, even though the plate is clear. That costs one tap on the sheet.
 - The state needs a place in the database, and each tap leaves a log row with its sender.
-- The camera check pulls LAN live view, light control and picture storage into one small feature.
+- The camera check pulls LAN live view and picture storage into one small feature.
 
 ## Not in this feature
 
@@ -91,7 +91,7 @@ Proposal, not for the first version. When the owner has LAN live view on, spoole
 - A restart of the server keeps the state.
 - A print that ended while spooled was off shows "not known".
 - An assistant's attempt to set the state is refused.
-- On the real X2D, for the later camera check: whether the plate is visible from the camera at all, how a reference compares across the owner's build plates, and whether the light settle time suffices. Not seen.
+- On the real X2D, for the later camera check: whether the plate is visible from the camera at all, how a reference compares across the owner's build plates. Not seen.
 
 ## Open
 

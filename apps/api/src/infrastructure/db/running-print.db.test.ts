@@ -39,6 +39,7 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { AlertChannel } from "../../domain/services/alert-channel"
+import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { printerErrorTextsOf } from "../../domain/services/printer-error-texts"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -286,6 +287,7 @@ const server = (
 					Layer.succeed(PrinterFeed, { events: feed }),
 					printerFiles(file, texts),
 					PrinterMonitorLive,
+					PrinterCommandsLive,
 					TestClock.layer(),
 				),
 			),

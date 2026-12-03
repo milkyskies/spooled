@@ -88,6 +88,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -373,6 +374,7 @@ const makeTestLive = (
 		PrinterErrorTextsNone,
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
+		PrinterCommandsLive,
 		Layer.succeed(PrinterFiles, {
 			slicedLayers: () =>
 				Effect.fail(new SliceUnavailable({ kind: "unread", reason: "this test has no G-code" })),
@@ -1298,6 +1300,10 @@ describe("printer listener, a file that cannot be read", () => {
 			reports: "partial reports and then a full report of the same run",
 			after: [delta({ mc_percent: 31 }), stillGoing, full({ mc_percent: 31 }), finished],
 		},
+		{
+			reports: "a full report that shows the print ended under its confirmed task id",
+			after: [full({ gcode_state: "FINISH", mc_percent: 100 })],
+		},
 	])("keeps the grams of the start after $reports", ({ after }) =>
 		Effect.gen(function* () {
 			const store = yield* followAcrossReconnect(after)
@@ -1320,10 +1326,6 @@ describe("printer listener, a file that cannot be read", () => {
 	}
 
 	it.effect.each([
-		{
-			reports: "a full report that shows the print ended",
-			after: [full({ gcode_state: "FINISH", mc_percent: 100 })],
-		},
 		{
 			reports: "a full report without a start time",
 			after: [full({ gcode_start_time: undefined, mc_percent: 35 }), finished],
@@ -1901,6 +1903,29 @@ describe("printer listener, alerts", () => {
 				{ _tag: "PrintEnded", outcome: "success", reportedLate: true },
 			])
 		}),
+	)
+
+	it.effect(
+		"records an end found after a restart with its time when the task id is confirmed",
+		() =>
+			Effect.gen(function* () {
+				const store = yield* follow(printStart(bothMapped))
+
+				yield* TestClock.adjust("2 minutes")
+				yield* follow(reconnected, store)
+				yield* follow(reconnected, store)
+
+				const [job] = store.jobs
+
+				expect(store.jobs).toHaveLength(1)
+				expect(job).toMatchObject({
+					outcome: "success",
+					needsReview: false,
+					finishedAt: Option.some(new Date(5 * 60_000)),
+					minutes: Option.some(4),
+				})
+				expect(Option.getOrElse(job?.notes ?? Option.none(), () => "")).toContain("120 seconds")
+			}),
 	)
 
 	it.effect("says nothing of an end found long after the print was last heard of", () =>
