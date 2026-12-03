@@ -430,7 +430,7 @@ The printer is a Bambu Lab X2D with a left nozzle (direct drive), a right nozzle
 - spooled waits for the first layer because the X2D identifies the build plate in its start G-code (BambuStudio `cf1945f`, `resources/profiles/BBL/machine/Bambu Lab X2D 0.4 nozzle template machine_start_gcode.json`; stage `identifying_build_plate_type`, ha-bambulab `e1696e7`, `pybambu/const.py:109`). No published source says when the reported plate id changes.
 - A print job records `leftNozzleId`, `rightNozzleId` and `bedId` as they were when the run started, null when unknown or contradicted. Only an item linked at the first layer fills a null. `RecordPrintJob` and `UpdatePrintJob` set them by key.
 - A queued entry carries `setupChanges`: what to change before its plate prints. Each nozzle side whose diameter differs from the plate's is listed, and the bed when its type differs. An unknown or contradicted position gives no change here, and leaves the `setup` check of [Ready to print](#n-ready-to-print) unknown.
-- A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. A plate does not record which nozzle prints a filament, so each known nozzle on which it is not tested is named. An unknown or contradicted nozzle or build plate gives no test warning, and leaves the `tested` check unknown.
+- A queued entry carries `filamentWarnings`: the filaments of its plate that have no limits, or are not tested on what is fitted. The nozzle a filament prints from is named when it is not tested there. A filament whose `position` is unknown names each known nozzle on which it is not tested. An unknown or contradicted nozzle or build plate gives no test warning.
 - Tools: `ListNozzles`, `CreateNozzle`, `UpdateNozzle`, `ListBeds`, `CreateBed`, `UpdateBed`, `GetFitted`, `SetFitted`. REST under `/api/nozzles`, `/api/beds` and `/api/fitted`; `PUT /api/fitted/:position` takes `{ key }` and a null `key` empties the position.
 
 ## M. Listing texts, images, shop rules and sizes
@@ -469,7 +469,8 @@ Every plate carries `readiness`: whether it can be printed now, and why not. Rea
 
 ### The slice report
 - `CreatePlate` and `UpdatePlate` take `slice: { current, changed }`. A current slice has an empty `changed`. A stale slice names what changed, such as `anchor.step`. Any other mix is refused. spooled stores the time it received the report as `checkedAt`. Omitting `slice` keeps the stored one. A plate reads `slice` as `{ current, changed, checkedAt }`, or null when never reported.
-- Each filament line takes `temperatures: { nozzleMinC, nozzleMaxC, bedC }`, with `bedC` null for a filament that does not touch the bed. `temperatures` is null when unknown. A list of filaments replaces the whole list, temperatures included.
+- Each filament line takes `temperatures: { nozzleMinC, nozzleMaxC, bedC }`, with `bedC` null for a filament that does not touch the bed. `temperatures` is null when unknown. The fab script reads them from the part's own plastic in the finished G-code: the purge tower's temperatures, such as the tower cooling `M620.15` of Bambu's change-filament G-code, are left out.
+- Each filament line takes `position`: `left-nozzle` or `right-nozzle`, the nozzle it prints from, read from the slice's `filament_map`. `position` is null when unknown. A list of filaments replaces the whole list, temperatures and positions included.
 
 ### The checks
 `readiness` is `{ ready, checks }`. Each check has a `kind`, a `state` (`pass | fail | unknown`) and a `detail` sentence unless it passes. `ready` is true when every check passes, so a check that cannot be known does not pass. A check with a known failure is `fail`, even when part of it is unknown.
@@ -480,7 +481,7 @@ Every plate carries `readiness`: whether it can be printed now, and why not. Rea
 | `setup` | The nozzle size and bed type the plate was sliced for are known, both fitted nozzles and the build plate are known and not contradicted, and they match |
 | `temperatures` | Each filament's temperatures are known and inside its limits. A filament without limits fails |
 | `filament` | For each filament, one spool that is not empty holds at least the plate's grams |
-| `tested` | Each filament has a passed current test on both fitted nozzles with the fitted build plate |
+| `tested` | Each filament has a passed current test on the nozzle it prints from on this plate, with the nozzle fitted there and the fitted build plate. A test on the other nozzle counts for nothing. An unknown `position`, or an unknown nozzle or build plate where the filament prints, makes the check unknown |
 | `tasks` | No open task is needed before the plate |
 
 A plate that lists no filament leaves `temperatures`, `filament` and `tested` unknown.

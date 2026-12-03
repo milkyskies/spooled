@@ -122,7 +122,7 @@ const readyWorkshop = Effect.gen(function* () {
 		nozzleDiameterMm: 0.4,
 		bedType: "Textured PEI Plate",
 		outputs: [{ productSku: "HOTEL", quantity: 1 }],
-		filaments: [{ filamentKey: "petg-white", grams: 100, temperatures }],
+		filaments: [{ filamentKey: "petg-white", grams: 100, temperatures, position: "left-nozzle" }],
 		slice: currentSlice,
 	})
 
@@ -162,30 +162,34 @@ const allTicked = {
 describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
 	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
-		it.effect("stores the report and temperatures, and keeps the report when it is omitted", () =>
-			Effect.gen(function* () {
-				const { plate } = yield* readyWorkshop
+		it.effect(
+			"stores the report, temperatures and nozzle, and keeps the report when it is omitted",
+			() =>
+				Effect.gen(function* () {
+					const { plate } = yield* readyWorkshop
 
-				expect(plate.filaments[0]?.temperatures).toStrictEqual(
-					Option.some({ ...temperatures, bedC: Option.some(70) }),
-				)
-				expect(Option.map(plate.slice, ({ current }) => current)).toStrictEqual(Option.some(true))
+					expect(plate.filaments[0]?.temperatures).toStrictEqual(
+						Option.some({ ...temperatures, bedC: Option.some(70) }),
+					)
+					expect(plate.filaments[0]?.position).toStrictEqual(Option.some("left-nozzle"))
+					expect(Option.map(plate.slice, ({ current }) => current)).toStrictEqual(Option.some(true))
 
-				const renamed = yield* changePlate({
-					id: plate.id,
-					notes: "Brim on.",
-					filaments: [{ filamentKey: "petg-white", grams: 90 }],
-				})
+					const renamed = yield* changePlate({
+						id: plate.id,
+						notes: "Brim on.",
+						filaments: [{ filamentKey: "petg-white", grams: 90 }],
+					})
 
-				expect(renamed.slice).toStrictEqual(plate.slice)
-				expect(renamed.filaments[0]?.temperatures).toStrictEqual(Option.none())
+					expect(renamed.slice).toStrictEqual(plate.slice)
+					expect(renamed.filaments[0]?.temperatures).toStrictEqual(Option.none())
+					expect(renamed.filaments[0]?.position).toStrictEqual(Option.none())
 
-				const stale = yield* changePlate({ id: plate.id, slice: staleSlice })
+					const stale = yield* changePlate({ id: plate.id, slice: staleSlice })
 
-				expect(Option.map(stale.slice, ({ changed }) => changed)).toStrictEqual(
-					Option.some(["anchor.step"]),
-				)
-			}),
+					expect(Option.map(stale.slice, ({ changed }) => changed)).toStrictEqual(
+						Option.some(["anchor.step"]),
+					)
+				}),
 		)
 
 		it.effect("is ready until a filament of the plate changes after the report", () =>

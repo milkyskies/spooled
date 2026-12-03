@@ -35,7 +35,7 @@ import type { IdGenerator } from "../../domain/services/id-generator"
 
 const CreatePlateTool = Tool.make("CreatePlate", {
 	description:
-		"Record one plate of a design, the layout one print job prints, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, the nozzle diameter and build plate type it was sliced for, and what one run prints by product SKU. slice says whether the finished slice is current, and each filament line takes the temperatures read from that slice. Leave either out when it is not known, which keeps the plate from being ready to print. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
+		"Record one plate of a design, the layout one print job prints, from its plates.toml: the plate name, the slicer's minutes and grams by filament key, the nozzle diameter and build plate type it was sliced for, and what one run prints by product SKU. slice says whether the finished slice is current, and each filament line takes the temperatures read from that slice and the nozzle it prints from, as position from the slice's filament_map. Leave either out when it is not known, which keeps the plate from being ready to print. A product made from several plates is listed on every one of them with the same quantity, and an item counts as finished only when each of those plates has been printed. A product can have only one such set of plates, so do not record alternative plates for the same product. Use UpdatePlate to change it and DeletePlate to remove one that was never used.",
 	parameters: CreatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([
@@ -49,7 +49,7 @@ const CreatePlateTool = Tool.make("CreatePlate", {
 
 const UpdatePlateTool = Tool.make("UpdatePlate", {
 	description:
-		"Change one plate, the layout one print job prints, found by its id from ListPlates: its name, the slicer's minutes, notes, the nozzle diameter and build plate type it was sliced for, the slicer's grams and temperatures by filament key, whether the finished slice is current, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list, temperatures included. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
+		"Change one plate, the layout one print job prints, found by its id from ListPlates: its name, the slicer's minutes, notes, the nozzle diameter and build plate type it was sliced for, the slicer's grams, temperatures and nozzle position by filament key, whether the finished slice is current, or what one run prints. Only the fields you pass change, and a list you pass replaces the whole stored list, temperatures included. What a plate prints is fixed once it has been printed, because changing it would rewrite what those prints cost. Stock already counted never changes.",
 	parameters: UpdatePlateInput,
 	success: PlateRecord,
 	failure: Schema.Union([

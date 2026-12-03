@@ -67,9 +67,13 @@ const sliceColumns = (slice: SliceReport) => ({
 	sliceCheckedAt: sql`now()`,
 })
 
-const filamentRow = (plateId: PlateId, { temperatures, ...filament }: NewPlateFilament) => ({
+const filamentRow = (
+	plateId: PlateId,
+	{ temperatures, position, ...filament }: NewPlateFilament,
+) => ({
 	...filament,
 	plateId,
+	position: Option.getOrNull(position),
 	...Option.match(temperatures, {
 		onNone: () => ({}),
 		onSome: ({ nozzleMinC, nozzleMaxC, bedC }) => ({
@@ -125,6 +129,7 @@ export const PlateRepositoryLive = Layer.effect(
 							nozzleMinC: plateFilamentTable.nozzleMinC,
 							nozzleMaxC: plateFilamentTable.nozzleMaxC,
 							bedC: plateFilamentTable.bedC,
+							position: plateFilamentTable.position,
 						})
 						.from(plateFilamentTable)
 						.innerJoin(filamentTable, eq(plateFilamentTable.filamentId, filamentTable.id))
