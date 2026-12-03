@@ -2,14 +2,15 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
 import { formatClock, formatMinutes } from "@/lib/format"
 import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
-import { groupByDueDay } from "../queue-days"
+import { groupByDueDay, queueClearsAt } from "../queue-days"
 import { QueueDayGroup } from "./queue-day-group"
 
 export function QueueBoard() {
 	const { data: entries } = useSuspenseQuery(getQueueQueryOptions())
 	const days = groupByDueDay(entries)
 	const totalMinutes = entries.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0)
-	const last = entries.at(-1)
+	const clearsAt = queueClearsAt(entries)
+	const estimate = entries.some((entry) => entry.fromLastReport) ? " (estimate)" : ""
 
 	const firstNumbers = days.map((_, index) =>
 		days.slice(0, index).reduce((count, day) => count + day.entries.length, 1),
@@ -19,8 +20,8 @@ export function QueueBoard() {
 		<Panel
 			title="Queue"
 			aside={
-				last
-					? `${entries.length} plates · ${formatMinutes(totalMinutes)} · clear ${formatClock(last.estimatedFinishAt)}`
+				clearsAt
+					? `${entries.length} plates · ${formatMinutes(totalMinutes)} · clear ${formatClock(clearsAt)}${estimate}`
 					: undefined
 			}
 		>

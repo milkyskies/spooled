@@ -39,3 +39,11 @@ export const prioritiesAfterMove = (
 		.filter((item) => item.entry.priority !== item.priority)
 		.map((item) => ({ id: item.entry.id, priority: item.priority }))
 }
+
+// The plate on the printer can sort after the plates that follow it, so the queue clears when the last finish falls, not at the last entry.
+export const queueClearsAt = (entries: ReadonlyArray<QueueEntry>): Date | undefined =>
+	entries.reduce<Date | undefined>(
+		(latest, entry) =>
+			latest === undefined || entry.estimatedFinishAt > latest ? entry.estimatedFinishAt : latest,
+		undefined,
+	)

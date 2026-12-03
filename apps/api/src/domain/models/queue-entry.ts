@@ -87,8 +87,18 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 }) {}
 
 export class QueuedEntry extends CheckedQueueEntry.extend<QueuedEntry>("QueuedEntry")({
-	// When this run would finish if the printer started now and ran the queue in order without a break.
-	estimatedFinishAt: Schema.Date,
+	estimatedStartAt: Schema.Date.annotate({
+		description:
+			"When the run started, for the run on the printer, or when it would start if the printer ran the queue in order without a break after the run on it, or from now when nothing prints.",
+	}),
+	estimatedFinishAt: Schema.Date.annotate({
+		description:
+			"When the run would finish. For the run on the printer it is now plus the minutes the printer reports left, and the runs after it follow its end.",
+	}),
+	fromLastReport: Schema.Boolean.annotate({
+		description:
+			"True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again.",
+	}),
 	late: Schema.Boolean,
 	// True when the entry has no minutes, so it adds nothing to the estimates.
 	minutesUnknown: Schema.Boolean,

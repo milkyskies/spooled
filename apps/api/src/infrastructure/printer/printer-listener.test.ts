@@ -317,6 +317,7 @@ const recordingMonitor = (readings: Array<PrinterReading>) =>
 
 			return PrinterMonitor.of({
 				latest: monitor.latest,
+				lastPrint: monitor.lastPrint,
 				publish: (reading) =>
 					Effect.sync(() => readings.push(reading)).pipe(Effect.andThen(monitor.publish(reading))),
 			})

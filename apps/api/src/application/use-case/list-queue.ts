@@ -1,13 +1,16 @@
-import { DateTime, Effect, Option } from "effect"
+import { Array as Arr, DateTime, Effect, Option } from "effect"
 import type { QueuedEntry } from "../../domain/models/queue-entry"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { checkEntries } from "../../domain/services/check-queue-entry"
 import { currentSetup, fittedSetups } from "../../domain/services/current-setup"
 import { filamentWarnings } from "../../domain/services/filament-warnings"
+import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { estimateQueue } from "../../domain/services/queue-order"
+import { runOnPrinter } from "../../domain/services/run-on-printer"
 import { readQueue } from "./read-queue"
 import { readReadinessBooks } from "./read-readiness-books"
 import type { ReadinessServices } from "./readiness-services"
@@ -15,7 +18,12 @@ import type { ReadinessServices } from "./readiness-services"
 export const listQueue = (): Effect.Effect<
 	ReadonlyArray<QueuedEntry>,
 	DbError,
-	QueueRepository | OrderRepository | PlateRepository | ReadinessServices
+	| QueueRepository
+	| OrderRepository
+	| PlateRepository
+	| ReadinessServices
+	| PrinterMonitor
+	| RunningPrintRepository
 > =>
 	Effect.gen(function* () {
 		const plateRepository = yield* PlateRepository
@@ -24,11 +32,18 @@ export const listQueue = (): Effect.Effect<
 		const plates = yield* plateRepository.findAll({})
 		const byId = new Map(plates.map((plate) => [plate.id, plate]))
 		const setups = fittedSetups(books.fitted)
+		const monitor = yield* PrinterMonitor
+		const reading = yield* monitor.latest
+		const lastPrint = yield* monitor.lastPrint
+		const running = Arr.findLast(yield* (yield* RunningPrintRepository).findAll(), (print) =>
+			Option.isNone(print.ended),
+		)
 		const now = yield* DateTime.nowAsDate
 
 		return estimateQueue(
 			checkEntries(entries, plates, books),
 			now,
+			runOnPrinter({ reading, lastPrint, entries, running, now }),
 			currentSetup(books.fitted),
 			(entry) =>
 				Option.match(

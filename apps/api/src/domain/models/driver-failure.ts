@@ -13,6 +13,7 @@ export const DriverFailureKind = Schema.Literals([
 	"BadRequest",
 	"FileUnavailable",
 	"DriverCrashed",
+	"PermissionMissing",
 	"DriverUnreachable",
 	"SlotsDiffer",
 ])
@@ -42,6 +43,7 @@ const categoryOf = (kind: DriverFailureKind): FailureCategory => {
 		case "Busy":
 		case "DialogOpen":
 		case "DriverUnreachable":
+		case "PermissionMissing":
 			return "unavailable"
 		case "NotConfirmed":
 		case "PrinterRefused":

@@ -1,9 +1,15 @@
 import { Effect, Option } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
+import {
+	type CommandError,
+	driverCrashed,
+	type Failure,
+	toFailure,
+} from "../../domain/models/failure"
 import type { ControlPresence, Controls, Health } from "../../domain/models/health"
 import { StudioLock } from "../../domain/repositories/command-store"
 import { AppControls } from "../../domain/services/app-controls"
-import { CuaDriver } from "../../domain/services/cua-driver"
+import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { PrintFiles } from "../../domain/services/print-file"
 import { readPrinterName, type TextLine } from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
@@ -47,53 +53,72 @@ export const findControls = (
 	}
 }
 
-// Both preset commands start from these menu items, and System Events finds them without opening a menu.
+// Both preset commands start from these menu items, and System Events finds them without opening a menu. A missing permission is not a missing menu, so it fails the check instead.
 const hasPresetMenus = (pid: number) =>
 	AppControls.use((controls) =>
 		Effect.all([controls.hasMenuItem(pid, importMenu), controls.hasMenuItem(pid, managerMenu)]),
 	).pipe(
 		Effect.map(([importFound, managerFound]) => importFound && managerFound),
-		Effect.orElseSucceed(() => false),
+		Effect.catchTag("DriverError", (error) =>
+			Effect.logWarning(`Studio's preset menus could not be read: ${error.reason}`).pipe(
+				Effect.as(false),
+			),
+		),
 	)
 
-// The self-check: opens the Device tab, stops its Camera panel, and reports which controls it finds without pressing any. The printer's name is drawn by Studio and read from the same screenshot. Studio shows a printer on that page only to a signed-in account, so a printer name stands for being signed in.
-export const checkStudio = Effect.gen(function* () {
-	const driver = yield* CuaDriver
-	const pid = yield* driver.findRunningApp(studioBundleId)
+const unseen = (studio: Health["studio"], failure: Option.Option<Failure>): Health => ({
+	studio,
+	signedIn: false,
+	printer: Option.none(),
+	controls: noControls,
+	camera: "unknown",
+	failure,
+})
 
-	if (Option.isNone(pid))
-		return {
-			studio: "missing",
-			signedIn: false,
-			printer: Option.none(),
-			controls: noControls,
-			camera: "unknown",
-		} satisfies Health
+// The failure goes into the answer and the log, so a check that could not look is never mistaken for a Studio that is signed out.
+const failedCheck = (studio: Health["studio"], error: CommandError | DriverError) => {
+	const failure = toFailure(
+		error._tag === "DriverError"
+			? driverCrashed("cua-driver could not check Studio", { cuaDriver: error.reason })
+			: error,
+	)
 
-	const page = yield* openDevicePage.pipe(Effect.option)
+	return Effect.logWarning(`The self-check could not see Studio: ${failure.message}`, failure).pipe(
+		Effect.as(unseen(studio, Option.some(failure))),
+	)
+}
 
-	if (Option.isNone(page))
+// Opens the Device tab, stops its Camera panel, and reports which controls it finds without pressing any. The printer's name is drawn by Studio and read from the same screenshot. Studio shows a printer on that page only to a signed-in account, so a printer name stands for being signed in.
+const lookAtStudio = (pid: number) =>
+	Effect.gen(function* () {
+		yield* CuaDriver.use((driver) => driver.checkAccess)
+
+		const page = yield* openDevicePage
+		const { camera, lines } = yield* keepCameraStopped(page)
+		const printer = readPrinterName(lines)
+
 		return {
 			studio: "running",
-			signedIn: false,
-			printer: Option.none(),
-			controls: noControls,
-			camera: "unknown",
+			signedIn: Option.isSome(printer),
+			printer,
+			controls: findControls(
+				page.elements,
+				yield* PrintFiles.use((files) => files.studioInstalled),
+				yield* hasPresetMenus(pid),
+				lines,
+			),
+			camera,
+			failure: Option.none(),
 		} satisfies Health
+	})
 
-	const { camera, lines } = yield* keepCameraStopped(page.value)
-	const printer = readPrinterName(lines)
+export const checkStudio = Effect.gen(function* () {
+	const pid = yield* CuaDriver.use((driver) => driver.findRunningApp(studioBundleId))
 
-	return {
-		studio: "running",
-		signedIn: Option.isSome(printer),
-		printer,
-		controls: findControls(
-			page.value.elements,
-			yield* PrintFiles.use((files) => files.studioInstalled),
-			yield* hasPresetMenus(pid.value),
-			lines,
-		),
-		camera,
-	} satisfies Health
-}).pipe((effect) => StudioLock.use((lock) => lock.withStudio(effect)))
+	if (Option.isNone(pid)) return unseen("missing", Option.none())
+
+	return yield* lookAtStudio(pid.value).pipe(Effect.catch((error) => failedCheck("running", error)))
+}).pipe(
+	Effect.catch((error) => failedCheck("missing", error)),
+	(effect) => StudioLock.use((lock) => lock.withStudio(effect)),
+)
