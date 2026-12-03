@@ -7,9 +7,9 @@ export const getOrdersToShipQueryOptions = () =>
 	queryOptions({
 		queryKey: orderKeys.toShip(),
 		queryFn: async () => {
-			const response = await ordersListOrders({ status: "paid" })
+			const body = await ordersListOrders({ status: "paid" })
 
-			return response.data
+			return body
 				.map(OrderToShip.fromApi)
 				.toSorted((left, right) =>
 					(left.shipBy ?? "9999-99-99").localeCompare(right.shipBy ?? "9999-99-99"),

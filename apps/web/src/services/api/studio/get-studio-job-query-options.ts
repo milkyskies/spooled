@@ -7,9 +7,9 @@ export const getStudioJobQueryOptions = () =>
 	queryOptions({
 		queryKey: studioKeys.job(),
 		queryFn: async () => {
-			const response = await studioGetStudioJob()
+			const body = await studioGetStudioJob()
 
-			return response.data === null ? null : studioJobFromApi(response.data)
+			return body === null ? null : studioJobFromApi(body)
 		},
 		// A slot-set waits for the printer's report and an import for Studio's folder, so the screen asks every second only while a job runs.
 		refetchInterval: (query) => (query.state.data?.state === "pending" ? 1000 : false),

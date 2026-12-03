@@ -1,7 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { designsUpdateDesign } from "@/services/api/_generated/spooled"
-import { AlreadyTaken } from "@/services/api/already-taken"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 
 interface RenameDesignVariables {
 	readonly slug: string
@@ -15,15 +13,9 @@ export const useRenameDesign = (onRenamed: (newSlug: string) => void) => {
 
 	return useMutation({
 		mutationFn: async ({ slug, ...changes }: RenameDesignVariables) => {
-			const response = await designsUpdateDesign(slug, changes)
+			const renamed = await designsUpdateDesign(slug, changes)
 
-			if (response.status === 409) throw new AlreadyTaken()
-
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("UpdateDesign", response.status, response.data)
-			}
-
-			return response.data.slug
+			return renamed.slug
 		},
 		// Plates, tasks, prints and the queue all show the slug, so every cached answer is read again.
 		onSuccess: (newSlug) => {

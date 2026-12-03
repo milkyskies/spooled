@@ -7,9 +7,9 @@ export const getFittedQueryOptions = () =>
 	queryOptions({
 		queryKey: fittedKeys.all,
 		queryFn: async () => {
-			const response = await fittedGetFitted()
+			const body = await fittedGetFitted()
 
-			return Fitted.fromApi(response.data)
+			return Fitted.fromApi(body)
 		},
 		refetchInterval: 1000 * 30,
 	})

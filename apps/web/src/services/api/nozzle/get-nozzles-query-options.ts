@@ -7,8 +7,8 @@ export const getNozzlesQueryOptions = () =>
 	queryOptions({
 		queryKey: nozzleKeys.list(),
 		queryFn: async () => {
-			const response = await nozzlesListNozzles()
+			const body = await nozzlesListNozzles()
 
-			return response.data.map(Nozzle.fromApi)
+			return body.map(Nozzle.fromApi)
 		},
 	})

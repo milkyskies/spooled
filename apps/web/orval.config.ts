@@ -12,6 +12,9 @@ export default defineConfig({
 					path: "./src/services/api/api-fetch.ts",
 					name: "apiFetch",
 				},
+				fetch: {
+					includeHttpResponseReturnType: false,
+				},
 			},
 		},
 	},

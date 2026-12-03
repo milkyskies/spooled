@@ -9,9 +9,9 @@ export const getPrintStartQueryOptions = () =>
 	queryOptions({
 		queryKey: printerKeys.start(),
 		queryFn: async () => {
-			const response = await printerGetPrintStart()
+			const body = await printerGetPrintStart()
 
-			return response.data === null ? null : printStartFromApi(response.data)
+			return body === null ? null : printStartFromApi(body)
 		},
 		// A start settles within a minute or two, so the card asks often only while one is in progress.
 		refetchInterval: (query) => (inProgress(query.state.data?.state) ? 1000 : 1000 * 10),

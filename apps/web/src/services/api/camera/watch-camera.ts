@@ -1,15 +1,11 @@
-import { type CameraPicture, CameraRefused, cameraProblemOf } from "@/models/camera"
+import type { CameraPicture } from "@/models/camera"
+import { failureOfAnswer } from "@/models/failure"
 import { getCameraWatchCameraUrl } from "@/services/api/_generated/spooled"
+import { ApiFailure } from "@/services/api/api-failure"
 import { authorizedFetch } from "@/services/api/api-fetch"
 import { makePartReader } from "./multipart-pictures"
 
-const bodyOf = async (response: Response): Promise<unknown> => {
-	try {
-		return await response.json()
-	} catch {
-		return undefined
-	}
-}
+const bodyOf = (response: Response): Promise<unknown> => response.json().catch(() => undefined)
 
 // Resolves when the server ends the video, which means the camera stopped. Aborting the signal stops watching.
 export const watchCamera = async (
@@ -19,7 +15,9 @@ export const watchCamera = async (
 	const response = await authorizedFetch(getCameraWatchCameraUrl(), { signal })
 
 	if (!response.ok || response.body === null) {
-		throw new CameraRefused(cameraProblemOf(await bodyOf(response)))
+		const failure = failureOfAnswer(response.status, await bodyOf(response))
+
+		return Promise.reject(new ApiFailure(response.status, failure))
 	}
 
 	const reader = response.body.getReader()

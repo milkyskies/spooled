@@ -45,6 +45,19 @@ export class UnavailableFailure extends Schema.Error<UnavailableFailure>("Unavai
 	Failure.fields,
 ) {}
 
+export const statusOf: Record<FailureCategory, number> = {
+	invalid: 400,
+	forbidden: 403,
+	missing: 404,
+	conflict: 409,
+	tooLarge: 413,
+	unsupported: 415,
+	refused: 422,
+	broken: 500,
+	upstream: 502,
+	unavailable: 503,
+}
+
 export type HttpFailure =
 	| InvalidFailure
 	| ForbiddenFailure
@@ -127,16 +140,16 @@ export class FailureResponses extends HttpApiMiddleware.Service<FailureResponses
 	"FailureResponses",
 	{
 		error: [
-			InvalidFailure.pipe(HttpApiSchema.status(400)),
-			ForbiddenFailure.pipe(HttpApiSchema.status(403)),
-			MissingFailure.pipe(HttpApiSchema.status(404)),
-			ConflictFailure.pipe(HttpApiSchema.status(409)),
-			TooLargeFailure.pipe(HttpApiSchema.status(413)),
-			UnsupportedFailure.pipe(HttpApiSchema.status(415)),
-			RefusedFailure.pipe(HttpApiSchema.status(422)),
-			BrokenFailure.pipe(HttpApiSchema.status(500)),
-			UpstreamFailure.pipe(HttpApiSchema.status(502)),
-			UnavailableFailure.pipe(HttpApiSchema.status(503)),
+			InvalidFailure.pipe(HttpApiSchema.status(statusOf.invalid)),
+			ForbiddenFailure.pipe(HttpApiSchema.status(statusOf.forbidden)),
+			MissingFailure.pipe(HttpApiSchema.status(statusOf.missing)),
+			ConflictFailure.pipe(HttpApiSchema.status(statusOf.conflict)),
+			TooLargeFailure.pipe(HttpApiSchema.status(statusOf.tooLarge)),
+			UnsupportedFailure.pipe(HttpApiSchema.status(statusOf.unsupported)),
+			RefusedFailure.pipe(HttpApiSchema.status(statusOf.refused)),
+			BrokenFailure.pipe(HttpApiSchema.status(statusOf.broken)),
+			UpstreamFailure.pipe(HttpApiSchema.status(statusOf.upstream)),
+			UnavailableFailure.pipe(HttpApiSchema.status(statusOf.unavailable)),
 		],
 	},
 ) {}

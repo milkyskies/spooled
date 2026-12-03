@@ -1,17 +1,12 @@
 import { format } from "date-fns"
+import { Result } from "effect"
 
 // Japanese Excel saves a plain CSV as Shift-JIS, which is not valid UTF-8, so the strict UTF-8 read fails on it and the second read takes over.
-export const decodeSpoolFile = (bytes: ArrayBuffer): string | undefined => {
-	try {
-		return new TextDecoder("utf-8", { fatal: true }).decode(bytes)
-	} catch {
-		try {
-			return new TextDecoder("shift_jis", { fatal: true }).decode(bytes)
-		} catch {
-			return undefined
-		}
-	}
-}
+const decodeAs = (encoding: string, bytes: ArrayBuffer) =>
+	Result.try(() => new TextDecoder(encoding, { fatal: true }).decode(bytes))
+
+export const decodeSpoolFile = (bytes: ArrayBuffer): string | undefined =>
+	Result.getOrUndefined(Result.orElse(decodeAs("utf-8", bytes), () => decodeAs("shift_jis", bytes)))
 
 export const exportFileName = (today: Date) => `spooled-spools-${format(today, "yyyy-MM-dd")}.csv`
 

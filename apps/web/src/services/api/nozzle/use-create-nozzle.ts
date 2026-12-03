@@ -6,7 +6,6 @@ import {
 	nozzlesCreateNozzle,
 } from "@/services/api/_generated/spooled"
 import { useInvalidateParts } from "@/services/api/fitted/use-invalidate-parts"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { getNozzlesQueryOptions } from "./get-nozzles-query-options"
 
 export interface NozzleValues {
@@ -31,11 +30,7 @@ export const useCreateNozzle = (onCreated?: (key: string) => void) => {
 				"nozzle",
 				nozzles.map((nozzle) => nozzle.key),
 			)
-			const response = await nozzlesCreateNozzle({ ...values, key })
-
-			if (response.status !== 201) {
-				throw new UnexpectedResponse("CreateNozzle", response.status, response.data)
-			}
+			await nozzlesCreateNozzle({ ...values, key })
 
 			return key
 		},

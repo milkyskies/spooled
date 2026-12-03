@@ -5,6 +5,5 @@ import { purchaseAnswerOf } from "./purchase-answer"
 import type { SpoolPurchaseVariables } from "./use-correct-spool-purchase"
 
 export const usePreviewSpoolPurchase = createMutationHook<PurchaseAnswer, SpoolPurchaseVariables>({
-	mutationFn: async ({ id, ...body }) =>
-		purchaseAnswerOf("PreviewSpoolPurchase", await spoolsPreviewSpoolPurchase(id, body)),
+	mutationFn: async ({ id, ...body }) => purchaseAnswerOf(spoolsPreviewSpoolPurchase(id, body)),
 })

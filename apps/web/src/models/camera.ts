@@ -1,3 +1,5 @@
+import type { Failure } from "@/models/failure"
+
 export type CameraProblem =
 	| "off"
 	| "busy"
@@ -11,7 +13,7 @@ export interface CameraPicture {
 	readonly takenAt: Date
 }
 
-const problemByTag: Record<string, CameraProblem> = {
+const problemByKind: Record<string, CameraProblem> = {
 	CameraOff: "off",
 	CameraBusy: "busy",
 	CameraAccessRefused: "accessRefused",
@@ -20,16 +22,5 @@ const problemByTag: Record<string, CameraProblem> = {
 	CameraLost: "lost",
 }
 
-const hasTag = (body: unknown): body is { _tag: string } =>
-	typeof body === "object" && body !== null && "_tag" in body && typeof body._tag === "string"
-
-export const cameraProblemOf = (body: unknown): CameraProblem =>
-	(hasTag(body) ? problemByTag[body._tag] : undefined) ?? "lost"
-
-export class CameraRefused extends Error {
-	override readonly name = "CameraRefused"
-
-	constructor(readonly problem: CameraProblem) {
-		super(`The camera gave no picture: ${problem}`)
-	}
-}
+export const cameraProblemOf = (failure: Failure): CameraProblem =>
+	problemByKind[failure.kind] ?? "lost"

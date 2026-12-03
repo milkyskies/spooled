@@ -7,8 +7,8 @@ export const getWorkshopItemsQueryOptions = () =>
 	queryOptions({
 		queryKey: workshopItemKeys.list(),
 		queryFn: async () => {
-			const response = await workshopItemsListWorkshopItems()
+			const body = await workshopItemsListWorkshopItems()
 
-			return response.data.map(WorkshopItem.fromApi)
+			return body.map(WorkshopItem.fromApi)
 		},
 	})

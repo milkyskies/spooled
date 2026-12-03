@@ -8,9 +8,5 @@ export const requestPersistentStorage = async (
 ): Promise<boolean> => {
 	if (!storage?.persist) return false
 
-	try {
-		return await storage.persist()
-	} catch {
-		return false
-	}
+	return storage.persist().catch(() => false)
 }

@@ -10,7 +10,6 @@ vi.mock("@/config/env", () => ({ env: { VITE_API_URL: "" } }))
 
 vi.mock("@/services/api/api-key", () => ({
 	apiKeyStore: { getSnapshot: () => ({ kind: "present", key: "test" }), refuse: () => {} },
-	ApiKeyRefused: class extends Error {},
 }))
 
 const black = "PETG black @BBL X2D 0.4 nozzle"

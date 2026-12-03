@@ -7,8 +7,8 @@ export const getAllDesignCostsQueryOptions = () =>
 	queryOptions({
 		queryKey: designKeys.costs(),
 		queryFn: async () => {
-			const response = await designsListDesignCosts()
+			const body = await designsListDesignCosts()
 
-			return response.data.map(DesignCosts.fromApi)
+			return body.map(DesignCosts.fromApi)
 		},
 	})

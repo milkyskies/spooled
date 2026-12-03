@@ -4,7 +4,6 @@ import {
 	type AlertsUpdateAlertSettingsBody,
 	alertsUpdateAlertSettings,
 } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { alertKeys } from "./alert-keys"
 
 // A null turns quiet hours or the humidity limit off, and a change that leaves one out keeps it as it is.
@@ -27,11 +26,7 @@ export const useUpdateAlertSettings = createOptimisticMutationHook<
 	AlertOverview | undefined
 >({
 	mutationFn: async (changes) => {
-		const response = await alertsUpdateAlertSettings(changes)
-
-		if (response.status !== 200) {
-			throw new UnexpectedResponse("UpdateAlertSettings", response.status, response.data)
-		}
+		await alertsUpdateAlertSettings(changes)
 	},
 	optimistic: {
 		cancelQueries: [alertKeys.overview()],

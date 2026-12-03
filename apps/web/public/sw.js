@@ -8,6 +8,7 @@ self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim(
 const readMessage = (data) => {
 	const fallback = { title: "spooled", body: "Open spooled to see what happened.", path: "/" }
 
+	// biome-ignore lint/plugin: the worker is a plain script without Effect, and PushMessageData.json throws on a message that is not JSON.
 	try {
 		return { ...fallback, ...data?.json() }
 	} catch {
@@ -72,13 +73,10 @@ const open = async (url) => {
 	if (!page) return self.clients.openWindow(url)
 
 	// A browser refuses to move a page this worker does not control yet.
-	try {
-		const focused = await page.focus()
-
-		return await focused.navigate(url)
-	} catch {
-		return self.clients.openWindow(url)
-	}
+	return page
+		.focus()
+		.then((focused) => focused.navigate(url))
+		.catch(() => self.clients.openWindow(url))
 }
 
 self.addEventListener("notificationclick", (event) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canRetry, type DriverFailure } from "@/models/driver-failure"
+import { canRetry, type Failure } from "@/models/failure"
 import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
@@ -15,7 +15,7 @@ const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
 	...overrides,
 })
 
-const failure = (retry: DriverFailure["retry"]): DriverFailure => ({
+const failure = (retry: Failure["retry"]): Failure => ({
 	kind: "NotConfirmed",
 	message: "Studio didn't get the command through",
 	retry,

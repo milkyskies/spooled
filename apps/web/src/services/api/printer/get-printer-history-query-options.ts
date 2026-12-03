@@ -7,9 +7,9 @@ export const getPrinterHistoryQueryOptions = (hours: number) =>
 	queryOptions({
 		queryKey: printerKeys.history(hours),
 		queryFn: async () => {
-			const response = await printerGetPrinterHistory({ hours: String(hours) })
+			const body = await printerGetPrinterHistory({ hours: String(hours) })
 
-			return printerHistoryFromApi(response.data)
+			return printerHistoryFromApi(body)
 		},
 		// The server stores a sample a minute, so a faster refresh shows nothing new.
 		refetchInterval: 1000 * 60,

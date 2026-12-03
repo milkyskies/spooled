@@ -1,6 +1,5 @@
 import { useMutation } from "@tanstack/react-query"
 import { bedsUpdateBed, nozzlesUpdateNozzle } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { useInvalidateParts } from "./use-invalidate-parts"
 
 export type PartKind = "nozzle" | "bed"
@@ -48,11 +47,7 @@ export const useUpdatePart = () => {
 
 	return useMutation({
 		mutationFn: async (variables: UpdatePartVariables) => {
-			const response = await send(variables)
-
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("UpdatePart", response.status, response.data)
-			}
+			await send(variables)
 		},
 		onSettled: invalidate,
 	})

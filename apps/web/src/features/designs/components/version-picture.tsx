@@ -28,17 +28,12 @@ export function VersionPicture(props: VersionPictureProps) {
 		setProblem(undefined)
 		setPreparing(true)
 
-		try {
-			await put.mutateAsync({
-				plateId: version.plateId,
-				versionId: version.id,
-				picture: await shrinkPicture(file, limits),
-			})
-		} catch (error) {
-			setProblem(pictureProblem(error, 2))
-		} finally {
-			setPreparing(false)
-		}
+		await shrinkPicture(file, limits)
+			.then((picture) =>
+				put.mutateAsync({ plateId: version.plateId, versionId: version.id, picture }),
+			)
+			.catch((error: unknown) => setProblem(pictureProblem(error, 2)))
+			.finally(() => setPreparing(false))
 	}
 
 	const handleChange = (event: ChangeEvent<HTMLInputElement>) => {

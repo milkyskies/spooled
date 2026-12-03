@@ -23,7 +23,6 @@ describe("the start of a run on its queue card", () => {
 			kind: "NotConfirmed",
 			message: "The printer did not start",
 			retry: "never",
-			fix: undefined,
 		} as const
 
 		expect(startWords(start({ state: "failed", error }), "run-1")).toBe("The printer did not start")

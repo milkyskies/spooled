@@ -1,11 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
+import { failureText } from "@/models/failure"
 import { orderOfJob, type StudioOrder, type StudioTarget } from "@/models/studio-job"
+import { failureOfError } from "@/services/api/api-failure"
 import { printerSlotKeys } from "@/services/api/printer-slot/printer-slot-keys"
 import { getStudioConnectionQueryOptions } from "@/services/api/studio/get-studio-connection-query-options"
 import { getStudioJobQueryOptions } from "@/services/api/studio/get-studio-job-query-options"
 import { studioKeys } from "@/services/api/studio/studio-keys"
-import { StudioJobRefusal, useStartStudioJob } from "@/services/api/studio/use-start-studio-job"
+import { useStartStudioJob } from "@/services/api/studio/use-start-studio-job"
 import { buttonState, type StudioSnapshot } from "./studio-wording"
 
 export function useStudio() {
@@ -32,8 +34,8 @@ export function useStudio() {
 		job,
 		sending: start.isPending ? start.variables : undefined,
 		refusal:
-			start.error instanceof StudioJobRefusal && start.variables !== undefined
-				? { order: start.variables, words: start.error.message }
+			start.error !== null && start.variables !== undefined
+				? { order: start.variables, words: failureText(failureOfError(start.error)) }
 				: undefined,
 	}
 

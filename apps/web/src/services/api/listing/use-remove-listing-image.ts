@@ -1,5 +1,4 @@
 import { listingsRemoveListingImage } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { useListingMutation } from "./use-listing-mutation"
 
 interface RemoveListingImageVariables {
@@ -9,11 +8,7 @@ interface RemoveListingImageVariables {
 
 export const useRemoveListingImage = () =>
 	useListingMutation(async (variables: RemoveListingImageVariables) => {
-		const response = await listingsRemoveListingImage(variables.listingId, variables.imageId)
+		const body = await listingsRemoveListingImage(variables.listingId, variables.imageId)
 
-		if (response.status !== 200) {
-			throw new UnexpectedResponse("RemoveListingImage", response.status, response.data)
-		}
-
-		return response.data
+		return body
 	})

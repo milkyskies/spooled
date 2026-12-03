@@ -4,7 +4,6 @@ import { tasksCreateTasks } from "@/services/api/_generated/spooled"
 import { designKeys } from "@/services/api/design/design-keys"
 import { plateKeys } from "@/services/api/plate/plate-keys"
 import { queueKeys } from "@/services/api/queue/queue-keys"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { taskKeys } from "./task-keys"
 
 export interface TaskValues {
@@ -19,7 +18,7 @@ export const useCreateTask = () => {
 
 	return useMutation({
 		mutationFn: async (values: TaskValues) => {
-			const response = await tasksCreateTasks({
+			await tasksCreateTasks({
 				tasks: [
 					{
 						...values,
@@ -28,10 +27,6 @@ export const useCreateTask = () => {
 					},
 				],
 			})
-
-			if (response.status !== 201) {
-				throw new UnexpectedResponse("CreateTasks", response.status, response.data)
-			}
 		},
 		// Waiting for the list keeps the form busy until the new task stands in it.
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.list() }),

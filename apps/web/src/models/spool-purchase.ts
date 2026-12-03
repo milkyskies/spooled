@@ -1,9 +1,13 @@
-import type {
-	SpoolPurchaseChangedEncodedCurrent,
-	SpoolsCorrectSpoolPurchase200Effect,
-} from "@/services/api/_generated/spooled"
+import { Schema } from "effect"
+import type { SpoolsCorrectSpoolPurchase200Effect } from "@/services/api/_generated/spooled"
 
-export type PurchaseFacts = SpoolPurchaseChangedEncodedCurrent
+export const PurchaseFacts = Schema.Struct({
+	shop: Schema.String,
+	purchasedOn: Schema.String,
+	priceYen: Schema.Number,
+	netGrams: Schema.Number,
+})
+export type PurchaseFacts = typeof PurchaseFacts.Type
 
 export type PurchaseEffect = SpoolsCorrectSpoolPurchase200Effect
 

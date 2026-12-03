@@ -15,13 +15,10 @@ export const useImageUpload = (listingId: string) => {
 		setProblem(undefined)
 		setBusy(true)
 
-		try {
-			await put.mutateAsync({ listingId, imageId, picture: await shrinkPicture(file, limits) })
-		} catch (error) {
-			setProblem(pictureProblem(error, 5))
-		} finally {
-			setBusy(false)
-		}
+		await shrinkPicture(file, limits)
+			.then((picture) => put.mutateAsync({ listingId, imageId, picture }))
+			.catch((error: unknown) => setProblem(pictureProblem(error, 5)))
+			.finally(() => setBusy(false))
 	}
 
 	return { busy, problem, upload }

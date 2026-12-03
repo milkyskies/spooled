@@ -7,9 +7,7 @@ import { designKeys } from "@/services/api/design/design-keys"
 import { productKeys } from "@/services/api/product/product-keys"
 import { reportKeys } from "@/services/api/report/report-keys"
 import { spoolKeys } from "@/services/api/spool/spool-keys"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { printJobKeys } from "./print-job-keys"
-import { PrintRefused, refusalOf } from "./print-refused"
 
 interface AnswerVariables {
 	readonly id: string
@@ -28,27 +26,12 @@ export const useAnswerPrintQuestion = () => {
 
 	return useMutation({
 		mutationFn: async ({ id, ...body }: AnswerVariables) => {
-			const response = await printJobsAnswerPrintQuestion(id, body)
+			const answered = await printJobsAnswerPrintQuestion(id, body)
+			const { edit: _edit, ...detail } = answered.print
 
-			// The API also answers 400 and 500, which its OpenAPI file leaves out.
-			const status: number = response.status
-
-			switch (response.status) {
-				case 200: {
-					const { edit: _edit, ...detail } = response.data.print
-
-					return {
-						question: PrintQuestion.fromApi(response.data.question),
-						job: PrintJob.fromApi(detail),
-					}
-				}
-				case 403:
-				case 404:
-				case 409:
-				case 422:
-					throw new PrintRefused(refusalOf(response.data))
-				default:
-					throw new UnexpectedResponse("AnswerPrintQuestion", status, response)
+			return {
+				question: PrintQuestion.fromApi(answered.question),
+				job: PrintJob.fromApi(detail),
 			}
 		},
 		onSuccess: ({ question, job }) => {

@@ -30,13 +30,10 @@ export function PictureEditor(props: PictureEditorProps) {
 		setConfirming(false)
 		setPreparing(true)
 
-		try {
-			await put.mutateAsync({ slug: props.design.slug, picture: await shrinkPicture(file, limits) })
-		} catch (error) {
-			setProblem(pictureProblem(error, 2))
-		} finally {
-			setPreparing(false)
-		}
+		await shrinkPicture(file, limits)
+			.then((picture) => put.mutateAsync({ slug: props.design.slug, picture }))
+			.catch((error: unknown) => setProblem(pictureProblem(error, 2)))
+			.finally(() => setPreparing(false))
 	}
 
 	const handleChange = (event: ChangeEvent<HTMLInputElement>) => {

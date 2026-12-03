@@ -7,8 +7,8 @@ export const getAlertOverviewQueryOptions = () =>
 	queryOptions({
 		queryKey: alertKeys.overview(),
 		queryFn: async () => {
-			const response = await alertsGetAlertOverview()
+			const body = await alertsGetAlertOverview()
 
-			return AlertOverview.fromApi(response.data)
+			return AlertOverview.fromApi(body)
 		},
 	})

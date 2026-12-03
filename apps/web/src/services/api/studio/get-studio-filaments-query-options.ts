@@ -6,11 +6,9 @@ export const getStudioFilamentsQueryOptions = () =>
 	queryOptions({
 		queryKey: studioKeys.filaments(),
 		queryFn: async () => {
-			const response = await filamentsListStudioFilaments()
+			const body = await filamentsListStudioFilaments()
 
-			if (response.status !== 200) throw new Error("spooled could not list its studio filaments")
-
-			return response.data.map((entry) => entry.name)
+			return body.map((entry) => entry.name)
 		},
 		staleTime: 1000 * 60,
 	})

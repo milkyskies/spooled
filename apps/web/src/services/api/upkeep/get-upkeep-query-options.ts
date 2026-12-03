@@ -7,8 +7,8 @@ export const getUpkeepQueryOptions = () =>
 	queryOptions({
 		queryKey: upkeepKeys.all,
 		queryFn: async () => {
-			const response = await upkeepGetUpkeep()
+			const body = await upkeepGetUpkeep()
 
-			return Upkeep.fromApi(response.data)
+			return Upkeep.fromApi(body)
 		},
 	})

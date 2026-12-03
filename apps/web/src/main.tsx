@@ -27,6 +27,7 @@ void requestPersistentStorage(navigator.storage)
 const rootElement = document.getElementById("app")
 
 if (!rootElement) {
+	// biome-ignore lint/plugin: the app cannot start without index.html's root element, and nothing runs above this file to catch a failure.
 	throw new Error("Root element #app not found")
 }
 

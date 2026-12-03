@@ -5,7 +5,8 @@ import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
 import { Button } from "@/features/shared/ui/button"
 import type { Design } from "@/models/design"
-import { AlreadyTaken } from "@/services/api/already-taken"
+import { failureText } from "@/models/failure"
+import { failureOfError, isConflict } from "@/services/api/api-failure"
 import { useRenameDesign } from "@/services/api/design/use-rename-design"
 
 interface RenameDesignProps {
@@ -21,9 +22,9 @@ const slugPattern = /^[a-z0-9]+(-[a-z0-9]+)*$/u
 const problemOf = (error: Error | null): string | undefined => {
 	if (!error) return undefined
 
-	return error instanceof AlreadyTaken
+	return isConflict(error)
 		? "Another design has this slug."
-		: "The design was not renamed. Try again."
+		: `The design was not renamed. ${failureText(failureOfError(error))}`
 }
 
 function RenameForm(props: RenameFormProps) {

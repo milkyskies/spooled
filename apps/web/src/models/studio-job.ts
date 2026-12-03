@@ -1,4 +1,4 @@
-import { type DriverFailure, driverFailureFromApi } from "@/models/driver-failure"
+import type { Failure } from "@/models/failure"
 import type { StudioJobEncoded, StudioPresetsEncoded } from "@/services/api/_generated/spooled"
 
 export type StudioSlot = "A1" | "A2" | "A3" | "A4" | "Ext"
@@ -37,7 +37,7 @@ export interface StudioJob {
 	readonly state: "pending" | "confirmed" | "failed"
 	readonly presets: ReadonlyArray<string>
 	readonly slot: StudioSlot | undefined
-	readonly error: DriverFailure | undefined
+	readonly error: Failure | undefined
 }
 
 export const studioJobFromApi = (dto: StudioJobEncoded): StudioJob => ({
@@ -45,7 +45,7 @@ export const studioJobFromApi = (dto: StudioJobEncoded): StudioJob => ({
 	state: dto.state,
 	presets: dto.presets,
 	slot: dto.slot ?? undefined,
-	error: dto.error === null ? undefined : driverFailureFromApi(dto.error),
+	error: dto.error ?? undefined,
 })
 
 export interface StudioPresets {
@@ -60,7 +60,7 @@ export const studioPresetsFromApi = (dto: StudioPresetsEncoded): StudioPresets =
 export type StudioConnection =
 	| { readonly kind: "connected"; readonly presets: StudioPresets }
 	| { readonly kind: "not-connected" }
-	| { readonly kind: "unreadable"; readonly failure: DriverFailure }
+	| { readonly kind: "unreadable"; readonly failure: Failure }
 
 // The job a button started: the server keeps one Studio job at a time, so a button owns the latest job only when it asked for the same thing.
 export const isJobOf = (job: StudioJob, target: StudioTarget): boolean => {

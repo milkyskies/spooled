@@ -1,3 +1,4 @@
+import { Option } from "effect"
 import { momentText } from "@/features/prints/print-detail-wording"
 import {
 	gramsText,
@@ -16,7 +17,8 @@ import type {
 	SpoolWeightChange,
 	StockChange,
 } from "@/models/print-job-edit"
-import { type PrintRefusal, PrintRefused } from "@/services/api/print-job/print-refused"
+import { ApiFailure, failureOfError } from "@/services/api/api-failure"
+import { type PrintRefusal, refusalOf } from "@/services/api/print-job/print-refused"
 
 interface Named {
 	readonly key: string
@@ -188,7 +190,7 @@ const refusalText = (refusal: PrintRefusal, names: EditNames): ProblemText => {
 			return { title: "Not saved. This link is for another print.", lines: [] }
 		case "already-answered":
 			return {
-				title: `This print was already answered: ${refusal.question.answer === "good" ? "good" : "went wrong"}.`,
+				title: `This print was already answered: ${refusal.good ? "good" : "went wrong"}.`,
 				lines: [],
 			}
 		case "not-found":
@@ -201,10 +203,21 @@ const refusalText = (refusal: PrintRefusal, names: EditNames): ProblemText => {
 	}
 }
 
+const refusalOfError = (error: Error | null): Option.Option<PrintRefusal> =>
+	error instanceof ApiFailure ? refusalOf(error.failure) : Option.none()
+
 export const saveProblem = (error: Error, names: EditNames): ProblemText =>
-	error instanceof PrintRefused
-		? refusalText(error.refusal, names)
-		: { title: "Not saved. Try again.", lines: [] }
+	Option.match(refusalOfError(error), {
+		onSome: (refusal) => refusalText(refusal, names),
+		onNone: () => {
+			const failure = failureOfError(error)
+
+			return {
+				title: `Not saved. ${failure.message}`,
+				lines: failure.fix === undefined ? [] : [failure.fix],
+			}
+		},
+	})
 
 export const isStale = (error: Error | null) =>
-	error instanceof PrintRefused && error.refusal.kind === "changed"
+	Option.exists(refusalOfError(error), (refusal) => refusal.kind === "changed")

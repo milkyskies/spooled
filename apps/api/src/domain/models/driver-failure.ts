@@ -33,7 +33,7 @@ export const DriverFailure = Schema.Struct({
 }).annotate({ identifier: "DriverFailure" })
 export type DriverFailure = typeof DriverFailure.Type
 
-const categoryOf = (kind: DriverFailureKind): FailureCategory => {
+export const categoryOf = (kind: DriverFailureKind): FailureCategory => {
 	switch (kind) {
 		case "BadRequest":
 			return "invalid"
@@ -64,6 +64,10 @@ const categoryOf = (kind: DriverFailureKind): FailureCategory => {
 export class DriverFailed extends Data.TaggedError("DriverFailed")<{
 	readonly failure: DriverFailure
 }> {
+	get kind() {
+		return this.failure.kind
+	}
+
 	override get message() {
 		return this.failure.message
 	}

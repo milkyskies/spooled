@@ -7,8 +7,8 @@ export const getCashTotalQueryOptions = () =>
 	queryOptions({
 		queryKey: reportKeys.cash(),
 		queryFn: async () => {
-			const response = await reportsGetCashTotal()
+			const body = await reportsGetCashTotal()
 
-			return CashTotal.fromApi(response.data)
+			return CashTotal.fromApi(body)
 		},
 	})

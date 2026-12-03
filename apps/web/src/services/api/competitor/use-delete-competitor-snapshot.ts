@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { competitorsDeleteCompetitorSnapshot } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { competitorKeys } from "./competitor-keys"
 
 interface DeleteCompetitorSnapshotVariables {
@@ -13,13 +12,9 @@ export const useDeleteCompetitorSnapshot = () => {
 
 	return useMutation({
 		mutationFn: async (variables: DeleteCompetitorSnapshotVariables) => {
-			const response = await competitorsDeleteCompetitorSnapshot(variables.id)
+			const body = await competitorsDeleteCompetitorSnapshot(variables.id)
 
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("DeleteCompetitorSnapshot", response.status, response.data)
-			}
-
-			return response.data
+			return body
 		},
 		onSettled: (_data, _error, variables) =>
 			queryClient.invalidateQueries({ queryKey: competitorKeys.ofListing(variables.listingId) }),

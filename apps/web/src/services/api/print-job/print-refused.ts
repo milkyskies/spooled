@@ -1,68 +1,63 @@
-import { PrintQuestion } from "@/models/print-question"
-import type {
-	printJobsAnswerPrintQuestionResponseError,
-	printJobsUpdatePrintJobResponseError,
-	StockAlreadyGoneEncodedShortagesItem,
-} from "@/services/api/_generated/spooled"
+import { Option, Schema } from "effect"
+import { detailOf, type Failure } from "@/models/failure"
+
+const Shortages = Schema.Array(Schema.Struct({ productSku: Schema.String, missing: Schema.Number }))
+const ProductSkus = Schema.Array(Schema.String)
+const AnsweredQuestion = Schema.Struct({ answer: Schema.NullOr(Schema.String) })
 
 export type PrintRefusal =
 	| { readonly kind: "changed" }
 	| { readonly kind: "ends-before-start" }
 	| {
 			readonly kind: "stock-gone"
-			readonly shortages: ReadonlyArray<StockAlreadyGoneEncodedShortagesItem>
+			readonly shortages: ReadonlyArray<{ readonly productSku: string; readonly missing: number }>
 	  }
 	| { readonly kind: "set-result"; readonly productSkus: ReadonlyArray<string> }
 	| { readonly kind: "nozzle-does-not-fit" }
 	| { readonly kind: "wrong-link" }
-	| { readonly kind: "already-answered"; readonly question: PrintQuestion }
+	| { readonly kind: "already-answered"; readonly good: boolean }
 	| {
 			readonly kind: "not-found"
 			readonly what: "print" | "question" | "spool" | "nozzle" | "build plate"
 	  }
 
-export class PrintRefused extends Error {
-	override readonly name = "PrintRefused"
-
-	constructor(readonly refusal: PrintRefusal) {
-		super(`The print did not change: ${refusal.kind}`)
-	}
-}
-
-export const refusalOf = (
-	body:
-		| printJobsUpdatePrintJobResponseError["data"]
-		| printJobsAnswerPrintQuestionResponseError["data"],
-): PrintRefusal => {
-	switch (body._tag) {
+// A kind this screen has no words of its own for answers None, so the screen shows the failure's own message and fix.
+export const refusalOf = (failure: Failure): Option.Option<PrintRefusal> => {
+	switch (failure.kind) {
 		case "PrintJobChanged":
-			return { kind: "changed" }
+			return Option.some({ kind: "changed" })
 		case "PrintEndsBeforeStart":
-			return { kind: "ends-before-start" }
+			return Option.some({ kind: "ends-before-start" })
 		case "StockAlreadyGone":
-			return { kind: "stock-gone", shortages: body.shortages }
+			return Option.map(detailOf(failure, "shortages", Shortages), (shortages) => ({
+				kind: "stock-gone",
+				shortages,
+			}))
 		case "SetResultLocked":
-			return { kind: "set-result", productSkus: body.productSkus }
+			return Option.map(detailOf(failure, "productSkus", ProductSkus), (productSkus) => ({
+				kind: "set-result",
+				productSkus,
+			}))
 		case "NozzleDoesNotFit":
-			return { kind: "nozzle-does-not-fit" }
+			return Option.some({ kind: "nozzle-does-not-fit" })
 		case "PrintQuestionRefused":
-			return { kind: "wrong-link" }
+			return Option.some({ kind: "wrong-link" })
 		case "PrintQuestionAnswered":
-			return { kind: "already-answered", question: PrintQuestion.fromApi(body.question) }
+			return Option.map(detailOf(failure, "question", AnsweredQuestion), ({ answer }) => ({
+				kind: "already-answered",
+				good: answer === "good",
+			}))
 		case "PrintQuestionNotFound":
-			return { kind: "not-found", what: "question" }
+			return Option.some({ kind: "not-found", what: "question" })
 		case "PrintJobNotFound":
-			return { kind: "not-found", what: "print" }
+			return Option.some({ kind: "not-found", what: "print" })
 		case "SpoolNotFound":
-			return { kind: "not-found", what: "spool" }
+			return Option.some({ kind: "not-found", what: "spool" })
 		case "NozzleNotFound":
-			return { kind: "not-found", what: "nozzle" }
+			return Option.some({ kind: "not-found", what: "nozzle" })
 		case "BedNotFound":
-			return { kind: "not-found", what: "build plate" }
-		default: {
-			const exhaustive: never = body
-
-			return exhaustive
-		}
+			return Option.some({ kind: "not-found", what: "build plate" })
+		default:
+			return Option.none()
 	}
 }

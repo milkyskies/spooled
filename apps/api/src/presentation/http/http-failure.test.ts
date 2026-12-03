@@ -4,24 +4,11 @@ import { Effect, Layer, Ref, Schema } from "effect"
 import { HttpRouter } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
 import { memoryFailureLog } from "../../application/use-case/fake-failure-log"
-import { Failure, type FailureCategory, failureOf } from "../../domain/models/failure"
+import { Failure, failureOf } from "../../domain/models/failure"
 import { failureSamples } from "../../domain/models/failure-samples"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { Api } from "./api"
-import { FailureResponses, FailureResponsesLive, httpFailure } from "./http-failure"
-
-const statusOf: Record<FailureCategory, number> = {
-	invalid: 400,
-	forbidden: 403,
-	missing: 404,
-	conflict: 409,
-	tooLarge: 413,
-	unsupported: 415,
-	refused: 422,
-	broken: 500,
-	upstream: 502,
-	unavailable: 503,
-}
+import { FailureResponses, FailureResponsesLive, httpFailure, statusOf } from "./http-failure"
 
 const ProbeApi = HttpApi.make("probe")
 	.add(
@@ -96,7 +83,9 @@ describe("HTTP failure answers", () => {
 					sample.category === "upstream" ||
 					sample.category === "unavailable"
 
-				expect(kept.map(({ failure }) => failure.kind)).toStrictEqual(looked ? [sample._tag] : [])
+				expect(kept.map(({ failure }) => failure.kind)).toStrictEqual(
+					looked ? [failureOf(sample).kind] : [],
+				)
 			}).pipe(Effect.scoped),
 	)
 

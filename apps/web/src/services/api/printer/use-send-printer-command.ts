@@ -11,22 +11,6 @@ import {
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
 
-// The server's refusal, in words for the owner.
-export class CommandRefused extends Error {
-	override readonly name = "CommandRefused"
-}
-
-const refusalOf = (data: { _tag: string; reason?: string }) => {
-	switch (data._tag) {
-		case "PrinterControlNotSetUp":
-			return "Printer control is not set up"
-		case "PrinterCommandWaiting":
-			return "Another command is still waiting for the printer"
-		default:
-			return data.reason ?? "The printer refused the command"
-	}
-}
-
 const call = (order: PrinterOrder) => {
 	switch (order.kind) {
 		case "pause":
@@ -42,13 +26,8 @@ const call = (order: PrinterOrder) => {
 	}
 }
 
-export const sendPrinterCommand = async (order: PrinterOrder): Promise<PrinterCommand> => {
-	const response = await call(order)
-
-	if (response.status !== 200) throw new CommandRefused(refusalOf(response.data))
-
-	return printerCommandFromApi(response.data)
-}
+export const sendPrinterCommand = async (order: PrinterOrder): Promise<PrinterCommand> =>
+	printerCommandFromApi(await call(order))
 
 export const useSendPrinterCommand = createMutationHook<PrinterCommand, PrinterOrder>({
 	mutationFn: sendPrinterCommand,

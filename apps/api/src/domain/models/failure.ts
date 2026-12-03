@@ -44,6 +44,8 @@ export type FailureCategory = typeof FailureCategory.Type
 // Every error that can end a request carries this, so turning it into a Failure needs no list of kinds and a new error without it does not compile at the boundary.
 export interface Failing {
 	readonly _tag: string
+	// An error that only carries a failure from elsewhere, such as the Studio driver's, names that failure's kind instead of its own tag.
+	readonly kind?: string
 	readonly message: string
 	readonly category: FailureCategory
 	readonly retry: Retry
@@ -74,7 +76,7 @@ export const failureOf = (error: Failing): Failure => {
 	const detail = error.detail ?? fieldsOf(error)
 
 	return {
-		kind: error._tag,
+		kind: error.kind ?? error._tag,
 		message: error.message,
 		retry: error.retry,
 		...(error.fix === undefined ? {} : { fix: error.fix }),

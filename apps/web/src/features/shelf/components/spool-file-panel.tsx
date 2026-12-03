@@ -5,7 +5,9 @@ import { Button } from "@/features/shared/ui/button"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import { confirmText, decodeSpoolFile, importCountsText } from "@/features/shelf/spool-file"
 import { cn } from "@/lib/utils"
+import { failureText } from "@/models/failure"
 import type { SpoolImportPreview, SpoolImportRow } from "@/models/spool-import"
+import { failureOfError } from "@/services/api/api-failure"
 import { downloadSpoolExport } from "@/services/api/spool/download-spool-export"
 import { useConfirmSpoolImport } from "@/services/api/spool/use-confirm-spool-import"
 import { usePreviewSpoolImport } from "@/services/api/spool/use-preview-spool-import"
@@ -96,11 +98,9 @@ export function SpoolFilePanel() {
 	const exportFile = async () => {
 		setProblem(undefined)
 
-		try {
-			await downloadSpoolExport()
-		} catch {
-			setProblem("The file could not be made. Try again.")
-		}
+		await downloadSpoolExport().catch((error: unknown) =>
+			setProblem(`The file could not be made. ${failureText(failureOfError(error))}`),
+		)
 	}
 
 	const chooseFile = async (file: File) => {

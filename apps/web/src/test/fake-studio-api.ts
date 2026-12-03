@@ -20,6 +20,12 @@ const unreachable: DriverFailure = {
 	retry: "safe",
 }
 
+const notSetUp = {
+	kind: "PrinterControlNotSetUp",
+	message: "Printer control is not set up",
+	retry: "after-fix",
+}
+
 // Answers the Studio routes the way the API does: a job starts pending and the test settles it.
 export class FakeStudioApi {
 	connection: Connection = "connected"
@@ -30,6 +36,7 @@ export class FakeStudioApi {
 	readonly sent: Array<Sent> = []
 
 	settle(outcome: { readonly failure: DriverFailure } | "confirmed") {
+		// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 		if (this.job === null) throw new Error("No job to settle")
 
 		this.job = {
@@ -66,10 +73,9 @@ export class FakeStudioApi {
 					this.studioFilaments.map((name) => ({ name })),
 				)
 			case "/api/studio/presets":
-				if (this.connection === "not-set-up") return json(503, { _tag: "PrinterControlNotSetUp" })
+				if (this.connection === "not-set-up") return json(503, notSetUp)
 
-				if (this.connection === "unreachable")
-					return json(502, { _tag: "StudioPresetsUnreadable", error: unreachable })
+				if (this.connection === "unreachable") return json(503, unreachable)
 
 				return json(200, { listed: [], held: [], leftOver: this.leftOver })
 			default:
@@ -78,10 +84,10 @@ export class FakeStudioApi {
 	}
 
 	private start(path: string, body: unknown) {
-		if (this.connection === "not-set-up") return json(503, { _tag: "PrinterControlNotSetUp" })
+		if (this.connection === "not-set-up") return json(503, notSetUp)
 
 		if (this.refusal !== undefined)
-			return json(409, { _tag: "StudioJobRefused", reason: this.refusal })
+			return json(409, { kind: "StudioJobRefused", message: this.refusal, retry: "after-fix" })
 
 		const job = this.jobFor(path, body)
 

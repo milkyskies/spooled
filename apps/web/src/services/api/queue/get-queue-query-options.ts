@@ -7,9 +7,9 @@ export const getQueueQueryOptions = () =>
 	queryOptions({
 		queryKey: queueKeys.list(),
 		queryFn: async () => {
-			const response = await queueListQueue()
+			const body = await queueListQueue()
 
-			return response.data.map(QueueEntry.fromApi)
+			return body.map(QueueEntry.fromApi)
 		},
 		refetchInterval: 1000 * 30,
 	})

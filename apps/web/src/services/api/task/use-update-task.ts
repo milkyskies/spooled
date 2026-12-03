@@ -3,7 +3,6 @@ import { tasksUpdateTask } from "@/services/api/_generated/spooled"
 import { designKeys } from "@/services/api/design/design-keys"
 import { plateKeys } from "@/services/api/plate/plate-keys"
 import { queueKeys } from "@/services/api/queue/queue-keys"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { taskKeys } from "./task-keys"
 import type { TaskValues } from "./use-create-task"
 
@@ -20,7 +19,7 @@ export const useUpdateTask = () => {
 
 	return useMutation({
 		mutationFn: async (variables: UpdateTaskVariables) => {
-			const response = await tasksUpdateTask(variables.id, {
+			await tasksUpdateTask(variables.id, {
 				...(variables.values && {
 					...variables.values,
 					designSlug: variables.values.designSlug ?? null,
@@ -30,10 +29,6 @@ export const useUpdateTask = () => {
 				}),
 				...(variables.beforeTaskId !== undefined && { beforeTaskId: variables.beforeTaskId }),
 			})
-
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("UpdateTask", response.status, response.data)
-			}
 		},
 		// Waiting for the list keeps the form busy until the change stands in it.
 		onSettled: () => {

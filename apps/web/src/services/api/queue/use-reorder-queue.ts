@@ -1,7 +1,6 @@
 import { createOptimisticMutationHook } from "@/lib/query/create-optimistic-mutation-hook"
 import { QueueEntry } from "@/models/queue-entry"
 import { queueUpdateQueueEntry } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { queueKeys } from "./queue-keys"
 
 export interface PriorityChange {
@@ -45,15 +44,11 @@ export const useReorderQueue = createOptimisticMutationHook<
 	ReadonlyArray<QueueEntry> | undefined
 >({
 	mutationFn: async (variables) => {
-		const responses = await Promise.all(
+		await Promise.all(
 			variables.changes.map((change) =>
 				queueUpdateQueueEntry(change.id, { priority: change.priority }),
 			),
 		)
-
-		const failed = responses.find((response) => response.status !== 200)
-
-		if (failed) throw new UnexpectedResponse("UpdateQueueEntry", failed.status, failed.data)
 	},
 	optimistic: {
 		cancelQueries: [queueKeys.list()],

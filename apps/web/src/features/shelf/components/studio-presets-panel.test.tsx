@@ -10,7 +10,6 @@ vi.mock("@/config/env", () => ({ env: { VITE_API_URL: "" } }))
 
 vi.mock("@/services/api/api-key", () => ({
 	apiKeyStore: { getSnapshot: () => ({ kind: "present", key: "test" }), refuse: () => {} },
-	ApiKeyRefused: class extends Error {},
 }))
 
 let api: FakeStudioApi
@@ -110,7 +109,7 @@ describe("Sync presets to Studio", () => {
 
 		await userEvent.click(await syncButton())
 
-		expect(await screen.findByText("spooled lists no studio filaments to import")).toBeDefined()
+		expect(await screen.findByText("spooled lists no studio filaments to import.")).toBeDefined()
 	})
 })
 

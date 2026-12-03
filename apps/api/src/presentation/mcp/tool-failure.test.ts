@@ -124,7 +124,7 @@ describe("MCP failure answers", () => {
 
 				expect(
 					kept.map(({ source, context, failure }) => [source, context, failure.kind]),
-				).toStrictEqual(looked ? [["mcp", { tool: "Fail" }, sample._tag]] : [])
+				).toStrictEqual(looked ? [["mcp", { tool: "Fail" }, failureOf(sample).kind]] : [])
 			}).pipe(Effect.scoped),
 	)
 

@@ -1,33 +1,41 @@
-import type { PurchaseAnswer } from "@/models/spool-purchase"
-import type {
-	spoolsCorrectSpoolPurchaseResponse,
-	spoolsPreviewSpoolPurchaseResponse,
-} from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
+import { Option, Schema } from "effect"
+import { detailOf } from "@/models/failure"
+import { type PurchaseAnswer, type PurchaseEffect, PurchaseFacts } from "@/models/spool-purchase"
+import { ApiFailure } from "@/services/api/api-failure"
 
-type PurchaseResponse = spoolsCorrectSpoolPurchaseResponse | spoolsPreviewSpoolPurchaseResponse
+const Grams = Schema.Number
 
-export const purchaseAnswerOf = (operation: string, response: PurchaseResponse): PurchaseAnswer => {
-	switch (response.status) {
-		case 200:
-			return {
-				kind: "effect",
-				effect: "effect" in response.data ? response.data.effect : response.data,
-			}
-		case 409:
-			return { kind: "changed", current: response.data.current }
-		case 422:
-			return {
-				kind: "below-remaining",
-				netGrams: response.data.netGrams,
-				remainingGrams: response.data.remainingGrams,
-			}
-		case 404:
-			throw new UnexpectedResponse(operation, response.status, response.data)
-		default: {
-			const _exhaustive: never = response
+// A conflict or a refusal is an answer the form shows in its own words; any other failure stays a failure.
+const answerOfFailure = (error: unknown): Option.Option<PurchaseAnswer> => {
+	if (!(error instanceof ApiFailure)) return Option.none()
 
-			return _exhaustive
-		}
+	const { failure } = error
+
+	switch (failure.kind) {
+		case "SpoolPurchaseChanged":
+			return Option.map(detailOf(failure, "current", PurchaseFacts), (current) => ({
+				kind: "changed",
+				current,
+			}))
+		case "NetGramsBelowRemaining":
+			return Option.zipWith(
+				detailOf(failure, "netGrams", Grams),
+				detailOf(failure, "remainingGrams", Grams),
+				(netGrams, remainingGrams) => ({ kind: "below-remaining", netGrams, remainingGrams }),
+			)
+		default:
+			return Option.none()
 	}
 }
+
+export const purchaseAnswerOf = (
+	request: Promise<PurchaseEffect | { readonly effect: PurchaseEffect }>,
+) =>
+	request.then(
+		(body): PurchaseAnswer => ({ kind: "effect", effect: "effect" in body ? body.effect : body }),
+		(error: unknown) =>
+			Option.match(answerOfFailure(error), {
+				onSome: (answer) => answer,
+				onNone: () => Promise.reject(error),
+			}),
+	)

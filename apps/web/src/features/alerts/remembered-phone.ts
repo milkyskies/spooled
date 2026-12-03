@@ -1,3 +1,4 @@
+import { Result } from "effect"
 import { useSyncExternalStore } from "react"
 
 const storageKey = "spooled.alertPhoneId"
@@ -5,20 +6,11 @@ const storageKey = "spooled.alertPhoneId"
 const listeners = new Set<() => void>()
 
 // Storage can be unavailable, as in a private window. The page then works without knowing which phone it is on.
-const read = () => {
-	try {
-		return window.localStorage.getItem(storageKey) ?? undefined
-	} catch {
-		return undefined
-	}
-}
+const read = () =>
+	Result.getOrUndefined(Result.try(() => window.localStorage.getItem(storageKey) ?? undefined))
 
 const write = (change: (storage: Storage) => void) => {
-	try {
-		change(window.localStorage)
-	} catch {
-		return
-	}
+	if (Result.isFailure(Result.try(() => change(window.localStorage)))) return
 
 	for (const listener of listeners) listener()
 }

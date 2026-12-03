@@ -7,9 +7,9 @@ export const getSlotMismatchesQueryOptions = () =>
 	queryOptions({
 		queryKey: printerSlotKeys.mismatches(),
 		queryFn: async () => {
-			const response = await printerSlotsGetSlotMismatches()
+			const body = await printerSlotsGetSlotMismatches()
 
-			return response.data.map(SlotMismatch.fromApi)
+			return body.map(SlotMismatch.fromApi)
 		},
 		refetchInterval: 1000 * 30,
 	})

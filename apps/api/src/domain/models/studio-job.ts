@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { DriverFailure } from "./driver-failure"
+import { categoryOf, DriverFailure } from "./driver-failure"
 import { PrinterCommandState } from "./printer-command"
 import { SlotName } from "./printer-slot"
 
@@ -91,7 +91,17 @@ export class StudioPresetsUnreadable extends Schema.TaggedError<StudioPresetsUnr
 	"StudioPresetsUnreadable",
 	{ error: DriverFailure },
 ) {
-	readonly category = "upstream"
+	get kind() {
+		return this.error.kind
+	}
+
+	get category() {
+		return categoryOf(this.error.kind)
+	}
+
+	get detail() {
+		return this.error.detail
+	}
 
 	get retry() {
 		return this.error.retry

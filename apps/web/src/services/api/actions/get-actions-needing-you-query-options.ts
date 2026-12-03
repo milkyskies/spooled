@@ -7,9 +7,9 @@ export const getActionsNeedingYouQueryOptions = () =>
 	queryOptions({
 		queryKey: actionKeys.needingYou(),
 		queryFn: async () => {
-			const response = await actionsListActions({ states: ["gave_up"] })
+			const body = await actionsListActions({ states: ["gave_up"] })
 
-			return response.data.map(Action.fromApi)
+			return body.map(Action.fromApi)
 		},
 		refetchInterval: 1000 * 30,
 	})

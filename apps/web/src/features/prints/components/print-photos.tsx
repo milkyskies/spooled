@@ -71,28 +71,24 @@ export function PrintPhotos(props: PrintPhotosProps) {
 	const send = async (photo: Blob) => {
 		setProblem(undefined)
 
-		try {
-			await add.mutateAsync({ id: props.id, photo })
-			setWaiting(undefined)
-		} catch (error) {
-			setProblem(photoProblem(error))
-		}
+		await add.mutateAsync({ id: props.id, photo }).then(
+			() => setWaiting(undefined),
+			(error: unknown) => setProblem(photoProblem(error)),
+		)
 	}
 
 	const take = async (file: File) => {
 		setProblem(undefined)
 		setPreparing(true)
 
-		try {
-			const photo = await shrinkPicture(file, printPhotoLimits)
+		await shrinkPicture(file, printPhotoLimits)
+			.then((photo) => {
+				setWaiting({ photo, url: URL.createObjectURL(photo) })
 
-			setWaiting({ photo, url: URL.createObjectURL(photo) })
-			await send(photo)
-		} catch (error) {
-			setProblem(photoProblem(error))
-		} finally {
-			setPreparing(false)
-		}
+				return send(photo)
+			})
+			.catch((error: unknown) => setProblem(photoProblem(error)))
+			.finally(() => setPreparing(false))
 	}
 
 	const handleChange = (event: ChangeEvent<HTMLInputElement>) => {

@@ -9,7 +9,7 @@ import {
 import { examplePrintJob } from "@/features/prints/example-print-job"
 import { namesFor, spoolChoiceText } from "@/features/prints/spool-names"
 import { PrintJobEdit } from "@/models/print-job-edit"
-import { PrintRefused, refusalOf } from "@/services/api/print-job/print-refused"
+import { ApiFailure } from "@/services/api/api-failure"
 
 const spoolId = "019ab000-0000-7000-8000-00000000000a"
 
@@ -94,29 +94,47 @@ describe("the history", () => {
 
 describe("a save that did not work", () => {
 	test("counts the items that are gone", () => {
-		const refused = new PrintRefused(
-			refusalOf({ _tag: "StockAlreadyGone", shortages: [{ productSku: "HOOK-1", missing: 2 }] }),
-		)
+		const refused = new ApiFailure(422, {
+			kind: "StockAlreadyGone",
+			message: "Some items are no longer in stock",
+			retry: "after-fix",
+			detail: { shortages: [{ productSku: "HOOK-1", missing: 2 }] },
+		})
 
 		expect(saveProblem(refused, names).lines).toEqual(["Wall hook, 2 missing"])
 		expect(isStale(refused)).toBe(false)
 	})
 
 	test("names the products of a set whose result stays", () => {
-		const refused = new PrintRefused(
-			refusalOf({ _tag: "SetResultLocked", productSkus: ["HOOK-1"] }),
-		)
+		const refused = new ApiFailure(409, {
+			kind: "SetResultLocked",
+			message: "The set result is locked",
+			retry: "never",
+			detail: { productSkus: ["HOOK-1"] },
+		})
 
 		expect(saveProblem(refused, names).lines).toEqual(["Wall hook"])
 	})
 
 	test("tells a print that changed from a save that failed", () => {
-		const changed = new PrintRefused(
-			refusalOf({ _tag: "PrintJobChanged", id: "019ab000-0000-7000-8000-000000000001" }),
-		)
+		const changed = new ApiFailure(409, {
+			kind: "PrintJobChanged",
+			message: "The print changed since it was read",
+			retry: "after-fix",
+		})
+		const broken = new ApiFailure(500, {
+			kind: "Bug",
+			message: "spooled hit a bug and could not finish",
+			retry: "after-fix",
+			fix: "The failure log has the details",
+		})
 
 		expect(isStale(changed)).toBe(true)
-		expect(saveProblem(new Error("offline"), names).title).toBe("Not saved. Try again.")
+		expect(isStale(broken)).toBe(false)
+		expect(saveProblem(broken, names)).toEqual({
+			title: "Not saved. spooled hit a bug and could not finish",
+			lines: ["The failure log has the details"],
+		})
 	})
 })
 
