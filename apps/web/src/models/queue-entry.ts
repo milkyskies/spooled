@@ -42,7 +42,10 @@ export class QueueEntry extends Data.Class<{
 	readonly priority: number
 	readonly status: QueueStatus
 	readonly notes: string | undefined
+	readonly estimatedStartAt: Date
 	readonly estimatedFinishAt: Date
+	// True while the print on the printer is paused or the printer is not reporting, so the times rest on its last report.
+	readonly fromLastReport: boolean
 	readonly late: boolean
 	// Undefined for a run without a plate, which has nothing to check.
 	readonly readiness: Readiness | undefined
@@ -69,7 +72,9 @@ export class QueueEntry extends Data.Class<{
 			priority: dto.priority,
 			status: dto.status,
 			notes: dto.notes ?? undefined,
+			estimatedStartAt: new Date(dto.estimatedStartAt),
 			estimatedFinishAt: new Date(dto.estimatedFinishAt),
+			fromLastReport: dto.fromLastReport,
 			late: dto.late,
 			...checkedFields(dto),
 		})

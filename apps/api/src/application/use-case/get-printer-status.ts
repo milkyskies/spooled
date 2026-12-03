@@ -9,23 +9,15 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { entryOnPrinter } from "../../domain/services/run-on-printer"
 import { describeFaults } from "./describe-faults"
 import { readQueue } from "./read-queue"
 import { readRunSlotLines } from "./read-run-slot-lines"
 
-const printingEntry = ({ state, plate }: PrinterReading) =>
-	Effect.gen(function* () {
-		const isOnThePrinter = state === "printing" || state === "paused"
-
-		if (!isOnThePrinter || Option.isNone(plate)) return Option.none()
-
-		const entry = (yield* readQueue).find(
-			(queued) =>
-				queued.status === "printing" && Option.exists(queued.plateName, (n) => n === plate.value),
-		)
-
-		return Option.fromNullishOr(entry?.id)
-	})
+const printingEntry = (reading: PrinterReading) =>
+	Effect.map(readQueue, (entries) =>
+		Option.map(entryOnPrinter(reading, entries), (entry) => entry.id),
+	)
 
 // The slots are read as they are now, so a spool swapped during the print changes the lines.
 const slotLinesOfPrinting = ({ state }: PrinterReading) =>

@@ -121,6 +121,7 @@ describe("queue order", () => {
 				entry("a4", { minutes: 60 }),
 			].map((each) => checkEntry(each, Option.none())),
 			now,
+			Option.none(),
 			nothingFitted,
 			() => [],
 		)
@@ -144,8 +145,13 @@ describe("queue order", () => {
 				bedType: Option.some("Textured PEI Plate"),
 			})
 		const changes = (record: QueueEntryRecord, setup: CurrentSetup) =>
-			estimateQueue([checkEntry(record, Option.none())], new Date(0), setup, () => [])[0]
-				?.setupChanges
+			estimateQueue(
+				[checkEntry(record, Option.none())],
+				new Date(0),
+				Option.none(),
+				setup,
+				() => [],
+			)[0]?.setupChanges
 		const fitted: CurrentSetup = {
 			leftDiameterMm: Option.some(0.4),
 			rightDiameterMm: Option.some(0.6),
