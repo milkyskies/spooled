@@ -45,10 +45,17 @@ const entry = (suffix: string, plateName: string, minutes: number, status: Queue
 const rainCover = entry("a1", "rain-cover", 169, "printing")
 const bellLever = entry("a2", "bell-lever", 60, "queued")
 
-const reading = (state: PrinterState, remainingMinutes: Option.Option<number>) =>
+const reading = (
+	state: PrinterState,
+	remainingMinutes: Option.Option<number>,
+	{
+		plate = "rain-cover",
+		reportedAt = now,
+	}: { readonly plate?: string; readonly reportedAt?: Date } = {},
+) =>
 	new PrinterReading({
-		...blankReading({ connected: true, state, updatedAt: Option.some(now) }),
-		plate: Option.some("rain-cover"),
+		...blankReading({ connected: true, state, updatedAt: Option.some(reportedAt) }),
+		plate: Option.some(plate),
 		progressPercent: Option.some(66),
 		remainingMinutes,
 		startedAt: Option.some(startedAt),
@@ -95,12 +102,18 @@ const stored = (progress: number, updatedAt: Date): RunningPrint => ({
 const plan = (
 	printer: PrinterReading,
 	entries: ReadonlyArray<QueueEntryRecord>,
-	running: Option.Option<RunningPrint> = Option.none(),
+	{
+		running = Option.none(),
+		lastPrint = Option.none(),
+	}: {
+		readonly running?: Option.Option<RunningPrint>
+		readonly lastPrint?: Option.Option<PrinterReading>
+	} = {},
 ) =>
 	estimateQueue(
 		entries.map((each) => checkEntry(each, Option.none())),
 		now,
-		runOnPrinter({ reading: printer, entries, running, now }),
+		runOnPrinter({ reading: printer, lastPrint, entries, running, now }),
 		{ leftDiameterMm: Option.none(), rightDiameterMm: Option.none(), bedType: Option.none() },
 		() => [],
 	).map((each) => ({
@@ -162,12 +175,74 @@ describe("the run on the printer", () => {
 		])
 	})
 
-	it("counts the rest of the plate from the stored progress while the printer is not reporting", () => {
+	it("counts the minutes left in the last report from that report while the printer is not reporting", () => {
+		// 50 minutes left at 14:30, so the plate ends at 15:20 although the stored progress says otherwise.
+		const reportedAt = new Date("2026-12-03T14:30:00Z")
+
+		expect(
+			plan(offline, [rainCover, bellLever], {
+				lastPrint: Option.some(reading("printing", Option.some(50), { reportedAt })),
+				running: Option.some(stored(10, reportedAt)),
+			}),
+		).toStrictEqual([
+			{
+				plate: "rain-cover",
+				from: "2026-12-03T12:32:00.000Z",
+				to: "2026-12-03T15:20:00.000Z",
+				fromLastReport: true,
+			},
+			{
+				plate: "bell-lever",
+				from: "2026-12-03T15:20:00.000Z",
+				to: "2026-12-03T16:20:00.000Z",
+				fromLastReport: true,
+			},
+		])
+	})
+
+	it("counts a paused print's last minutes left from now while the printer is not reporting", () => {
+		const reportedAt = new Date("2026-12-03T14:00:00Z")
+
+		expect(
+			plan(offline, [rainCover, bellLever], {
+				lastPrint: Option.some(reading("paused", Option.some(50), { reportedAt })),
+			})[0]?.to,
+		).toBe("2026-12-03T15:32:00.000Z")
+	})
+
+	it("holds the queue for a print started outside it until the printer says it ends", () => {
+		const fromStudio = reading("printing", Option.some(50), { plate: "test-cube" })
+
+		expect(plan(fromStudio, [bellLever])).toStrictEqual([
+			{
+				plate: "bell-lever",
+				from: "2026-12-03T15:32:00.000Z",
+				to: "2026-12-03T16:32:00.000Z",
+				fromLastReport: false,
+			},
+		])
+	})
+
+	it("holds the queue for a print started outside it from the last report while the printer is not reporting", () => {
+		const reportedAt = new Date("2026-12-03T14:30:00Z")
+		const fromStudio = reading("printing", Option.some(50), { plate: "test-cube", reportedAt })
+
+		expect(plan(offline, [bellLever], { lastPrint: Option.some(fromStudio) })).toStrictEqual([
+			{
+				plate: "bell-lever",
+				from: "2026-12-03T15:20:00.000Z",
+				to: "2026-12-03T16:20:00.000Z",
+				fromLastReport: true,
+			},
+		])
+	})
+
+	it("counts the rest of the plate from the stored progress when no report gave minutes left", () => {
 		// 50 % of 169 minutes is 84.5 minutes left at 14:30, so the plate ends at 15:54:30.
 		const lastStored = new Date("2026-12-03T14:30:00Z")
 
 		expect(
-			plan(offline, [rainCover, bellLever], Option.some(stored(50, lastStored))),
+			plan(offline, [rainCover, bellLever], { running: Option.some(stored(50, lastStored)) }),
 		).toStrictEqual([
 			{
 				plate: "rain-cover",
@@ -187,9 +262,9 @@ describe("the run on the printer", () => {
 	it("never ends a silent print before now", () => {
 		const longAgo = new Date("2026-12-03T10:00:00Z")
 
-		expect(plan(offline, [rainCover, bellLever], Option.some(stored(90, longAgo)))[0]?.to).toBe(
-			now.toISOString(),
-		)
+		expect(
+			plan(offline, [rainCover, bellLever], { running: Option.some(stored(90, longAgo)) })[0]?.to,
+		).toBe(now.toISOString())
 	})
 
 	it("starts the queue now when nothing prints", () => {
