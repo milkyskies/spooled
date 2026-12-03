@@ -32,7 +32,9 @@ export const listQueue = (): Effect.Effect<
 		const plates = yield* plateRepository.findAll({})
 		const byId = new Map(plates.map((plate) => [plate.id, plate]))
 		const setups = fittedSetups(books.fitted)
-		const reading = yield* (yield* PrinterMonitor).latest
+		const monitor = yield* PrinterMonitor
+		const reading = yield* monitor.latest
+		const lastPrint = yield* monitor.lastPrint
 		const running = Arr.findLast(yield* (yield* RunningPrintRepository).findAll(), (print) =>
 			Option.isNone(print.ended),
 		)
@@ -41,7 +43,7 @@ export const listQueue = (): Effect.Effect<
 		return estimateQueue(
 			checkEntries(entries, plates, books),
 			now,
-			runOnPrinter({ reading, entries, running, now }),
+			runOnPrinter({ reading, lastPrint, entries, running, now }),
 			currentSetup(books.fitted),
 			(entry) =>
 				Option.match(

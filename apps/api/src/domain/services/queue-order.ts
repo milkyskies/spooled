@@ -46,7 +46,7 @@ export const inQueueOrder = (
 const addMinutes = (moment: Date, minutes: number) =>
 	DateTime.toDateUtc(DateTime.add(DateTime.fromDateUnsafe(moment), { minutes }))
 
-// Takes entries already in queue order. The run on the printer keeps the times the printer gives it, and the other runs follow it in order without a break, from its end or from now.
+// Takes entries already in queue order. The run on the printer keeps the times the printer gives it, and the other runs follow it in order without a break, from its end or from now. A print from outside the queue holds the printer the same way.
 export const estimateQueue = (
 	entries: ReadonlyArray<CheckedQueueEntry>,
 	now: Date,
@@ -54,18 +54,15 @@ export const estimateQueue = (
 	setup: CurrentSetup,
 	warningsFor: (entry: CheckedQueueEntry) => ReadonlyArray<FilamentWarning>,
 ): ReadonlyArray<QueuedEntry> => {
-	const printing = Option.filter(onPrinter, ({ entryId }) =>
-		entries.some((entry) => entry.id === entryId),
-	)
-	const fromLastReport = Option.exists(printing, ({ live }) => !live)
-	let freeAt = Option.match(printing, {
+	const fromLastReport = Option.exists(onPrinter, ({ live }) => !live)
+	let freeAt = Option.match(onPrinter, {
 		onNone: () => now,
 		onSome: ({ endsAt }) => (endsAt > now ? endsAt : now),
 	})
 
 	return entries.map((entry) => {
 		const times = Option.match(
-			Option.filter(printing, ({ entryId }) => entryId === entry.id),
+			Option.filter(onPrinter, ({ entryId }) => Option.contains(entryId, entry.id)),
 			{
 				onSome: ({ startedAt, endsAt }) => ({ startAt: startedAt, finishAt: endsAt }),
 				onNone: () => {
