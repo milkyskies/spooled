@@ -3,6 +3,7 @@ import { Option } from "effect"
 import { HeldValue } from "../models/held-value"
 import { blankReading, PrinterReading, type PrinterState } from "../models/live-printer-status"
 import { PrinterJobId } from "../models/print-job"
+import { type PrintReport, printReportOf } from "../models/print-report"
 import { QueueEntryId, QueueEntryRecord, type QueueStatus } from "../models/queue-entry"
 import type { RunningPrint } from "../models/running-print"
 import { Name } from "../models/values"
@@ -107,7 +108,7 @@ const plan = (
 		lastPrint = Option.none(),
 	}: {
 		readonly running?: Option.Option<RunningPrint>
-		readonly lastPrint?: Option.Option<PrinterReading>
+		readonly lastPrint?: Option.Option<PrintReport>
 	} = {},
 ) =>
 	estimateQueue(
@@ -181,7 +182,7 @@ describe("the run on the printer", () => {
 
 		expect(
 			plan(offline, [rainCover, bellLever], {
-				lastPrint: Option.some(reading("printing", Option.some(50), { reportedAt })),
+				lastPrint: printReportOf(reading("printing", Option.some(50), { reportedAt }), now),
 				running: Option.some(stored(10, reportedAt)),
 			}),
 		).toStrictEqual([
@@ -205,7 +206,7 @@ describe("the run on the printer", () => {
 
 		expect(
 			plan(offline, [rainCover, bellLever], {
-				lastPrint: Option.some(reading("paused", Option.some(50), { reportedAt })),
+				lastPrint: printReportOf(reading("paused", Option.some(50), { reportedAt }), now),
 			})[0]?.to,
 		).toBe("2026-12-03T15:32:00.000Z")
 	})
@@ -227,14 +228,16 @@ describe("the run on the printer", () => {
 		const reportedAt = new Date("2026-12-03T14:30:00Z")
 		const fromStudio = reading("printing", Option.some(50), { plate: "test-cube", reportedAt })
 
-		expect(plan(offline, [bellLever], { lastPrint: Option.some(fromStudio) })).toStrictEqual([
-			{
-				plate: "bell-lever",
-				from: "2026-12-03T15:20:00.000Z",
-				to: "2026-12-03T16:20:00.000Z",
-				fromLastReport: true,
-			},
-		])
+		expect(plan(offline, [bellLever], { lastPrint: printReportOf(fromStudio, now) })).toStrictEqual(
+			[
+				{
+					plate: "bell-lever",
+					from: "2026-12-03T15:20:00.000Z",
+					to: "2026-12-03T16:20:00.000Z",
+					fromLastReport: true,
+				},
+			],
+		)
 	})
 
 	it("counts the rest of the plate from the stored progress when no report gave minutes left", () => {

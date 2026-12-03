@@ -1,5 +1,6 @@
 import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
+import { type PrintReport, printReportOf } from "../models/print-report"
 import type { QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import type { RunningPrint } from "../models/running-print"
 import { startedAtOf } from "./print-tracker"
@@ -46,16 +47,10 @@ const endFromStoredProgress = (print: RunningPrint, minutes: number) =>
 	)
 
 // A paused print does not count down, so its minutes left run from now. A print the printer stopped reporting kept printing, so they run from the report.
-const endFromReport = (report: PrinterReading, left: number, now: Date) =>
+const endFromReport = (report: PrintReport, left: number, now: Date) =>
 	report.state === "paused"
 		? addMinutes(now, left)
-		: latest(
-				addMinutes(
-					Option.getOrElse(report.updatedAt, () => now),
-					left,
-				),
-				now,
-			)
+		: latest(addMinutes(report.reportedAt, left), now)
 
 export const runOnPrinter = ({
 	reading,
@@ -65,17 +60,15 @@ export const runOnPrinter = ({
 	now,
 }: {
 	readonly reading: PrinterReading
-	// The last reading of a print on the printer, which outlives a dropped connection.
-	readonly lastPrint: Option.Option<PrinterReading>
+	// The stored last report of a print on the printer, which outlives a dropped connection and a restart.
+	readonly lastPrint: Option.Option<PrintReport>
 	readonly entries: ReadonlyArray<QueueEntryRecord>
 	// The print spooled stored as on the printer, which outlives a restart.
 	readonly running: Option.Option<RunningPrint>
 	readonly now: Date
 }): Option.Option<RunOnPrinter> => {
 	const offline = reading.state === "offline"
-	const report = isOnPrinter(reading)
-		? Option.some(reading)
-		: Option.filter(lastPrint, () => offline)
+	const report = offline ? lastPrint : printReportOf(reading, now)
 	// Without a report, an offline printer names no plate, so the entry the queue marks as printing stands for it.
 	const entry = Option.match(report, {
 		onSome: (shown) => entryOnPrinter(shown, entries),
