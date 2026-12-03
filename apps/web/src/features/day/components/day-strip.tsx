@@ -24,12 +24,13 @@ export function DayStrip() {
 	const { data: entries } = useSuspenseQuery(getQueueQueryOptions())
 	const now = useNow(60_000)
 
-	const span = dayWindow(now)
-	const blocks = layoutBlocks(entries, span)
+	const span = dayWindow(now, entries)
+	const blocks = layoutBlocks(entries, span, now)
 	const pins = layoutPins(entries, span)
 	const ticks = hourTicks(span, 3)
 	const nowPercent = percentOf(span, now)
 	const lateCount = blocks.filter((block) => block.entry.late).length
+	const fromLastReport = entries.some((entry) => entry.fromLastReport)
 
 	return (
 		<Panel
@@ -76,8 +77,16 @@ export function DayStrip() {
 								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
 								title={`${block.number}. ${block.entry.title}, finish ${formatClock(block.entry.estimatedFinishAt, now)}`}
 							>
-								<span className="type-title">{block.number}</span>
-								<span className="truncate text-xs @max-[6rem]:hidden">{block.entry.title}</span>
+								{block.donePercent > 0 ? (
+									<div
+										className="absolute inset-y-0 left-0 bg-input"
+										style={{ width: `${block.donePercent}%` }}
+									/>
+								) : null}
+								<span className="relative type-title">{block.number}</span>
+								<span className="relative truncate text-xs @max-[6rem]:hidden">
+									{block.entry.title}
+								</span>
 							</div>
 						))}
 					</div>
@@ -109,6 +118,12 @@ export function DayStrip() {
 					</div>
 				</div>
 			</div>
+
+			{fromLastReport ? (
+				<p className="text-sm text-muted-foreground">
+					The printer is paused or not reporting, so these times are estimates from its last report.
+				</p>
+			) : null}
 
 			{blocks.length === 0 ? (
 				<p className="text-sm text-muted-foreground">Nothing queued in the next 48 hours.</p>

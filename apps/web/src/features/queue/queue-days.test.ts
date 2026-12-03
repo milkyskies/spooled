@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { exampleQueueEntry } from "./example-queue-entry"
-import { groupByDueDay, prioritiesAfterMove } from "./queue-days"
+import { groupByDueDay, prioritiesAfterMove, queueClearsAt } from "./queue-days"
 
 const entry = (id: string, dueOn: string | undefined, priority = 0) =>
 	exampleQueueEntry({ id, dueOn, priority })
@@ -45,5 +45,22 @@ describe("prioritiesAfterMove", () => {
 		const day = [entry("a", undefined), entry("b", undefined)]
 
 		expect(prioritiesAfterMove(day, 1, 0)).toEqual([{ id: "b", priority: 1 }])
+	})
+})
+
+describe("queueClearsAt", () => {
+	it("is the latest finish, though the printing plate sorts last", () => {
+		const queued = exampleQueueEntry({
+			id: "bell-lever",
+			estimatedFinishAt: new Date("2026-12-03T16:32:00Z"),
+		})
+		const printing = exampleQueueEntry({
+			id: "rain-cover",
+			status: "printing",
+			estimatedFinishAt: new Date("2026-12-03T15:32:00Z"),
+		})
+
+		expect(queueClearsAt([queued, printing])).toEqual(new Date("2026-12-03T16:32:00Z"))
+		expect(queueClearsAt([])).toBeUndefined()
 	})
 })
