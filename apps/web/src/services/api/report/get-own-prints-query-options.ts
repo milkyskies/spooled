@@ -8,10 +8,10 @@ export const getOwnPrintsQueryOptions = (year?: number) =>
 	queryOptions({
 		queryKey: reportKeys.ownPrints(year),
 		queryFn: async () => {
-			const response = await reportsGetOwnPrints(
+			const body = await reportsGetOwnPrints(
 				year === undefined ? undefined : { year: String(year) },
 			)
 
-			return OwnPrints.fromApi(response.data)
+			return OwnPrints.fromApi(body)
 		},
 	})

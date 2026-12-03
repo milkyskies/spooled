@@ -1,5 +1,5 @@
 import { Option, Schema } from "effect"
-import { DriverFailure, type FailureKind } from "./driver-failure"
+import { DriverFailure, type DriverFailureKind } from "./driver-failure"
 
 // What asked for a sync: a studio filament changed, the hourly check, the driver answering again after it could not be reached, or the owner's Sync now.
 export const SyncTrigger = Schema.Literals(["filament-changed", "hourly", "reconnected", "manual"])
@@ -65,7 +65,7 @@ export const uncheckedStatus = new PresetSyncStatus({
 })
 
 // Studio busy with a dialog or another command, Studio closed, or the Mac out of reach: each clears without a fix, so the sync waits for the next trigger.
-const waitingKinds: ReadonlySet<FailureKind> = new Set([
+const waitingKinds: ReadonlySet<DriverFailureKind> = new Set([
 	"Busy",
 	"DialogOpen",
 	"StudioMissing",

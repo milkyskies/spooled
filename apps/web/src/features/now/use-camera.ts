@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react"
-import { type CameraPicture, type CameraProblem, CameraRefused } from "@/models/camera"
+import { type CameraPicture, type CameraProblem, cameraProblemOf } from "@/models/camera"
+import { ApiFailure } from "@/services/api/api-failure"
 import { watchCamera } from "@/services/api/camera/watch-camera"
 
 export type CameraMode =
@@ -9,7 +10,7 @@ export type CameraMode =
 	| { readonly kind: "problem"; readonly problem: CameraProblem }
 
 const problemOf = (error: unknown): CameraProblem =>
-	error instanceof CameraRefused ? error.problem : "lost"
+	error instanceof ApiFailure ? cameraProblemOf(error.failure) : "lost"
 
 const isAbort = (error: unknown) => error instanceof DOMException && error.name === "AbortError"
 
@@ -30,15 +31,16 @@ export const useCamera = () => {
 		watching.current = controller
 		setMode({ kind: "live" })
 
-		try {
-			await watchCamera(controller.signal, setPicture)
+		await watchCamera(controller.signal, setPicture).then(
+			() => {
+				if (!controller.signal.aborted) setMode({ kind: "problem", problem: "lost" })
+			},
+			(error: unknown) => {
+				if (controller.signal.aborted || isAbort(error)) return
 
-			if (!controller.signal.aborted) setMode({ kind: "problem", problem: "lost" })
-		} catch (error) {
-			if (controller.signal.aborted || isAbort(error)) return
-
-			setMode({ kind: "problem", problem: problemOf(error) })
-		}
+				setMode({ kind: "problem", problem: problemOf(error) })
+			},
+		)
 	}, [stopWatching])
 
 	const stop = useCallback(() => {

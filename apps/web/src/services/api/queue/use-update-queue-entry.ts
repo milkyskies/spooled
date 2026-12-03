@@ -1,7 +1,6 @@
 import { createOptimisticMutationHook } from "@/lib/query/create-optimistic-mutation-hook"
 import type { QueueEntry, QueueStatus } from "@/models/queue-entry"
 import { queueUpdateQueueEntry } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { queueKeys } from "./queue-keys"
 
 interface UpdateQueueEntryVariables {
@@ -16,11 +15,7 @@ export const useUpdateQueueEntryStatus = createOptimisticMutationHook<
 	ReadonlyArray<QueueEntry> | undefined
 >({
 	mutationFn: async (variables) => {
-		const response = await queueUpdateQueueEntry(variables.id, { status: variables.status })
-
-		if (response.status !== 200) {
-			throw new UnexpectedResponse("UpdateQueueEntry", response.status, response.data)
-		}
+		await queueUpdateQueueEntry(variables.id, { status: variables.status })
 	},
 	optimistic: {
 		cancelQueries: [queueKeys.list()],

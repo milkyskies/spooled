@@ -11,6 +11,7 @@ const statusOf = (print: Record<string, unknown>) => {
 	const event = decodeReport(JSON.stringify({ print: { command: "push_status", ...print } }))
 
 	if (Option.isNone(event) || !PrinterEvent.$is("Reported")(event.value)) {
+		// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 		throw new Error("not a report")
 	}
 

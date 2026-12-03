@@ -7,8 +7,8 @@ export const getBedsQueryOptions = () =>
 	queryOptions({
 		queryKey: bedKeys.list(),
 		queryFn: async () => {
-			const response = await bedsListBeds()
+			const body = await bedsListBeds()
 
-			return response.data.map(Bed.fromApi)
+			return body.map(Bed.fromApi)
 		},
 	})

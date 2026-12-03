@@ -19,5 +19,10 @@
 		"parser": {
 			"tailwindDirectives": true
 		}
-	}
+	},
+	"plugins": [
+		"./node_modules/@milkyskies/biome-config/plugins/no-as-cast.grit",
+		"../../biome-plugins/no-throw.grit",
+		"../../biome-plugins/no-try-catch.grit"
+	]
 }

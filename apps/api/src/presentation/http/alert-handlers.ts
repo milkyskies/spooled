@@ -6,22 +6,21 @@ import { removeAlertPhone } from "../../application/use-case/remove-alert-phone"
 import { sendTestAlert } from "../../application/use-case/send-test-alert"
 import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const AlertsHandlersLive = HttpApiBuilder.group(Api, "alerts", (handlers) =>
 	handlers
-		.handle("getAlertOverview", () =>
-			getAlertOverview.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
+		.handle("getAlertOverview", () => getAlertOverview.pipe(Effect.mapError(httpFailure)))
 		.handle("updateAlertSettings", ({ payload }) =>
-			updateAlertSettings(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			updateAlertSettings(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("registerAlertPhone", ({ payload }) =>
-			registerAlertPhone(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			registerAlertPhone(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("removeAlertPhone", ({ params }) =>
-			removeAlertPhone(params.id).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			removeAlertPhone(params.id).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("sendTestAlert", ({ params }) =>
-			sendTestAlert(params.id).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			sendTestAlert(params.id).pipe(Effect.mapError(httpFailure)),
 		),
 )

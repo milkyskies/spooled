@@ -9,6 +9,7 @@ import { storeSlicedFile } from "../../application/use-case/store-sliced-file"
 import { maxSlicedFileBytes, type SlicedFile } from "../../domain/models/sliced-file"
 import { SlicedFileTooLarge } from "../../domain/models/sliced-file-errors"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 import { readPicture } from "./picture-body"
 
 const download = (file: SlicedFile) =>
@@ -32,22 +33,17 @@ export const SlicedFilesHandlersLive = HttpApiBuilder.group(Api, "slicedFiles", 
 						bytes,
 					}),
 				),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
+				Effect.mapError(httpFailure),
 			),
 		)
 		.handle("listPlateSlicedFiles", ({ params }) =>
-			listPlateSlicedFiles({ plateId: params.id }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			listPlateSlicedFiles({ plateId: params.id }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getSlicedFile", ({ params }) =>
-			getSlicedFile(params).pipe(
-				Effect.map(download),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			getSlicedFile(params).pipe(Effect.map(download), Effect.mapError(httpFailure)),
 		)
 		.handle("getPrintJobSlicedFile", ({ params }) =>
-			getPrintJobSlicedFile(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			getPrintJobSlicedFile(params).pipe(Effect.mapError(httpFailure)),
 		),
 )
 
@@ -55,7 +51,7 @@ export const PrintFilesHandlersLive = HttpApiBuilder.group(Api, "printFiles", (h
 	handlers.handle("getPrintFile", ({ params, query }) =>
 		getPrintFile({ id: params.id, ...query }).pipe(
 			Effect.map(download),
-			Effect.catchTag("DbError", (error) => Effect.die(error)),
+			Effect.mapError(httpFailure),
 		),
 	),
 )

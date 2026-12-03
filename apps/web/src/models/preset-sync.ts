@@ -1,4 +1,4 @@
-import { type DriverFailure, driverFailureFromApi } from "@/models/driver-failure"
+import type { Failure } from "@/models/failure"
 import type {
 	PresetSyncStatusEncoded,
 	PresetSyncStatusEncodedState,
@@ -10,7 +10,7 @@ export interface PresetDifference {
 }
 
 export interface PresetSyncFailure {
-	readonly failure: DriverFailure
+	readonly failure: Failure
 	// Studio was only busy or out of reach, and the next trigger tries again by itself.
 	readonly waiting: boolean
 }
@@ -29,7 +29,7 @@ export const presetSyncFromApi = (dto: PresetSyncStatusEncoded): PresetSyncStatu
 	lastFailure:
 		dto.lastFailure === null
 			? undefined
-			: { failure: driverFailureFromApi(dto.lastFailure.error), waiting: dto.lastFailure.waiting },
+			: { failure: dto.lastFailure.error, waiting: dto.lastFailure.waiting },
 })
 
 export const isSyncRunning = (status: PresetSyncStatus | null | undefined) =>

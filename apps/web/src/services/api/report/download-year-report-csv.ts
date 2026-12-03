@@ -1,14 +1,12 @@
 import { reportsGetYearReport } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
+import { unreadableAnswer } from "@/services/api/api-failure"
 
 export const downloadYearReportCsv = async (year: number) => {
-	const response = await reportsGetYearReport(String(year), { format: "csv" })
+	const csv = await reportsGetYearReport(String(year), { format: "csv" })
 
-	if (typeof response.data !== "string") {
-		throw new UnexpectedResponse("GetYearReport", response.status, response.data)
-	}
+	if (typeof csv !== "string") return unreadableAnswer(csv)
 
-	const url = URL.createObjectURL(new Blob([response.data], { type: "text/csv;charset=utf-8" }))
+	const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }))
 	const link = document.createElement("a")
 
 	link.href = url

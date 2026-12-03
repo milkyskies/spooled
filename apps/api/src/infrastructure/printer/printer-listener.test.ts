@@ -1558,6 +1558,7 @@ describe("printer listener, nozzles and build plate", () => {
 			Effect.map(() => {
 				const bedStored = fitted.bedPositions[0]
 
+				// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 				if (bedStored === undefined) throw new Error("the bed position was not stored")
 
 				return describeFitted(

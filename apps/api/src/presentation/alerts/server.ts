@@ -1,16 +1,13 @@
-import { Cause, Effect, Layer, Option, Schedule } from "effect"
+import { Effect, Layer, Option, Schedule } from "effect"
 import { sendDueAlerts } from "../../application/use-case/send-due-alerts"
 import { AlertChannel } from "../../domain/services/alert-channel"
+import { keepFailures } from "../background/keep-failures"
 
 // How long a new alert can wait before the sender sees it.
 const sendInterval = "2 seconds"
 
 const sending = sendDueAlerts.pipe(
-	// A round that fails is made again at the next interval.
-	Effect.catchCauseIf(
-		(cause) => !Cause.hasInterrupts(cause),
-		(cause) => Effect.logError("could not send the alerts", cause),
-	),
+	keepFailures("alerts", "send the alerts"),
 	Effect.repeat(Schedule.spaced(sendInterval)),
 )
 

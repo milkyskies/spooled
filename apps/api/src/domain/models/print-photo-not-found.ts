@@ -6,6 +6,9 @@ export class PrintPhotoNotFound extends Schema.TaggedError<PrintPhotoNotFound>()
 	"PrintPhotoNotFound",
 	{ printJobId: PrintJobId, photoId: PrintPhotoId },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The print job "${this.printJobId}" has no photo "${this.photoId}".`
 	}

@@ -8,11 +8,11 @@ export const getExpensesInYearQueryOptions = (year: number) =>
 	queryOptions({
 		queryKey: expenseKeys.year(year),
 		queryFn: async () => {
-			const response = await expensesListExpenses({
+			const body = await expensesListExpenses({
 				spentFrom: `${year}-01-01`,
 				spentBefore: `${year + 1}-01-01`,
 			})
 
-			return response.data.map(Expense.fromApi)
+			return body.map(Expense.fromApi)
 		},
 	})

@@ -5,23 +5,20 @@ import { listFilamentTests } from "../../application/use-case/list-filament-test
 import { recordFilamentTest } from "../../application/use-case/record-filament-test"
 import { updateFilamentTest } from "../../application/use-case/update-filament-test"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const FilamentTestsHandlersLive = HttpApiBuilder.group(Api, "filamentTests", (handlers) =>
 	handlers
 		.handle("listFilamentTests", ({ query }) =>
-			listFilamentTests(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			listFilamentTests(query).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("recordFilamentTest", ({ payload }) =>
-			recordFilamentTest(payload).pipe(
-				Effect.catchTag(["DbError", "FilamentTestNotFound"], (error) => Effect.die(error)),
-			),
+			recordFilamentTest(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateFilamentTest", ({ params, payload }) =>
-			updateFilamentTest({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateFilamentTest({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("deleteFilamentTest", ({ params }) =>
-			deleteFilamentTest(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			deleteFilamentTest(params).pipe(Effect.mapError(httpFailure)),
 		),
 )

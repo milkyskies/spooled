@@ -11,7 +11,7 @@
 		"test": "vitest run",
 		"check": "pnpm lint && pnpm typecheck && pnpm test",
 		"routes:generate": "tsr generate",
-		"api:generate": "pnpm --filter @spooled/api openapi:write ../web/openapi.json && orval"
+		"api:generate": "pnpm --filter @spooled/api openapi:write ../web/openapi.json && pnpm --filter @spooled/api failures:write ../web/src/test/failure-fixture.json && orval"
 	},
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",

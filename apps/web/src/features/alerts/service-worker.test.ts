@@ -127,6 +127,7 @@ describe("the service worker", () => {
 		await worker.dispatch("push", {
 			data: {
 				json: () => {
+					// biome-ignore lint/plugin: the browser's PushMessageData.json throws on a message that is not JSON, and this stands in for it.
 					throw new SyntaxError("not JSON")
 				},
 			},

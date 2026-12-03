@@ -9,6 +9,9 @@ export class ListingFileNotFound extends Schema.TaggedError<ListingFileNotFound>
 		sku: Sku,
 	},
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The product "${this.sku}" has no image file with the id "${this.fileId}".`
 	}

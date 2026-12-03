@@ -10,6 +10,7 @@ import {
 	watchHumidity,
 } from "../../domain/services/humidity-watch"
 import { alertAmsHumidity } from "./alert-ams-humidity"
+import { noteFailure } from "./failure-log"
 import { stampDriedSpools } from "./stamp-dried-spools"
 
 // The humidity limit is read from the settings this often, because every report would query the database.
@@ -29,10 +30,10 @@ export const noUnits: FollowedUnits = {
 	limit: Option.none(),
 }
 
-const logged = (message: string) =>
+const logged = (doing: string) =>
 	Effect.catchCauseIf(
 		(cause: Cause.Cause<unknown>) => !Cause.hasInterrupts(cause),
-		(cause: Cause.Cause<unknown>) => Effect.logError(message, cause),
+		(cause: Cause.Cause<unknown>) => noteFailure("printer-listener", doing, cause),
 	)
 
 const readLimit = (known: FollowedUnits["limit"], now: Date) =>
@@ -47,7 +48,7 @@ const readLimit = (known: FollowedUnits["limit"], now: Date) =>
 		return Option.some({ percent: humidityLimitPercent, readAt: now })
 	}).pipe(
 		Effect.catchCause((cause) =>
-			Effect.logError("could not read the humidity limit", cause).pipe(Effect.as(known)),
+			noteFailure("printer-listener", "read the humidity limit", cause).pipe(Effect.as(known)),
 		),
 	)
 
@@ -67,7 +68,7 @@ export const followUnits = (followed: FollowedUnits, event: PrinterEvent, now: D
 		const [drying, ended] = watchDrying(followed.drying, reported, now)
 
 		if (ended.length > 0) {
-			yield* stampDriedSpools(ended).pipe(logged("could not date the dried spools"))
+			yield* stampDriedSpools(ended).pipe(logged("date the dried spools"))
 		}
 
 		const limit = yield* readLimit(followed.limit, now)
@@ -75,7 +76,7 @@ export const followUnits = (followed: FollowedUnits, event: PrinterEvent, now: D
 		const [wet, over] = watchHumidity(followed.wet, readings, percent, now)
 
 		if (Option.isSome(percent) && over.length > 0) {
-			yield* alertAmsHumidity(over, percent.value).pipe(logged("could not alert the humidity"))
+			yield* alertAmsHumidity(over, percent.value).pipe(logged("alert the humidity"))
 		}
 
 		return { readings, drying, wet, limit }

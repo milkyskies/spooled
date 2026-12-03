@@ -1,7 +1,6 @@
 import { createOptimisticMutationHook } from "@/lib/query/create-optimistic-mutation-hook"
 import { type SupplyLevel, WorkshopItem } from "@/models/workshop-item"
 import { workshopItemsUpdateWorkshopItem } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { workshopItemKeys } from "./workshop-item-keys"
 
 interface SetSupplyLevelVariables {
@@ -22,13 +21,9 @@ export const useSetSupplyLevel = createOptimisticMutationHook<
 	ReadonlyArray<WorkshopItem> | undefined
 >({
 	mutationFn: async (variables) => {
-		const response = await workshopItemsUpdateWorkshopItem(variables.id, {
+		await workshopItemsUpdateWorkshopItem(variables.id, {
 			level: variables.level,
 		})
-
-		if (response.status !== 200) {
-			throw new UnexpectedResponse("UpdateWorkshopItem", response.status, response.data)
-		}
 	},
 	optimistic: {
 		cancelQueries: [workshopItemKeys.list()],

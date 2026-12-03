@@ -1,4 +1,4 @@
-import { canRetry, type DriverFailure } from "@/models/driver-failure"
+import { canRetry, type Failure } from "@/models/failure"
 import {
 	isJobOf,
 	type StudioConnection,
@@ -54,7 +54,7 @@ export type StudioButtonState =
 	| { readonly kind: "ready"; readonly disabled: boolean }
 	| { readonly kind: "pending" }
 	| { readonly kind: "done"; readonly words: string }
-	| { readonly kind: "failed"; readonly failure: DriverFailure; readonly retry: boolean }
+	| { readonly kind: "failed"; readonly failure: Failure; readonly retry: boolean }
 	| { readonly kind: "refused"; readonly words: string }
 
 export interface StudioSnapshot {
@@ -94,5 +94,5 @@ export const buttonState = (target: StudioTarget, snapshot: StudioSnapshot): Stu
 }
 
 // A failure in plain words: DriverUnreachable says the Mac is not connected rather than the driver's own text.
-export const failureWords = (failure: DriverFailure) =>
+export const failureWords = (failure: Failure) =>
 	failure.kind === "DriverUnreachable" ? notConnected : failure.message

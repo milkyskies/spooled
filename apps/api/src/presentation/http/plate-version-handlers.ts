@@ -6,30 +6,27 @@ import { listPlateVersions } from "../../application/use-case/list-plate-version
 import { putPlateVersionPicture } from "../../application/use-case/put-plate-version-picture"
 import { maxPlateVersionPictureBytes } from "../../domain/models/plate-version"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 import { pictureResponse, readPicture } from "./picture-body"
 
 export const PlateVersionsHandlersLive = HttpApiBuilder.group(Api, "plateVersions", (handlers) =>
 	handlers
 		.handle("listPlateVersions", ({ params }) =>
-			listPlateVersions({ plateId: params.id }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			listPlateVersions({ plateId: params.id }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getPlateVersionPicture", ({ params }) =>
 			getPlateVersionPicture(params).pipe(
 				Effect.map(pictureResponse),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
+				Effect.mapError(httpFailure),
 			),
 		)
 		.handleRaw("putPlateVersionPicture", ({ params, request }) =>
 			readPicture(request, maxPlateVersionPictureBytes).pipe(
 				Effect.flatMap((bytes) => putPlateVersionPicture({ ...params, bytes })),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
+				Effect.mapError(httpFailure),
 			),
 		)
 		.handle("deletePlateVersionPicture", ({ params }) =>
-			deletePlateVersionPicture(params).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			deletePlateVersionPicture(params).pipe(Effect.mapError(httpFailure)),
 		),
 )

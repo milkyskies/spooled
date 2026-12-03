@@ -29,12 +29,10 @@ export function YearReportTable(props: YearReportTableProps) {
 	const startDownload = async () => {
 		setDownload("busy")
 
-		try {
-			await downloadYearReportCsv(props.year)
-			setDownload("idle")
-		} catch {
-			setDownload("failed")
-		}
+		await downloadYearReportCsv(props.year).then(
+			() => setDownload("idle"),
+			() => setDownload("failed"),
+		)
 	}
 
 	return (

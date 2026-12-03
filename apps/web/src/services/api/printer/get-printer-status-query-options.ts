@@ -7,9 +7,9 @@ export const getPrinterStatusQueryOptions = () =>
 	queryOptions({
 		queryKey: printerKeys.status(),
 		queryFn: async () => {
-			const response = await printerGetPrinterStatus()
+			const body = await printerGetPrinterStatus()
 
-			return PrinterStatus.fromApi(response.data)
+			return PrinterStatus.fromApi(body)
 		},
 		refetchInterval: 1000 * 5,
 		staleTime: 1000 * 5,

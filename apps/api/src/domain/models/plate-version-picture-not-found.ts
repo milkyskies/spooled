@@ -5,6 +5,9 @@ export class PlateVersionPictureNotFound extends Schema.TaggedError<PlateVersion
 	"PlateVersionPictureNotFound",
 	{ id: PlateVersionId },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The plate version "${this.id}" has no preview picture.`
 	}

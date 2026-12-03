@@ -7,6 +7,7 @@ import { waitAfterAttempt } from "../../domain/services/settle-schedule"
 import { alertDueUpkeep } from "./alert-due-upkeep"
 import { completePrintAlert } from "./alert-print-end"
 import { askAboutPrint } from "./ask-about-print"
+import { noteFailure } from "./failure-log"
 import { reasonOf } from "./reason-of"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
@@ -67,9 +68,10 @@ const recordFailedAttempt = (print: RunningPrint, ended: EndedRun, cause: Cause.
 		const failure = (nextAttemptAt: Option.Option<Date>) =>
 			running.recordFailure(print.run.firstSeenAt, { attempts, nextAttemptAt, lastError })
 
-		yield* Effect.logError("could not record a print", cause).pipe(
-			Effect.annotateLogs({ printerJobId: print.run.printerJobId, attempts }),
-		)
+		yield* noteFailure("printer-listener", "record a print", cause, {
+			printerJobId: print.run.printerJobId,
+			attempts,
+		})
 
 		yield* Option.match(waitAfterAttempt(attempts), {
 			onSome: (wait) => failure(Option.some(new Date(now.getTime() + Duration.toMillis(wait)))),
@@ -79,10 +81,9 @@ const recordFailedAttempt = (print: RunningPrint, ended: EndedRun, cause: Cause.
 					Effect.catchCauseIf(
 						(storeCause) => !Cause.hasInterrupts(storeCause),
 						(storeCause) =>
-							Effect.logError("could not store a print for review", storeCause).pipe(
-								Effect.annotateLogs({ print: JSON.stringify(print) }),
-								Effect.andThen(failure(Option.none())),
-							),
+							noteFailure("printer-listener", "store a print for review", storeCause, {
+								printerJobId: print.run.printerJobId,
+							}).pipe(Effect.andThen(failure(Option.none()))),
 					),
 				),
 		})
@@ -120,15 +121,15 @@ const saveStart = (print: RunningPrint) =>
 
 // A failure is only logged, so it does not stop the other prints, and the next call tries again.
 const logged =
-	(message: string, print: RunningPrint) =>
+	(doing: string, print: RunningPrint) =>
 	<E, R>(effect: Effect.Effect<void, E, R>) =>
 		effect.pipe(
 			Effect.catchCauseIf(
 				(cause) => !Cause.hasInterrupts(cause),
 				(cause) =>
-					Effect.logError(message, cause).pipe(
-						Effect.annotateLogs({ printerJobId: print.run.printerJobId }),
-					),
+					noteFailure("printer-listener", doing, cause, {
+						printerJobId: print.run.printerJobId,
+					}),
 			),
 		)
 
@@ -150,7 +151,7 @@ export const settlePrints = ({ everyOne }: { readonly everyOne: boolean }) =>
 			(print) => {
 				if (Option.isNone(print.ended) || !(everyOne || isDue(print, now))) return Effect.void
 
-				return settleEnded(print, print.ended.value).pipe(logged("could not settle a print", print))
+				return settleEnded(print, print.ended.value).pipe(logged("settle a print", print))
 			},
 			{ discard: true },
 		)
@@ -158,7 +159,7 @@ export const settlePrints = ({ everyOne }: { readonly everyOne: boolean }) =>
 		// An ended print is recorded before a newer one takes a queue entry.
 		yield* Effect.forEach(
 			prints.filter((print) => Option.isNone(print.ended) && !print.queueStarted),
-			(print) => saveStart(print).pipe(logged("could not save the start of a print", print)),
+			(print) => saveStart(print).pipe(logged("save the start of a print", print)),
 			{ discard: true },
 		)
 	})

@@ -10,6 +10,9 @@ export type StockShortage = typeof StockShortage.Type
 export class StockAlreadyGone extends Schema.TaggedError<StockAlreadyGone>()("StockAlreadyGone", {
 	shortages: Schema.Array(StockShortage),
 }) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		const missing = this.shortages
 			.map((shortage) => `${shortage.missing} of ${shortage.productSku}`)

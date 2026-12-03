@@ -4,7 +4,6 @@ import { tasksCompleteTask, tasksReopenTask } from "@/services/api/_generated/sp
 import { designKeys } from "@/services/api/design/design-keys"
 import { plateKeys } from "@/services/api/plate/plate-keys"
 import { queueKeys } from "@/services/api/queue/queue-keys"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { taskKeys } from "./task-keys"
 
 interface TickTaskOptions {
@@ -21,13 +20,9 @@ export const useTickTask = (options: TickTaskOptions) => {
 		// The default holds a request back while the browser is offline, which would show a tick as done that may never be sent.
 		networkMode: "always",
 		mutationFn: async (tick: TaskTick) => {
-			const response = await (tick.done ? tasksCompleteTask(tick.id) : tasksReopenTask(tick.id))
+			const body = await (tick.done ? tasksCompleteTask(tick.id) : tasksReopenTask(tick.id))
 
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("TickTask", response.status, response.data)
-			}
-
-			return Task.fromApi(response.data)
+			return Task.fromApi(body)
 		},
 		// The answer is stored before the tick stops being pending, so the task never flashes back in between.
 		onSuccess: async (stored) => {

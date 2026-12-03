@@ -5,17 +5,20 @@ import { getOwnPrints } from "../../application/use-case/get-own-prints"
 import { getPrintStatistics } from "../../application/use-case/get-print-statistics"
 import { getYearReport } from "../../application/use-case/get-year-report"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 import { yearReportCsv } from "./year-report-csv"
 
 export const ReportsHandlersLive = HttpApiBuilder.group(Api, "reports", (handlers) =>
 	handlers
-		.handle("getCashTotal", () => getCashTotal({}).pipe(Effect.orDie))
-		.handle("getOwnPrints", ({ query }) => getOwnPrints(query).pipe(Effect.orDie))
-		.handle("getPrintStatistics", ({ query }) => getPrintStatistics(query).pipe(Effect.orDie))
+		.handle("getCashTotal", () => getCashTotal({}).pipe(Effect.mapError(httpFailure)))
+		.handle("getOwnPrints", ({ query }) => getOwnPrints(query).pipe(Effect.mapError(httpFailure)))
+		.handle("getPrintStatistics", ({ query }) =>
+			getPrintStatistics(query).pipe(Effect.mapError(httpFailure)),
+		)
 		.handle("getYearReport", ({ params, query }) =>
 			getYearReport(params).pipe(
 				Effect.map((report) => (query.format === "csv" ? yearReportCsv(report) : report)),
-				Effect.orDie,
+				Effect.mapError(httpFailure),
 			),
 		),
 )

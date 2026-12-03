@@ -5,6 +5,9 @@ export class FilamentTestNotFound extends Schema.TaggedError<FilamentTestNotFoun
 	"FilamentTestNotFound",
 	{ id: FilamentTestId },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `No filament test has the id "${this.id}".`
 	}

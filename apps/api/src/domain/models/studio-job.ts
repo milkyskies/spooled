@@ -1,5 +1,5 @@
 import { Schema } from "effect"
-import { DriverFailure } from "./driver-failure"
+import { categoryOf, DriverFailure } from "./driver-failure"
 import { PrinterCommandState } from "./printer-command"
 import { SlotName } from "./printer-slot"
 
@@ -66,6 +66,10 @@ export class StudioJobWaiting extends Schema.TaggedError<StudioJobWaiting>()(
 	"StudioJobWaiting",
 	{},
 ) {
+	readonly category = "conflict"
+	readonly retry = "safe"
+	readonly fix = "Wait for the pending Studio job to settle"
+
 	override get message() {
 		return "Another Studio job is still pending"
 	}
@@ -74,6 +78,9 @@ export class StudioJobWaiting extends Schema.TaggedError<StudioJobWaiting>()(
 export class StudioJobRefused extends Schema.TaggedError<StudioJobRefused>()("StudioJobRefused", {
 	reason: Schema.String,
 }) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return this.reason
 	}
@@ -84,6 +91,26 @@ export class StudioPresetsUnreadable extends Schema.TaggedError<StudioPresetsUnr
 	"StudioPresetsUnreadable",
 	{ error: DriverFailure },
 ) {
+	get kind() {
+		return this.error.kind
+	}
+
+	get category() {
+		return categoryOf(this.error.kind)
+	}
+
+	get detail() {
+		return this.error.detail
+	}
+
+	get retry() {
+		return this.error.retry
+	}
+
+	get fix() {
+		return this.error.fix
+	}
+
 	override get message() {
 		return this.error.message
 	}
@@ -93,6 +120,9 @@ export class PresetBundleNotFound extends Schema.TaggedError<PresetBundleNotFoun
 	"PresetBundleNotFound",
 	{ id: Schema.String },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `No preset bundle ${this.id}`
 	}

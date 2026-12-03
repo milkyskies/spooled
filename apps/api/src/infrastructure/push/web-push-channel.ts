@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Redacted } from "effect"
+import { Effect, Layer, Option, Redacted, Result } from "effect"
 import { generateRequestDetails, getVapidHeaders } from "web-push"
 import {
 	AlertChannel,
@@ -72,21 +72,19 @@ export const webPushChannel = (keys: VapidKeys, network: PushNetwork) =>
 	})
 
 // True when the keys can sign a request.
-const usable = ({ subject, publicKey, privateKey }: VapidKeys) => {
-	try {
-		getVapidHeaders(
-			"https://push.example.com",
-			subject,
-			publicKey,
-			Redacted.value(privateKey),
-			"aes128gcm",
-		)
-
-		return true
-	} catch {
-		return false
-	}
-}
+// The library refuses keys it cannot sign with by throwing.
+const usable = ({ subject, publicKey, privateKey }: VapidKeys) =>
+	Result.isSuccess(
+		Result.try(() =>
+			getVapidHeaders(
+				"https://push.example.com",
+				subject,
+				publicKey,
+				Redacted.value(privateKey),
+				"aes128gcm",
+			),
+		),
+	)
 
 export const AlertChannelLive = Layer.unwrap(
 	Effect.gen(function* () {

@@ -8,6 +8,10 @@ export class NozzleDoesNotFit extends Schema.TaggedError<NozzleDoesNotFit>()("No
 	position: NozzlePosition,
 	fits: NozzleFits,
 }) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+	readonly fix = "Pick a nozzle that fits that position"
+
 	override get message() {
 		return `The nozzle "${this.key}" fits ${this.fits}, so it cannot be the ${this.position}.`
 	}

@@ -1,0 +1,1149 @@
+[
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ActionNotFound",
+			"message": "No action has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"fix": "Use an id from the action list",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "ActionCannotChange",
+			"message": "The action \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" is done, so it cannot be tried again.",
+			"retry": "after-fix",
+			"fix": "Read the action again; only a failed action can be tried again or skipped",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"state": "done",
+				"change": "retry"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "AlertPhoneNotFound",
+			"message": "No phone is registered with the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"fix": "Register the phone again from its alert settings",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "AlertsNotSetUp",
+			"message": "Alerts are not set up. The server needs its two VAPID keys.",
+			"retry": "after-fix",
+			"fix": "Set VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY on the server and restart it"
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ApiKeyNotFound",
+			"message": "No active API key is named \"moss\".",
+			"retry": "after-fix",
+			"fix": "Use the name of an active key",
+			"detail": {
+				"name": "moss"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "BedNotFound",
+			"message": "No build plate has the key \"textured-pei\". Use a key from the build plate list, or create the build plate first.",
+			"retry": "after-fix",
+			"fix": "Use a key from the build plate list",
+			"detail": {
+				"key": "textured-pei"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "BedRetired",
+			"message": "The build plate \"textured-pei\" is retired, so it cannot be fitted.",
+			"retry": "after-fix",
+			"fix": "Pick a build plate that is not retired",
+			"detail": {
+				"key": "textured-pei"
+			}
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "CameraOff",
+			"message": "The camera is off on the printer. Turn on LAN Only Liveview in the printer's network settings.",
+			"retry": "after-fix",
+			"fix": "Turn on LAN Only Liveview in the printer's network settings"
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "CameraBusy",
+			"message": "The camera is busy. Close the camera in Bambu Handy or Bambu Studio to watch it here.",
+			"retry": "after-fix",
+			"fix": "Close the camera in Bambu Handy or Bambu Studio, then try again"
+		}
+	},
+	{
+		"status": 502,
+		"failure": {
+			"kind": "CameraAccessRefused",
+			"message": "The printer did not accept the access code.",
+			"retry": "after-fix",
+			"fix": "Set PRINTER_ACCESS_CODE to the access code the printer shows under its network settings"
+		}
+	},
+	{
+		"status": 500,
+		"failure": {
+			"kind": "CameraDecoderMissing",
+			"message": "The server cannot decode the camera picture.",
+			"retry": "after-fix",
+			"fix": "Install ffmpeg on the home server"
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "CameraNotSetUp",
+			"message": "The server has no printer to watch. PRINTER_HOST, PRINTER_SERIAL and PRINTER_ACCESS_CODE turn the camera on.",
+			"retry": "after-fix",
+			"fix": "Set PRINTER_HOST, PRINTER_SERIAL and PRINTER_ACCESS_CODE on the server"
+		}
+	},
+	{
+		"status": 502,
+		"failure": {
+			"kind": "CameraLost",
+			"message": "The camera stopped sending pictures: something went wrong",
+			"retry": "safe",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "CompetitorSnapshotNotFound",
+			"message": "No competitor snapshot has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "DefectMustRemoveStock",
+			"message": "A defect takes items out of stock, so its quantity must be negative, not 3.",
+			"retry": "after-fix",
+			"fix": "Send the defect with a negative quantity",
+			"detail": {
+				"quantity": 3
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "DesignNotFound",
+			"message": "No design has the slug \"shrimp-hotel\".",
+			"retry": "after-fix",
+			"fix": "Use a slug from the design list",
+			"detail": {
+				"slug": "shrimp-hotel"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "DesignPictureNotFound",
+			"message": "The design \"shrimp-hotel\" has no picture.",
+			"retry": "after-fix",
+			"detail": {
+				"slug": "shrimp-hotel"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "DueDateSetByOrder",
+			"message": "An entry for an order is due on the order's ship date, so it takes no due date of its own. Set shipBy on the order \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" with UpdateOrder instead.",
+			"retry": "after-fix",
+			"detail": {
+				"orderId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateApiKeyName",
+			"message": "An active API key named \"moss\" already exists. Revoke it first.",
+			"retry": "after-fix",
+			"detail": {
+				"name": "moss"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateBedKey",
+			"message": "A build plate with the key \"textured-pei\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another key",
+			"detail": {
+				"key": "textured-pei"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateDesignSlug",
+			"message": "A design with the slug \"shrimp-hotel\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another slug",
+			"detail": {
+				"slug": "shrimp-hotel"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateFilamentKey",
+			"message": "A filament with the key \"elegoo-petg-black\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another key",
+			"detail": {
+				"key": "elegoo-petg-black"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateNozzleKey",
+			"message": "A nozzle with the key \"hardened-04\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another key",
+			"detail": {
+				"key": "hardened-04"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateNozzleSerial",
+			"message": "Another nozzle already has the serial \"SN-1234\".",
+			"retry": "after-fix",
+			"fix": "Check the serial on the nozzle",
+			"detail": {
+				"serial": "SN-1234"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicatePackagingItemName",
+			"message": "A packaging item named \"Shrimp hotel\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another name",
+			"detail": {
+				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicatePlateName",
+			"message": "The design \"shrimp-hotel\" already has a plate named \"Shrimp hotel\".",
+			"retry": "after-fix",
+			"fix": "Pick another name",
+			"detail": {
+				"designSlug": "shrimp-hotel",
+				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateProductSku",
+			"message": "A product with the SKU \"SHRIMP-HOTEL-S\" already exists.",
+			"retry": "after-fix",
+			"fix": "Pick another SKU",
+			"detail": {
+				"sku": "SHRIMP-HOTEL-S"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateStudioId",
+			"message": "The new filament \"elegoo-petg-black\" would get the Bambu Studio identifier P3a9c0e1, which \"elegoo-petg-white\" already has. Nothing was saved.",
+			"retry": "after-fix",
+			"detail": {
+				"key": "elegoo-petg-black",
+				"studioId": "P3a9c0e1",
+				"takenBy": "elegoo-petg-white"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "DuplicateWorkshopItemName",
+			"message": "A workshop item named \"Shrimp hotel\" already exists. Capital letters do not make a name different. Update the existing item instead.",
+			"retry": "after-fix",
+			"fix": "Pick another name",
+			"detail": {
+				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ExpenseNotFound",
+			"message": "No expense has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\". Use an id from the expense list.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "FeeRuleNotFound",
+			"message": "No fee rule for minne was in force on 2026-12-03. Record the rule with SetPlatformFee, then record the order again.",
+			"retry": "after-fix",
+			"detail": {
+				"platform": "minne",
+				"orderedOn": "2026-12-03"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "FilamentHasNoSettings",
+			"message": "The filament \"elegoo-petg-black\" has no settings for a 0.4 mm nozzle, so there is nothing to test. Add them to its nozzleSettings first.",
+			"retry": "after-fix",
+			"detail": {
+				"key": "elegoo-petg-black",
+				"diameterMm": 0.4
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "FilamentNotFound",
+			"message": "No filament has the key \"elegoo-petg-black\". Create the filament first, or use a key from the filament list.",
+			"retry": "after-fix",
+			"detail": {
+				"key": "elegoo-petg-black"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "FilamentNotUsableOnBed",
+			"message": "The filament \"elegoo-petg-black\" must not print on Cool Plate, as its bedSettings say.",
+			"retry": "after-fix",
+			"fix": "Pick another build plate, or change the filament's bedSettings",
+			"detail": {
+				"key": "elegoo-petg-black",
+				"bedType": "Cool Plate"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "FilamentTestNotFound",
+			"message": "No filament test has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 400,
+		"failure": {
+			"kind": "tool",
+			"message": "Only a supply has a level, and this item's kind is tool. Leave the level out.",
+			"retry": "after-fix",
+			"detail": {
+				"kind": "tool"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ListingFileNotFound",
+			"message": "The product \"SHRIMP-HOTEL-S\" has no image file with the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"fileId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"sku": "SHRIMP-HOTEL-S"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ListingImageNotFound",
+			"message": "The listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no image with the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"listingId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"imageId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ListingImageNotMade",
+			"message": "The image \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no file yet.",
+			"retry": "after-fix",
+			"fix": "Upload the image's file first",
+			"detail": {
+				"imageId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "ListingImageOrderMismatch",
+			"message": "The order must name every image of the listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" once, and no other image.",
+			"retry": "after-fix",
+			"fix": "Read the listing again and send the order of all its images",
+			"detail": {
+				"listingId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "ListingMismatch",
+			"message": "The listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" does not sell the SKU \"SHRIMP-HOTEL-S\" on minne.",
+			"retry": "after-fix",
+			"detail": {
+				"listingId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"sku": "SHRIMP-HOTEL-S",
+				"platform": "minne"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ListingNotFound",
+			"message": "No listing has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "ListingNotLive",
+			"message": "The listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" is draft. Only a live listing is marked as updated in the shop.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"status": "draft"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "ListingNotReady",
+			"message": "The listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" cannot go live. ",
+			"retry": "after-fix",
+			"fix": "Fix what the findings name, then try again",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"findings": []
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "ListingOfAnotherProduct",
+			"message": "The listing \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" sells \"SHRIMP-HOTEL-S\", and only a listing of \"SHRIMP-HOTEL-S\" can be copied here.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"sku": "SHRIMP-HOTEL-S",
+				"wantedSku": "SHRIMP-HOTEL-S"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "NetGramsBelowRemaining",
+			"message": "The spool cannot be corrected to 1000 g, because 400 g are recorded as left on it. Adjust the remaining grams first.",
+			"retry": "after-fix",
+			"detail": {
+				"netGrams": 1000,
+				"remainingGrams": 400
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "NozzleDoesNotFit",
+			"message": "The nozzle \"hardened-04\" fits right, so it cannot be the left-nozzle.",
+			"retry": "after-fix",
+			"fix": "Pick a nozzle that fits that position",
+			"detail": {
+				"key": "hardened-04",
+				"position": "left-nozzle",
+				"fits": "right"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "NozzleNotFound",
+			"message": "No nozzle has the key \"hardened-04\". Use a key from the nozzle list, or create the nozzle first.",
+			"retry": "after-fix",
+			"fix": "Use a key from the nozzle list",
+			"detail": {
+				"key": "hardened-04"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "NozzleRetired",
+			"message": "The nozzle \"hardened-04\" is retired, so it cannot be fitted.",
+			"retry": "after-fix",
+			"fix": "Pick a nozzle that is not retired",
+			"detail": {
+				"key": "hardened-04"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "OrderNotFound",
+			"message": "No order has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "OutputsRequireSuccessfulJob",
+			"message": "Only a successful print job can have outputs, and this job's outcome is \"failed\". Remove the outputs, or set the outcome to success.",
+			"retry": "after-fix",
+			"detail": {
+				"outcome": "failed"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PackagingItemNotFound",
+			"message": "No packaging item is named \"Shrimp hotel\".",
+			"retry": "after-fix",
+			"detail": {
+				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 413,
+		"failure": {
+			"kind": "PictureTooLarge",
+			"message": "A picture can be at most 8000000 bytes.",
+			"retry": "after-fix",
+			"fix": "Send a smaller picture",
+			"detail": {
+				"maxBytes": 8000000
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PlateNotMarkedCleared",
+			"message": "The plate is not marked cleared, so there is nothing to undo",
+			"retry": "after-fix"
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PlateHasPrintJobs",
+			"message": "The plate \"Shrimp hotel\" has already been printed, and changing what it prints would rewrite what those prints cost. Record a new plate instead.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PlateInUse",
+			"message": "The plate \"Plate 1\" cannot be removed, because a print job uses it.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"name": "Plate 1",
+				"usedBy": "print_job"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PlateNotFound",
+			"message": "No plate has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PlateNotReady",
+			"message": "The plate \"Shrimp hotel\" is not ready to print.  Pass printAnyway as true only if the owner said to print anyway.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"name": "Shrimp hotel",
+				"checks": []
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "PlateSetQuantityMismatch",
+			"message": "Every plate that makes the SKU \"SHRIMP-HOTEL-S\" must list the same quantity. The plate \"Shrimp hotel\" lists 2, not 2.",
+			"retry": "after-fix",
+			"detail": {
+				"sku": "SHRIMP-HOTEL-S",
+				"quantity": 2,
+				"plateName": "Shrimp hotel",
+				"plateQuantity": 2
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PlateVersionNotFound",
+			"message": "No plate version has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PlateVersionPictureNotFound",
+			"message": "The plate version \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no preview picture.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "PrintEndsBeforeStart",
+			"message": "The print would end at 2026-12-03T09:00:00.000Z, before it started at 2026-12-03T10:00:00.000Z.",
+			"retry": "after-fix",
+			"fix": "Check the start and end times",
+			"detail": {
+				"startedAt": "2026-12-03T10:00:00.000Z",
+				"finishedAt": "2026-12-03T09:00:00.000Z"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PrintJobChanged",
+			"message": "This print changed since you opened it, so nothing was saved. Read it again, check the newer values, and send your change with its new updatedAt.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PrintJobNotFound",
+			"message": "No print job has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "PrintOfAnotherPlate",
+			"message": "The print \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" was not a run of the plate that the version \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" belongs to, so it cannot join that version.",
+			"retry": "after-fix",
+			"detail": {
+				"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"versionId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PrintPhotoNotFound",
+			"message": "The print job \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no photo \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"photoId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PrintQuestionAnswered",
+			"message": "This print was already answered, so nothing was saved. Read the answer, and send yours again with replaces set to its answeredAt to replace it.",
+			"retry": "after-fix",
+			"detail": {
+				"question": {
+					"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+					"askedAt": "2026-12-03T10:00:00.000Z",
+					"answer": null,
+					"answeredAt": null,
+					"answeredBy": null
+				}
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PrintQuestionNotFound",
+			"message": "The print \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no question. Only a print the printer reported is asked about.",
+			"retry": "after-fix",
+			"detail": {
+				"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 403,
+		"failure": {
+			"kind": "PrintQuestionRefused",
+			"message": "This link belongs to another print, so nothing was saved. Open the print in spooled and answer there.",
+			"retry": "after-fix",
+			"detail": {
+				"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PrintStartRefused",
+			"message": "something went wrong",
+			"retry": "after-fix",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "PrinterControlNotSetUp",
+			"message": "Printer control is not set up",
+			"retry": "after-fix",
+			"fix": "Set STUDIO_DRIVER_URL on the server to the Studio driver on the Mac"
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PrinterCommandWaiting",
+			"message": "Another command is still waiting for the printer",
+			"retry": "safe",
+			"fix": "Wait a few seconds for the earlier command to settle"
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "PrinterCommandNotAllowed",
+			"message": "something went wrong",
+			"retry": "after-fix",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "ProductNotFound",
+			"message": "No product has the SKU \"SHRIMP-HOTEL-S\".",
+			"retry": "after-fix",
+			"fix": "Use a SKU from the product list",
+			"detail": {
+				"sku": "SHRIMP-HOTEL-S"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "QueueEntryNotFound",
+			"message": "No queue entry has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "SetResultLocked",
+			"message": "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates: SHRIMP-HOTEL-S.",
+			"retry": "after-fix",
+			"detail": {
+				"productSkus": ["SHRIMP-HOTEL-S"]
+			}
+		}
+	},
+	{
+		"status": 413,
+		"failure": {
+			"kind": "SlicedFileTooLarge",
+			"message": "A sliced file can be at most 80000000 bytes.",
+			"retry": "after-fix",
+			"fix": "Send a smaller sliced file",
+			"detail": {
+				"maxBytes": 80000000
+			}
+		}
+	},
+	{
+		"status": 415,
+		"failure": {
+			"kind": "UnsupportedSlicedFile",
+			"message": "The file is not a sliced 3MF: something went wrong",
+			"retry": "after-fix",
+			"fix": "Export the plate from Bambu Studio as a sliced 3MF",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "SlicedFileNotFound",
+			"message": "No sliced file has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 400,
+		"failure": {
+			"kind": "SpoolFileInvalid",
+			"message": "something went wrong",
+			"retry": "after-fix",
+			"fix": "Fix the file and send it again",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "SpoolNotFound",
+			"message": "No spool has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "SpoolPurchaseChanged",
+			"message": "This spool's purchase changed since you opened it, so nothing was saved. Check the current figures and send your correction again.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"current": {
+					"shop": "Amazon",
+					"purchasedOn": "2026-12-01",
+					"priceYen": 2500,
+					"netGrams": 1000
+				}
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "StockAlreadyGone",
+			"message": "Nothing was saved. This takes more items out of stock than are left:  missing, because they were already sold or taken out.",
+			"retry": "after-fix",
+			"detail": {
+				"shortages": []
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "StudioJobWaiting",
+			"message": "Another Studio job is still pending",
+			"retry": "safe",
+			"fix": "Wait for the pending Studio job to settle"
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "StudioJobRefused",
+			"message": "something went wrong",
+			"retry": "after-fix",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "DriverUnreachable",
+			"message": "The Mac with Bambu Studio is not reachable",
+			"retry": "safe",
+			"fix": "Check that the Mac is awake",
+			"detail": {
+				"cause": "connection refused"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "PresetBundleNotFound",
+			"message": "No preset bundle bundle-1",
+			"retry": "after-fix",
+			"detail": {
+				"id": "bundle-1"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "TaskInAnotherDesign",
+			"message": "The task \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" belongs to another design, and a task's place is among the tasks of its own design. Pass the designSlug of that task, or leave beforeTaskId out.",
+			"retry": "after-fix",
+			"detail": {
+				"beforeTaskId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "TaskNotFound",
+			"message": "No task has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\". Use an id from the task list.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "TemperatureOutsideLimits",
+			"message": "The filament \"elegoo-petg-black\" has a nozzleTemperatureC of 300 °C for 0.4 mm, which is above its nozzleMaxC of 270 °C.",
+			"retry": "after-fix",
+			"detail": {
+				"key": "elegoo-petg-black",
+				"setting": "nozzleTemperatureC",
+				"settingFor": "0.4 mm",
+				"temperatureC": 300,
+				"limit": "nozzleMaxC",
+				"limitC": 270
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "TooManyPrintPhotos",
+			"message": "The print job \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" already has 6 photos, which is the most it can hold. Remove one first.",
+			"retry": "after-fix",
+			"detail": {
+				"printJobId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"maxPhotos": 6
+			}
+		}
+	},
+	{
+		"status": 415,
+		"failure": {
+			"kind": "UnsupportedPicture",
+			"message": "The file is not a picture of a supported type: image/png.",
+			"retry": "after-fix",
+			"fix": "Send a JPEG, PNG or WebP picture",
+			"detail": {
+				"supported": ["image/png"]
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "UpkeepTaskNotFound",
+			"message": "No upkeep task has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\". Use an id from the upkeep list.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "UpkeepLogEntryNotFound",
+			"message": "No upkeep log entry has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\". Use an id from the upkeep list.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "UpkeepIntervalNeedsSource",
+			"message": "An interval needs its source: the maker's page, another source, or the owner's approval. Give the source, or leave the interval out.",
+			"retry": "after-fix"
+		}
+	},
+	{
+		"status": 422,
+		"failure": {
+			"kind": "UpkeepOwnerMissing",
+			"message": "A task for a nozzle needs the nozzle key.",
+			"retry": "after-fix",
+			"detail": {
+				"ownerKind": "nozzle"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
+			"kind": "WorkshopItemNotFound",
+			"message": "No workshop item has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\". Use an id from the workshop item list.",
+			"retry": "after-fix",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "DbError",
+			"message": "The database did not answer",
+			"retry": "safe",
+			"fix": "Check that Postgres runs on the home server; the failure log has the database's answer",
+			"detail": {
+				"cause": "Error: connection refused"
+			}
+		}
+	},
+	{
+		"status": 503,
+		"failure": {
+			"kind": "DriverUnreachable",
+			"message": "The Mac with Bambu Studio is not reachable",
+			"retry": "safe",
+			"fix": "Check that the Mac is awake and the Studio driver runs on it",
+			"detail": {
+				"cause": "connection refused"
+			}
+		}
+	}
+]

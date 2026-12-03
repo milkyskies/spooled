@@ -10,6 +10,9 @@ export class ListingOfAnotherProduct extends Schema.TaggedError<ListingOfAnother
 		wantedSku: Sku,
 	},
 ) {
+	readonly category = "refused"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The listing "${this.id}" sells "${this.sku}", and only a listing of "${this.wantedSku}" can be copied here.`
 	}

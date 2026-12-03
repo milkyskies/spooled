@@ -7,9 +7,9 @@ export const getFilamentsQueryOptions = () =>
 	queryOptions({
 		queryKey: filamentKeys.list(),
 		queryFn: async () => {
-			const response = await filamentsListFilaments()
+			const body = await filamentsListFilaments()
 
-			return response.data.map(Filament.fromApi)
+			return body.map(Filament.fromApi)
 		},
 		staleTime: 1000 * 60,
 	})

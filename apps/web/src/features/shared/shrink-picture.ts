@@ -46,14 +46,12 @@ export class PictureUnreadable extends Error {
 export const shrinkPicture = async (file: File, limits: PictureLimits): Promise<Blob> => {
 	if (keepsAsIs(file, limits)) return file
 
-	const bitmap = await createImageBitmap(file).catch(() => {
-		throw new PictureUnreadable()
-	})
+	const bitmap = await createImageBitmap(file).catch(() => Promise.reject(new PictureUnreadable()))
 	const size = fitWithin(bitmap, limits.longestEdge)
 	const canvas = document.createElement("canvas")
 	const context = canvas.getContext("2d")
 
-	if (!context) throw new PictureUnreadable()
+	if (!context) return Promise.reject(new PictureUnreadable())
 
 	canvas.width = size.width
 	canvas.height = size.height

@@ -7,9 +7,9 @@ export const getOwedPrintsQueryOptions = () =>
 	queryOptions({
 		queryKey: queueKeys.owed(),
 		queryFn: async () => {
-			const response = await queueListOwedPrints()
+			const body = await queueListOwedPrints()
 
-			return owedPrintsFromApi(response.data)
+			return owedPrintsFromApi(body)
 		},
 		refetchInterval: 1000 * 30,
 	})

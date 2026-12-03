@@ -7,9 +7,9 @@ export const getPresetSyncQueryOptions = () =>
 	queryOptions({
 		queryKey: studioKeys.presetSync(),
 		queryFn: async () => {
-			const response = await studioGetPresetSyncStatus()
+			const status = await studioGetPresetSyncStatus()
 
-			return response.data === null ? null : presetSyncFromApi(response.data)
+			return status === null ? null : presetSyncFromApi(status)
 		},
 		// A sync starts on the server's own triggers, so the screen keeps asking, every second while one runs.
 		refetchInterval: (query) => (isSyncRunning(query.state.data) ? 1000 : 1000 * 30),

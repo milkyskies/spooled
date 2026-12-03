@@ -25,8 +25,9 @@ import { AlertState } from "../../domain/models/alert"
 import { BedType } from "../../domain/models/bed"
 import { DesignStatus } from "../../domain/models/design"
 import { PictureType } from "../../domain/models/design-picture"
-import { Retry } from "../../domain/models/driver-failure"
 import { ExpenseCategory } from "../../domain/models/expense"
+import { Retry } from "../../domain/models/failure"
+import { FailureSource } from "../../domain/models/failure-record"
 import { materialPattern, studioIdPattern } from "../../domain/models/filament"
 import { FilamentLimitsBasis, maxFlowLimitMm3PerS } from "../../domain/models/filament-limits"
 import { recipeRanges } from "../../domain/models/filament-recipe"
@@ -1446,12 +1447,13 @@ export const printReportTable = pgTable(
 )
 
 // Every driver command that failed, newest last. Rows are never changed.
-export const driverFailureTable = pgTable(
-	"driver_failure",
+export const failureTable = pgTable(
+	"failure",
 	{
 		id: uuid("id").primaryKey(),
 		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
-		command: jsonb("command").notNull(),
+		source: text("source").notNull(),
+		context: jsonb("context").notNull(),
 		kind: text("kind").notNull(),
 		message: text("message").notNull(),
 		retry: text("retry").notNull(),
@@ -1459,7 +1461,8 @@ export const driverFailureTable = pgTable(
 		detail: jsonb("detail"),
 	},
 	(table) => [
-		check("driver_failure_retry_check", isOneOf(table.retry, Retry.literals)),
-		index("driver_failure_at_idx").on(table.at),
+		check("failure_retry_check", isOneOf(table.retry, Retry.literals)),
+		check("failure_source_check", isOneOf(table.source, FailureSource.literals)),
+		index("failure_at_idx").on(table.at),
 	],
 )

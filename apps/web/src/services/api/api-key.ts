@@ -48,11 +48,3 @@ export const apiKeyStore = {
 		publish({ kind: "refused" })
 	},
 }
-
-export class ApiKeyRefused extends Error {
-	override readonly name = "ApiKeyRefused"
-
-	constructor() {
-		super("The API refused the stored key.")
-	}
-}

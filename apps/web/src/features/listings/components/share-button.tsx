@@ -33,12 +33,10 @@ export function ShareButton(props: ShareButtonProps) {
 
 		if (!shares) return downloadFile(file)
 
-		try {
-			await navigator.share({ files: [file] })
-		} catch (error) {
+		await navigator.share({ files: [file] }).catch((error: unknown) =>
 			// Closing the share sheet without choosing is not a failure.
-			setFailed(!(error instanceof DOMException && error.name === "AbortError"))
-		}
+			setFailed(!(error instanceof DOMException && error.name === "AbortError")),
+		)
 	}
 
 	return (

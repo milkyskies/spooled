@@ -1,16 +1,16 @@
 import { desc } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Schema } from "effect"
-import { DriverFailure } from "../../domain/models/driver-failure"
-import { DriverFailureRecord } from "../../domain/models/driver-failure-record"
-import { DriverFailureRepository } from "../../domain/repositories/driver-failure-repository"
+import { FailureRecord } from "../../domain/models/failure-record"
+import { FailureRepository } from "../../domain/repositories/failure-repository"
 import { wrapDbError } from "./query"
-import { driverFailureTable } from "./schema"
+import { failureTable } from "./schema"
 
 const Row = Schema.Struct({
 	id: Schema.String,
 	at: Schema.Date,
-	command: Schema.Record(Schema.String, Schema.Unknown),
+	source: Schema.String,
+	context: Schema.Record(Schema.String, Schema.Unknown),
 	kind: Schema.String,
 	message: Schema.String,
 	retry: Schema.String,
@@ -19,35 +19,42 @@ const Row = Schema.Struct({
 })
 
 const decodeRow = Schema.decodeUnknownEffect(Row)
-const decodeFailure = Schema.decodeUnknownEffect(DriverFailure)
+const decodeRecord = Schema.decodeUnknownEffect(FailureRecord)
 
 const recordOf = (row: unknown) =>
 	decodeRow(row).pipe(
-		Effect.flatMap(({ id, at, command, kind, message, retry, fix, detail }) =>
-			decodeFailure({
-				kind,
-				message,
-				retry,
-				...(fix === null ? {} : { fix }),
-				...(detail === null ? {} : { detail }),
-			}).pipe(Effect.map((failure) => new DriverFailureRecord({ id, at, command, failure }))),
+		Effect.flatMap(({ id, at, source, context, kind, message, retry, fix, detail }) =>
+			decodeRecord({
+				id,
+				at,
+				source,
+				context,
+				failure: {
+					kind,
+					message,
+					retry,
+					...(fix === null ? {} : { fix }),
+					...(detail === null ? {} : { detail }),
+				},
+			}),
 		),
 	)
 
-export const DriverFailureRepositoryLive = Layer.effect(
-	DriverFailureRepository,
+export const FailureRepositoryLive = Layer.effect(
+	FailureRepository,
 	Effect.gen(function* () {
 		const db = yield* makeWithDefaults()
 
-		return DriverFailureRepository.of({
-			insert: ({ id, at, command, failure }) =>
+		return FailureRepository.of({
+			insert: ({ id, at, source, context, failure }) =>
 				wrapDbError(
 					db
-						.insert(driverFailureTable)
+						.insert(failureTable)
 						.values({
 							id,
 							at,
-							command,
+							source,
+							context,
 							kind: failure.kind,
 							message: failure.message,
 							retry: failure.retry,
@@ -60,8 +67,8 @@ export const DriverFailureRepositoryLive = Layer.effect(
 				wrapDbError(
 					db
 						.select()
-						.from(driverFailureTable)
-						.orderBy(desc(driverFailureTable.at))
+						.from(failureTable)
+						.orderBy(desc(failureTable.at))
 						.limit(limit)
 						.pipe(Effect.flatMap((rows) => Effect.forEach(rows, recordOf))),
 				),

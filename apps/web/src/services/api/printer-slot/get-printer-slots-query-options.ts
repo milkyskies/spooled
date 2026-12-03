@@ -7,9 +7,9 @@ export const getPrinterSlotsQueryOptions = () =>
 	queryOptions({
 		queryKey: printerSlotKeys.list(),
 		queryFn: async () => {
-			const response = await printerSlotsListSlots()
+			const body = await printerSlotsListSlots()
 
-			return response.data.map(PrinterSlot.fromApi)
+			return body.map(PrinterSlot.fromApi)
 		},
 		refetchInterval: 1000 * 30,
 	})

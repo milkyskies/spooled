@@ -10,9 +10,7 @@ import { designKeys } from "@/services/api/design/design-keys"
 import { productKeys } from "@/services/api/product/product-keys"
 import { reportKeys } from "@/services/api/report/report-keys"
 import { spoolKeys } from "@/services/api/spool/spool-keys"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { printJobKeys } from "./print-job-keys"
-import { PrintRefused, refusalOf } from "./print-refused"
 
 export type PrintCorrection = Omit<PrintJobsUpdatePrintJobBody, "seenUpdatedAt">
 
@@ -26,29 +24,14 @@ export const useCorrectPrint = () => {
 
 	return useMutation({
 		mutationFn: async ({ seen, correction }: CorrectPrintVariables) => {
-			const response = await printJobsUpdatePrintJob(seen.id, {
+			const { edit, ...detail } = await printJobsUpdatePrintJob(seen.id, {
 				seenUpdatedAt: seen.updatedAt,
 				...correction,
 			})
 
-			// The API also answers 400 and 500, which its OpenAPI file leaves out.
-			const status: number = response.status
-
-			switch (response.status) {
-				case 200: {
-					const { edit, ...detail } = response.data
-
-					return {
-						job: PrintJob.fromApi(detail),
-						edit: edit === null ? undefined : PrintJobEdit.fromApi(edit),
-					}
-				}
-				case 404:
-				case 409:
-				case 422:
-					throw new PrintRefused(refusalOf(response.data))
-				default:
-					throw new UnexpectedResponse("UpdatePrintJob", status, response)
+			return {
+				job: PrintJob.fromApi(detail),
+				edit: edit === null ? undefined : PrintJobEdit.fromApi(edit),
 			}
 		},
 		onSuccess: async ({ job }) => {

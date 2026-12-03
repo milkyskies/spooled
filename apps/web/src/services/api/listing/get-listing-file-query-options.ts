@@ -1,6 +1,5 @@
 import { queryOptions } from "@tanstack/react-query"
 import { listingsGetListingImageFile } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { listingKeys } from "./listing-keys"
 
 export interface ListingFileAddress {
@@ -14,13 +13,9 @@ export const getListingFileQueryOptions = (address: ListingFileAddress) =>
 	queryOptions({
 		queryKey: listingKeys.file(address.fileId),
 		queryFn: async () => {
-			const response = await listingsGetListingImageFile(address.listingId, address.imageId)
+			const body = await listingsGetListingImageFile(address.listingId, address.imageId)
 
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("GetListingImageFile", response.status, response.data)
-			}
-
-			return response.data
+			return body
 		},
 		staleTime: Number.POSITIVE_INFINITY,
 	})

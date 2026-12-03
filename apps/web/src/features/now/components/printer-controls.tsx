@@ -9,7 +9,7 @@ import {
 	printButtons,
 } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
-import { canRetry } from "@/models/driver-failure"
+import { canRetry } from "@/models/failure"
 import { orderOf, type PrinterOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"

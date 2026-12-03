@@ -10,7 +10,5 @@ export const openFullscreen = async (target: FullscreenTarget, orientation?: Ori
 	await target.requestFullscreen()
 
 	// Most desktop browsers and iOS refuse an orientation lock, and the picture still fills the screen without one.
-	try {
-		await orientation?.lock?.("landscape")
-	} catch {}
+	await orientation?.lock?.("landscape").catch(() => undefined)
 }

@@ -1,7 +1,6 @@
 import { useMutation, useMutationState, useQueryClient } from "@tanstack/react-query"
 import { type QueueEntry, RunChange } from "@/models/queue-entry"
 import { queueUpdateQueueEntry } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { queueKeys } from "./queue-keys"
 
 interface ChangeRunOptions {
@@ -18,13 +17,9 @@ export const useChangeRun = (id: string, options: ChangeRunOptions) => {
 		// The default holds a request back while the browser is offline, which would show a tick as done that may never be sent.
 		networkMode: "always",
 		mutationFn: async (change: RunChange) => {
-			const response = await queueUpdateQueueEntry(id, { ...change })
+			const body = await queueUpdateQueueEntry(id, { ...change })
 
-			if (response.status !== 200) {
-				throw new UnexpectedResponse("UpdateQueueEntry", response.status, response.data)
-			}
-
-			return response.data
+			return body
 		},
 		// The answer is stored before the change stops being pending, so the tick never flashes back in between.
 		onSuccess: async (stored) => {

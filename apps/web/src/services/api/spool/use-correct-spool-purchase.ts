@@ -18,8 +18,7 @@ export interface SpoolPurchaseVariables {
 }
 
 export const useCorrectSpoolPurchase = createMutationHook<PurchaseAnswer, SpoolPurchaseVariables>({
-	mutationFn: async ({ id, ...body }) =>
-		purchaseAnswerOf("CorrectSpoolPurchase", await spoolsCorrectSpoolPurchase(id, body)),
+	mutationFn: async ({ id, ...body }) => purchaseAnswerOf(spoolsCorrectSpoolPurchase(id, body)),
 	// The cost of every print on the spool follows its price, so every screen that shows a cost refetches.
 	invalidateKeys: () => [
 		spoolKeys.all,

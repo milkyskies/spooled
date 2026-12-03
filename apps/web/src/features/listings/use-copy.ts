@@ -19,12 +19,10 @@ export const useCopy = () => {
 	}, [copies])
 
 	const copy = async (text: string) => {
-		try {
-			await navigator.clipboard.writeText(text)
-			setState("copied")
-		} catch {
-			setState("failed")
-		}
+		await navigator.clipboard.writeText(text).then(
+			() => setState("copied"),
+			() => setState("failed"),
+		)
 
 		setCopies((count) => count + 1)
 	}

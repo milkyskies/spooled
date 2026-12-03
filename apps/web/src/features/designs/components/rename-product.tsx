@@ -4,7 +4,8 @@ import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
 import { Button } from "@/features/shared/ui/button"
 import type { ProductCosts } from "@/models/design-costs"
-import { AlreadyTaken } from "@/services/api/already-taken"
+import { failureText } from "@/models/failure"
+import { failureOfError, isConflict } from "@/services/api/api-failure"
 import { useRenameProduct } from "@/services/api/product/use-rename-product"
 
 interface RenameProductProps {
@@ -20,9 +21,9 @@ const skuPattern = /^[A-Z0-9]+(-[A-Z0-9]+)*$/u
 const problemOf = (error: Error | null): string | undefined => {
 	if (!error) return undefined
 
-	return error instanceof AlreadyTaken
+	return isConflict(error)
 		? "Another product has this SKU."
-		: "The product was not renamed. Try again."
+		: `The product was not renamed. ${failureText(failureOfError(error))}`
 }
 
 function RenameForm(props: RenameFormProps) {

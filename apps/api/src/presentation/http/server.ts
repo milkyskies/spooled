@@ -18,6 +18,7 @@ import { ExpensesHandlersLive } from "./expense-handlers"
 import { FilamentsHandlersLive } from "./filament-handlers"
 import { FilamentTestsHandlersLive } from "./filament-test-handlers"
 import { FittedHandlersLive } from "./fitted-handlers"
+import { FailureResponsesLive } from "./http-failure"
 import { ListingsHandlersLive } from "./listing-handlers"
 import { NozzlesHandlersLive } from "./nozzle-handlers"
 import { OrdersHandlersLive } from "./order-handlers"
@@ -77,6 +78,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		AlertsHandlersLive,
 		UpkeepHandlersLive,
 	]),
+	Layer.provide(FailureResponsesLive),
 )
 
 const DocsRoutes = HttpApiScalar.layerCdn(Api, { path: "/api/docs" })

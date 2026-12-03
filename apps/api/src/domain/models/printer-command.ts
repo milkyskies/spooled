@@ -38,6 +38,10 @@ export class PrinterControlNotSetUp extends Schema.TaggedError<PrinterControlNot
 	"PrinterControlNotSetUp",
 	{},
 ) {
+	readonly category = "unavailable"
+	readonly retry = "after-fix"
+	readonly fix = "Set STUDIO_DRIVER_URL on the server to the Studio driver on the Mac"
+
 	override get message() {
 		return "Printer control is not set up"
 	}
@@ -47,6 +51,10 @@ export class PrinterCommandWaiting extends Schema.TaggedError<PrinterCommandWait
 	"PrinterCommandWaiting",
 	{},
 ) {
+	readonly category = "conflict"
+	readonly retry = "safe"
+	readonly fix = "Wait a few seconds for the earlier command to settle"
+
 	override get message() {
 		return "Another command is still waiting for the printer"
 	}
@@ -56,6 +64,9 @@ export class PrinterCommandNotAllowed extends Schema.TaggedError<PrinterCommandN
 	"PrinterCommandNotAllowed",
 	{ reason: Schema.String },
 ) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return this.reason
 	}

@@ -1,7 +1,9 @@
+import { Option, Schema } from "effect"
 import { statusLabels } from "@/features/listings/listing-wording"
 import { ChoiceButton } from "@/features/shared/components/choice-button"
+import { detailOf, failureText } from "@/models/failure"
 import type { Listing, ListingStatus } from "@/models/listing"
-import { ListingNotReady } from "@/services/api/listing/listing-not-ready"
+import { failureOfError } from "@/services/api/api-failure"
 import { useUpdateListing } from "@/services/api/listing/use-update-listing"
 
 interface ListingStatusPickerProps {
@@ -14,15 +16,21 @@ interface RefusalProps {
 
 const statuses: ReadonlyArray<ListingStatus> = ["draft", "live", "paused", "ended"]
 
+const Findings = Schema.Array(Schema.Struct({ message: Schema.String }))
+
 function Refusal(props: RefusalProps) {
-	if (!(props.error instanceof ListingNotReady)) return "The status did not change. Try again."
+	const failure = failureOfError(props.error)
+	const findings =
+		failure.kind === "ListingNotReady" ? detailOf(failure, "findings", Findings) : Option.none()
+
+	if (Option.isNone(findings)) return `The status did not change. ${failureText(failure)}`
 
 	return (
 		<>
 			This cannot go live yet.
 			<ul className="list-disc pl-5">
-				{props.error.reasons.map((reason) => (
-					<li key={reason}>{reason}</li>
+				{findings.value.map(({ message }) => (
+					<li key={message}>{message}</li>
 				))}
 			</ul>
 		</>

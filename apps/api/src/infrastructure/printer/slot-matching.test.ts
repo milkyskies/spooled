@@ -101,6 +101,7 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 				Option.contains(other.spoolId, slot.spoolId.value),
 		)
 
+		// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
 		if (holder) throw new Error(`${slot.slot} and ${holder.slot} hold one spool`)
 
 		slots.set(slot.slot, slot)

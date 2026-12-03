@@ -7,8 +7,8 @@ export const getDesignsQueryOptions = () =>
 	queryOptions({
 		queryKey: designKeys.list(),
 		queryFn: async () => {
-			const response = await designsListDesigns()
+			const body = await designsListDesigns()
 
-			return response.data.map(Design.fromApi)
+			return body.map(Design.fromApi)
 		},
 	})

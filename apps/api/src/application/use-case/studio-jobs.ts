@@ -15,7 +15,6 @@ import {
 } from "../../domain/models/studio-job"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
-import { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { requestPresetSync } from "../../domain/services/preset-sync"
@@ -27,6 +26,7 @@ import {
 import { studioFilamentsOf } from "../../domain/services/studio-filament"
 import { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
 import { buildPreset, presetFileName } from "../../domain/services/studio-preset-bundle"
+import { recordDriverFailure } from "./failure-log"
 import { runOnDriver } from "./run-on-driver"
 import { commandWindow } from "./send-printer-command"
 
@@ -68,7 +68,7 @@ const settleJob = (id: string, failure: Option.Option<DriverFailure>) =>
 	})
 
 const failJob = (id: string, command: DriverCommand, failure: DriverFailure) =>
-	DriverFailureLog.use((log) => log.record(command, failure)).pipe(
+	recordDriverFailure(command, failure).pipe(
 		Effect.andThen(settleJob(id, Option.some(failure))),
 		Effect.as(Option.some(failure)),
 	)
@@ -102,11 +102,7 @@ export const settleByDriver = (
 	job: StudioJob,
 	command: DriverCommand,
 	window: Duration.Input,
-): Effect.Effect<
-	Option.Option<DriverFailure>,
-	never,
-	StudioJobs | DriverFailureLog | PrinterControl
-> =>
+): Effect.Effect<Option.Option<DriverFailure>, never, StudioJobs | PrinterControl> =>
 	Effect.gen(function* () {
 		const reached = yield* runOnDriver(command).pipe(Effect.timeoutOption(window))
 
@@ -338,9 +334,6 @@ export const listStudioPresets = Effect.gen(function* () {
 
 	return new StudioPresets({ listed, held, leftOver })
 }).pipe(Effect.withSpan("listStudioPresets"))
-
-export const listDriverFailures = (limit: number) =>
-	DriverFailureLog.use((log) => log.latest(limit))
 
 // The driver fetches the bundle with a signed link, so a wrong or old signature answers as a missing bundle.
 export const getPresetBundle = ({

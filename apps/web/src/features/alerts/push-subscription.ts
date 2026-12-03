@@ -51,7 +51,7 @@ export const subscribeThisBrowser = async (publicKey: string): Promise<Subscribe
 	const auth = keys?.auth
 
 	if (!endpoint || !p256dh || !auth) {
-		throw new Error("The browser gave no address and keys for alerts.")
+		return Promise.reject(new Error("The browser gave no address and keys for alerts."))
 	}
 
 	return { kind: "subscribed", endpoint, keys: { p256dh, auth } }

@@ -1,5 +1,5 @@
 import { Layer } from "effect"
-import { DriverFailureLogLive } from "./application/use-case/driver-failure-log"
+import { FailureLogLive } from "./application/use-case/failure-log"
 import { IdGeneratorLive } from "./domain/services/id-generator"
 import { PresetSyncLive } from "./domain/services/preset-sync"
 import { PrintStartsLive } from "./domain/services/print-starts"
@@ -28,7 +28,7 @@ export const AppLive = Layer.mergeAll(
 	PresetSyncRunnerLive,
 ).pipe(
 	Layer.provide(PresetSyncLive),
-	Layer.provide(DriverFailureLogLive),
+	Layer.provide(FailureLogLive),
 	Layer.provide(AlertChannelLive),
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),

@@ -5,30 +5,304 @@
  * OpenAPI spec version: 0.0.1
  */
 import { apiFetch } from '../api-fetch';
-export type _UpkeepLogEntryNotFoundEncodedTag = typeof _UpkeepLogEntryNotFoundEncodedTag[keyof typeof _UpkeepLogEntryNotFoundEncodedTag];
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type UnavailableFailureEncodedRetry = typeof UnavailableFailureEncodedRetry[keyof typeof UnavailableFailureEncodedRetry];
 
 
-export const _UpkeepLogEntryNotFoundEncodedTag = {
-  UpkeepLogEntryNotFound: 'UpkeepLogEntryNotFound',
+export const UnavailableFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
 } as const;
 
-export interface UpkeepLogEntryNotFoundEncoded {
-  _tag: _UpkeepLogEntryNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type UnavailableFailureEncodedDetail = { [key: string]: unknown };
+
+export interface UnavailableFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: UnavailableFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: UnavailableFailureEncodedDetail;
 }
 
-export type _UpkeepTaskNotFoundEncodedTag = typeof _UpkeepTaskNotFoundEncodedTag[keyof typeof _UpkeepTaskNotFoundEncodedTag];
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type UpstreamFailureEncodedRetry = typeof UpstreamFailureEncodedRetry[keyof typeof UpstreamFailureEncodedRetry];
 
 
-export const _UpkeepTaskNotFoundEncodedTag = {
-  UpkeepTaskNotFound: 'UpkeepTaskNotFound',
+export const UpstreamFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
 } as const;
 
-export interface UpkeepTaskNotFoundEncoded {
-  _tag: _UpkeepTaskNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type UpstreamFailureEncodedDetail = { [key: string]: unknown };
+
+export interface UpstreamFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: UpstreamFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: UpstreamFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type BrokenFailureEncodedRetry = typeof BrokenFailureEncodedRetry[keyof typeof BrokenFailureEncodedRetry];
+
+
+export const BrokenFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type BrokenFailureEncodedDetail = { [key: string]: unknown };
+
+export interface BrokenFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: BrokenFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: BrokenFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type RefusedFailureEncodedRetry = typeof RefusedFailureEncodedRetry[keyof typeof RefusedFailureEncodedRetry];
+
+
+export const RefusedFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type RefusedFailureEncodedDetail = { [key: string]: unknown };
+
+export interface RefusedFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: RefusedFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: RefusedFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type UnsupportedFailureEncodedRetry = typeof UnsupportedFailureEncodedRetry[keyof typeof UnsupportedFailureEncodedRetry];
+
+
+export const UnsupportedFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type UnsupportedFailureEncodedDetail = { [key: string]: unknown };
+
+export interface UnsupportedFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: UnsupportedFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: UnsupportedFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type TooLargeFailureEncodedRetry = typeof TooLargeFailureEncodedRetry[keyof typeof TooLargeFailureEncodedRetry];
+
+
+export const TooLargeFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type TooLargeFailureEncodedDetail = { [key: string]: unknown };
+
+export interface TooLargeFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: TooLargeFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: TooLargeFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type ConflictFailureEncodedRetry = typeof ConflictFailureEncodedRetry[keyof typeof ConflictFailureEncodedRetry];
+
+
+export const ConflictFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type ConflictFailureEncodedDetail = { [key: string]: unknown };
+
+export interface ConflictFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: ConflictFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: ConflictFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type MissingFailureEncodedRetry = typeof MissingFailureEncodedRetry[keyof typeof MissingFailureEncodedRetry];
+
+
+export const MissingFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type MissingFailureEncodedDetail = { [key: string]: unknown };
+
+export interface MissingFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: MissingFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: MissingFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type ForbiddenFailureEncodedRetry = typeof ForbiddenFailureEncodedRetry[keyof typeof ForbiddenFailureEncodedRetry];
+
+
+export const ForbiddenFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type ForbiddenFailureEncodedDetail = { [key: string]: unknown };
+
+export interface ForbiddenFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: ForbiddenFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: ForbiddenFailureEncodedDetail;
+}
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type InvalidFailureEncodedRetry = typeof InvalidFailureEncodedRetry[keyof typeof InvalidFailureEncodedRetry];
+
+
+export const InvalidFailureEncodedRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
+ */
+export type InvalidFailureEncodedDetail = { [key: string]: unknown };
+
+export interface InvalidFailureEncoded {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: InvalidFailureEncodedRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: InvalidFailureEncodedDetail;
 }
 
 export interface UpkeepLogEntryEncoded {
@@ -60,69 +334,6 @@ export interface UpkeepLogEntryEncoded {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   doneBy: string;
-}
-
-export type _UpkeepIntervalNeedsSourceEncodedTag = typeof _UpkeepIntervalNeedsSourceEncodedTag[keyof typeof _UpkeepIntervalNeedsSourceEncodedTag];
-
-
-export const _UpkeepIntervalNeedsSourceEncodedTag = {
-  UpkeepIntervalNeedsSource: 'UpkeepIntervalNeedsSource',
-} as const;
-
-export interface UpkeepIntervalNeedsSourceEncoded {
-  _tag: _UpkeepIntervalNeedsSourceEncodedTag;
-}
-
-export type _UpkeepOwnerMissingEncodedTag = typeof _UpkeepOwnerMissingEncodedTag[keyof typeof _UpkeepOwnerMissingEncodedTag];
-
-
-export const _UpkeepOwnerMissingEncodedTag = {
-  UpkeepOwnerMissing: 'UpkeepOwnerMissing',
-} as const;
-
-export type UpkeepOwnerMissingEncodedOwnerKind = typeof UpkeepOwnerMissingEncodedOwnerKind[keyof typeof UpkeepOwnerMissingEncodedOwnerKind];
-
-
-export const UpkeepOwnerMissingEncodedOwnerKind = {
-  nozzle: 'nozzle',
-  bed: 'bed',
-} as const;
-
-export interface UpkeepOwnerMissingEncoded {
-  _tag: _UpkeepOwnerMissingEncodedTag;
-  ownerKind: UpkeepOwnerMissingEncodedOwnerKind;
-}
-
-export type _BedNotFoundEncodedTag = typeof _BedNotFoundEncodedTag[keyof typeof _BedNotFoundEncodedTag];
-
-
-export const _BedNotFoundEncodedTag = {
-  BedNotFound: 'BedNotFound',
-} as const;
-
-export interface BedNotFoundEncoded {
-  _tag: _BedNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _NozzleNotFoundEncodedTag = typeof _NozzleNotFoundEncodedTag[keyof typeof _NozzleNotFoundEncodedTag];
-
-
-export const _NozzleNotFoundEncodedTag = {
-  NozzleNotFound: 'NozzleNotFound',
-} as const;
-
-export interface NozzleNotFoundEncoded {
-  _tag: _NozzleNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
 }
 
 /**
@@ -236,19 +447,6 @@ export interface AssistantEncoded {
   lastWriteAt: string;
 }
 
-export type _CompetitorSnapshotNotFoundEncodedTag = typeof _CompetitorSnapshotNotFoundEncodedTag[keyof typeof _CompetitorSnapshotNotFoundEncodedTag];
-
-
-export const _CompetitorSnapshotNotFoundEncodedTag = {
-  CompetitorSnapshotNotFound: 'CompetitorSnapshotNotFound',
-} as const;
-
-export interface CompetitorSnapshotNotFoundEncoded {
-  _tag: _CompetitorSnapshotNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
 export interface CompetitorSnapshotEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -290,43 +488,6 @@ export interface CompetitorSnapshotEncoded {
   savedBy: string;
   createdAt: string;
   updatedAt: string;
-}
-
-export type _ListingNotFoundEncodedTag = typeof _ListingNotFoundEncodedTag[keyof typeof _ListingNotFoundEncodedTag];
-
-
-export const _ListingNotFoundEncodedTag = {
-  ListingNotFound: 'ListingNotFound',
-} as const;
-
-export interface ListingNotFoundEncoded {
-  _tag: _ListingNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _AlertsNotSetUpEncodedTag = typeof _AlertsNotSetUpEncodedTag[keyof typeof _AlertsNotSetUpEncodedTag];
-
-
-export const _AlertsNotSetUpEncodedTag = {
-  AlertsNotSetUp: 'AlertsNotSetUp',
-} as const;
-
-export interface AlertsNotSetUpEncoded {
-  _tag: _AlertsNotSetUpEncodedTag;
-}
-
-export type _AlertPhoneNotFoundEncodedTag = typeof _AlertPhoneNotFoundEncodedTag[keyof typeof _AlertPhoneNotFoundEncodedTag];
-
-
-export const _AlertPhoneNotFoundEncodedTag = {
-  AlertPhoneNotFound: 'AlertPhoneNotFound',
-} as const;
-
-export interface AlertPhoneNotFoundEncoded {
-  _tag: _AlertPhoneNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 export interface AlertPhoneEncoded {
@@ -388,144 +549,65 @@ export interface AlertOverviewEncoded {
   alerts: AlertEntryEncoded[];
 }
 
-export type _CameraNotSetUpEncodedTag = typeof _CameraNotSetUpEncodedTag[keyof typeof _CameraNotSetUpEncodedTag];
-
-
-export const _CameraNotSetUpEncodedTag = {
-  CameraNotSetUp: 'CameraNotSetUp',
-} as const;
-
-export interface CameraNotSetUpEncoded {
-  _tag: _CameraNotSetUpEncodedTag;
-}
-
-export type _CameraDecoderMissingEncodedTag = typeof _CameraDecoderMissingEncodedTag[keyof typeof _CameraDecoderMissingEncodedTag];
-
-
-export const _CameraDecoderMissingEncodedTag = {
-  CameraDecoderMissing: 'CameraDecoderMissing',
-} as const;
-
-export interface CameraDecoderMissingEncoded {
-  _tag: _CameraDecoderMissingEncodedTag;
-}
-
-export type _CameraLostEncodedTag = typeof _CameraLostEncodedTag[keyof typeof _CameraLostEncodedTag];
-
-
-export const _CameraLostEncodedTag = {
-  CameraLost: 'CameraLost',
-} as const;
-
-export interface CameraLostEncoded {
-  _tag: _CameraLostEncodedTag;
-  reason: string;
-}
-
-export type _CameraAccessRefusedEncodedTag = typeof _CameraAccessRefusedEncodedTag[keyof typeof _CameraAccessRefusedEncodedTag];
-
-
-export const _CameraAccessRefusedEncodedTag = {
-  CameraAccessRefused: 'CameraAccessRefused',
-} as const;
-
-export interface CameraAccessRefusedEncoded {
-  _tag: _CameraAccessRefusedEncodedTag;
-}
-
-export type _CameraBusyEncodedTag = typeof _CameraBusyEncodedTag[keyof typeof _CameraBusyEncodedTag];
-
-
-export const _CameraBusyEncodedTag = {
-  CameraBusy: 'CameraBusy',
-} as const;
-
-export interface CameraBusyEncoded {
-  _tag: _CameraBusyEncodedTag;
-}
-
-export type _CameraOffEncodedTag = typeof _CameraOffEncodedTag[keyof typeof _CameraOffEncodedTag];
-
-
-export const _CameraOffEncodedTag = {
-  CameraOff: 'CameraOff',
-} as const;
-
-export interface CameraOffEncoded {
-  _tag: _CameraOffEncodedTag;
-}
-
-export type _PresetBundleNotFoundEncodedTag = typeof _PresetBundleNotFoundEncodedTag[keyof typeof _PresetBundleNotFoundEncodedTag];
-
-
-export const _PresetBundleNotFoundEncodedTag = {
-  PresetBundleNotFound: 'PresetBundleNotFound',
-} as const;
-
-export interface PresetBundleNotFoundEncoded {
-  _tag: _PresetBundleNotFoundEncodedTag;
-  id: string;
-}
-
 /**
- * The command spooled asked the driver for, such as { kind: "pause" } or { kind: "slot-set", slot: "A2", preset: "…" }. Signed file links are left out.
+ * Where the failure happened. driver: a command through Bambu Studio. http: a request of the web app or an API key. mcp: a tool call of an assistant. printer-listener: following the printer and keeping the books of its prints. camera: a camera video that stopped. alerts and actions: the jobs that send alerts and run follow-up actions.
  */
-export type DriverFailureRecordEncodedCommand = { [key: string]: unknown };
-
-export type DriverFailureKind = typeof DriverFailureKind[keyof typeof DriverFailureKind];
+export type FailureRecordEncodedSource = typeof FailureRecordEncodedSource[keyof typeof FailureRecordEncodedSource];
 
 
-export const DriverFailureKind = {
-  StudioMissing: 'StudioMissing',
-  Busy: 'Busy',
-  DialogOpen: 'DialogOpen',
-  ControlMissing: 'ControlMissing',
-  SelectionMismatch: 'SelectionMismatch',
-  NotConfirmed: 'NotConfirmed',
-  PrinterRefused: 'PrinterRefused',
-  BadRequest: 'BadRequest',
-  FileUnavailable: 'FileUnavailable',
-  DriverCrashed: 'DriverCrashed',
-  PermissionMissing: 'PermissionMissing',
-  DriverUnreachable: 'DriverUnreachable',
-  SlotsDiffer: 'SlotsDiffer',
+export const FailureRecordEncodedSource = {
+  driver: 'driver',
+  http: 'http',
+  mcp: 'mcp',
+  'printer-listener': 'printer-listener',
+  camera: 'camera',
+  alerts: 'alerts',
+  actions: 'actions',
 } as const;
 
 /**
- * safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ * What spooled was doing: the driver command such as { kind: "pause" } without its signed file link, the request such as { method: "POST", path: "/api/designs" }, the tool such as { tool: "CreateDesign" }, or the background step.
  */
-export type DriverFailureRetry = typeof DriverFailureRetry[keyof typeof DriverFailureRetry];
+export type FailureRecordEncodedContext = { [key: string]: unknown };
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type FailureRetry = typeof FailureRetry[keyof typeof FailureRetry];
 
 
-export const DriverFailureRetry = {
+export const FailureRetry = {
   safe: 'safe',
   'after-fix': 'after-fix',
   never: 'never',
 } as const;
 
 /**
- * Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed.
+ * Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot.
  */
-export type DriverFailureDetail = {[key: string]: string};
+export type FailureDetail = { [key: string]: unknown };
 
-export interface DriverFailure {
-  kind: DriverFailureKind;
+export interface Failure {
+  /** Which failure this is, such as DesignNotFound or DriverUnreachable. */
+  kind: string;
   /** What happened, in words for the owner. */
   message: string;
-  /** safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
-  retry: DriverFailureRetry;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: FailureRetry;
   /** What the owner or an assistant should do before trying again. */
   fix?: string;
-  /** Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed. */
-  detail?: DriverFailureDetail;
+  /** Named facts behind the failure, such as the slug that matched no design, the stock that ran short, or the paths of the Studio driver's screenshot. */
+  detail?: FailureDetail;
 }
 
-export interface DriverFailureRecordEncoded {
+export interface FailureRecordEncoded {
   id: string;
   at: string;
-  /** The command spooled asked the driver for, such as { kind: "pause" } or { kind: "slot-set", slot: "A2", preset: "…" }. Signed file links are left out. */
-  command: DriverFailureRecordEncodedCommand;
-  failure: DriverFailure;
+  /** Where the failure happened. driver: a command through Bambu Studio. http: a request of the web app or an API key. mcp: a tool call of an assistant. printer-listener: following the printer and keeping the books of its prints. camera: a camera video that stopped. alerts and actions: the jobs that send alerts and run follow-up actions. */
+  source: FailureRecordEncodedSource;
+  /** What spooled was doing: the driver command such as { kind: "pause" } without its signed file link, the request such as { method: "POST", path: "/api/designs" }, the tool such as { tool: "CreateDesign" }, or the background step. */
+  context: FailureRecordEncodedContext;
+  failure: Failure;
 }
 
 /**
@@ -569,6 +651,54 @@ export const PresetSyncStatusEncodedLastFailureTrigger = {
   manual: 'manual',
 } as const;
 
+export type DriverFailureKind = typeof DriverFailureKind[keyof typeof DriverFailureKind];
+
+
+export const DriverFailureKind = {
+  StudioMissing: 'StudioMissing',
+  Busy: 'Busy',
+  DialogOpen: 'DialogOpen',
+  ControlMissing: 'ControlMissing',
+  SelectionMismatch: 'SelectionMismatch',
+  NotConfirmed: 'NotConfirmed',
+  PrinterRefused: 'PrinterRefused',
+  BadRequest: 'BadRequest',
+  FileUnavailable: 'FileUnavailable',
+  DriverCrashed: 'DriverCrashed',
+  PermissionMissing: 'PermissionMissing',
+  DriverUnreachable: 'DriverUnreachable',
+  SlotsDiffer: 'SlotsDiffer',
+} as const;
+
+/**
+ * safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.
+ */
+export type DriverFailureRetry = typeof DriverFailureRetry[keyof typeof DriverFailureRetry];
+
+
+export const DriverFailureRetry = {
+  safe: 'safe',
+  'after-fix': 'after-fix',
+  never: 'never',
+} as const;
+
+/**
+ * Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed.
+ */
+export type DriverFailureDetail = {[key: string]: string};
+
+export interface DriverFailure {
+  kind: DriverFailureKind;
+  /** What happened, in words for the owner. */
+  message: string;
+  /** safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer. */
+  retry: DriverFailureRetry;
+  /** What the owner or an assistant should do before trying again. */
+  fix?: string;
+  /** Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed. */
+  detail?: DriverFailureDetail;
+}
+
 export type PresetSyncStatusEncodedLastFailure = {
   at: string;
   trigger: PresetSyncStatusEncodedLastFailureTrigger;
@@ -583,29 +713,6 @@ export interface PresetSyncStatusEncoded {
   lastCheck: PresetSyncStatusEncodedLastCheck;
   lastImport: PresetSyncStatusEncodedLastImport;
   lastFailure: PresetSyncStatusEncodedLastFailure;
-}
-
-export type _StudioPresetsUnreadableEncodedTag = typeof _StudioPresetsUnreadableEncodedTag[keyof typeof _StudioPresetsUnreadableEncodedTag];
-
-
-export const _StudioPresetsUnreadableEncodedTag = {
-  StudioPresetsUnreadable: 'StudioPresetsUnreadable',
-} as const;
-
-export interface StudioPresetsUnreadableEncoded {
-  _tag: _StudioPresetsUnreadableEncodedTag;
-  error: DriverFailure;
-}
-
-export type _PrinterControlNotSetUpEncodedTag = typeof _PrinterControlNotSetUpEncodedTag[keyof typeof _PrinterControlNotSetUpEncodedTag];
-
-
-export const _PrinterControlNotSetUpEncodedTag = {
-  PrinterControlNotSetUp: 'PrinterControlNotSetUp',
-} as const;
-
-export interface PrinterControlNotSetUpEncoded {
-  _tag: _PrinterControlNotSetUpEncodedTag;
 }
 
 export type StudioPresetsEncodedHeldItem = {
@@ -663,53 +770,6 @@ export interface StudioJobEncoded {
   settledAt: string | null;
 }
 
-export type _StudioJobRefusedEncodedTag = typeof _StudioJobRefusedEncodedTag[keyof typeof _StudioJobRefusedEncodedTag];
-
-
-export const _StudioJobRefusedEncodedTag = {
-  StudioJobRefused: 'StudioJobRefused',
-} as const;
-
-export interface StudioJobRefusedEncoded {
-  _tag: _StudioJobRefusedEncodedTag;
-  reason: string;
-}
-
-export type _StudioJobWaitingEncodedTag = typeof _StudioJobWaitingEncodedTag[keyof typeof _StudioJobWaitingEncodedTag];
-
-
-export const _StudioJobWaitingEncodedTag = {
-  StudioJobWaiting: 'StudioJobWaiting',
-} as const;
-
-export interface StudioJobWaitingEncoded {
-  _tag: _StudioJobWaitingEncodedTag;
-}
-
-export type _SlicedFileNotFoundEncodedTag = typeof _SlicedFileNotFoundEncodedTag[keyof typeof _SlicedFileNotFoundEncodedTag];
-
-
-export const _SlicedFileNotFoundEncodedTag = {
-  SlicedFileNotFound: 'SlicedFileNotFound',
-} as const;
-
-export interface SlicedFileNotFoundEncoded {
-  _tag: _SlicedFileNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _PlateNotMarkedClearedEncodedTag = typeof _PlateNotMarkedClearedEncodedTag[keyof typeof _PlateNotMarkedClearedEncodedTag];
-
-
-export const _PlateNotMarkedClearedEncodedTag = {
-  PlateNotMarkedCleared: 'PlateNotMarkedCleared',
-} as const;
-
-export interface PlateNotMarkedClearedEncoded {
-  _tag: _PlateNotMarkedClearedEncodedTag;
-}
-
 /**
  * cleared: someone said the last print's parts are off the build plate. not_cleared: a print ended and nobody has cleared the plate since. unknown: spooled did not see how the last print ended, or has never seen one. in_use: a print is on the plate.
  */
@@ -765,54 +825,6 @@ export interface PrintStartEncoded {
   mismatches: string[];
   requestedAt: string;
   settledAt: string | null;
-}
-
-export type _QueueEntryNotFoundEncodedTag = typeof _QueueEntryNotFoundEncodedTag[keyof typeof _QueueEntryNotFoundEncodedTag];
-
-
-export const _QueueEntryNotFoundEncodedTag = {
-  QueueEntryNotFound: 'QueueEntryNotFound',
-} as const;
-
-export interface QueueEntryNotFoundEncoded {
-  _tag: _QueueEntryNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _PrintStartRefusedEncodedTag = typeof _PrintStartRefusedEncodedTag[keyof typeof _PrintStartRefusedEncodedTag];
-
-
-export const _PrintStartRefusedEncodedTag = {
-  PrintStartRefused: 'PrintStartRefused',
-} as const;
-
-export interface PrintStartRefusedEncoded {
-  _tag: _PrintStartRefusedEncodedTag;
-  reason: string;
-}
-
-export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
-
-
-export const _PrinterCommandNotAllowedEncodedTag = {
-  PrinterCommandNotAllowed: 'PrinterCommandNotAllowed',
-} as const;
-
-export interface PrinterCommandNotAllowedEncoded {
-  _tag: _PrinterCommandNotAllowedEncodedTag;
-  reason: string;
-}
-
-export type _PrinterCommandWaitingEncodedTag = typeof _PrinterCommandWaitingEncodedTag[keyof typeof _PrinterCommandWaitingEncodedTag];
-
-
-export const _PrinterCommandWaitingEncodedTag = {
-  PrinterCommandWaiting: 'PrinterCommandWaiting',
-} as const;
-
-export interface PrinterCommandWaitingEncoded {
-  _tag: _PrinterCommandWaitingEncodedTag;
 }
 
 export type PrinterCommandEncodedKind = typeof PrinterCommandEncodedKind[keyof typeof PrinterCommandEncodedKind];
@@ -1046,19 +1058,6 @@ export interface LivePrinterStatus {
   slotLines: LivePrinterStatusSlotLinesItem[];
 }
 
-export type _DueDateSetByOrderEncodedTag = typeof _DueDateSetByOrderEncodedTag[keyof typeof _DueDateSetByOrderEncodedTag];
-
-
-export const _DueDateSetByOrderEncodedTag = {
-  DueDateSetByOrder: 'DueDateSetByOrder',
-} as const;
-
-export interface DueDateSetByOrderEncoded {
-  _tag: _DueDateSetByOrderEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  orderId: string;
-}
-
 /**
  * Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints.
  */
@@ -1272,87 +1271,6 @@ export interface CheckedQueueEntry {
   readyToStart: boolean;
   /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate. */
   slotLines: CheckedQueueEntrySlotLinesItem[];
-}
-
-export type _PlateNotReadyEncodedTag = typeof _PlateNotReadyEncodedTag[keyof typeof _PlateNotReadyEncodedTag];
-
-
-export const _PlateNotReadyEncodedTag = {
-  PlateNotReady: 'PlateNotReady',
-} as const;
-
-/**
- * slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate.
- */
-export type PlateNotReadyEncodedChecksItemKind = typeof PlateNotReadyEncodedChecksItemKind[keyof typeof PlateNotReadyEncodedChecksItemKind];
-
-
-export const PlateNotReadyEncodedChecksItemKind = {
-  slice: 'slice',
-  setup: 'setup',
-  temperatures: 'temperatures',
-  filament: 'filament',
-  tested: 'tested',
-  tasks: 'tasks',
-} as const;
-
-/**
- * unknown means spooled cannot tell, which does not pass.
- */
-export type PlateNotReadyEncodedChecksItemState = typeof PlateNotReadyEncodedChecksItemState[keyof typeof PlateNotReadyEncodedChecksItemState];
-
-
-export const PlateNotReadyEncodedChecksItemState = {
-  pass: 'pass',
-  fail: 'fail',
-  unknown: 'unknown',
-} as const;
-
-export type PlateNotReadyEncodedChecksItem = {
-  /** slice: sliced from the current files, with no filament of the plate changed in spooled since. setup: the fitted nozzles and build plate are the ones it was sliced for. temperatures: each filament prints inside its limits. filament: one spool of each filament holds enough. tested: each filament has a passed current test on what is fitted. tasks: no open task is needed before the plate. */
-  kind: PlateNotReadyEncodedChecksItemKind;
-  /** unknown means spooled cannot tell, which does not pass. */
-  state: PlateNotReadyEncodedChecksItemState;
-  detail: string | null;
-};
-
-export interface PlateNotReadyEncoded {
-  _tag: _PlateNotReadyEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-  checks: PlateNotReadyEncodedChecksItem[];
-}
-
-export type _OrderNotFoundEncodedTag = typeof _OrderNotFoundEncodedTag[keyof typeof _OrderNotFoundEncodedTag];
-
-
-export const _OrderNotFoundEncodedTag = {
-  OrderNotFound: 'OrderNotFound',
-} as const;
-
-export interface OrderNotFoundEncoded {
-  _tag: _OrderNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _PlateNotFoundEncodedTag = typeof _PlateNotFoundEncodedTag[keyof typeof _PlateNotFoundEncodedTag];
-
-
-export const _PlateNotFoundEncodedTag = {
-  PlateNotFound: 'PlateNotFound',
-} as const;
-
-export interface PlateNotFoundEncoded {
-  _tag: _PlateNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 /**
@@ -1646,32 +1564,6 @@ export interface QueuedEntry {
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
 
-export type _PlateVersionPictureNotFoundEncodedTag = typeof _PlateVersionPictureNotFoundEncodedTag[keyof typeof _PlateVersionPictureNotFoundEncodedTag];
-
-
-export const _PlateVersionPictureNotFoundEncodedTag = {
-  PlateVersionPictureNotFound: 'PlateVersionPictureNotFound',
-} as const;
-
-export interface PlateVersionPictureNotFoundEncoded {
-  _tag: _PlateVersionPictureNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _PlateVersionNotFoundEncodedTag = typeof _PlateVersionNotFoundEncodedTag[keyof typeof _PlateVersionNotFoundEncodedTag];
-
-
-export const _PlateVersionNotFoundEncodedTag = {
-  PlateVersionNotFound: 'PlateVersionNotFound',
-} as const;
-
-export interface PlateVersionNotFoundEncoded {
-  _tag: _PlateVersionNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
 /**
  * The owner's verdict on the version itself. It is separate from the result of a print: a print can succeed and its version still fail.
  */
@@ -1738,43 +1630,6 @@ export interface PlateVersionEncoded {
   updatedAt: string;
 }
 
-export type _UnsupportedPictureEncodedTag = typeof _UnsupportedPictureEncodedTag[keyof typeof _UnsupportedPictureEncodedTag];
-
-
-export const _UnsupportedPictureEncodedTag = {
-  UnsupportedPicture: 'UnsupportedPicture',
-} as const;
-
-export type UnsupportedPictureEncodedSupportedItem = typeof UnsupportedPictureEncodedSupportedItem[keyof typeof UnsupportedPictureEncodedSupportedItem];
-
-
-export const UnsupportedPictureEncodedSupportedItem = {
-  'image/jpeg': 'image/jpeg',
-  'image/png': 'image/png',
-  'image/webp': 'image/webp',
-} as const;
-
-export interface UnsupportedPictureEncoded {
-  _tag: _UnsupportedPictureEncodedTag;
-  supported: UnsupportedPictureEncodedSupportedItem[];
-}
-
-export type _PictureTooLargeEncodedTag = typeof _PictureTooLargeEncodedTag[keyof typeof _PictureTooLargeEncodedTag];
-
-
-export const _PictureTooLargeEncodedTag = {
-  PictureTooLarge: 'PictureTooLarge',
-} as const;
-
-export interface PictureTooLargeEncoded {
-  _tag: _PictureTooLargeEncodedTag;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  maxBytes: number;
-}
-
 export type PrintEventEncodedKind = typeof PrintEventEncodedKind[keyof typeof PrintEventEncodedKind];
 
 
@@ -1792,55 +1647,6 @@ export interface PrintEventEncoded {
   printJobId: string | null;
   plateName: string | null;
   occurredAt: string;
-}
-
-export type _ActionCannotChangeEncodedTag = typeof _ActionCannotChangeEncodedTag[keyof typeof _ActionCannotChangeEncodedTag];
-
-
-export const _ActionCannotChangeEncodedTag = {
-  ActionCannotChange: 'ActionCannotChange',
-} as const;
-
-export type ActionCannotChangeEncodedState = typeof ActionCannotChangeEncodedState[keyof typeof ActionCannotChangeEncodedState];
-
-
-export const ActionCannotChangeEncodedState = {
-  waiting: 'waiting',
-  running: 'running',
-  trying_again: 'trying_again',
-  done: 'done',
-  gave_up: 'gave_up',
-  too_late: 'too_late',
-  cancelled: 'cancelled',
-} as const;
-
-export type ActionCannotChangeEncodedChange = typeof ActionCannotChangeEncodedChange[keyof typeof ActionCannotChangeEncodedChange];
-
-
-export const ActionCannotChangeEncodedChange = {
-  retry: 'retry',
-  skip: 'skip',
-} as const;
-
-export interface ActionCannotChangeEncoded {
-  _tag: _ActionCannotChangeEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  state: ActionCannotChangeEncodedState;
-  change: ActionCannotChangeEncodedChange;
-}
-
-export type _ActionNotFoundEncodedTag = typeof _ActionNotFoundEncodedTag[keyof typeof _ActionNotFoundEncodedTag];
-
-
-export const _ActionNotFoundEncodedTag = {
-  ActionNotFound: 'ActionNotFound',
-} as const;
-
-export interface ActionNotFoundEncoded {
-  _tag: _ActionNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 export type ActionEncodedState = typeof ActionEncodedState[keyof typeof ActionEncodedState];
@@ -1889,67 +1695,11 @@ export interface SlicedFileInfoEncoded {
   storedAt: string;
 }
 
-export type _UnsupportedSlicedFileEncodedTag = typeof _UnsupportedSlicedFileEncodedTag[keyof typeof _UnsupportedSlicedFileEncodedTag];
-
-
-export const _UnsupportedSlicedFileEncodedTag = {
-  UnsupportedSlicedFile: 'UnsupportedSlicedFile',
-} as const;
-
-export interface UnsupportedSlicedFileEncoded {
-  _tag: _UnsupportedSlicedFileEncodedTag;
-  reason: string;
-}
-
-export type _SlicedFileTooLargeEncodedTag = typeof _SlicedFileTooLargeEncodedTag[keyof typeof _SlicedFileTooLargeEncodedTag];
-
-
-export const _SlicedFileTooLargeEncodedTag = {
-  SlicedFileTooLarge: 'SlicedFileTooLarge',
-} as const;
-
-export interface SlicedFileTooLargeEncoded {
-  _tag: _SlicedFileTooLargeEncodedTag;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  maxBytes: number;
-}
-
 export interface StoredSlicedFileEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   plateId: string;
   file: SlicedFileInfoEncoded;
   alreadyStored: boolean;
-}
-
-export type _PlateInUseEncodedTag = typeof _PlateInUseEncodedTag[keyof typeof _PlateInUseEncodedTag];
-
-
-export const _PlateInUseEncodedTag = {
-  PlateInUse: 'PlateInUse',
-} as const;
-
-export type PlateInUseEncodedUsedBy = typeof PlateInUseEncodedUsedBy[keyof typeof PlateInUseEncodedUsedBy];
-
-
-export const PlateInUseEncodedUsedBy = {
-  print_job: 'print_job',
-  queue_entry: 'queue_entry',
-} as const;
-
-export interface PlateInUseEncoded {
-  _tag: _PlateInUseEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-  usedBy: PlateInUseEncodedUsedBy;
 }
 
 export type PlateRecordNozzleDiameterMm = typeof PlateRecordNozzleDiameterMm[keyof typeof PlateRecordNozzleDiameterMm] | null;
@@ -2071,127 +1821,6 @@ export interface PlateRecord {
   designSlug: string;
   outputs: PlateRecordOutputsItem[];
   filaments: PlateRecordFilamentsItem[];
-}
-
-export type _PlateSetQuantityMismatchEncodedTag = typeof _PlateSetQuantityMismatchEncodedTag[keyof typeof _PlateSetQuantityMismatchEncodedTag];
-
-
-export const _PlateSetQuantityMismatchEncodedTag = {
-  PlateSetQuantityMismatch: 'PlateSetQuantityMismatch',
-} as const;
-
-export interface PlateSetQuantityMismatchEncoded {
-  _tag: _PlateSetQuantityMismatchEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-  /**
-     * @minimum 1
-     * @maximum 2147483647
-     */
-  quantity: number;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  plateName: string;
-  /**
-     * @minimum 1
-     * @maximum 2147483647
-     */
-  plateQuantity: number;
-}
-
-export type _PlateHasPrintJobsEncodedTag = typeof _PlateHasPrintJobsEncodedTag[keyof typeof _PlateHasPrintJobsEncodedTag];
-
-
-export const _PlateHasPrintJobsEncodedTag = {
-  PlateHasPrintJobs: 'PlateHasPrintJobs',
-} as const;
-
-export interface PlateHasPrintJobsEncoded {
-  _tag: _PlateHasPrintJobsEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-}
-
-export type _DuplicatePlateNameEncodedTag = typeof _DuplicatePlateNameEncodedTag[keyof typeof _DuplicatePlateNameEncodedTag];
-
-
-export const _DuplicatePlateNameEncodedTag = {
-  DuplicatePlateName: 'DuplicatePlateName',
-} as const;
-
-export interface DuplicatePlateNameEncoded {
-  _tag: _DuplicatePlateNameEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  designSlug: string;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-}
-
-export type _FilamentNotFoundEncodedTag = typeof _FilamentNotFoundEncodedTag[keyof typeof _FilamentNotFoundEncodedTag];
-
-
-export const _FilamentNotFoundEncodedTag = {
-  FilamentNotFound: 'FilamentNotFound',
-} as const;
-
-export interface FilamentNotFoundEncoded {
-  _tag: _FilamentNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _ProductNotFoundEncodedTag = typeof _ProductNotFoundEncodedTag[keyof typeof _ProductNotFoundEncodedTag];
-
-
-export const _ProductNotFoundEncodedTag = {
-  ProductNotFound: 'ProductNotFound',
-} as const;
-
-export interface ProductNotFoundEncoded {
-  _tag: _ProductNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-}
-
-export type _DesignNotFoundEncodedTag = typeof _DesignNotFoundEncodedTag[keyof typeof _DesignNotFoundEncodedTag];
-
-
-export const _DesignNotFoundEncodedTag = {
-  DesignNotFound: 'DesignNotFound',
-} as const;
-
-export interface DesignNotFoundEncoded {
-  _tag: _DesignNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  slug: string;
 }
 
 export type ListedPlateNozzleDiameterMm = typeof ListedPlateNozzleDiameterMm[keyof typeof ListedPlateNozzleDiameterMm] | null;
@@ -2359,77 +1988,6 @@ export interface ListedPlate {
   filaments: ListedPlateFilamentsItem[];
   /** Whether the plate is ready to print now. It is worked out on every read. */
   readiness: ListedPlateReadiness;
-}
-
-export type _NozzleDoesNotFitEncodedTag = typeof _NozzleDoesNotFitEncodedTag[keyof typeof _NozzleDoesNotFitEncodedTag];
-
-
-export const _NozzleDoesNotFitEncodedTag = {
-  NozzleDoesNotFit: 'NozzleDoesNotFit',
-} as const;
-
-export type NozzleDoesNotFitEncodedPosition = typeof NozzleDoesNotFitEncodedPosition[keyof typeof NozzleDoesNotFitEncodedPosition];
-
-
-export const NozzleDoesNotFitEncodedPosition = {
-  'left-nozzle': 'left-nozzle',
-  'right-nozzle': 'right-nozzle',
-} as const;
-
-/**
- * Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden.
- */
-export type NozzleDoesNotFitEncodedFits = typeof NozzleDoesNotFitEncodedFits[keyof typeof NozzleDoesNotFitEncodedFits];
-
-
-export const NozzleDoesNotFitEncodedFits = {
-  left: 'left',
-  right: 'right',
-  either: 'either',
-} as const;
-
-export interface NozzleDoesNotFitEncoded {
-  _tag: _NozzleDoesNotFitEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-  position: NozzleDoesNotFitEncodedPosition;
-  /** Which side of the X2D the nozzle goes on. left is the direct drive, right is the bowden. */
-  fits: NozzleDoesNotFitEncodedFits;
-}
-
-export type _BedRetiredEncodedTag = typeof _BedRetiredEncodedTag[keyof typeof _BedRetiredEncodedTag];
-
-
-export const _BedRetiredEncodedTag = {
-  BedRetired: 'BedRetired',
-} as const;
-
-export interface BedRetiredEncoded {
-  _tag: _BedRetiredEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _NozzleRetiredEncodedTag = typeof _NozzleRetiredEncodedTag[keyof typeof _NozzleRetiredEncodedTag];
-
-
-export const _NozzleRetiredEncodedTag = {
-  NozzleRetired: 'NozzleRetired',
-} as const;
-
-export interface NozzleRetiredEncoded {
-  _tag: _NozzleRetiredEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
 }
 
 export type FittedNozzleEncodedPosition = typeof FittedNozzleEncodedPosition[keyof typeof FittedNozzleEncodedPosition];
@@ -2671,82 +2229,6 @@ export interface FittedEncoded {
   leftNozzle: FittedNozzleEncoded;
   rightNozzle: FittedNozzleEncoded;
   bed: FittedBedEncoded;
-}
-
-export type _WorkshopItemNotFoundEncodedTag = typeof _WorkshopItemNotFoundEncodedTag[keyof typeof _WorkshopItemNotFoundEncodedTag];
-
-
-export const _WorkshopItemNotFoundEncodedTag = {
-  WorkshopItemNotFound: 'WorkshopItemNotFound',
-} as const;
-
-export interface WorkshopItemNotFoundEncoded {
-  _tag: _WorkshopItemNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _DuplicateBedKeyEncodedTag = typeof _DuplicateBedKeyEncodedTag[keyof typeof _DuplicateBedKeyEncodedTag];
-
-
-export const _DuplicateBedKeyEncodedTag = {
-  DuplicateBedKey: 'DuplicateBedKey',
-} as const;
-
-export interface DuplicateBedKeyEncoded {
-  _tag: _DuplicateBedKeyEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _DuplicateNozzleSerialEncodedTag = typeof _DuplicateNozzleSerialEncodedTag[keyof typeof _DuplicateNozzleSerialEncodedTag];
-
-
-export const _DuplicateNozzleSerialEncodedTag = {
-  DuplicateNozzleSerial: 'DuplicateNozzleSerial',
-} as const;
-
-export interface DuplicateNozzleSerialEncoded {
-  _tag: _DuplicateNozzleSerialEncodedTag;
-  /**
-     * The serial the printer reports for this nozzle. Two nozzles never share one. Null until it is known. spooled saves it when a print starts on the nozzle the owner chose.
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  serial: string;
-}
-
-export type _DuplicateNozzleKeyEncodedTag = typeof _DuplicateNozzleKeyEncodedTag[keyof typeof _DuplicateNozzleKeyEncodedTag];
-
-
-export const _DuplicateNozzleKeyEncodedTag = {
-  DuplicateNozzleKey: 'DuplicateNozzleKey',
-} as const;
-
-export interface DuplicateNozzleKeyEncoded {
-  _tag: _DuplicateNozzleKeyEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
-export type _SpoolNotFoundEncodedTag = typeof _SpoolNotFoundEncodedTag[keyof typeof _SpoolNotFoundEncodedTag];
-
-
-export const _SpoolNotFoundEncodedTag = {
-  SpoolNotFound: 'SpoolNotFound',
-} as const;
-
-export interface SpoolNotFoundEncoded {
-  _tag: _SpoolNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
 }
 
 export type PrinterSlotEncodedAssignment = typeof PrinterSlotEncodedAssignment[keyof typeof PrinterSlotEncodedAssignment];
@@ -3039,61 +2521,6 @@ export interface WorkshopItemEncoded {
   updatedAt: string;
 }
 
-export type _DuplicateWorkshopItemNameEncodedTag = typeof _DuplicateWorkshopItemNameEncodedTag[keyof typeof _DuplicateWorkshopItemNameEncodedTag];
-
-
-export const _DuplicateWorkshopItemNameEncodedTag = {
-  DuplicateWorkshopItemName: 'DuplicateWorkshopItemName',
-} as const;
-
-export interface DuplicateWorkshopItemNameEncoded {
-  _tag: _DuplicateWorkshopItemNameEncodedTag;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-}
-
-export type _ExpenseNotFoundEncodedTag = typeof _ExpenseNotFoundEncodedTag[keyof typeof _ExpenseNotFoundEncodedTag];
-
-
-export const _ExpenseNotFoundEncodedTag = {
-  ExpenseNotFound: 'ExpenseNotFound',
-} as const;
-
-export interface ExpenseNotFoundEncoded {
-  _tag: _ExpenseNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _LevelRequiresSupplyEncodedTag = typeof _LevelRequiresSupplyEncodedTag[keyof typeof _LevelRequiresSupplyEncodedTag];
-
-
-export const _LevelRequiresSupplyEncodedTag = {
-  LevelRequiresSupply: 'LevelRequiresSupply',
-} as const;
-
-/**
- * equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper.
- */
-export type LevelRequiresSupplyEncodedKind = typeof LevelRequiresSupplyEncodedKind[keyof typeof LevelRequiresSupplyEncodedKind];
-
-
-export const LevelRequiresSupplyEncodedKind = {
-  equipment: 'equipment',
-  tool: 'tool',
-  supply: 'supply',
-} as const;
-
-export interface LevelRequiresSupplyEncoded {
-  _tag: _LevelRequiresSupplyEncodedTag;
-  /** equipment is a machine, such as the printer or a filament dryer. tool is a hand tool that lasts, such as calipers or pliers. supply (消耗品) is used up and bought again, such as screws, glue, tape or sandpaper. */
-  kind: LevelRequiresSupplyEncodedKind;
-}
-
 /**
  * Use parts (部品) for things that go into something sold, such as an ESP32, an LED, screws or an acrylic sheet. Use supplies (消耗品) for things used up while making and bought again, such as sandpaper, tape, glue and paint. Use tools for things that last.
  */
@@ -3134,23 +2561,6 @@ export interface ExpenseEncoded {
   depreciationYears: number | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export type _PackagingItemNotFoundEncodedTag = typeof _PackagingItemNotFoundEncodedTag[keyof typeof _PackagingItemNotFoundEncodedTag];
-
-
-export const _PackagingItemNotFoundEncodedTag = {
-  PackagingItemNotFound: 'PackagingItemNotFound',
-} as const;
-
-export interface PackagingItemNotFoundEncoded {
-  _tag: _PackagingItemNotFoundEncodedTag;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
 }
 
 export type ProductPackagingEncodedItemsItemKind = typeof ProductPackagingEncodedItemsItemKind[keyof typeof ProductPackagingEncodedItemsItemKind];
@@ -3201,23 +2611,6 @@ export interface ProductPackagingEncoded {
   costYen: number;
 }
 
-export type _DuplicatePackagingItemNameEncodedTag = typeof _DuplicatePackagingItemNameEncodedTag[keyof typeof _DuplicatePackagingItemNameEncodedTag];
-
-
-export const _DuplicatePackagingItemNameEncodedTag = {
-  DuplicatePackagingItemName: 'DuplicatePackagingItemName',
-} as const;
-
-export interface DuplicatePackagingItemNameEncoded {
-  _tag: _DuplicatePackagingItemNameEncodedTag;
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  name: string;
-}
-
 export type PackagingItemEncodedKind = typeof PackagingItemEncodedKind[keyof typeof PackagingItemEncodedKind];
 
 
@@ -3244,22 +2637,6 @@ export interface PackagingItemEncoded {
   kind: PackagingItemEncodedKind;
   createdAt: string;
   updatedAt: string;
-}
-
-export type _DefectMustRemoveStockEncodedTag = typeof _DefectMustRemoveStockEncodedTag[keyof typeof _DefectMustRemoveStockEncodedTag];
-
-
-export const _DefectMustRemoveStockEncodedTag = {
-  DefectMustRemoveStock: 'DefectMustRemoveStock',
-} as const;
-
-export interface DefectMustRemoveStockEncoded {
-  _tag: _DefectMustRemoveStockEncodedTag;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  quantity: number;
 }
 
 export type StockMovementEncodedReason = typeof StockMovementEncodedReason[keyof typeof StockMovementEncodedReason];
@@ -3445,82 +2822,6 @@ export interface OrderDetail {
      */
   netYen: number;
   marginYen: number | null;
-}
-
-export type _FeeRuleNotFoundEncodedTag = typeof _FeeRuleNotFoundEncodedTag[keyof typeof _FeeRuleNotFoundEncodedTag];
-
-
-export const _FeeRuleNotFoundEncodedTag = {
-  FeeRuleNotFound: 'FeeRuleNotFound',
-} as const;
-
-export type FeeRuleNotFoundEncodedPlatform = typeof FeeRuleNotFoundEncodedPlatform[keyof typeof FeeRuleNotFoundEncodedPlatform];
-
-
-export const FeeRuleNotFoundEncodedPlatform = {
-  minne: 'minne',
-  creema: 'creema',
-  base: 'base',
-  mercari: 'mercari',
-  mercari_shops: 'mercari_shops',
-  booth: 'booth',
-  etsy: 'etsy',
-  other: 'other',
-} as const;
-
-export interface FeeRuleNotFoundEncoded {
-  _tag: _FeeRuleNotFoundEncodedTag;
-  platform: FeeRuleNotFoundEncodedPlatform;
-  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
-  orderedOn: string;
-}
-
-export type _ListingMismatchEncodedTag = typeof _ListingMismatchEncodedTag[keyof typeof _ListingMismatchEncodedTag];
-
-
-export const _ListingMismatchEncodedTag = {
-  ListingMismatch: 'ListingMismatch',
-} as const;
-
-export type ListingMismatchEncodedPlatform = typeof ListingMismatchEncodedPlatform[keyof typeof ListingMismatchEncodedPlatform];
-
-
-export const ListingMismatchEncodedPlatform = {
-  minne: 'minne',
-  creema: 'creema',
-  base: 'base',
-  mercari: 'mercari',
-  mercari_shops: 'mercari_shops',
-  booth: 'booth',
-  etsy: 'etsy',
-  other: 'other',
-} as const;
-
-export interface ListingMismatchEncoded {
-  _tag: _ListingMismatchEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  listingId: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-  platform: ListingMismatchEncodedPlatform;
-}
-
-export type _ListingImageNotFoundEncodedTag = typeof _ListingImageNotFoundEncodedTag[keyof typeof _ListingImageNotFoundEncodedTag];
-
-
-export const _ListingImageNotFoundEncodedTag = {
-  ListingImageNotFound: 'ListingImageNotFound',
-} as const;
-
-export interface ListingImageNotFoundEncoded {
-  _tag: _ListingImageNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  listingId: string;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  imageId: string;
 }
 
 export type ListingDetailStatus = typeof ListingDetailStatus[keyof typeof ListingDetailStatus];
@@ -3867,142 +3168,6 @@ export interface ListingDetail {
   outOfDateFields: ListingDetailOutOfDateFieldsItem[];
 }
 
-export type _ListingImageNotMadeEncodedTag = typeof _ListingImageNotMadeEncodedTag[keyof typeof _ListingImageNotMadeEncodedTag];
-
-
-export const _ListingImageNotMadeEncodedTag = {
-  ListingImageNotMade: 'ListingImageNotMade',
-} as const;
-
-export interface ListingImageNotMadeEncoded {
-  _tag: _ListingImageNotMadeEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  imageId: string;
-}
-
-export type _ListingFileNotFoundEncodedTag = typeof _ListingFileNotFoundEncodedTag[keyof typeof _ListingFileNotFoundEncodedTag];
-
-
-export const _ListingFileNotFoundEncodedTag = {
-  ListingFileNotFound: 'ListingFileNotFound',
-} as const;
-
-export interface ListingFileNotFoundEncoded {
-  _tag: _ListingFileNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  fileId: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-}
-
-export type _ListingImageOrderMismatchEncodedTag = typeof _ListingImageOrderMismatchEncodedTag[keyof typeof _ListingImageOrderMismatchEncodedTag];
-
-
-export const _ListingImageOrderMismatchEncodedTag = {
-  ListingImageOrderMismatch: 'ListingImageOrderMismatch',
-} as const;
-
-export interface ListingImageOrderMismatchEncoded {
-  _tag: _ListingImageOrderMismatchEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  listingId: string;
-}
-
-export type _ListingNotLiveEncodedTag = typeof _ListingNotLiveEncodedTag[keyof typeof _ListingNotLiveEncodedTag];
-
-
-export const _ListingNotLiveEncodedTag = {
-  ListingNotLive: 'ListingNotLive',
-} as const;
-
-export type ListingNotLiveEncodedStatus = typeof ListingNotLiveEncodedStatus[keyof typeof ListingNotLiveEncodedStatus];
-
-
-export const ListingNotLiveEncodedStatus = {
-  draft: 'draft',
-  live: 'live',
-  paused: 'paused',
-  ended: 'ended',
-} as const;
-
-export interface ListingNotLiveEncoded {
-  _tag: _ListingNotLiveEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  status: ListingNotLiveEncodedStatus;
-}
-
-export type _ListingOfAnotherProductEncodedTag = typeof _ListingOfAnotherProductEncodedTag[keyof typeof _ListingOfAnotherProductEncodedTag];
-
-
-export const _ListingOfAnotherProductEncodedTag = {
-  ListingOfAnotherProduct: 'ListingOfAnotherProduct',
-} as const;
-
-export interface ListingOfAnotherProductEncoded {
-  _tag: _ListingOfAnotherProductEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  wantedSku: string;
-}
-
-export type _ListingNotReadyEncodedTag = typeof _ListingNotReadyEncodedTag[keyof typeof _ListingNotReadyEncodedTag];
-
-
-export const _ListingNotReadyEncodedTag = {
-  ListingNotReady: 'ListingNotReady',
-} as const;
-
-export type ListingNotReadyEncodedFindingsItemField = typeof ListingNotReadyEncodedFindingsItemField[keyof typeof ListingNotReadyEncodedFindingsItemField];
-
-
-export const ListingNotReadyEncodedFindingsItemField = {
-  title: 'title',
-  description: 'description',
-  tags: 'tags',
-  images: 'images',
-} as const;
-
-export type ListingNotReadyEncodedFindingsItemRule = typeof ListingNotReadyEncodedFindingsItemRule[keyof typeof ListingNotReadyEncodedFindingsItemRule];
-
-
-export const ListingNotReadyEncodedFindingsItemRule = {
-  titleMax: 'titleMax',
-  titleShownFirst: 'titleShownFirst',
-  tagMax: 'tagMax',
-  descriptionMax: 'descriptionMax',
-  imageMax: 'imageMax',
-  sizeKey: 'sizeKey',
-} as const;
-
-export type ListingNotReadyEncodedFindingsItem = {
-  field: ListingNotReadyEncodedFindingsItemField;
-  rule: ListingNotReadyEncodedFindingsItemRule;
-  count: number | null;
-  limit: number | null;
-  message: string;
-  blocksLive: boolean;
-};
-
-export interface ListingNotReadyEncoded {
-  _tag: _ListingNotReadyEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  findings: ListingNotReadyEncodedFindingsItem[];
-}
-
 export type ListedPlatformKey = typeof ListedPlatformKey[keyof typeof ListedPlatformKey];
 
 
@@ -4152,52 +3317,6 @@ export interface SettingsEncoded {
      * @maximum 1000
      */
   electricityYenPerKwh: number;
-}
-
-export type _PrintPhotoNotFoundEncodedTag = typeof _PrintPhotoNotFoundEncodedTag[keyof typeof _PrintPhotoNotFoundEncodedTag];
-
-
-export const _PrintPhotoNotFoundEncodedTag = {
-  PrintPhotoNotFound: 'PrintPhotoNotFound',
-} as const;
-
-export interface PrintPhotoNotFoundEncoded {
-  _tag: _PrintPhotoNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  printJobId: string;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  photoId: string;
-}
-
-export type _PrintJobNotFoundEncodedTag = typeof _PrintJobNotFoundEncodedTag[keyof typeof _PrintJobNotFoundEncodedTag];
-
-
-export const _PrintJobNotFoundEncodedTag = {
-  PrintJobNotFound: 'PrintJobNotFound',
-} as const;
-
-export interface PrintJobNotFoundEncoded {
-  _tag: _PrintJobNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _TooManyPrintPhotosEncodedTag = typeof _TooManyPrintPhotosEncodedTag[keyof typeof _TooManyPrintPhotosEncodedTag];
-
-
-export const _TooManyPrintPhotosEncodedTag = {
-  TooManyPrintPhotos: 'TooManyPrintPhotos',
-} as const;
-
-export interface TooManyPrintPhotosEncoded {
-  _tag: _TooManyPrintPhotosEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  printJobId: string;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  maxPhotos: number;
 }
 
 export type PrintJobEditEncodedChangesItem = {
@@ -4369,80 +3488,6 @@ export interface PrintJobEditEncoded {
   notices: PrintJobEditEncodedNoticesItem[];
 }
 
-export type _PrintEndsBeforeStartEncodedTag = typeof _PrintEndsBeforeStartEncodedTag[keyof typeof _PrintEndsBeforeStartEncodedTag];
-
-
-export const _PrintEndsBeforeStartEncodedTag = {
-  PrintEndsBeforeStart: 'PrintEndsBeforeStart',
-} as const;
-
-export interface PrintEndsBeforeStartEncoded {
-  _tag: _PrintEndsBeforeStartEncodedTag;
-  startedAt: string;
-  finishedAt: string;
-}
-
-export type _StockAlreadyGoneEncodedTag = typeof _StockAlreadyGoneEncodedTag[keyof typeof _StockAlreadyGoneEncodedTag];
-
-
-export const _StockAlreadyGoneEncodedTag = {
-  StockAlreadyGone: 'StockAlreadyGone',
-} as const;
-
-export type StockAlreadyGoneEncodedShortagesItem = {
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  productSku: string;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  missing: number;
-};
-
-export interface StockAlreadyGoneEncoded {
-  _tag: _StockAlreadyGoneEncodedTag;
-  shortages: StockAlreadyGoneEncodedShortagesItem[];
-}
-
-export type _SetResultLockedEncodedTag = typeof _SetResultLockedEncodedTag[keyof typeof _SetResultLockedEncodedTag];
-
-
-export const _SetResultLockedEncodedTag = {
-  SetResultLocked: 'SetResultLocked',
-} as const;
-
-export interface SetResultLockedEncoded {
-  _tag: _SetResultLockedEncodedTag;
-  /**
-     * @items.maxLength 100
-     * @items.pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  productSkus: string[];
-}
-
-export type _PrintJobChangedEncodedTag = typeof _PrintJobChangedEncodedTag[keyof typeof _PrintJobChangedEncodedTag];
-
-
-export const _PrintJobChangedEncodedTag = {
-  PrintJobChanged: 'PrintJobChanged',
-} as const;
-
-export interface PrintJobChangedEncoded {
-  _tag: _PrintJobChangedEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
-export type _PrintQuestionAnsweredEncodedTag = typeof _PrintQuestionAnsweredEncodedTag[keyof typeof _PrintQuestionAnsweredEncodedTag];
-
-
-export const _PrintQuestionAnsweredEncodedTag = {
-  PrintQuestionAnswered: 'PrintQuestionAnswered',
-} as const;
-
 export type PrintQuestionEncodedAnswer = typeof PrintQuestionEncodedAnswer[keyof typeof PrintQuestionEncodedAnswer] | null;
 
 
@@ -4458,37 +3503,6 @@ export interface PrintQuestionEncoded {
   answer: PrintQuestionEncodedAnswer;
   answeredAt: string | null;
   answeredBy: string | null;
-}
-
-export interface PrintQuestionAnsweredEncoded {
-  _tag: _PrintQuestionAnsweredEncodedTag;
-  question: PrintQuestionEncoded;
-}
-
-export type _PrintQuestionRefusedEncodedTag = typeof _PrintQuestionRefusedEncodedTag[keyof typeof _PrintQuestionRefusedEncodedTag];
-
-
-export const _PrintQuestionRefusedEncodedTag = {
-  PrintQuestionRefused: 'PrintQuestionRefused',
-} as const;
-
-export interface PrintQuestionRefusedEncoded {
-  _tag: _PrintQuestionRefusedEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  printJobId: string;
-}
-
-export type _PrintQuestionNotFoundEncodedTag = typeof _PrintQuestionNotFoundEncodedTag[keyof typeof _PrintQuestionNotFoundEncodedTag];
-
-
-export const _PrintQuestionNotFoundEncodedTag = {
-  PrintQuestionNotFound: 'PrintQuestionNotFound',
-} as const;
-
-export interface PrintQuestionNotFoundEncoded {
-  _tag: _PrintQuestionNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  printJobId: string;
 }
 
 export type CorrectedPrintJobOutcome = typeof CorrectedPrintJobOutcome[keyof typeof CorrectedPrintJobOutcome];
@@ -4636,27 +3650,6 @@ export interface AnsweredPrintJobEncoded {
   print: CorrectedPrintJob;
 }
 
-export type _OutputsRequireSuccessfulJobEncodedTag = typeof _OutputsRequireSuccessfulJobEncodedTag[keyof typeof _OutputsRequireSuccessfulJobEncodedTag];
-
-
-export const _OutputsRequireSuccessfulJobEncodedTag = {
-  OutputsRequireSuccessfulJob: 'OutputsRequireSuccessfulJob',
-} as const;
-
-export type OutputsRequireSuccessfulJobEncodedOutcome = typeof OutputsRequireSuccessfulJobEncodedOutcome[keyof typeof OutputsRequireSuccessfulJobEncodedOutcome];
-
-
-export const OutputsRequireSuccessfulJobEncodedOutcome = {
-  success: 'success',
-  failed: 'failed',
-  cancelled: 'cancelled',
-} as const;
-
-export interface OutputsRequireSuccessfulJobEncoded {
-  _tag: _OutputsRequireSuccessfulJobEncodedTag;
-  outcome: OutputsRequireSuccessfulJobEncodedOutcome;
-}
-
 export type PrintJobDetailOutcome = typeof PrintJobDetailOutcome[keyof typeof PrintJobDetailOutcome];
 
 
@@ -4794,62 +3787,6 @@ export interface PrintJobDetail {
      * @maximum 2147483647
      */
   totalCostYen: number;
-}
-
-export type _NetGramsBelowRemainingEncodedTag = typeof _NetGramsBelowRemainingEncodedTag[keyof typeof _NetGramsBelowRemainingEncodedTag];
-
-
-export const _NetGramsBelowRemainingEncodedTag = {
-  NetGramsBelowRemaining: 'NetGramsBelowRemaining',
-} as const;
-
-export interface NetGramsBelowRemainingEncoded {
-  _tag: _NetGramsBelowRemainingEncodedTag;
-  /**
-     * @minimum 0.01
-     * @maximum 99999999.99
-     */
-  netGrams: number;
-  /**
-     * @minimum 0
-     * @maximum 99999999.99
-     */
-  remainingGrams: number;
-}
-
-export type _SpoolPurchaseChangedEncodedTag = typeof _SpoolPurchaseChangedEncodedTag[keyof typeof _SpoolPurchaseChangedEncodedTag];
-
-
-export const _SpoolPurchaseChangedEncodedTag = {
-  SpoolPurchaseChanged: 'SpoolPurchaseChanged',
-} as const;
-
-export type SpoolPurchaseChangedEncodedCurrent = {
-  /**
-     * @minLength 1
-     * @maxLength 200
-     * @pattern ^\S[\s\S]*\S$|^\S$|^$
-     */
-  shop: string;
-  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
-  purchasedOn: string;
-  /**
-     * @minimum 0
-     * @maximum 2147483647
-     */
-  priceYen: number;
-  /**
-     * @minimum 0.01
-     * @maximum 99999999.99
-     */
-  netGrams: number;
-};
-
-export interface SpoolPurchaseChangedEncoded {
-  _tag: _SpoolPurchaseChangedEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-  current: SpoolPurchaseChangedEncodedCurrent;
 }
 
 export interface ReorderSettingsEncoded {
@@ -5049,18 +3986,6 @@ export interface SpoolChangeEncoded {
   printJobId: string | null;
 }
 
-export type _SpoolFileInvalidEncodedTag = typeof _SpoolFileInvalidEncodedTag[keyof typeof _SpoolFileInvalidEncodedTag];
-
-
-export const _SpoolFileInvalidEncodedTag = {
-  SpoolFileInvalid: 'SpoolFileInvalid',
-} as const;
-
-export interface SpoolFileInvalidEncoded {
-  _tag: _SpoolFileInvalidEncodedTag;
-  reason: string;
-}
-
 export interface SpoolImportResultEncoded {
   /**
      * @minimum -9007199254740991
@@ -5151,19 +4076,6 @@ export interface ListedSpool {
   filamentKey: string;
 }
 
-export type _FilamentTestNotFoundEncodedTag = typeof _FilamentTestNotFoundEncodedTag[keyof typeof _FilamentTestNotFoundEncodedTag];
-
-
-export const _FilamentTestNotFoundEncodedTag = {
-  FilamentTestNotFound: 'FilamentTestNotFound',
-} as const;
-
-export interface FilamentTestNotFoundEncoded {
-  _tag: _FilamentTestNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
 export type FilamentTestEncodedPosition = typeof FilamentTestEncodedPosition[keyof typeof FilamentTestEncodedPosition];
 
 
@@ -5208,117 +4120,6 @@ export interface FilamentTestEncoded {
   updatedAt: string;
   /** True while the filament's settings for the nozzle's diameter and the build plate's type still equal the ones the test was printed with. */
   current: boolean;
-}
-
-export type _FilamentNotUsableOnBedEncodedTag = typeof _FilamentNotUsableOnBedEncodedTag[keyof typeof _FilamentNotUsableOnBedEncodedTag];
-
-
-export const _FilamentNotUsableOnBedEncodedTag = {
-  FilamentNotUsableOnBed: 'FilamentNotUsableOnBed',
-} as const;
-
-/**
- * Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D.
- */
-export type FilamentNotUsableOnBedEncodedBedType = typeof FilamentNotUsableOnBedEncodedBedType[keyof typeof FilamentNotUsableOnBedEncodedBedType];
-
-
-export const FilamentNotUsableOnBedEncodedBedType = {
-  Cool_Plate: 'Cool Plate',
-  Engineering_Plate: 'Engineering Plate',
-  High_Temp_Plate: 'High Temp Plate',
-  Textured_PEI_Plate: 'Textured PEI Plate',
-  Supertack_Plate: 'Supertack Plate',
-  '3D_Effect_Plate': '3D Effect Plate',
-} as const;
-
-export interface FilamentNotUsableOnBedEncoded {
-  _tag: _FilamentNotUsableOnBedEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-  /** Bambu Studio's exact curr_bed_type text. High Temp Plate is the smooth PEI plate, and Supertack Plate is the Bambu Cool Plate SuperTack. Bambu Studio refuses Cool Plate and 3D Effect Plate on the X2D. */
-  bedType: FilamentNotUsableOnBedEncodedBedType;
-}
-
-export type _FilamentHasNoSettingsEncodedTag = typeof _FilamentHasNoSettingsEncodedTag[keyof typeof _FilamentHasNoSettingsEncodedTag];
-
-
-export const _FilamentHasNoSettingsEncodedTag = {
-  FilamentHasNoSettings: 'FilamentHasNoSettings',
-} as const;
-
-/**
- * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
- */
-export type FilamentHasNoSettingsEncodedDiameterMm = typeof FilamentHasNoSettingsEncodedDiameterMm[keyof typeof FilamentHasNoSettingsEncodedDiameterMm];
-
-
-export const FilamentHasNoSettingsEncodedDiameterMm = {
-  '02': 0.2,
-  '04': 0.4,
-  '06': 0.6,
-  '08': 0.8,
-} as const;
-
-export interface FilamentHasNoSettingsEncoded {
-  _tag: _FilamentHasNoSettingsEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-  /** The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8. */
-  diameterMm: FilamentHasNoSettingsEncodedDiameterMm;
-}
-
-export type _TemperatureOutsideLimitsEncodedTag = typeof _TemperatureOutsideLimitsEncodedTag[keyof typeof _TemperatureOutsideLimitsEncodedTag];
-
-
-export const _TemperatureOutsideLimitsEncodedTag = {
-  TemperatureOutsideLimits: 'TemperatureOutsideLimits',
-} as const;
-
-export type TemperatureOutsideLimitsEncodedSetting = typeof TemperatureOutsideLimitsEncodedSetting[keyof typeof TemperatureOutsideLimitsEncodedSetting];
-
-
-export const TemperatureOutsideLimitsEncodedSetting = {
-  nozzleTemperatureC: 'nozzleTemperatureC',
-  bedTemperatureC: 'bedTemperatureC',
-} as const;
-
-export type TemperatureOutsideLimitsEncodedLimit = typeof TemperatureOutsideLimitsEncodedLimit[keyof typeof TemperatureOutsideLimitsEncodedLimit];
-
-
-export const TemperatureOutsideLimitsEncodedLimit = {
-  nozzleMinC: 'nozzleMinC',
-  nozzleMaxC: 'nozzleMaxC',
-  bedMinC: 'bedMinC',
-  bedMaxC: 'bedMaxC',
-} as const;
-
-export interface TemperatureOutsideLimitsEncoded {
-  _tag: _TemperatureOutsideLimitsEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-  setting: TemperatureOutsideLimitsEncodedSetting;
-  settingFor: string;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  temperatureC: number;
-  limit: TemperatureOutsideLimitsEncodedLimit;
-  /**
-     * @minimum -9007199254740991
-     * @maximum 9007199254740991
-     */
-  limitC: number;
 }
 
 /**
@@ -5478,48 +4279,6 @@ export interface FilamentEncoded {
   updatedAt: string;
 }
 
-export type _DuplicateStudioIdEncodedTag = typeof _DuplicateStudioIdEncodedTag[keyof typeof _DuplicateStudioIdEncodedTag];
-
-
-export const _DuplicateStudioIdEncodedTag = {
-  DuplicateStudioId: 'DuplicateStudioId',
-} as const;
-
-export interface DuplicateStudioIdEncoded {
-  _tag: _DuplicateStudioIdEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-  /**
-     * The filament's identifier in Bambu Studio and on the AMS slot, such as P3a9c0e1. spooled makes it from the filament's id, and it never changes.
-     * @pattern ^P[0-9a-f]{7}$
-     */
-  studioId: string;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  takenBy: string;
-}
-
-export type _DuplicateFilamentKeyEncodedTag = typeof _DuplicateFilamentKeyEncodedTag[keyof typeof _DuplicateFilamentKeyEncodedTag];
-
-
-export const _DuplicateFilamentKeyEncodedTag = {
-  DuplicateFilamentKey: 'DuplicateFilamentKey',
-} as const;
-
-export interface DuplicateFilamentKeyEncoded {
-  _tag: _DuplicateFilamentKeyEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  key: string;
-}
-
 /**
  * The nozzle's diameter in mm: 0.2, 0.4, 0.6 or 0.8.
  */
@@ -5668,35 +4427,6 @@ export interface ProductCostBreakdown {
   totalYen: number | null;
 }
 
-export type _DuplicateProductSkuEncodedTag = typeof _DuplicateProductSkuEncodedTag[keyof typeof _DuplicateProductSkuEncodedTag];
-
-
-export const _DuplicateProductSkuEncodedTag = {
-  DuplicateProductSku: 'DuplicateProductSku',
-} as const;
-
-export interface DuplicateProductSkuEncoded {
-  _tag: _DuplicateProductSkuEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[A-Z0-9]+(-[A-Z0-9]+)*$
-     */
-  sku: string;
-}
-
-export type _TaskNotFoundEncodedTag = typeof _TaskNotFoundEncodedTag[keyof typeof _TaskNotFoundEncodedTag];
-
-
-export const _TaskNotFoundEncodedTag = {
-  TaskNotFound: 'TaskNotFound',
-} as const;
-
-export interface TaskNotFoundEncoded {
-  _tag: _TaskNotFoundEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  id: string;
-}
-
 /**
  * Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording.
  */
@@ -5747,19 +4477,6 @@ export interface TaskEncoded {
   neededBeforePlates: TaskEncodedNeededBeforePlatesItem[];
   createdAt: string;
   updatedAt: string;
-}
-
-export type _TaskInAnotherDesignEncodedTag = typeof _TaskInAnotherDesignEncodedTag[keyof typeof _TaskInAnotherDesignEncodedTag];
-
-
-export const _TaskInAnotherDesignEncodedTag = {
-  TaskInAnotherDesign: 'TaskInAnotherDesign',
-} as const;
-
-export interface TaskInAnotherDesignEncoded {
-  _tag: _TaskInAnotherDesignEncodedTag;
-  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
-  beforeTaskId: string;
 }
 
 export type DesignCostsEncodedPlatesItemEstimateGapsItem = typeof DesignCostsEncodedPlatesItemEstimateGapsItem[keyof typeof DesignCostsEncodedPlatesItemEstimateGapsItem];
@@ -5980,22 +4697,6 @@ export interface DesignCostsEncoded {
   printsMissingRecords: number;
 }
 
-export type _DesignPictureNotFoundEncodedTag = typeof _DesignPictureNotFoundEncodedTag[keyof typeof _DesignPictureNotFoundEncodedTag];
-
-
-export const _DesignPictureNotFoundEncodedTag = {
-  DesignPictureNotFound: 'DesignPictureNotFound',
-} as const;
-
-export interface DesignPictureNotFoundEncoded {
-  _tag: _DesignPictureNotFoundEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  slug: string;
-}
-
 export type DesignEncodedStatus = typeof DesignEncodedStatus[keyof typeof DesignEncodedStatus];
 
 
@@ -6057,22 +4758,6 @@ export interface DesignEncoded {
   pictureUpdatedAt: string | null;
   createdAt: string;
   updatedAt: string;
-}
-
-export type _DuplicateDesignSlugEncodedTag = typeof _DuplicateDesignSlugEncodedTag[keyof typeof _DuplicateDesignSlugEncodedTag];
-
-
-export const _DuplicateDesignSlugEncodedTag = {
-  DuplicateDesignSlug: 'DuplicateDesignSlug',
-} as const;
-
-export interface DuplicateDesignSlugEncoded {
-  _tag: _DuplicateDesignSlugEncodedTag;
-  /**
-     * @maxLength 100
-     * @pattern ^[a-z0-9]+(-[a-z0-9]+)*$
-     */
-  slug: string;
 }
 
 export type DesignsCreateDesignBodyStatus = typeof DesignsCreateDesignBodyStatus[keyof typeof DesignsCreateDesignBodyStatus] | null;
@@ -8727,7 +7412,7 @@ export type StudioSetStudioSlotBody = {
   preset: string;
 };
 
-export type StudioListDriverFailuresParams = {
+export type StudioListFailuresParams = {
   limit?: string;
 };
 
@@ -8894,18 +7579,6 @@ const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string 
   return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
 };
 
-export type designsListDesignsResponse200 = {
-  data: DesignEncoded[]
-  status: 200
-}
-
-export type designsListDesignsResponseSuccess = (designsListDesignsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type designsListDesignsResponse = (designsListDesignsResponseSuccess)
-
 export const getDesignsListDesignsUrl = () => {
 
 
@@ -8914,9 +7587,9 @@ export const getDesignsListDesignsUrl = () => {
   return `/api/designs`
 }
 
-export const designsListDesigns = async ( options?: Parameters<typeof apiFetch>[1]): Promise<designsListDesignsResponse> => {
+export const designsListDesigns = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded[]> => {
 
-  return apiFetch<designsListDesignsResponse>(getDesignsListDesignsUrl(),
+  return apiFetch<DesignEncoded[]>(getDesignsListDesignsUrl(),
   {
     ...options,
     method: 'GET'
@@ -8927,25 +7600,6 @@ export const designsListDesigns = async ( options?: Parameters<typeof apiFetch>[
 
 
 
-export type designsCreateDesignResponse201 = {
-  data: DesignEncoded
-  status: 201
-}
-
-export type designsCreateDesignResponse409 = {
-  data: DuplicateDesignSlugEncoded
-  status: 409
-}
-
-export type designsCreateDesignResponseSuccess = (designsCreateDesignResponse201) & {
-  headers: Headers;
-};
-export type designsCreateDesignResponseError = (designsCreateDesignResponse409) & {
-  headers: Headers;
-};
-
-export type designsCreateDesignResponse = (designsCreateDesignResponseSuccess | designsCreateDesignResponseError)
-
 export const getDesignsCreateDesignUrl = () => {
 
 
@@ -8954,9 +7608,9 @@ export const getDesignsCreateDesignUrl = () => {
   return `/api/designs`
 }
 
-export const designsCreateDesign = async (designsCreateDesignBody: DesignsCreateDesignBody, options?: Parameters<typeof apiFetch>[1]): Promise<designsCreateDesignResponse> => {
+export const designsCreateDesign = async (designsCreateDesignBody: DesignsCreateDesignBody, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
-  return apiFetch<designsCreateDesignResponse>(getDesignsCreateDesignUrl(),
+  return apiFetch<DesignEncoded>(getDesignsCreateDesignUrl(),
   {
     ...options,
     method: 'POST',
@@ -8967,25 +7621,6 @@ export const designsCreateDesign = async (designsCreateDesignBody: DesignsCreate
 
 
 
-export type designsGetDesignBySlugResponse200 = {
-  data: DesignEncoded
-  status: 200
-}
-
-export type designsGetDesignBySlugResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsGetDesignBySlugResponseSuccess = (designsGetDesignBySlugResponse200) & {
-  headers: Headers;
-};
-export type designsGetDesignBySlugResponseError = (designsGetDesignBySlugResponse404) & {
-  headers: Headers;
-};
-
-export type designsGetDesignBySlugResponse = (designsGetDesignBySlugResponseSuccess | designsGetDesignBySlugResponseError)
-
 export const getDesignsGetDesignBySlugUrl = (slug: string,) => {
 
 
@@ -8994,9 +7629,9 @@ export const getDesignsGetDesignBySlugUrl = (slug: string,) => {
   return `/api/designs/${slug}`
 }
 
-export const designsGetDesignBySlug = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsGetDesignBySlugResponse> => {
+export const designsGetDesignBySlug = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
-  return apiFetch<designsGetDesignBySlugResponse>(getDesignsGetDesignBySlugUrl(slug),
+  return apiFetch<DesignEncoded>(getDesignsGetDesignBySlugUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -9006,30 +7641,6 @@ export const designsGetDesignBySlug = async (slug: string, options?: Parameters<
 );}
 
 
-
-export type designsUpdateDesignResponse200 = {
-  data: DesignEncoded
-  status: 200
-}
-
-export type designsUpdateDesignResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsUpdateDesignResponse409 = {
-  data: DuplicateDesignSlugEncoded
-  status: 409
-}
-
-export type designsUpdateDesignResponseSuccess = (designsUpdateDesignResponse200) & {
-  headers: Headers;
-};
-export type designsUpdateDesignResponseError = (designsUpdateDesignResponse404 | designsUpdateDesignResponse409) & {
-  headers: Headers;
-};
-
-export type designsUpdateDesignResponse = (designsUpdateDesignResponseSuccess | designsUpdateDesignResponseError)
 
 export const getDesignsUpdateDesignUrl = (slug: string,) => {
 
@@ -9040,9 +7651,9 @@ export const getDesignsUpdateDesignUrl = (slug: string,) => {
 }
 
 export const designsUpdateDesign = async (slug: string,
-    designsUpdateDesignBody: DesignsUpdateDesignBody, options?: Parameters<typeof apiFetch>[1]): Promise<designsUpdateDesignResponse> => {
+    designsUpdateDesignBody: DesignsUpdateDesignBody, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
-  return apiFetch<designsUpdateDesignResponse>(getDesignsUpdateDesignUrl(slug),
+  return apiFetch<DesignEncoded>(getDesignsUpdateDesignUrl(slug),
   {
     ...options,
     method: 'PATCH',
@@ -9053,25 +7664,6 @@ export const designsUpdateDesign = async (slug: string,
 
 
 
-export type designsGetDesignPictureResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type designsGetDesignPictureResponse404 = {
-  data: DesignNotFoundEncoded | DesignPictureNotFoundEncoded
-  status: 404
-}
-
-export type designsGetDesignPictureResponseSuccess = (designsGetDesignPictureResponse200) & {
-  headers: Headers;
-};
-export type designsGetDesignPictureResponseError = (designsGetDesignPictureResponse404) & {
-  headers: Headers;
-};
-
-export type designsGetDesignPictureResponse = (designsGetDesignPictureResponseSuccess | designsGetDesignPictureResponseError)
-
 export const getDesignsGetDesignPictureUrl = (slug: string,) => {
 
 
@@ -9080,9 +7672,9 @@ export const getDesignsGetDesignPictureUrl = (slug: string,) => {
   return `/api/designs/${slug}/picture`
 }
 
-export const designsGetDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsGetDesignPictureResponse> => {
+export const designsGetDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<designsGetDesignPictureResponse>(getDesignsGetDesignPictureUrl(slug),
+  return apiFetch<Blob>(getDesignsGetDesignPictureUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -9092,35 +7684,6 @@ export const designsGetDesignPicture = async (slug: string, options?: Parameters
 );}
 
 
-
-export type designsPutDesignPictureResponse200 = {
-  data: DesignEncoded
-  status: 200
-}
-
-export type designsPutDesignPictureResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsPutDesignPictureResponse413 = {
-  data: PictureTooLargeEncoded
-  status: 413
-}
-
-export type designsPutDesignPictureResponse415 = {
-  data: UnsupportedPictureEncoded
-  status: 415
-}
-
-export type designsPutDesignPictureResponseSuccess = (designsPutDesignPictureResponse200) & {
-  headers: Headers;
-};
-export type designsPutDesignPictureResponseError = (designsPutDesignPictureResponse404 | designsPutDesignPictureResponse413 | designsPutDesignPictureResponse415) & {
-  headers: Headers;
-};
-
-export type designsPutDesignPictureResponse = (designsPutDesignPictureResponseSuccess | designsPutDesignPictureResponseError)
 
 export const getDesignsPutDesignPictureUrl = (slug: string,) => {
 
@@ -9131,9 +7694,9 @@ export const getDesignsPutDesignPictureUrl = (slug: string,) => {
 }
 
 export const designsPutDesignPicture = async (slug: string,
-    designsPutDesignPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<designsPutDesignPictureResponse> => {
+    designsPutDesignPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
-  return apiFetch<designsPutDesignPictureResponse>(getDesignsPutDesignPictureUrl(slug),
+  return apiFetch<DesignEncoded>(getDesignsPutDesignPictureUrl(slug),
   {
     ...options,
     method: 'PUT',
@@ -9144,25 +7707,6 @@ export const designsPutDesignPicture = async (slug: string,
 
 
 
-export type designsDeleteDesignPictureResponse200 = {
-  data: DesignEncoded
-  status: 200
-}
-
-export type designsDeleteDesignPictureResponse404 = {
-  data: DesignNotFoundEncoded | DesignPictureNotFoundEncoded
-  status: 404
-}
-
-export type designsDeleteDesignPictureResponseSuccess = (designsDeleteDesignPictureResponse200) & {
-  headers: Headers;
-};
-export type designsDeleteDesignPictureResponseError = (designsDeleteDesignPictureResponse404) & {
-  headers: Headers;
-};
-
-export type designsDeleteDesignPictureResponse = (designsDeleteDesignPictureResponseSuccess | designsDeleteDesignPictureResponseError)
-
 export const getDesignsDeleteDesignPictureUrl = (slug: string,) => {
 
 
@@ -9171,9 +7715,9 @@ export const getDesignsDeleteDesignPictureUrl = (slug: string,) => {
   return `/api/designs/${slug}/picture`
 }
 
-export const designsDeleteDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsDeleteDesignPictureResponse> => {
+export const designsDeleteDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
-  return apiFetch<designsDeleteDesignPictureResponse>(getDesignsDeleteDesignPictureUrl(slug),
+  return apiFetch<DesignEncoded>(getDesignsDeleteDesignPictureUrl(slug),
   {
     ...options,
     method: 'DELETE'
@@ -9184,25 +7728,6 @@ export const designsDeleteDesignPicture = async (slug: string, options?: Paramet
 
 
 
-export type designsListDesignSizesResponse200 = {
-  data: DesignsListDesignSizes200Item[]
-  status: 200
-}
-
-export type designsListDesignSizesResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsListDesignSizesResponseSuccess = (designsListDesignSizesResponse200) & {
-  headers: Headers;
-};
-export type designsListDesignSizesResponseError = (designsListDesignSizesResponse404) & {
-  headers: Headers;
-};
-
-export type designsListDesignSizesResponse = (designsListDesignSizesResponseSuccess | designsListDesignSizesResponseError)
-
 export const getDesignsListDesignSizesUrl = (slug: string,) => {
 
 
@@ -9211,9 +7736,9 @@ export const getDesignsListDesignSizesUrl = (slug: string,) => {
   return `/api/designs/${slug}/sizes`
 }
 
-export const designsListDesignSizes = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsListDesignSizesResponse> => {
+export const designsListDesignSizes = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignsListDesignSizes200Item[]> => {
 
-  return apiFetch<designsListDesignSizesResponse>(getDesignsListDesignSizesUrl(slug),
+  return apiFetch<DesignsListDesignSizes200Item[]>(getDesignsListDesignSizesUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -9223,25 +7748,6 @@ export const designsListDesignSizes = async (slug: string, options?: Parameters<
 );}
 
 
-
-export type designsSetDesignSizesResponse200 = {
-  data: DesignsSetDesignSizes200Item[]
-  status: 200
-}
-
-export type designsSetDesignSizesResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsSetDesignSizesResponseSuccess = (designsSetDesignSizesResponse200) & {
-  headers: Headers;
-};
-export type designsSetDesignSizesResponseError = (designsSetDesignSizesResponse404) & {
-  headers: Headers;
-};
-
-export type designsSetDesignSizesResponse = (designsSetDesignSizesResponseSuccess | designsSetDesignSizesResponseError)
 
 export const getDesignsSetDesignSizesUrl = (slug: string,) => {
 
@@ -9252,9 +7758,9 @@ export const getDesignsSetDesignSizesUrl = (slug: string,) => {
 }
 
 export const designsSetDesignSizes = async (slug: string,
-    designsSetDesignSizesBody: DesignsSetDesignSizesBody, options?: Parameters<typeof apiFetch>[1]): Promise<designsSetDesignSizesResponse> => {
+    designsSetDesignSizesBody: DesignsSetDesignSizesBody, options?: Parameters<typeof apiFetch>[1]): Promise<DesignsSetDesignSizes200Item[]> => {
 
-  return apiFetch<designsSetDesignSizesResponse>(getDesignsSetDesignSizesUrl(slug),
+  return apiFetch<DesignsSetDesignSizes200Item[]>(getDesignsSetDesignSizesUrl(slug),
   {
     ...options,
     method: 'PUT',
@@ -9265,25 +7771,6 @@ export const designsSetDesignSizes = async (slug: string,
 
 
 
-export type designsGetDesignCostsResponse200 = {
-  data: DesignCostsEncoded
-  status: 200
-}
-
-export type designsGetDesignCostsResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type designsGetDesignCostsResponseSuccess = (designsGetDesignCostsResponse200) & {
-  headers: Headers;
-};
-export type designsGetDesignCostsResponseError = (designsGetDesignCostsResponse404) & {
-  headers: Headers;
-};
-
-export type designsGetDesignCostsResponse = (designsGetDesignCostsResponseSuccess | designsGetDesignCostsResponseError)
-
 export const getDesignsGetDesignCostsUrl = (slug: string,) => {
 
 
@@ -9292,9 +7779,9 @@ export const getDesignsGetDesignCostsUrl = (slug: string,) => {
   return `/api/designs/${slug}/costs`
 }
 
-export const designsGetDesignCosts = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<designsGetDesignCostsResponse> => {
+export const designsGetDesignCosts = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignCostsEncoded> => {
 
-  return apiFetch<designsGetDesignCostsResponse>(getDesignsGetDesignCostsUrl(slug),
+  return apiFetch<DesignCostsEncoded>(getDesignsGetDesignCostsUrl(slug),
   {
     ...options,
     method: 'GET'
@@ -9304,18 +7791,6 @@ export const designsGetDesignCosts = async (slug: string, options?: Parameters<t
 );}
 
 
-
-export type designsListDesignCostsResponse200 = {
-  data: DesignCostsEncoded[]
-  status: 200
-}
-
-export type designsListDesignCostsResponseSuccess = (designsListDesignCostsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type designsListDesignCostsResponse = (designsListDesignCostsResponseSuccess)
 
 export const getDesignsListDesignCostsUrl = () => {
 
@@ -9325,9 +7800,9 @@ export const getDesignsListDesignCostsUrl = () => {
   return `/api/design-costs`
 }
 
-export const designsListDesignCosts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<designsListDesignCostsResponse> => {
+export const designsListDesignCosts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<DesignCostsEncoded[]> => {
 
-  return apiFetch<designsListDesignCostsResponse>(getDesignsListDesignCostsUrl(),
+  return apiFetch<DesignCostsEncoded[]>(getDesignsListDesignCostsUrl(),
   {
     ...options,
     method: 'GET'
@@ -9337,25 +7812,6 @@ export const designsListDesignCosts = async ( options?: Parameters<typeof apiFet
 );}
 
 
-
-export type tasksListTasksResponse200 = {
-  data: TaskEncoded[]
-  status: 200
-}
-
-export type tasksListTasksResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type tasksListTasksResponseSuccess = (tasksListTasksResponse200) & {
-  headers: Headers;
-};
-export type tasksListTasksResponseError = (tasksListTasksResponse404) & {
-  headers: Headers;
-};
-
-export type tasksListTasksResponse = (tasksListTasksResponseSuccess | tasksListTasksResponseError)
 
 export const getTasksListTasksUrl = (params?: TasksListTasksParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -9372,9 +7828,9 @@ export const getTasksListTasksUrl = (params?: TasksListTasksParams,) => {
   return stringifiedParams.length > 0 ? `/api/tasks?${stringifiedParams}` : `/api/tasks`
 }
 
-export const tasksListTasks = async (params?: TasksListTasksParams, options?: Parameters<typeof apiFetch>[1]): Promise<tasksListTasksResponse> => {
+export const tasksListTasks = async (params?: TasksListTasksParams, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded[]> => {
 
-  return apiFetch<tasksListTasksResponse>(getTasksListTasksUrl(params),
+  return apiFetch<TaskEncoded[]>(getTasksListTasksUrl(params),
   {
     ...options,
     method: 'GET'
@@ -9385,30 +7841,6 @@ export const tasksListTasks = async (params?: TasksListTasksParams, options?: Pa
 
 
 
-export type tasksCreateTasksResponse201 = {
-  data: TaskEncoded[]
-  status: 201
-}
-
-export type tasksCreateTasksResponse404 = {
-  data: DesignNotFoundEncoded | PlateNotFoundEncoded | TaskNotFoundEncoded
-  status: 404
-}
-
-export type tasksCreateTasksResponse422 = {
-  data: TaskInAnotherDesignEncoded
-  status: 422
-}
-
-export type tasksCreateTasksResponseSuccess = (tasksCreateTasksResponse201) & {
-  headers: Headers;
-};
-export type tasksCreateTasksResponseError = (tasksCreateTasksResponse404 | tasksCreateTasksResponse422) & {
-  headers: Headers;
-};
-
-export type tasksCreateTasksResponse = (tasksCreateTasksResponseSuccess | tasksCreateTasksResponseError)
-
 export const getTasksCreateTasksUrl = () => {
 
 
@@ -9417,9 +7849,9 @@ export const getTasksCreateTasksUrl = () => {
   return `/api/tasks`
 }
 
-export const tasksCreateTasks = async (tasksCreateTasksBody: TasksCreateTasksBody, options?: Parameters<typeof apiFetch>[1]): Promise<tasksCreateTasksResponse> => {
+export const tasksCreateTasks = async (tasksCreateTasksBody: TasksCreateTasksBody, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded[]> => {
 
-  return apiFetch<tasksCreateTasksResponse>(getTasksCreateTasksUrl(),
+  return apiFetch<TaskEncoded[]>(getTasksCreateTasksUrl(),
   {
     ...options,
     method: 'POST',
@@ -9430,30 +7862,6 @@ export const tasksCreateTasks = async (tasksCreateTasksBody: TasksCreateTasksBod
 
 
 
-export type tasksUpdateTaskResponse200 = {
-  data: TaskEncoded
-  status: 200
-}
-
-export type tasksUpdateTaskResponse404 = {
-  data: TaskNotFoundEncoded | DesignNotFoundEncoded | PlateNotFoundEncoded
-  status: 404
-}
-
-export type tasksUpdateTaskResponse422 = {
-  data: TaskInAnotherDesignEncoded
-  status: 422
-}
-
-export type tasksUpdateTaskResponseSuccess = (tasksUpdateTaskResponse200) & {
-  headers: Headers;
-};
-export type tasksUpdateTaskResponseError = (tasksUpdateTaskResponse404 | tasksUpdateTaskResponse422) & {
-  headers: Headers;
-};
-
-export type tasksUpdateTaskResponse = (tasksUpdateTaskResponseSuccess | tasksUpdateTaskResponseError)
-
 export const getTasksUpdateTaskUrl = (id: string,) => {
 
 
@@ -9463,9 +7871,9 @@ export const getTasksUpdateTaskUrl = (id: string,) => {
 }
 
 export const tasksUpdateTask = async (id: string,
-    tasksUpdateTaskBody: TasksUpdateTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<tasksUpdateTaskResponse> => {
+    tasksUpdateTaskBody: TasksUpdateTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded> => {
 
-  return apiFetch<tasksUpdateTaskResponse>(getTasksUpdateTaskUrl(id),
+  return apiFetch<TaskEncoded>(getTasksUpdateTaskUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -9476,25 +7884,6 @@ export const tasksUpdateTask = async (id: string,
 
 
 
-export type tasksDeleteTaskResponse200 = {
-  data: TaskEncoded
-  status: 200
-}
-
-export type tasksDeleteTaskResponse404 = {
-  data: TaskNotFoundEncoded
-  status: 404
-}
-
-export type tasksDeleteTaskResponseSuccess = (tasksDeleteTaskResponse200) & {
-  headers: Headers;
-};
-export type tasksDeleteTaskResponseError = (tasksDeleteTaskResponse404) & {
-  headers: Headers;
-};
-
-export type tasksDeleteTaskResponse = (tasksDeleteTaskResponseSuccess | tasksDeleteTaskResponseError)
-
 export const getTasksDeleteTaskUrl = (id: string,) => {
 
 
@@ -9503,9 +7892,9 @@ export const getTasksDeleteTaskUrl = (id: string,) => {
   return `/api/tasks/${id}`
 }
 
-export const tasksDeleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksDeleteTaskResponse> => {
+export const tasksDeleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded> => {
 
-  return apiFetch<tasksDeleteTaskResponse>(getTasksDeleteTaskUrl(id),
+  return apiFetch<TaskEncoded>(getTasksDeleteTaskUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -9516,25 +7905,6 @@ export const tasksDeleteTask = async (id: string, options?: Parameters<typeof ap
 
 
 
-export type tasksCompleteTaskResponse200 = {
-  data: TaskEncoded
-  status: 200
-}
-
-export type tasksCompleteTaskResponse404 = {
-  data: TaskNotFoundEncoded
-  status: 404
-}
-
-export type tasksCompleteTaskResponseSuccess = (tasksCompleteTaskResponse200) & {
-  headers: Headers;
-};
-export type tasksCompleteTaskResponseError = (tasksCompleteTaskResponse404) & {
-  headers: Headers;
-};
-
-export type tasksCompleteTaskResponse = (tasksCompleteTaskResponseSuccess | tasksCompleteTaskResponseError)
-
 export const getTasksCompleteTaskUrl = (id: string,) => {
 
 
@@ -9543,9 +7913,9 @@ export const getTasksCompleteTaskUrl = (id: string,) => {
   return `/api/tasks/${id}/complete`
 }
 
-export const tasksCompleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksCompleteTaskResponse> => {
+export const tasksCompleteTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded> => {
 
-  return apiFetch<tasksCompleteTaskResponse>(getTasksCompleteTaskUrl(id),
+  return apiFetch<TaskEncoded>(getTasksCompleteTaskUrl(id),
   {
     ...options,
     method: 'POST'
@@ -9555,25 +7925,6 @@ export const tasksCompleteTask = async (id: string, options?: Parameters<typeof 
 );}
 
 
-
-export type tasksReopenTaskResponse200 = {
-  data: TaskEncoded
-  status: 200
-}
-
-export type tasksReopenTaskResponse404 = {
-  data: TaskNotFoundEncoded
-  status: 404
-}
-
-export type tasksReopenTaskResponseSuccess = (tasksReopenTaskResponse200) & {
-  headers: Headers;
-};
-export type tasksReopenTaskResponseError = (tasksReopenTaskResponse404) & {
-  headers: Headers;
-};
-
-export type tasksReopenTaskResponse = (tasksReopenTaskResponseSuccess | tasksReopenTaskResponseError)
 
 export const getTasksReopenTaskUrl = (id: string,) => {
 
@@ -9583,9 +7934,9 @@ export const getTasksReopenTaskUrl = (id: string,) => {
   return `/api/tasks/${id}/reopen`
 }
 
-export const tasksReopenTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<tasksReopenTaskResponse> => {
+export const tasksReopenTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<TaskEncoded> => {
 
-  return apiFetch<tasksReopenTaskResponse>(getTasksReopenTaskUrl(id),
+  return apiFetch<TaskEncoded>(getTasksReopenTaskUrl(id),
   {
     ...options,
     method: 'POST'
@@ -9595,25 +7946,6 @@ export const tasksReopenTask = async (id: string, options?: Parameters<typeof ap
 );}
 
 
-
-export type productsListProductsResponse200 = {
-  data: ProductEncoded[]
-  status: 200
-}
-
-export type productsListProductsResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type productsListProductsResponseSuccess = (productsListProductsResponse200) & {
-  headers: Headers;
-};
-export type productsListProductsResponseError = (productsListProductsResponse404) & {
-  headers: Headers;
-};
-
-export type productsListProductsResponse = (productsListProductsResponseSuccess | productsListProductsResponseError)
 
 export const getProductsListProductsUrl = (params?: ProductsListProductsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -9630,9 +7962,9 @@ export const getProductsListProductsUrl = (params?: ProductsListProductsParams,)
   return stringifiedParams.length > 0 ? `/api/products?${stringifiedParams}` : `/api/products`
 }
 
-export const productsListProducts = async (params?: ProductsListProductsParams, options?: Parameters<typeof apiFetch>[1]): Promise<productsListProductsResponse> => {
+export const productsListProducts = async (params?: ProductsListProductsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProductEncoded[]> => {
 
-  return apiFetch<productsListProductsResponse>(getProductsListProductsUrl(params),
+  return apiFetch<ProductEncoded[]>(getProductsListProductsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -9643,30 +7975,6 @@ export const productsListProducts = async (params?: ProductsListProductsParams, 
 
 
 
-export type productsCreateProductResponse201 = {
-  data: ProductEncoded
-  status: 201
-}
-
-export type productsCreateProductResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type productsCreateProductResponse409 = {
-  data: DuplicateProductSkuEncoded
-  status: 409
-}
-
-export type productsCreateProductResponseSuccess = (productsCreateProductResponse201) & {
-  headers: Headers;
-};
-export type productsCreateProductResponseError = (productsCreateProductResponse404 | productsCreateProductResponse409) & {
-  headers: Headers;
-};
-
-export type productsCreateProductResponse = (productsCreateProductResponseSuccess | productsCreateProductResponseError)
-
 export const getProductsCreateProductUrl = () => {
 
 
@@ -9675,9 +7983,9 @@ export const getProductsCreateProductUrl = () => {
   return `/api/products`
 }
 
-export const productsCreateProduct = async (productsCreateProductBody: ProductsCreateProductBody, options?: Parameters<typeof apiFetch>[1]): Promise<productsCreateProductResponse> => {
+export const productsCreateProduct = async (productsCreateProductBody: ProductsCreateProductBody, options?: Parameters<typeof apiFetch>[1]): Promise<ProductEncoded> => {
 
-  return apiFetch<productsCreateProductResponse>(getProductsCreateProductUrl(),
+  return apiFetch<ProductEncoded>(getProductsCreateProductUrl(),
   {
     ...options,
     method: 'POST',
@@ -9688,30 +7996,6 @@ export const productsCreateProduct = async (productsCreateProductBody: ProductsC
 
 
 
-export type productsUpdateProductResponse200 = {
-  data: ProductEncoded
-  status: 200
-}
-
-export type productsUpdateProductResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type productsUpdateProductResponse409 = {
-  data: DuplicateProductSkuEncoded
-  status: 409
-}
-
-export type productsUpdateProductResponseSuccess = (productsUpdateProductResponse200) & {
-  headers: Headers;
-};
-export type productsUpdateProductResponseError = (productsUpdateProductResponse404 | productsUpdateProductResponse409) & {
-  headers: Headers;
-};
-
-export type productsUpdateProductResponse = (productsUpdateProductResponseSuccess | productsUpdateProductResponseError)
-
 export const getProductsUpdateProductUrl = (sku: string,) => {
 
 
@@ -9721,9 +8005,9 @@ export const getProductsUpdateProductUrl = (sku: string,) => {
 }
 
 export const productsUpdateProduct = async (sku: string,
-    productsUpdateProductBody: ProductsUpdateProductBody, options?: Parameters<typeof apiFetch>[1]): Promise<productsUpdateProductResponse> => {
+    productsUpdateProductBody: ProductsUpdateProductBody, options?: Parameters<typeof apiFetch>[1]): Promise<ProductEncoded> => {
 
-  return apiFetch<productsUpdateProductResponse>(getProductsUpdateProductUrl(sku),
+  return apiFetch<ProductEncoded>(getProductsUpdateProductUrl(sku),
   {
     ...options,
     method: 'PATCH',
@@ -9733,25 +8017,6 @@ export const productsUpdateProduct = async (sku: string,
 );}
 
 
-
-export type productsGetProductCostResponse200 = {
-  data: ProductCostBreakdown
-  status: 200
-}
-
-export type productsGetProductCostResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type productsGetProductCostResponseSuccess = (productsGetProductCostResponse200) & {
-  headers: Headers;
-};
-export type productsGetProductCostResponseError = (productsGetProductCostResponse404) & {
-  headers: Headers;
-};
-
-export type productsGetProductCostResponse = (productsGetProductCostResponseSuccess | productsGetProductCostResponseError)
 
 export const getProductsGetProductCostUrl = (sku: string,
     params?: ProductsGetProductCostParams,) => {
@@ -9770,9 +8035,9 @@ export const getProductsGetProductCostUrl = (sku: string,
 }
 
 export const productsGetProductCost = async (sku: string,
-    params?: ProductsGetProductCostParams, options?: Parameters<typeof apiFetch>[1]): Promise<productsGetProductCostResponse> => {
+    params?: ProductsGetProductCostParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProductCostBreakdown> => {
 
-  return apiFetch<productsGetProductCostResponse>(getProductsGetProductCostUrl(sku,params),
+  return apiFetch<ProductCostBreakdown>(getProductsGetProductCostUrl(sku,params),
   {
     ...options,
     method: 'GET'
@@ -9782,25 +8047,6 @@ export const productsGetProductCost = async (sku: string,
 );}
 
 
-
-export type productsSetStockTargetResponse200 = {
-  data: ProductEncoded
-  status: 200
-}
-
-export type productsSetStockTargetResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type productsSetStockTargetResponseSuccess = (productsSetStockTargetResponse200) & {
-  headers: Headers;
-};
-export type productsSetStockTargetResponseError = (productsSetStockTargetResponse404) & {
-  headers: Headers;
-};
-
-export type productsSetStockTargetResponse = (productsSetStockTargetResponseSuccess | productsSetStockTargetResponseError)
 
 export const getProductsSetStockTargetUrl = (sku: string,) => {
 
@@ -9811,9 +8057,9 @@ export const getProductsSetStockTargetUrl = (sku: string,) => {
 }
 
 export const productsSetStockTarget = async (sku: string,
-    productsSetStockTargetBody: ProductsSetStockTargetBody, options?: Parameters<typeof apiFetch>[1]): Promise<productsSetStockTargetResponse> => {
+    productsSetStockTargetBody: ProductsSetStockTargetBody, options?: Parameters<typeof apiFetch>[1]): Promise<ProductEncoded> => {
 
-  return apiFetch<productsSetStockTargetResponse>(getProductsSetStockTargetUrl(sku),
+  return apiFetch<ProductEncoded>(getProductsSetStockTargetUrl(sku),
   {
     ...options,
     method: 'PUT',
@@ -9824,18 +8070,6 @@ export const productsSetStockTarget = async (sku: string,
 
 
 
-export type filamentsListFilamentsResponse200 = {
-  data: FilamentEncoded[]
-  status: 200
-}
-
-export type filamentsListFilamentsResponseSuccess = (filamentsListFilamentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type filamentsListFilamentsResponse = (filamentsListFilamentsResponseSuccess)
-
 export const getFilamentsListFilamentsUrl = () => {
 
 
@@ -9844,9 +8078,9 @@ export const getFilamentsListFilamentsUrl = () => {
   return `/api/filaments`
 }
 
-export const filamentsListFilaments = async ( options?: Parameters<typeof apiFetch>[1]): Promise<filamentsListFilamentsResponse> => {
+export const filamentsListFilaments = async ( options?: Parameters<typeof apiFetch>[1]): Promise<FilamentEncoded[]> => {
 
-  return apiFetch<filamentsListFilamentsResponse>(getFilamentsListFilamentsUrl(),
+  return apiFetch<FilamentEncoded[]>(getFilamentsListFilamentsUrl(),
   {
     ...options,
     method: 'GET'
@@ -9857,30 +8091,6 @@ export const filamentsListFilaments = async ( options?: Parameters<typeof apiFet
 
 
 
-export type filamentsCreateFilamentResponse201 = {
-  data: FilamentEncoded
-  status: 201
-}
-
-export type filamentsCreateFilamentResponse409 = {
-  data: DuplicateFilamentKeyEncoded | DuplicateStudioIdEncoded
-  status: 409
-}
-
-export type filamentsCreateFilamentResponse422 = {
-  data: TemperatureOutsideLimitsEncoded
-  status: 422
-}
-
-export type filamentsCreateFilamentResponseSuccess = (filamentsCreateFilamentResponse201) & {
-  headers: Headers;
-};
-export type filamentsCreateFilamentResponseError = (filamentsCreateFilamentResponse409 | filamentsCreateFilamentResponse422) & {
-  headers: Headers;
-};
-
-export type filamentsCreateFilamentResponse = (filamentsCreateFilamentResponseSuccess | filamentsCreateFilamentResponseError)
-
 export const getFilamentsCreateFilamentUrl = () => {
 
 
@@ -9889,9 +8099,9 @@ export const getFilamentsCreateFilamentUrl = () => {
   return `/api/filaments`
 }
 
-export const filamentsCreateFilament = async (filamentsCreateFilamentBody: FilamentsCreateFilamentBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentsCreateFilamentResponse> => {
+export const filamentsCreateFilament = async (filamentsCreateFilamentBody: FilamentsCreateFilamentBody, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentEncoded> => {
 
-  return apiFetch<filamentsCreateFilamentResponse>(getFilamentsCreateFilamentUrl(),
+  return apiFetch<FilamentEncoded>(getFilamentsCreateFilamentUrl(),
   {
     ...options,
     method: 'POST',
@@ -9902,18 +8112,6 @@ export const filamentsCreateFilament = async (filamentsCreateFilamentBody: Filam
 
 
 
-export type filamentsListStudioFilamentsResponse200 = {
-  data: StudioFilamentEncoded[]
-  status: 200
-}
-
-export type filamentsListStudioFilamentsResponseSuccess = (filamentsListStudioFilamentsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type filamentsListStudioFilamentsResponse = (filamentsListStudioFilamentsResponseSuccess)
-
 export const getFilamentsListStudioFilamentsUrl = () => {
 
 
@@ -9922,9 +8120,9 @@ export const getFilamentsListStudioFilamentsUrl = () => {
   return `/api/filaments/studio`
 }
 
-export const filamentsListStudioFilaments = async ( options?: Parameters<typeof apiFetch>[1]): Promise<filamentsListStudioFilamentsResponse> => {
+export const filamentsListStudioFilaments = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioFilamentEncoded[]> => {
 
-  return apiFetch<filamentsListStudioFilamentsResponse>(getFilamentsListStudioFilamentsUrl(),
+  return apiFetch<StudioFilamentEncoded[]>(getFilamentsListStudioFilamentsUrl(),
   {
     ...options,
     method: 'GET'
@@ -9935,30 +8133,6 @@ export const filamentsListStudioFilaments = async ( options?: Parameters<typeof 
 
 
 
-export type filamentsUpdateFilamentResponse200 = {
-  data: FilamentEncoded
-  status: 200
-}
-
-export type filamentsUpdateFilamentResponse404 = {
-  data: FilamentNotFoundEncoded
-  status: 404
-}
-
-export type filamentsUpdateFilamentResponse422 = {
-  data: TemperatureOutsideLimitsEncoded
-  status: 422
-}
-
-export type filamentsUpdateFilamentResponseSuccess = (filamentsUpdateFilamentResponse200) & {
-  headers: Headers;
-};
-export type filamentsUpdateFilamentResponseError = (filamentsUpdateFilamentResponse404 | filamentsUpdateFilamentResponse422) & {
-  headers: Headers;
-};
-
-export type filamentsUpdateFilamentResponse = (filamentsUpdateFilamentResponseSuccess | filamentsUpdateFilamentResponseError)
-
 export const getFilamentsUpdateFilamentUrl = (key: string,) => {
 
 
@@ -9968,9 +8142,9 @@ export const getFilamentsUpdateFilamentUrl = (key: string,) => {
 }
 
 export const filamentsUpdateFilament = async (key: string,
-    filamentsUpdateFilamentBody: FilamentsUpdateFilamentBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentsUpdateFilamentResponse> => {
+    filamentsUpdateFilamentBody: FilamentsUpdateFilamentBody, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentEncoded> => {
 
-  return apiFetch<filamentsUpdateFilamentResponse>(getFilamentsUpdateFilamentUrl(key),
+  return apiFetch<FilamentEncoded>(getFilamentsUpdateFilamentUrl(key),
   {
     ...options,
     method: 'PATCH',
@@ -9980,25 +8154,6 @@ export const filamentsUpdateFilament = async (key: string,
 );}
 
 
-
-export type filamentTestsListFilamentTestsResponse200 = {
-  data: FilamentTestEncoded[]
-  status: 200
-}
-
-export type filamentTestsListFilamentTestsResponse404 = {
-  data: FilamentNotFoundEncoded
-  status: 404
-}
-
-export type filamentTestsListFilamentTestsResponseSuccess = (filamentTestsListFilamentTestsResponse200) & {
-  headers: Headers;
-};
-export type filamentTestsListFilamentTestsResponseError = (filamentTestsListFilamentTestsResponse404) & {
-  headers: Headers;
-};
-
-export type filamentTestsListFilamentTestsResponse = (filamentTestsListFilamentTestsResponseSuccess | filamentTestsListFilamentTestsResponseError)
 
 export const getFilamentTestsListFilamentTestsUrl = (params?: FilamentTestsListFilamentTestsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -10015,9 +8170,9 @@ export const getFilamentTestsListFilamentTestsUrl = (params?: FilamentTestsListF
   return stringifiedParams.length > 0 ? `/api/filament-tests?${stringifiedParams}` : `/api/filament-tests`
 }
 
-export const filamentTestsListFilamentTests = async (params?: FilamentTestsListFilamentTestsParams, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsListFilamentTestsResponse> => {
+export const filamentTestsListFilamentTests = async (params?: FilamentTestsListFilamentTestsParams, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentTestEncoded[]> => {
 
-  return apiFetch<filamentTestsListFilamentTestsResponse>(getFilamentTestsListFilamentTestsUrl(params),
+  return apiFetch<FilamentTestEncoded[]>(getFilamentTestsListFilamentTestsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -10028,35 +8183,6 @@ export const filamentTestsListFilamentTests = async (params?: FilamentTestsListF
 
 
 
-export type filamentTestsRecordFilamentTestResponse201 = {
-  data: FilamentTestEncoded
-  status: 201
-}
-
-export type filamentTestsRecordFilamentTestResponse404 = {
-  data: FilamentNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded | PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type filamentTestsRecordFilamentTestResponse409 = {
-  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded
-  status: 409
-}
-
-export type filamentTestsRecordFilamentTestResponse422 = {
-  data: FilamentHasNoSettingsEncoded | FilamentNotUsableOnBedEncoded
-  status: 422
-}
-
-export type filamentTestsRecordFilamentTestResponseSuccess = (filamentTestsRecordFilamentTestResponse201) & {
-  headers: Headers;
-};
-export type filamentTestsRecordFilamentTestResponseError = (filamentTestsRecordFilamentTestResponse404 | filamentTestsRecordFilamentTestResponse409 | filamentTestsRecordFilamentTestResponse422) & {
-  headers: Headers;
-};
-
-export type filamentTestsRecordFilamentTestResponse = (filamentTestsRecordFilamentTestResponseSuccess | filamentTestsRecordFilamentTestResponseError)
-
 export const getFilamentTestsRecordFilamentTestUrl = () => {
 
 
@@ -10065,9 +8191,9 @@ export const getFilamentTestsRecordFilamentTestUrl = () => {
   return `/api/filament-tests`
 }
 
-export const filamentTestsRecordFilamentTest = async (filamentTestsRecordFilamentTestBody: FilamentTestsRecordFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsRecordFilamentTestResponse> => {
+export const filamentTestsRecordFilamentTest = async (filamentTestsRecordFilamentTestBody: FilamentTestsRecordFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentTestEncoded> => {
 
-  return apiFetch<filamentTestsRecordFilamentTestResponse>(getFilamentTestsRecordFilamentTestUrl(),
+  return apiFetch<FilamentTestEncoded>(getFilamentTestsRecordFilamentTestUrl(),
   {
     ...options,
     method: 'POST',
@@ -10078,25 +8204,6 @@ export const filamentTestsRecordFilamentTest = async (filamentTestsRecordFilamen
 
 
 
-export type filamentTestsUpdateFilamentTestResponse200 = {
-  data: FilamentTestEncoded
-  status: 200
-}
-
-export type filamentTestsUpdateFilamentTestResponse404 = {
-  data: FilamentTestNotFoundEncoded | PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type filamentTestsUpdateFilamentTestResponseSuccess = (filamentTestsUpdateFilamentTestResponse200) & {
-  headers: Headers;
-};
-export type filamentTestsUpdateFilamentTestResponseError = (filamentTestsUpdateFilamentTestResponse404) & {
-  headers: Headers;
-};
-
-export type filamentTestsUpdateFilamentTestResponse = (filamentTestsUpdateFilamentTestResponseSuccess | filamentTestsUpdateFilamentTestResponseError)
-
 export const getFilamentTestsUpdateFilamentTestUrl = (id: string,) => {
 
 
@@ -10106,9 +8213,9 @@ export const getFilamentTestsUpdateFilamentTestUrl = (id: string,) => {
 }
 
 export const filamentTestsUpdateFilamentTest = async (id: string,
-    filamentTestsUpdateFilamentTestBody: FilamentTestsUpdateFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsUpdateFilamentTestResponse> => {
+    filamentTestsUpdateFilamentTestBody: FilamentTestsUpdateFilamentTestBody, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentTestEncoded> => {
 
-  return apiFetch<filamentTestsUpdateFilamentTestResponse>(getFilamentTestsUpdateFilamentTestUrl(id),
+  return apiFetch<FilamentTestEncoded>(getFilamentTestsUpdateFilamentTestUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -10119,25 +8226,6 @@ export const filamentTestsUpdateFilamentTest = async (id: string,
 
 
 
-export type filamentTestsDeleteFilamentTestResponse200 = {
-  data: FilamentTestEncoded
-  status: 200
-}
-
-export type filamentTestsDeleteFilamentTestResponse404 = {
-  data: FilamentTestNotFoundEncoded
-  status: 404
-}
-
-export type filamentTestsDeleteFilamentTestResponseSuccess = (filamentTestsDeleteFilamentTestResponse200) & {
-  headers: Headers;
-};
-export type filamentTestsDeleteFilamentTestResponseError = (filamentTestsDeleteFilamentTestResponse404) & {
-  headers: Headers;
-};
-
-export type filamentTestsDeleteFilamentTestResponse = (filamentTestsDeleteFilamentTestResponseSuccess | filamentTestsDeleteFilamentTestResponseError)
-
 export const getFilamentTestsDeleteFilamentTestUrl = (id: string,) => {
 
 
@@ -10146,9 +8234,9 @@ export const getFilamentTestsDeleteFilamentTestUrl = (id: string,) => {
   return `/api/filament-tests/${id}`
 }
 
-export const filamentTestsDeleteFilamentTest = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<filamentTestsDeleteFilamentTestResponse> => {
+export const filamentTestsDeleteFilamentTest = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<FilamentTestEncoded> => {
 
-  return apiFetch<filamentTestsDeleteFilamentTestResponse>(getFilamentTestsDeleteFilamentTestUrl(id),
+  return apiFetch<FilamentTestEncoded>(getFilamentTestsDeleteFilamentTestUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -10158,25 +8246,6 @@ export const filamentTestsDeleteFilamentTest = async (id: string, options?: Para
 );}
 
 
-
-export type spoolsListSpoolsResponse200 = {
-  data: ListedSpool[]
-  status: 200
-}
-
-export type spoolsListSpoolsResponse404 = {
-  data: FilamentNotFoundEncoded
-  status: 404
-}
-
-export type spoolsListSpoolsResponseSuccess = (spoolsListSpoolsResponse200) & {
-  headers: Headers;
-};
-export type spoolsListSpoolsResponseError = (spoolsListSpoolsResponse404) & {
-  headers: Headers;
-};
-
-export type spoolsListSpoolsResponse = (spoolsListSpoolsResponseSuccess | spoolsListSpoolsResponseError)
 
 export const getSpoolsListSpoolsUrl = (params?: SpoolsListSpoolsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -10193,9 +8262,9 @@ export const getSpoolsListSpoolsUrl = (params?: SpoolsListSpoolsParams,) => {
   return stringifiedParams.length > 0 ? `/api/spools?${stringifiedParams}` : `/api/spools`
 }
 
-export const spoolsListSpools = async (params?: SpoolsListSpoolsParams, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsListSpoolsResponse> => {
+export const spoolsListSpools = async (params?: SpoolsListSpoolsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ListedSpool[]> => {
 
-  return apiFetch<spoolsListSpoolsResponse>(getSpoolsListSpoolsUrl(params),
+  return apiFetch<ListedSpool[]>(getSpoolsListSpoolsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -10206,25 +8275,6 @@ export const spoolsListSpools = async (params?: SpoolsListSpoolsParams, options?
 
 
 
-export type spoolsRecordSpoolPurchaseResponse201 = {
-  data: SpoolEncoded
-  status: 201
-}
-
-export type spoolsRecordSpoolPurchaseResponse404 = {
-  data: FilamentNotFoundEncoded
-  status: 404
-}
-
-export type spoolsRecordSpoolPurchaseResponseSuccess = (spoolsRecordSpoolPurchaseResponse201) & {
-  headers: Headers;
-};
-export type spoolsRecordSpoolPurchaseResponseError = (spoolsRecordSpoolPurchaseResponse404) & {
-  headers: Headers;
-};
-
-export type spoolsRecordSpoolPurchaseResponse = (spoolsRecordSpoolPurchaseResponseSuccess | spoolsRecordSpoolPurchaseResponseError)
-
 export const getSpoolsRecordSpoolPurchaseUrl = () => {
 
 
@@ -10233,9 +8283,9 @@ export const getSpoolsRecordSpoolPurchaseUrl = () => {
   return `/api/spools`
 }
 
-export const spoolsRecordSpoolPurchase = async (spoolsRecordSpoolPurchaseBody: SpoolsRecordSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsRecordSpoolPurchaseResponse> => {
+export const spoolsRecordSpoolPurchase = async (spoolsRecordSpoolPurchaseBody: SpoolsRecordSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolEncoded> => {
 
-  return apiFetch<spoolsRecordSpoolPurchaseResponse>(getSpoolsRecordSpoolPurchaseUrl(),
+  return apiFetch<SpoolEncoded>(getSpoolsRecordSpoolPurchaseUrl(),
   {
     ...options,
     method: 'POST',
@@ -10246,18 +8296,6 @@ export const spoolsRecordSpoolPurchase = async (spoolsRecordSpoolPurchaseBody: S
 
 
 
-export type spoolsExportSpoolsResponse200 = {
-  data: string
-  status: 200
-}
-
-export type spoolsExportSpoolsResponseSuccess = (spoolsExportSpoolsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type spoolsExportSpoolsResponse = (spoolsExportSpoolsResponseSuccess)
-
 export const getSpoolsExportSpoolsUrl = () => {
 
 
@@ -10266,9 +8304,9 @@ export const getSpoolsExportSpoolsUrl = () => {
   return `/api/spools/export`
 }
 
-export const spoolsExportSpools = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsExportSpoolsResponse> => {
+export const spoolsExportSpools = async ( options?: Parameters<typeof apiFetch>[1]): Promise<string> => {
 
-  return apiFetch<spoolsExportSpoolsResponse>(getSpoolsExportSpoolsUrl(),
+  return apiFetch<string>(getSpoolsExportSpoolsUrl(),
   {
     ...options,
     method: 'GET'
@@ -10279,25 +8317,6 @@ export const spoolsExportSpools = async ( options?: Parameters<typeof apiFetch>[
 
 
 
-export type spoolsPreviewSpoolImportResponse200 = {
-  data: SpoolImportPreviewEncoded
-  status: 200
-}
-
-export type spoolsPreviewSpoolImportResponse400 = {
-  data: SpoolFileInvalidEncoded
-  status: 400
-}
-
-export type spoolsPreviewSpoolImportResponseSuccess = (spoolsPreviewSpoolImportResponse200) & {
-  headers: Headers;
-};
-export type spoolsPreviewSpoolImportResponseError = (spoolsPreviewSpoolImportResponse400) & {
-  headers: Headers;
-};
-
-export type spoolsPreviewSpoolImportResponse = (spoolsPreviewSpoolImportResponseSuccess | spoolsPreviewSpoolImportResponseError)
-
 export const getSpoolsPreviewSpoolImportUrl = () => {
 
 
@@ -10306,9 +8325,9 @@ export const getSpoolsPreviewSpoolImportUrl = () => {
   return `/api/spools/import/preview`
 }
 
-export const spoolsPreviewSpoolImport = async (spoolsPreviewSpoolImportBody: SpoolsPreviewSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsPreviewSpoolImportResponse> => {
+export const spoolsPreviewSpoolImport = async (spoolsPreviewSpoolImportBody: SpoolsPreviewSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolImportPreviewEncoded> => {
 
-  return apiFetch<spoolsPreviewSpoolImportResponse>(getSpoolsPreviewSpoolImportUrl(),
+  return apiFetch<SpoolImportPreviewEncoded>(getSpoolsPreviewSpoolImportUrl(),
   {
     ...options,
     method: 'POST',
@@ -10319,25 +8338,6 @@ export const spoolsPreviewSpoolImport = async (spoolsPreviewSpoolImportBody: Spo
 
 
 
-export type spoolsConfirmSpoolImportResponse200 = {
-  data: SpoolImportResultEncoded
-  status: 200
-}
-
-export type spoolsConfirmSpoolImportResponse400 = {
-  data: SpoolFileInvalidEncoded
-  status: 400
-}
-
-export type spoolsConfirmSpoolImportResponseSuccess = (spoolsConfirmSpoolImportResponse200) & {
-  headers: Headers;
-};
-export type spoolsConfirmSpoolImportResponseError = (spoolsConfirmSpoolImportResponse400) & {
-  headers: Headers;
-};
-
-export type spoolsConfirmSpoolImportResponse = (spoolsConfirmSpoolImportResponseSuccess | spoolsConfirmSpoolImportResponseError)
-
 export const getSpoolsConfirmSpoolImportUrl = () => {
 
 
@@ -10346,9 +8346,9 @@ export const getSpoolsConfirmSpoolImportUrl = () => {
   return `/api/spools/import`
 }
 
-export const spoolsConfirmSpoolImport = async (spoolsConfirmSpoolImportBody: SpoolsConfirmSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsConfirmSpoolImportResponse> => {
+export const spoolsConfirmSpoolImport = async (spoolsConfirmSpoolImportBody: SpoolsConfirmSpoolImportBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolImportResultEncoded> => {
 
-  return apiFetch<spoolsConfirmSpoolImportResponse>(getSpoolsConfirmSpoolImportUrl(),
+  return apiFetch<SpoolImportResultEncoded>(getSpoolsConfirmSpoolImportUrl(),
   {
     ...options,
     method: 'POST',
@@ -10359,25 +8359,6 @@ export const spoolsConfirmSpoolImport = async (spoolsConfirmSpoolImportBody: Spo
 
 
 
-export type spoolsAdjustSpoolResponse200 = {
-  data: SpoolEncoded
-  status: 200
-}
-
-export type spoolsAdjustSpoolResponse404 = {
-  data: SpoolNotFoundEncoded
-  status: 404
-}
-
-export type spoolsAdjustSpoolResponseSuccess = (spoolsAdjustSpoolResponse200) & {
-  headers: Headers;
-};
-export type spoolsAdjustSpoolResponseError = (spoolsAdjustSpoolResponse404) & {
-  headers: Headers;
-};
-
-export type spoolsAdjustSpoolResponse = (spoolsAdjustSpoolResponseSuccess | spoolsAdjustSpoolResponseError)
-
 export const getSpoolsAdjustSpoolUrl = (id: string,) => {
 
 
@@ -10387,9 +8368,9 @@ export const getSpoolsAdjustSpoolUrl = (id: string,) => {
 }
 
 export const spoolsAdjustSpool = async (id: string,
-    spoolsAdjustSpoolBody: SpoolsAdjustSpoolBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsAdjustSpoolResponse> => {
+    spoolsAdjustSpoolBody: SpoolsAdjustSpoolBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolEncoded> => {
 
-  return apiFetch<spoolsAdjustSpoolResponse>(getSpoolsAdjustSpoolUrl(id),
+  return apiFetch<SpoolEncoded>(getSpoolsAdjustSpoolUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -10400,25 +8381,6 @@ export const spoolsAdjustSpool = async (id: string,
 
 
 
-export type spoolsListSpoolChangesResponse200 = {
-  data: SpoolChangeEncoded[]
-  status: 200
-}
-
-export type spoolsListSpoolChangesResponse404 = {
-  data: SpoolNotFoundEncoded
-  status: 404
-}
-
-export type spoolsListSpoolChangesResponseSuccess = (spoolsListSpoolChangesResponse200) & {
-  headers: Headers;
-};
-export type spoolsListSpoolChangesResponseError = (spoolsListSpoolChangesResponse404) & {
-  headers: Headers;
-};
-
-export type spoolsListSpoolChangesResponse = (spoolsListSpoolChangesResponseSuccess | spoolsListSpoolChangesResponseError)
-
 export const getSpoolsListSpoolChangesUrl = (id: string,) => {
 
 
@@ -10427,9 +8389,9 @@ export const getSpoolsListSpoolChangesUrl = (id: string,) => {
   return `/api/spools/${id}/changes`
 }
 
-export const spoolsListSpoolChanges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsListSpoolChangesResponse> => {
+export const spoolsListSpoolChanges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolChangeEncoded[]> => {
 
-  return apiFetch<spoolsListSpoolChangesResponse>(getSpoolsListSpoolChangesUrl(id),
+  return apiFetch<SpoolChangeEncoded[]>(getSpoolsListSpoolChangesUrl(id),
   {
     ...options,
     method: 'GET'
@@ -10439,35 +8401,6 @@ export const spoolsListSpoolChanges = async (id: string, options?: Parameters<ty
 );}
 
 
-
-export type spoolsCorrectSpoolPurchaseResponse200 = {
-  data: SpoolsCorrectSpoolPurchase200
-  status: 200
-}
-
-export type spoolsCorrectSpoolPurchaseResponse404 = {
-  data: SpoolNotFoundEncoded
-  status: 404
-}
-
-export type spoolsCorrectSpoolPurchaseResponse409 = {
-  data: SpoolPurchaseChangedEncoded
-  status: 409
-}
-
-export type spoolsCorrectSpoolPurchaseResponse422 = {
-  data: NetGramsBelowRemainingEncoded
-  status: 422
-}
-
-export type spoolsCorrectSpoolPurchaseResponseSuccess = (spoolsCorrectSpoolPurchaseResponse200) & {
-  headers: Headers;
-};
-export type spoolsCorrectSpoolPurchaseResponseError = (spoolsCorrectSpoolPurchaseResponse404 | spoolsCorrectSpoolPurchaseResponse409 | spoolsCorrectSpoolPurchaseResponse422) & {
-  headers: Headers;
-};
-
-export type spoolsCorrectSpoolPurchaseResponse = (spoolsCorrectSpoolPurchaseResponseSuccess | spoolsCorrectSpoolPurchaseResponseError)
 
 export const getSpoolsCorrectSpoolPurchaseUrl = (id: string,) => {
 
@@ -10478,9 +8411,9 @@ export const getSpoolsCorrectSpoolPurchaseUrl = (id: string,) => {
 }
 
 export const spoolsCorrectSpoolPurchase = async (id: string,
-    spoolsCorrectSpoolPurchaseBody: SpoolsCorrectSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsCorrectSpoolPurchaseResponse> => {
+    spoolsCorrectSpoolPurchaseBody: SpoolsCorrectSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolsCorrectSpoolPurchase200> => {
 
-  return apiFetch<spoolsCorrectSpoolPurchaseResponse>(getSpoolsCorrectSpoolPurchaseUrl(id),
+  return apiFetch<SpoolsCorrectSpoolPurchase200>(getSpoolsCorrectSpoolPurchaseUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -10491,18 +8424,6 @@ export const spoolsCorrectSpoolPurchase = async (id: string,
 
 
 
-export type spoolsGetColourNamesResponse200 = {
-  data: ColourNamesEncoded
-  status: 200
-}
-
-export type spoolsGetColourNamesResponseSuccess = (spoolsGetColourNamesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type spoolsGetColourNamesResponse = (spoolsGetColourNamesResponseSuccess)
-
 export const getSpoolsGetColourNamesUrl = () => {
 
 
@@ -10511,9 +8432,9 @@ export const getSpoolsGetColourNamesUrl = () => {
   return `/api/colour-names`
 }
 
-export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetColourNamesResponse> => {
+export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ColourNamesEncoded> => {
 
-  return apiFetch<spoolsGetColourNamesResponse>(getSpoolsGetColourNamesUrl(),
+  return apiFetch<ColourNamesEncoded>(getSpoolsGetColourNamesUrl(),
   {
     ...options,
     method: 'GET'
@@ -10523,18 +8444,6 @@ export const spoolsGetColourNames = async ( options?: Parameters<typeof apiFetch
 );}
 
 
-
-export type spoolsGetReorderForecastResponse200 = {
-  data: ReorderForecastEncoded
-  status: 200
-}
-
-export type spoolsGetReorderForecastResponseSuccess = (spoolsGetReorderForecastResponse200) & {
-  headers: Headers;
-};
-;
-
-export type spoolsGetReorderForecastResponse = (spoolsGetReorderForecastResponseSuccess)
 
 export const getSpoolsGetReorderForecastUrl = () => {
 
@@ -10544,9 +8453,9 @@ export const getSpoolsGetReorderForecastUrl = () => {
   return `/api/reorder`
 }
 
-export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiFetch>[1]): Promise<spoolsGetReorderForecastResponse> => {
+export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ReorderForecastEncoded> => {
 
-  return apiFetch<spoolsGetReorderForecastResponse>(getSpoolsGetReorderForecastUrl(),
+  return apiFetch<ReorderForecastEncoded>(getSpoolsGetReorderForecastUrl(),
   {
     ...options,
     method: 'GET'
@@ -10557,18 +8466,6 @@ export const spoolsGetReorderForecast = async ( options?: Parameters<typeof apiF
 
 
 
-export type spoolsUpdateReorderSettingsResponse200 = {
-  data: ReorderSettingsEncoded
-  status: 200
-}
-
-export type spoolsUpdateReorderSettingsResponseSuccess = (spoolsUpdateReorderSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type spoolsUpdateReorderSettingsResponse = (spoolsUpdateReorderSettingsResponseSuccess)
-
 export const getSpoolsUpdateReorderSettingsUrl = () => {
 
 
@@ -10577,9 +8474,9 @@ export const getSpoolsUpdateReorderSettingsUrl = () => {
   return `/api/reorder/settings`
 }
 
-export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBody: SpoolsUpdateReorderSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsUpdateReorderSettingsResponse> => {
+export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBody: SpoolsUpdateReorderSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<ReorderSettingsEncoded> => {
 
-  return apiFetch<spoolsUpdateReorderSettingsResponse>(getSpoolsUpdateReorderSettingsUrl(),
+  return apiFetch<ReorderSettingsEncoded>(getSpoolsUpdateReorderSettingsUrl(),
   {
     ...options,
     method: 'PATCH',
@@ -10590,35 +8487,6 @@ export const spoolsUpdateReorderSettings = async (spoolsUpdateReorderSettingsBod
 
 
 
-export type spoolsPreviewSpoolPurchaseResponse200 = {
-  data: SpoolsPreviewSpoolPurchase200
-  status: 200
-}
-
-export type spoolsPreviewSpoolPurchaseResponse404 = {
-  data: SpoolNotFoundEncoded
-  status: 404
-}
-
-export type spoolsPreviewSpoolPurchaseResponse409 = {
-  data: SpoolPurchaseChangedEncoded
-  status: 409
-}
-
-export type spoolsPreviewSpoolPurchaseResponse422 = {
-  data: NetGramsBelowRemainingEncoded
-  status: 422
-}
-
-export type spoolsPreviewSpoolPurchaseResponseSuccess = (spoolsPreviewSpoolPurchaseResponse200) & {
-  headers: Headers;
-};
-export type spoolsPreviewSpoolPurchaseResponseError = (spoolsPreviewSpoolPurchaseResponse404 | spoolsPreviewSpoolPurchaseResponse409 | spoolsPreviewSpoolPurchaseResponse422) & {
-  headers: Headers;
-};
-
-export type spoolsPreviewSpoolPurchaseResponse = (spoolsPreviewSpoolPurchaseResponseSuccess | spoolsPreviewSpoolPurchaseResponseError)
-
 export const getSpoolsPreviewSpoolPurchaseUrl = (id: string,) => {
 
 
@@ -10628,9 +8496,9 @@ export const getSpoolsPreviewSpoolPurchaseUrl = (id: string,) => {
 }
 
 export const spoolsPreviewSpoolPurchase = async (id: string,
-    spoolsPreviewSpoolPurchaseBody: SpoolsPreviewSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<spoolsPreviewSpoolPurchaseResponse> => {
+    spoolsPreviewSpoolPurchaseBody: SpoolsPreviewSpoolPurchaseBody, options?: Parameters<typeof apiFetch>[1]): Promise<SpoolsPreviewSpoolPurchase200> => {
 
-  return apiFetch<spoolsPreviewSpoolPurchaseResponse>(getSpoolsPreviewSpoolPurchaseUrl(id),
+  return apiFetch<SpoolsPreviewSpoolPurchase200>(getSpoolsPreviewSpoolPurchaseUrl(id),
   {
     ...options,
     method: 'POST',
@@ -10640,25 +8508,6 @@ export const spoolsPreviewSpoolPurchase = async (id: string,
 );}
 
 
-
-export type printJobsListPrintJobsResponse200 = {
-  data: PrintJobDetail[]
-  status: 200
-}
-
-export type printJobsListPrintJobsResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type printJobsListPrintJobsResponseSuccess = (printJobsListPrintJobsResponse200) & {
-  headers: Headers;
-};
-export type printJobsListPrintJobsResponseError = (printJobsListPrintJobsResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsListPrintJobsResponse = (printJobsListPrintJobsResponseSuccess | printJobsListPrintJobsResponseError)
 
 export const getPrintJobsListPrintJobsUrl = (params?: PrintJobsListPrintJobsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -10675,9 +8524,9 @@ export const getPrintJobsListPrintJobsUrl = (params?: PrintJobsListPrintJobsPara
   return stringifiedParams.length > 0 ? `/api/print-jobs?${stringifiedParams}` : `/api/print-jobs`
 }
 
-export const printJobsListPrintJobs = async (params?: PrintJobsListPrintJobsParams, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobsResponse> => {
+export const printJobsListPrintJobs = async (params?: PrintJobsListPrintJobsParams, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobDetail[]> => {
 
-  return apiFetch<printJobsListPrintJobsResponse>(getPrintJobsListPrintJobsUrl(params),
+  return apiFetch<PrintJobDetail[]>(getPrintJobsListPrintJobsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -10688,35 +8537,6 @@ export const printJobsListPrintJobs = async (params?: PrintJobsListPrintJobsPara
 
 
 
-export type printJobsRecordPrintJobResponse201 = {
-  data: PrintJobDetail
-  status: 201
-}
-
-export type printJobsRecordPrintJobResponse404 = {
-  data: DesignNotFoundEncoded | ProductNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
-  status: 404
-}
-
-export type printJobsRecordPrintJobResponse409 = {
-  data: NozzleDoesNotFitEncoded
-  status: 409
-}
-
-export type printJobsRecordPrintJobResponse422 = {
-  data: OutputsRequireSuccessfulJobEncoded
-  status: 422
-}
-
-export type printJobsRecordPrintJobResponseSuccess = (printJobsRecordPrintJobResponse201) & {
-  headers: Headers;
-};
-export type printJobsRecordPrintJobResponseError = (printJobsRecordPrintJobResponse404 | printJobsRecordPrintJobResponse409 | printJobsRecordPrintJobResponse422) & {
-  headers: Headers;
-};
-
-export type printJobsRecordPrintJobResponse = (printJobsRecordPrintJobResponseSuccess | printJobsRecordPrintJobResponseError)
-
 export const getPrintJobsRecordPrintJobUrl = () => {
 
 
@@ -10725,9 +8545,9 @@ export const getPrintJobsRecordPrintJobUrl = () => {
   return `/api/print-jobs`
 }
 
-export const printJobsRecordPrintJob = async (printJobsRecordPrintJobBody: PrintJobsRecordPrintJobBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsRecordPrintJobResponse> => {
+export const printJobsRecordPrintJob = async (printJobsRecordPrintJobBody: PrintJobsRecordPrintJobBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobDetail> => {
 
-  return apiFetch<printJobsRecordPrintJobResponse>(getPrintJobsRecordPrintJobUrl(),
+  return apiFetch<PrintJobDetail>(getPrintJobsRecordPrintJobUrl(),
   {
     ...options,
     method: 'POST',
@@ -10738,25 +8558,6 @@ export const printJobsRecordPrintJob = async (printJobsRecordPrintJobBody: Print
 
 
 
-export type printJobsGetPrintJobResponse200 = {
-  data: PrintJobDetail
-  status: 200
-}
-
-export type printJobsGetPrintJobResponse404 = {
-  data: PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type printJobsGetPrintJobResponseSuccess = (printJobsGetPrintJobResponse200) & {
-  headers: Headers;
-};
-export type printJobsGetPrintJobResponseError = (printJobsGetPrintJobResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsGetPrintJobResponse = (printJobsGetPrintJobResponseSuccess | printJobsGetPrintJobResponseError)
-
 export const getPrintJobsGetPrintJobUrl = (id: string,) => {
 
 
@@ -10765,9 +8566,9 @@ export const getPrintJobsGetPrintJobUrl = (id: string,) => {
   return `/api/print-jobs/${id}`
 }
 
-export const printJobsGetPrintJob = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintJobResponse> => {
+export const printJobsGetPrintJob = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobDetail> => {
 
-  return apiFetch<printJobsGetPrintJobResponse>(getPrintJobsGetPrintJobUrl(id),
+  return apiFetch<PrintJobDetail>(getPrintJobsGetPrintJobUrl(id),
   {
     ...options,
     method: 'GET'
@@ -10777,35 +8578,6 @@ export const printJobsGetPrintJob = async (id: string, options?: Parameters<type
 );}
 
 
-
-export type printJobsUpdatePrintJobResponse200 = {
-  data: CorrectedPrintJob
-  status: 200
-}
-
-export type printJobsUpdatePrintJobResponse404 = {
-  data: PrintJobNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
-  status: 404
-}
-
-export type printJobsUpdatePrintJobResponse409 = {
-  data: NozzleDoesNotFitEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded
-  status: 409
-}
-
-export type printJobsUpdatePrintJobResponse422 = {
-  data: PrintEndsBeforeStartEncoded
-  status: 422
-}
-
-export type printJobsUpdatePrintJobResponseSuccess = (printJobsUpdatePrintJobResponse200) & {
-  headers: Headers;
-};
-export type printJobsUpdatePrintJobResponseError = (printJobsUpdatePrintJobResponse404 | printJobsUpdatePrintJobResponse409 | printJobsUpdatePrintJobResponse422) & {
-  headers: Headers;
-};
-
-export type printJobsUpdatePrintJobResponse = (printJobsUpdatePrintJobResponseSuccess | printJobsUpdatePrintJobResponseError)
 
 export const getPrintJobsUpdatePrintJobUrl = (id: string,) => {
 
@@ -10816,9 +8588,9 @@ export const getPrintJobsUpdatePrintJobUrl = (id: string,) => {
 }
 
 export const printJobsUpdatePrintJob = async (id: string,
-    printJobsUpdatePrintJobBody: PrintJobsUpdatePrintJobBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsUpdatePrintJobResponse> => {
+    printJobsUpdatePrintJobBody: PrintJobsUpdatePrintJobBody, options?: Parameters<typeof apiFetch>[1]): Promise<CorrectedPrintJob> => {
 
-  return apiFetch<printJobsUpdatePrintJobResponse>(getPrintJobsUpdatePrintJobUrl(id),
+  return apiFetch<CorrectedPrintJob>(getPrintJobsUpdatePrintJobUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -10829,18 +8601,6 @@ export const printJobsUpdatePrintJob = async (id: string,
 
 
 
-export type printJobsListOpenPrintQuestionsResponse200 = {
-  data: PrintQuestionEncoded[]
-  status: 200
-}
-
-export type printJobsListOpenPrintQuestionsResponseSuccess = (printJobsListOpenPrintQuestionsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printJobsListOpenPrintQuestionsResponse = (printJobsListOpenPrintQuestionsResponseSuccess)
-
 export const getPrintJobsListOpenPrintQuestionsUrl = () => {
 
 
@@ -10849,9 +8609,9 @@ export const getPrintJobsListOpenPrintQuestionsUrl = () => {
   return `/api/print-questions`
 }
 
-export const printJobsListOpenPrintQuestions = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListOpenPrintQuestionsResponse> => {
+export const printJobsListOpenPrintQuestions = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrintQuestionEncoded[]> => {
 
-  return apiFetch<printJobsListOpenPrintQuestionsResponse>(getPrintJobsListOpenPrintQuestionsUrl(),
+  return apiFetch<PrintQuestionEncoded[]>(getPrintJobsListOpenPrintQuestionsUrl(),
   {
     ...options,
     method: 'GET'
@@ -10861,25 +8621,6 @@ export const printJobsListOpenPrintQuestions = async ( options?: Parameters<type
 );}
 
 
-
-export type printJobsGetPrintQuestionResponse200 = {
-  data: PrintQuestionEncoded
-  status: 200
-}
-
-export type printJobsGetPrintQuestionResponse404 = {
-  data: PrintQuestionNotFoundEncoded
-  status: 404
-}
-
-export type printJobsGetPrintQuestionResponseSuccess = (printJobsGetPrintQuestionResponse200) & {
-  headers: Headers;
-};
-export type printJobsGetPrintQuestionResponseError = (printJobsGetPrintQuestionResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsGetPrintQuestionResponse = (printJobsGetPrintQuestionResponseSuccess | printJobsGetPrintQuestionResponseError)
 
 export const getPrintJobsGetPrintQuestionUrl = (id: string,) => {
 
@@ -10889,9 +8630,9 @@ export const getPrintJobsGetPrintQuestionUrl = (id: string,) => {
   return `/api/print-jobs/${id}/question`
 }
 
-export const printJobsGetPrintQuestion = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintQuestionResponse> => {
+export const printJobsGetPrintQuestion = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintQuestionEncoded> => {
 
-  return apiFetch<printJobsGetPrintQuestionResponse>(getPrintJobsGetPrintQuestionUrl(id),
+  return apiFetch<PrintQuestionEncoded>(getPrintJobsGetPrintQuestionUrl(id),
   {
     ...options,
     method: 'GET'
@@ -10901,40 +8642,6 @@ export const printJobsGetPrintQuestion = async (id: string, options?: Parameters
 );}
 
 
-
-export type printJobsAnswerPrintQuestionResponse200 = {
-  data: AnsweredPrintJobEncoded
-  status: 200
-}
-
-export type printJobsAnswerPrintQuestionResponse403 = {
-  data: PrintQuestionRefusedEncoded
-  status: 403
-}
-
-export type printJobsAnswerPrintQuestionResponse404 = {
-  data: PrintJobNotFoundEncoded | PrintQuestionNotFoundEncoded | SpoolNotFoundEncoded | NozzleNotFoundEncoded | BedNotFoundEncoded
-  status: 404
-}
-
-export type printJobsAnswerPrintQuestionResponse409 = {
-  data: PrintQuestionAnsweredEncoded | PrintJobChangedEncoded | SetResultLockedEncoded | StockAlreadyGoneEncoded | NozzleDoesNotFitEncoded
-  status: 409
-}
-
-export type printJobsAnswerPrintQuestionResponse422 = {
-  data: PrintEndsBeforeStartEncoded
-  status: 422
-}
-
-export type printJobsAnswerPrintQuestionResponseSuccess = (printJobsAnswerPrintQuestionResponse200) & {
-  headers: Headers;
-};
-export type printJobsAnswerPrintQuestionResponseError = (printJobsAnswerPrintQuestionResponse403 | printJobsAnswerPrintQuestionResponse404 | printJobsAnswerPrintQuestionResponse409 | printJobsAnswerPrintQuestionResponse422) & {
-  headers: Headers;
-};
-
-export type printJobsAnswerPrintQuestionResponse = (printJobsAnswerPrintQuestionResponseSuccess | printJobsAnswerPrintQuestionResponseError)
 
 export const getPrintJobsAnswerPrintQuestionUrl = (id: string,) => {
 
@@ -10945,9 +8652,9 @@ export const getPrintJobsAnswerPrintQuestionUrl = (id: string,) => {
 }
 
 export const printJobsAnswerPrintQuestion = async (id: string,
-    printJobsAnswerPrintQuestionBody: PrintJobsAnswerPrintQuestionBody, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsAnswerPrintQuestionResponse> => {
+    printJobsAnswerPrintQuestionBody: PrintJobsAnswerPrintQuestionBody, options?: Parameters<typeof apiFetch>[1]): Promise<AnsweredPrintJobEncoded> => {
 
-  return apiFetch<printJobsAnswerPrintQuestionResponse>(getPrintJobsAnswerPrintQuestionUrl(id),
+  return apiFetch<AnsweredPrintJobEncoded>(getPrintJobsAnswerPrintQuestionUrl(id),
   {
     ...options,
     method: 'POST',
@@ -10958,25 +8665,6 @@ export const printJobsAnswerPrintQuestion = async (id: string,
 
 
 
-export type printJobsListPrintJobEditsResponse200 = {
-  data: PrintJobEditEncoded[]
-  status: 200
-}
-
-export type printJobsListPrintJobEditsResponse404 = {
-  data: PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type printJobsListPrintJobEditsResponseSuccess = (printJobsListPrintJobEditsResponse200) & {
-  headers: Headers;
-};
-export type printJobsListPrintJobEditsResponseError = (printJobsListPrintJobEditsResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsListPrintJobEditsResponse = (printJobsListPrintJobEditsResponseSuccess | printJobsListPrintJobEditsResponseError)
-
 export const getPrintJobsListPrintJobEditsUrl = (id: string,) => {
 
 
@@ -10985,9 +8673,9 @@ export const getPrintJobsListPrintJobEditsUrl = (id: string,) => {
   return `/api/print-jobs/${id}/edits`
 }
 
-export const printJobsListPrintJobEdits = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobEditsResponse> => {
+export const printJobsListPrintJobEdits = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobEditEncoded[]> => {
 
-  return apiFetch<printJobsListPrintJobEditsResponse>(getPrintJobsListPrintJobEditsUrl(id),
+  return apiFetch<PrintJobEditEncoded[]>(getPrintJobsListPrintJobEditsUrl(id),
   {
     ...options,
     method: 'GET'
@@ -10997,25 +8685,6 @@ export const printJobsListPrintJobEdits = async (id: string, options?: Parameter
 );}
 
 
-
-export type printJobsListPrintJobSpoolChargesResponse200 = {
-  data: PrintJobsListPrintJobSpoolCharges200Item[]
-  status: 200
-}
-
-export type printJobsListPrintJobSpoolChargesResponse404 = {
-  data: PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type printJobsListPrintJobSpoolChargesResponseSuccess = (printJobsListPrintJobSpoolChargesResponse200) & {
-  headers: Headers;
-};
-export type printJobsListPrintJobSpoolChargesResponseError = (printJobsListPrintJobSpoolChargesResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsListPrintJobSpoolChargesResponse = (printJobsListPrintJobSpoolChargesResponseSuccess | printJobsListPrintJobSpoolChargesResponseError)
 
 export const getPrintJobsListPrintJobSpoolChargesUrl = (id: string,) => {
 
@@ -11025,9 +8694,9 @@ export const getPrintJobsListPrintJobSpoolChargesUrl = (id: string,) => {
   return `/api/print-jobs/${id}/spool-charges`
 }
 
-export const printJobsListPrintJobSpoolCharges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintJobSpoolChargesResponse> => {
+export const printJobsListPrintJobSpoolCharges = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobsListPrintJobSpoolCharges200Item[]> => {
 
-  return apiFetch<printJobsListPrintJobSpoolChargesResponse>(getPrintJobsListPrintJobSpoolChargesUrl(id),
+  return apiFetch<PrintJobsListPrintJobSpoolCharges200Item[]>(getPrintJobsListPrintJobSpoolChargesUrl(id),
   {
     ...options,
     method: 'GET'
@@ -11037,18 +8706,6 @@ export const printJobsListPrintJobSpoolCharges = async (id: string, options?: Pa
 );}
 
 
-
-export type printJobsListPrintPhotoCountsResponse200 = {
-  data: PrintJobsListPrintPhotoCounts200Item[]
-  status: 200
-}
-
-export type printJobsListPrintPhotoCountsResponseSuccess = (printJobsListPrintPhotoCountsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printJobsListPrintPhotoCountsResponse = (printJobsListPrintPhotoCountsResponseSuccess)
 
 export const getPrintJobsListPrintPhotoCountsUrl = () => {
 
@@ -11058,9 +8715,9 @@ export const getPrintJobsListPrintPhotoCountsUrl = () => {
   return `/api/print-photo-counts`
 }
 
-export const printJobsListPrintPhotoCounts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintPhotoCountsResponse> => {
+export const printJobsListPrintPhotoCounts = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobsListPrintPhotoCounts200Item[]> => {
 
-  return apiFetch<printJobsListPrintPhotoCountsResponse>(getPrintJobsListPrintPhotoCountsUrl(),
+  return apiFetch<PrintJobsListPrintPhotoCounts200Item[]>(getPrintJobsListPrintPhotoCountsUrl(),
   {
     ...options,
     method: 'GET'
@@ -11070,25 +8727,6 @@ export const printJobsListPrintPhotoCounts = async ( options?: Parameters<typeof
 );}
 
 
-
-export type printJobsListPrintPhotosResponse200 = {
-  data: PrintJobsListPrintPhotos200Item[]
-  status: 200
-}
-
-export type printJobsListPrintPhotosResponse404 = {
-  data: PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type printJobsListPrintPhotosResponseSuccess = (printJobsListPrintPhotosResponse200) & {
-  headers: Headers;
-};
-export type printJobsListPrintPhotosResponseError = (printJobsListPrintPhotosResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsListPrintPhotosResponse = (printJobsListPrintPhotosResponseSuccess | printJobsListPrintPhotosResponseError)
 
 export const getPrintJobsListPrintPhotosUrl = (id: string,) => {
 
@@ -11098,9 +8736,9 @@ export const getPrintJobsListPrintPhotosUrl = (id: string,) => {
   return `/api/print-jobs/${id}/photos`
 }
 
-export const printJobsListPrintPhotos = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsListPrintPhotosResponse> => {
+export const printJobsListPrintPhotos = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobsListPrintPhotos200Item[]> => {
 
-  return apiFetch<printJobsListPrintPhotosResponse>(getPrintJobsListPrintPhotosUrl(id),
+  return apiFetch<PrintJobsListPrintPhotos200Item[]>(getPrintJobsListPrintPhotosUrl(id),
   {
     ...options,
     method: 'GET'
@@ -11110,40 +8748,6 @@ export const printJobsListPrintPhotos = async (id: string, options?: Parameters<
 );}
 
 
-
-export type printJobsAddPrintPhotoResponse201 = {
-  data: PrintJobsAddPrintPhoto201
-  status: 201
-}
-
-export type printJobsAddPrintPhotoResponse404 = {
-  data: PrintJobNotFoundEncoded
-  status: 404
-}
-
-export type printJobsAddPrintPhotoResponse409 = {
-  data: TooManyPrintPhotosEncoded
-  status: 409
-}
-
-export type printJobsAddPrintPhotoResponse413 = {
-  data: PictureTooLargeEncoded
-  status: 413
-}
-
-export type printJobsAddPrintPhotoResponse415 = {
-  data: UnsupportedPictureEncoded
-  status: 415
-}
-
-export type printJobsAddPrintPhotoResponseSuccess = (printJobsAddPrintPhotoResponse201) & {
-  headers: Headers;
-};
-export type printJobsAddPrintPhotoResponseError = (printJobsAddPrintPhotoResponse404 | printJobsAddPrintPhotoResponse409 | printJobsAddPrintPhotoResponse413 | printJobsAddPrintPhotoResponse415) & {
-  headers: Headers;
-};
-
-export type printJobsAddPrintPhotoResponse = (printJobsAddPrintPhotoResponseSuccess | printJobsAddPrintPhotoResponseError)
 
 export const getPrintJobsAddPrintPhotoUrl = (id: string,) => {
 
@@ -11154,9 +8758,9 @@ export const getPrintJobsAddPrintPhotoUrl = (id: string,) => {
 }
 
 export const printJobsAddPrintPhoto = async (id: string,
-    printJobsAddPrintPhotoBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsAddPrintPhotoResponse> => {
+    printJobsAddPrintPhotoBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<PrintJobsAddPrintPhoto201> => {
 
-  return apiFetch<printJobsAddPrintPhotoResponse>(getPrintJobsAddPrintPhotoUrl(id),
+  return apiFetch<PrintJobsAddPrintPhoto201>(getPrintJobsAddPrintPhotoUrl(id),
   {
     ...options,
     method: 'POST',
@@ -11166,25 +8770,6 @@ export const printJobsAddPrintPhoto = async (id: string,
 );}
 
 
-
-export type printJobsGetPrintPhotoResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type printJobsGetPrintPhotoResponse404 = {
-  data: PrintJobNotFoundEncoded | PrintPhotoNotFoundEncoded
-  status: 404
-}
-
-export type printJobsGetPrintPhotoResponseSuccess = (printJobsGetPrintPhotoResponse200) & {
-  headers: Headers;
-};
-export type printJobsGetPrintPhotoResponseError = (printJobsGetPrintPhotoResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsGetPrintPhotoResponse = (printJobsGetPrintPhotoResponseSuccess | printJobsGetPrintPhotoResponseError)
 
 export const getPrintJobsGetPrintPhotoUrl = (id: string,
     photoId: string,) => {
@@ -11196,9 +8781,9 @@ export const getPrintJobsGetPrintPhotoUrl = (id: string,
 }
 
 export const printJobsGetPrintPhoto = async (id: string,
-    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsGetPrintPhotoResponse> => {
+    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<printJobsGetPrintPhotoResponse>(getPrintJobsGetPrintPhotoUrl(id,photoId),
+  return apiFetch<Blob>(getPrintJobsGetPrintPhotoUrl(id,photoId),
   {
     ...options,
     method: 'GET'
@@ -11208,25 +8793,6 @@ export const printJobsGetPrintPhoto = async (id: string,
 );}
 
 
-
-export type printJobsRemovePrintPhotoResponse204 = {
-  data: void
-  status: 204
-}
-
-export type printJobsRemovePrintPhotoResponse404 = {
-  data: PrintJobNotFoundEncoded | PrintPhotoNotFoundEncoded
-  status: 404
-}
-
-export type printJobsRemovePrintPhotoResponseSuccess = (printJobsRemovePrintPhotoResponse204) & {
-  headers: Headers;
-};
-export type printJobsRemovePrintPhotoResponseError = (printJobsRemovePrintPhotoResponse404) & {
-  headers: Headers;
-};
-
-export type printJobsRemovePrintPhotoResponse = (printJobsRemovePrintPhotoResponseSuccess | printJobsRemovePrintPhotoResponseError)
 
 export const getPrintJobsRemovePrintPhotoUrl = (id: string,
     photoId: string,) => {
@@ -11238,9 +8804,9 @@ export const getPrintJobsRemovePrintPhotoUrl = (id: string,
 }
 
 export const printJobsRemovePrintPhoto = async (id: string,
-    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<printJobsRemovePrintPhotoResponse> => {
+    photoId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<printJobsRemovePrintPhotoResponse>(getPrintJobsRemovePrintPhotoUrl(id,photoId),
+  return apiFetch<void>(getPrintJobsRemovePrintPhotoUrl(id,photoId),
   {
     ...options,
     method: 'DELETE'
@@ -11251,18 +8817,6 @@ export const printJobsRemovePrintPhoto = async (id: string,
 
 
 
-export type settingsGetSettingsResponse200 = {
-  data: SettingsEncoded
-  status: 200
-}
-
-export type settingsGetSettingsResponseSuccess = (settingsGetSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type settingsGetSettingsResponse = (settingsGetSettingsResponseSuccess)
-
 export const getSettingsGetSettingsUrl = () => {
 
 
@@ -11271,9 +8825,9 @@ export const getSettingsGetSettingsUrl = () => {
   return `/api/settings`
 }
 
-export const settingsGetSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<settingsGetSettingsResponse> => {
+export const settingsGetSettings = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SettingsEncoded> => {
 
-  return apiFetch<settingsGetSettingsResponse>(getSettingsGetSettingsUrl(),
+  return apiFetch<SettingsEncoded>(getSettingsGetSettingsUrl(),
   {
     ...options,
     method: 'GET'
@@ -11284,18 +8838,6 @@ export const settingsGetSettings = async ( options?: Parameters<typeof apiFetch>
 
 
 
-export type settingsUpdateSettingsResponse200 = {
-  data: SettingsEncoded
-  status: 200
-}
-
-export type settingsUpdateSettingsResponseSuccess = (settingsUpdateSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type settingsUpdateSettingsResponse = (settingsUpdateSettingsResponseSuccess)
-
 export const getSettingsUpdateSettingsUrl = () => {
 
 
@@ -11304,9 +8846,9 @@ export const getSettingsUpdateSettingsUrl = () => {
   return `/api/settings`
 }
 
-export const settingsUpdateSettings = async (settingsUpdateSettingsBody: SettingsUpdateSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<settingsUpdateSettingsResponse> => {
+export const settingsUpdateSettings = async (settingsUpdateSettingsBody: SettingsUpdateSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<SettingsEncoded> => {
 
-  return apiFetch<settingsUpdateSettingsResponse>(getSettingsUpdateSettingsUrl(),
+  return apiFetch<SettingsEncoded>(getSettingsUpdateSettingsUrl(),
   {
     ...options,
     method: 'PATCH',
@@ -11317,18 +8859,6 @@ export const settingsUpdateSettings = async (settingsUpdateSettingsBody: Setting
 
 
 
-export type platformsListPlatformsResponse200 = {
-  data: ListedPlatform[]
-  status: 200
-}
-
-export type platformsListPlatformsResponseSuccess = (platformsListPlatformsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type platformsListPlatformsResponse = (platformsListPlatformsResponseSuccess)
-
 export const getPlatformsListPlatformsUrl = () => {
 
 
@@ -11337,9 +8867,9 @@ export const getPlatformsListPlatformsUrl = () => {
   return `/api/platforms`
 }
 
-export const platformsListPlatforms = async ( options?: Parameters<typeof apiFetch>[1]): Promise<platformsListPlatformsResponse> => {
+export const platformsListPlatforms = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ListedPlatform[]> => {
 
-  return apiFetch<platformsListPlatformsResponse>(getPlatformsListPlatformsUrl(),
+  return apiFetch<ListedPlatform[]>(getPlatformsListPlatformsUrl(),
   {
     ...options,
     method: 'GET'
@@ -11350,18 +8880,6 @@ export const platformsListPlatforms = async ( options?: Parameters<typeof apiFet
 
 
 
-export type platformsSetPlatformFeeResponse200 = {
-  data: PlatformFeeEncoded
-  status: 200
-}
-
-export type platformsSetPlatformFeeResponseSuccess = (platformsSetPlatformFeeResponse200) & {
-  headers: Headers;
-};
-;
-
-export type platformsSetPlatformFeeResponse = (platformsSetPlatformFeeResponseSuccess)
-
 export const getPlatformsSetPlatformFeeUrl = (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',) => {
 
 
@@ -11371,9 +8889,9 @@ export const getPlatformsSetPlatformFeeUrl = (platform: 'minne' | 'creema' | 'ba
 }
 
 export const platformsSetPlatformFee = async (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',
-    platformsSetPlatformFeeBody: PlatformsSetPlatformFeeBody, options?: Parameters<typeof apiFetch>[1]): Promise<platformsSetPlatformFeeResponse> => {
+    platformsSetPlatformFeeBody: PlatformsSetPlatformFeeBody, options?: Parameters<typeof apiFetch>[1]): Promise<PlatformFeeEncoded> => {
 
-  return apiFetch<platformsSetPlatformFeeResponse>(getPlatformsSetPlatformFeeUrl(platform),
+  return apiFetch<PlatformFeeEncoded>(getPlatformsSetPlatformFeeUrl(platform),
   {
     ...options,
     method: 'PUT',
@@ -11384,18 +8902,6 @@ export const platformsSetPlatformFee = async (platform: 'minne' | 'creema' | 'ba
 
 
 
-export type platformsSetPlatformRulesResponse200 = {
-  data: ListedPlatform
-  status: 200
-}
-
-export type platformsSetPlatformRulesResponseSuccess = (platformsSetPlatformRulesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type platformsSetPlatformRulesResponse = (platformsSetPlatformRulesResponseSuccess)
-
 export const getPlatformsSetPlatformRulesUrl = (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',) => {
 
 
@@ -11405,9 +8911,9 @@ export const getPlatformsSetPlatformRulesUrl = (platform: 'minne' | 'creema' | '
 }
 
 export const platformsSetPlatformRules = async (platform: 'minne' | 'creema' | 'base' | 'mercari' | 'mercari_shops' | 'booth' | 'etsy' | 'other',
-    platformsSetPlatformRulesBody: PlatformsSetPlatformRulesBody, options?: Parameters<typeof apiFetch>[1]): Promise<platformsSetPlatformRulesResponse> => {
+    platformsSetPlatformRulesBody: PlatformsSetPlatformRulesBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListedPlatform> => {
 
-  return apiFetch<platformsSetPlatformRulesResponse>(getPlatformsSetPlatformRulesUrl(platform),
+  return apiFetch<ListedPlatform>(getPlatformsSetPlatformRulesUrl(platform),
   {
     ...options,
     method: 'PATCH',
@@ -11417,25 +8923,6 @@ export const platformsSetPlatformRules = async (platform: 'minne' | 'creema' | '
 );}
 
 
-
-export type listingsListListingsResponse200 = {
-  data: ListingDetail[]
-  status: 200
-}
-
-export type listingsListListingsResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type listingsListListingsResponseSuccess = (listingsListListingsResponse200) & {
-  headers: Headers;
-};
-export type listingsListListingsResponseError = (listingsListListingsResponse404) & {
-  headers: Headers;
-};
-
-export type listingsListListingsResponse = (listingsListListingsResponseSuccess | listingsListListingsResponseError)
 
 export const getListingsListListingsUrl = (params?: ListingsListListingsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -11452,9 +8939,9 @@ export const getListingsListListingsUrl = (params?: ListingsListListingsParams,)
   return stringifiedParams.length > 0 ? `/api/listings?${stringifiedParams}` : `/api/listings`
 }
 
-export const listingsListListings = async (params?: ListingsListListingsParams, options?: Parameters<typeof apiFetch>[1]): Promise<listingsListListingsResponse> => {
+export const listingsListListings = async (params?: ListingsListListingsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail[]> => {
 
-  return apiFetch<listingsListListingsResponse>(getListingsListListingsUrl(params),
+  return apiFetch<ListingDetail[]>(getListingsListListingsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -11465,30 +8952,6 @@ export const listingsListListings = async (params?: ListingsListListingsParams, 
 
 
 
-export type listingsCreateListingResponse201 = {
-  data: ListingDetail
-  status: 201
-}
-
-export type listingsCreateListingResponse404 = {
-  data: ProductNotFoundEncoded | ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsCreateListingResponse422 = {
-  data: ListingOfAnotherProductEncoded | ListingNotReadyEncoded
-  status: 422
-}
-
-export type listingsCreateListingResponseSuccess = (listingsCreateListingResponse201) & {
-  headers: Headers;
-};
-export type listingsCreateListingResponseError = (listingsCreateListingResponse404 | listingsCreateListingResponse422) & {
-  headers: Headers;
-};
-
-export type listingsCreateListingResponse = (listingsCreateListingResponseSuccess | listingsCreateListingResponseError)
-
 export const getListingsCreateListingUrl = () => {
 
 
@@ -11497,9 +8960,9 @@ export const getListingsCreateListingUrl = () => {
   return `/api/listings`
 }
 
-export const listingsCreateListing = async (listingsCreateListingBody: ListingsCreateListingBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsCreateListingResponse> => {
+export const listingsCreateListing = async (listingsCreateListingBody: ListingsCreateListingBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsCreateListingResponse>(getListingsCreateListingUrl(),
+  return apiFetch<ListingDetail>(getListingsCreateListingUrl(),
   {
     ...options,
     method: 'POST',
@@ -11510,25 +8973,6 @@ export const listingsCreateListing = async (listingsCreateListingBody: ListingsC
 
 
 
-export type listingsGetListingResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsGetListingResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsGetListingResponseSuccess = (listingsGetListingResponse200) & {
-  headers: Headers;
-};
-export type listingsGetListingResponseError = (listingsGetListingResponse404) & {
-  headers: Headers;
-};
-
-export type listingsGetListingResponse = (listingsGetListingResponseSuccess | listingsGetListingResponseError)
-
 export const getListingsGetListingUrl = (id: string,) => {
 
 
@@ -11537,9 +8981,9 @@ export const getListingsGetListingUrl = (id: string,) => {
   return `/api/listings/${id}`
 }
 
-export const listingsGetListing = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsGetListingResponse> => {
+export const listingsGetListing = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsGetListingResponse>(getListingsGetListingUrl(id),
+  return apiFetch<ListingDetail>(getListingsGetListingUrl(id),
   {
     ...options,
     method: 'GET'
@@ -11550,30 +8994,6 @@ export const listingsGetListing = async (id: string, options?: Parameters<typeof
 
 
 
-export type listingsUpdateListingResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsUpdateListingResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsUpdateListingResponse422 = {
-  data: ListingNotReadyEncoded
-  status: 422
-}
-
-export type listingsUpdateListingResponseSuccess = (listingsUpdateListingResponse200) & {
-  headers: Headers;
-};
-export type listingsUpdateListingResponseError = (listingsUpdateListingResponse404 | listingsUpdateListingResponse422) & {
-  headers: Headers;
-};
-
-export type listingsUpdateListingResponse = (listingsUpdateListingResponseSuccess | listingsUpdateListingResponseError)
-
 export const getListingsUpdateListingUrl = (id: string,) => {
 
 
@@ -11583,9 +9003,9 @@ export const getListingsUpdateListingUrl = (id: string,) => {
 }
 
 export const listingsUpdateListing = async (id: string,
-    listingsUpdateListingBody: ListingsUpdateListingBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsUpdateListingResponse> => {
+    listingsUpdateListingBody: ListingsUpdateListingBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsUpdateListingResponse>(getListingsUpdateListingUrl(id),
+  return apiFetch<ListingDetail>(getListingsUpdateListingUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -11596,30 +9016,6 @@ export const listingsUpdateListing = async (id: string,
 
 
 
-export type listingsCopyListingContentResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsCopyListingContentResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsCopyListingContentResponse422 = {
-  data: ListingOfAnotherProductEncoded
-  status: 422
-}
-
-export type listingsCopyListingContentResponseSuccess = (listingsCopyListingContentResponse200) & {
-  headers: Headers;
-};
-export type listingsCopyListingContentResponseError = (listingsCopyListingContentResponse404 | listingsCopyListingContentResponse422) & {
-  headers: Headers;
-};
-
-export type listingsCopyListingContentResponse = (listingsCopyListingContentResponseSuccess | listingsCopyListingContentResponseError)
-
 export const getListingsCopyListingContentUrl = (id: string,) => {
 
 
@@ -11629,9 +9025,9 @@ export const getListingsCopyListingContentUrl = (id: string,) => {
 }
 
 export const listingsCopyListingContent = async (id: string,
-    listingsCopyListingContentBody: ListingsCopyListingContentBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsCopyListingContentResponse> => {
+    listingsCopyListingContentBody: ListingsCopyListingContentBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsCopyListingContentResponse>(getListingsCopyListingContentUrl(id),
+  return apiFetch<ListingDetail>(getListingsCopyListingContentUrl(id),
   {
     ...options,
     method: 'POST',
@@ -11642,30 +9038,6 @@ export const listingsCopyListingContent = async (id: string,
 
 
 
-export type listingsMarkListingUpdatedResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsMarkListingUpdatedResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsMarkListingUpdatedResponse409 = {
-  data: ListingNotLiveEncoded
-  status: 409
-}
-
-export type listingsMarkListingUpdatedResponseSuccess = (listingsMarkListingUpdatedResponse200) & {
-  headers: Headers;
-};
-export type listingsMarkListingUpdatedResponseError = (listingsMarkListingUpdatedResponse404 | listingsMarkListingUpdatedResponse409) & {
-  headers: Headers;
-};
-
-export type listingsMarkListingUpdatedResponse = (listingsMarkListingUpdatedResponseSuccess | listingsMarkListingUpdatedResponseError)
-
 export const getListingsMarkListingUpdatedUrl = (id: string,) => {
 
 
@@ -11674,9 +9046,9 @@ export const getListingsMarkListingUpdatedUrl = (id: string,) => {
   return `/api/listings/${id}/shop-updated`
 }
 
-export const listingsMarkListingUpdated = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsMarkListingUpdatedResponse> => {
+export const listingsMarkListingUpdated = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsMarkListingUpdatedResponse>(getListingsMarkListingUpdatedUrl(id),
+  return apiFetch<ListingDetail>(getListingsMarkListingUpdatedUrl(id),
   {
     ...options,
     method: 'POST'
@@ -11687,25 +9059,6 @@ export const listingsMarkListingUpdated = async (id: string, options?: Parameter
 
 
 
-export type listingsAddListingImagesResponse201 = {
-  data: ListingDetail
-  status: 201
-}
-
-export type listingsAddListingImagesResponse404 = {
-  data: ListingNotFoundEncoded | ListingFileNotFoundEncoded
-  status: 404
-}
-
-export type listingsAddListingImagesResponseSuccess = (listingsAddListingImagesResponse201) & {
-  headers: Headers;
-};
-export type listingsAddListingImagesResponseError = (listingsAddListingImagesResponse404) & {
-  headers: Headers;
-};
-
-export type listingsAddListingImagesResponse = (listingsAddListingImagesResponseSuccess | listingsAddListingImagesResponseError)
-
 export const getListingsAddListingImagesUrl = (id: string,) => {
 
 
@@ -11715,9 +9068,9 @@ export const getListingsAddListingImagesUrl = (id: string,) => {
 }
 
 export const listingsAddListingImages = async (id: string,
-    listingsAddListingImagesBody: ListingsAddListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsAddListingImagesResponse> => {
+    listingsAddListingImagesBody: ListingsAddListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsAddListingImagesResponse>(getListingsAddListingImagesUrl(id),
+  return apiFetch<ListingDetail>(getListingsAddListingImagesUrl(id),
   {
     ...options,
     method: 'POST',
@@ -11728,30 +9081,6 @@ export const listingsAddListingImages = async (id: string,
 
 
 
-export type listingsReorderListingImagesResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsReorderListingImagesResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type listingsReorderListingImagesResponse422 = {
-  data: ListingImageOrderMismatchEncoded
-  status: 422
-}
-
-export type listingsReorderListingImagesResponseSuccess = (listingsReorderListingImagesResponse200) & {
-  headers: Headers;
-};
-export type listingsReorderListingImagesResponseError = (listingsReorderListingImagesResponse404 | listingsReorderListingImagesResponse422) & {
-  headers: Headers;
-};
-
-export type listingsReorderListingImagesResponse = (listingsReorderListingImagesResponseSuccess | listingsReorderListingImagesResponseError)
-
 export const getListingsReorderListingImagesUrl = (id: string,) => {
 
 
@@ -11761,9 +9090,9 @@ export const getListingsReorderListingImagesUrl = (id: string,) => {
 }
 
 export const listingsReorderListingImages = async (id: string,
-    listingsReorderListingImagesBody: ListingsReorderListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsReorderListingImagesResponse> => {
+    listingsReorderListingImagesBody: ListingsReorderListingImagesBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsReorderListingImagesResponse>(getListingsReorderListingImagesUrl(id),
+  return apiFetch<ListingDetail>(getListingsReorderListingImagesUrl(id),
   {
     ...options,
     method: 'PUT',
@@ -11773,25 +9102,6 @@ export const listingsReorderListingImages = async (id: string,
 );}
 
 
-
-export type listingsUpdateListingImageResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsUpdateListingImageResponse404 = {
-  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded | ListingFileNotFoundEncoded
-  status: 404
-}
-
-export type listingsUpdateListingImageResponseSuccess = (listingsUpdateListingImageResponse200) & {
-  headers: Headers;
-};
-export type listingsUpdateListingImageResponseError = (listingsUpdateListingImageResponse404) & {
-  headers: Headers;
-};
-
-export type listingsUpdateListingImageResponse = (listingsUpdateListingImageResponseSuccess | listingsUpdateListingImageResponseError)
 
 export const getListingsUpdateListingImageUrl = (id: string,
     imageId: string,) => {
@@ -11804,9 +9114,9 @@ export const getListingsUpdateListingImageUrl = (id: string,
 
 export const listingsUpdateListingImage = async (id: string,
     imageId: string,
-    listingsUpdateListingImageBody: ListingsUpdateListingImageBody, options?: Parameters<typeof apiFetch>[1]): Promise<listingsUpdateListingImageResponse> => {
+    listingsUpdateListingImageBody: ListingsUpdateListingImageBody, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsUpdateListingImageResponse>(getListingsUpdateListingImageUrl(id,imageId),
+  return apiFetch<ListingDetail>(getListingsUpdateListingImageUrl(id,imageId),
   {
     ...options,
     method: 'PATCH',
@@ -11816,25 +9126,6 @@ export const listingsUpdateListingImage = async (id: string,
 );}
 
 
-
-export type listingsRemoveListingImageResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsRemoveListingImageResponse404 = {
-  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded
-  status: 404
-}
-
-export type listingsRemoveListingImageResponseSuccess = (listingsRemoveListingImageResponse200) & {
-  headers: Headers;
-};
-export type listingsRemoveListingImageResponseError = (listingsRemoveListingImageResponse404) & {
-  headers: Headers;
-};
-
-export type listingsRemoveListingImageResponse = (listingsRemoveListingImageResponseSuccess | listingsRemoveListingImageResponseError)
 
 export const getListingsRemoveListingImageUrl = (id: string,
     imageId: string,) => {
@@ -11846,9 +9137,9 @@ export const getListingsRemoveListingImageUrl = (id: string,
 }
 
 export const listingsRemoveListingImage = async (id: string,
-    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsRemoveListingImageResponse> => {
+    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsRemoveListingImageResponse>(getListingsRemoveListingImageUrl(id,imageId),
+  return apiFetch<ListingDetail>(getListingsRemoveListingImageUrl(id,imageId),
   {
     ...options,
     method: 'DELETE'
@@ -11858,25 +9149,6 @@ export const listingsRemoveListingImage = async (id: string,
 );}
 
 
-
-export type listingsGetListingImageFileResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type listingsGetListingImageFileResponse404 = {
-  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded | ListingImageNotMadeEncoded
-  status: 404
-}
-
-export type listingsGetListingImageFileResponseSuccess = (listingsGetListingImageFileResponse200) & {
-  headers: Headers;
-};
-export type listingsGetListingImageFileResponseError = (listingsGetListingImageFileResponse404) & {
-  headers: Headers;
-};
-
-export type listingsGetListingImageFileResponse = (listingsGetListingImageFileResponseSuccess | listingsGetListingImageFileResponseError)
 
 export const getListingsGetListingImageFileUrl = (id: string,
     imageId: string,) => {
@@ -11888,9 +9160,9 @@ export const getListingsGetListingImageFileUrl = (id: string,
 }
 
 export const listingsGetListingImageFile = async (id: string,
-    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<listingsGetListingImageFileResponse> => {
+    imageId: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<listingsGetListingImageFileResponse>(getListingsGetListingImageFileUrl(id,imageId),
+  return apiFetch<Blob>(getListingsGetListingImageFileUrl(id,imageId),
   {
     ...options,
     method: 'GET'
@@ -11900,35 +9172,6 @@ export const listingsGetListingImageFile = async (id: string,
 );}
 
 
-
-export type listingsPutListingImageFileResponse200 = {
-  data: ListingDetail
-  status: 200
-}
-
-export type listingsPutListingImageFileResponse404 = {
-  data: ListingNotFoundEncoded | ListingImageNotFoundEncoded
-  status: 404
-}
-
-export type listingsPutListingImageFileResponse413 = {
-  data: PictureTooLargeEncoded
-  status: 413
-}
-
-export type listingsPutListingImageFileResponse415 = {
-  data: UnsupportedPictureEncoded
-  status: 415
-}
-
-export type listingsPutListingImageFileResponseSuccess = (listingsPutListingImageFileResponse200) & {
-  headers: Headers;
-};
-export type listingsPutListingImageFileResponseError = (listingsPutListingImageFileResponse404 | listingsPutListingImageFileResponse413 | listingsPutListingImageFileResponse415) & {
-  headers: Headers;
-};
-
-export type listingsPutListingImageFileResponse = (listingsPutListingImageFileResponseSuccess | listingsPutListingImageFileResponseError)
 
 export const getListingsPutListingImageFileUrl = (id: string,
     imageId: string,) => {
@@ -11941,9 +9184,9 @@ export const getListingsPutListingImageFileUrl = (id: string,
 
 export const listingsPutListingImageFile = async (id: string,
     imageId: string,
-    listingsPutListingImageFileBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<listingsPutListingImageFileResponse> => {
+    listingsPutListingImageFileBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<ListingDetail> => {
 
-  return apiFetch<listingsPutListingImageFileResponse>(getListingsPutListingImageFileUrl(id,imageId),
+  return apiFetch<ListingDetail>(getListingsPutListingImageFileUrl(id,imageId),
   {
     ...options,
     method: 'PUT',
@@ -11953,18 +9196,6 @@ export const listingsPutListingImageFile = async (id: string,
 );}
 
 
-
-export type ordersListOrdersResponse200 = {
-  data: OrderDetail[]
-  status: 200
-}
-
-export type ordersListOrdersResponseSuccess = (ordersListOrdersResponse200) & {
-  headers: Headers;
-};
-;
-
-export type ordersListOrdersResponse = (ordersListOrdersResponseSuccess)
 
 export const getOrdersListOrdersUrl = (params?: OrdersListOrdersParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -11981,9 +9212,9 @@ export const getOrdersListOrdersUrl = (params?: OrdersListOrdersParams,) => {
   return stringifiedParams.length > 0 ? `/api/orders?${stringifiedParams}` : `/api/orders`
 }
 
-export const ordersListOrders = async (params?: OrdersListOrdersParams, options?: Parameters<typeof apiFetch>[1]): Promise<ordersListOrdersResponse> => {
+export const ordersListOrders = async (params?: OrdersListOrdersParams, options?: Parameters<typeof apiFetch>[1]): Promise<OrderDetail[]> => {
 
-  return apiFetch<ordersListOrdersResponse>(getOrdersListOrdersUrl(params),
+  return apiFetch<OrderDetail[]>(getOrdersListOrdersUrl(params),
   {
     ...options,
     method: 'GET'
@@ -11994,30 +9225,6 @@ export const ordersListOrders = async (params?: OrdersListOrdersParams, options?
 
 
 
-export type ordersRecordOrderResponse201 = {
-  data: OrderDetail
-  status: 201
-}
-
-export type ordersRecordOrderResponse404 = {
-  data: ProductNotFoundEncoded | ListingNotFoundEncoded
-  status: 404
-}
-
-export type ordersRecordOrderResponse422 = {
-  data: ListingMismatchEncoded | FeeRuleNotFoundEncoded
-  status: 422
-}
-
-export type ordersRecordOrderResponseSuccess = (ordersRecordOrderResponse201) & {
-  headers: Headers;
-};
-export type ordersRecordOrderResponseError = (ordersRecordOrderResponse404 | ordersRecordOrderResponse422) & {
-  headers: Headers;
-};
-
-export type ordersRecordOrderResponse = (ordersRecordOrderResponseSuccess | ordersRecordOrderResponseError)
-
 export const getOrdersRecordOrderUrl = () => {
 
 
@@ -12026,9 +9233,9 @@ export const getOrdersRecordOrderUrl = () => {
   return `/api/orders`
 }
 
-export const ordersRecordOrder = async (ordersRecordOrderBody: OrdersRecordOrderBody, options?: Parameters<typeof apiFetch>[1]): Promise<ordersRecordOrderResponse> => {
+export const ordersRecordOrder = async (ordersRecordOrderBody: OrdersRecordOrderBody, options?: Parameters<typeof apiFetch>[1]): Promise<OrderDetail> => {
 
-  return apiFetch<ordersRecordOrderResponse>(getOrdersRecordOrderUrl(),
+  return apiFetch<OrderDetail>(getOrdersRecordOrderUrl(),
   {
     ...options,
     method: 'POST',
@@ -12039,25 +9246,6 @@ export const ordersRecordOrder = async (ordersRecordOrderBody: OrdersRecordOrder
 
 
 
-export type ordersUpdateOrderResponse200 = {
-  data: OrderDetail
-  status: 200
-}
-
-export type ordersUpdateOrderResponse404 = {
-  data: OrderNotFoundEncoded
-  status: 404
-}
-
-export type ordersUpdateOrderResponseSuccess = (ordersUpdateOrderResponse200) & {
-  headers: Headers;
-};
-export type ordersUpdateOrderResponseError = (ordersUpdateOrderResponse404) & {
-  headers: Headers;
-};
-
-export type ordersUpdateOrderResponse = (ordersUpdateOrderResponseSuccess | ordersUpdateOrderResponseError)
-
 export const getOrdersUpdateOrderUrl = (id: string,) => {
 
 
@@ -12067,9 +9255,9 @@ export const getOrdersUpdateOrderUrl = (id: string,) => {
 }
 
 export const ordersUpdateOrder = async (id: string,
-    ordersUpdateOrderBody: OrdersUpdateOrderBody, options?: Parameters<typeof apiFetch>[1]): Promise<ordersUpdateOrderResponse> => {
+    ordersUpdateOrderBody: OrdersUpdateOrderBody, options?: Parameters<typeof apiFetch>[1]): Promise<OrderDetail> => {
 
-  return apiFetch<ordersUpdateOrderResponse>(getOrdersUpdateOrderUrl(id),
+  return apiFetch<OrderDetail>(getOrdersUpdateOrderUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -12080,25 +9268,6 @@ export const ordersUpdateOrder = async (id: string,
 
 
 
-export type ordersRecordShipmentResponse201 = {
-  data: OrderDetail
-  status: 201
-}
-
-export type ordersRecordShipmentResponse404 = {
-  data: OrderNotFoundEncoded
-  status: 404
-}
-
-export type ordersRecordShipmentResponseSuccess = (ordersRecordShipmentResponse201) & {
-  headers: Headers;
-};
-export type ordersRecordShipmentResponseError = (ordersRecordShipmentResponse404) & {
-  headers: Headers;
-};
-
-export type ordersRecordShipmentResponse = (ordersRecordShipmentResponseSuccess | ordersRecordShipmentResponseError)
-
 export const getOrdersRecordShipmentUrl = (orderId: string,) => {
 
 
@@ -12108,9 +9277,9 @@ export const getOrdersRecordShipmentUrl = (orderId: string,) => {
 }
 
 export const ordersRecordShipment = async (orderId: string,
-    ordersRecordShipmentBody: OrdersRecordShipmentBody, options?: Parameters<typeof apiFetch>[1]): Promise<ordersRecordShipmentResponse> => {
+    ordersRecordShipmentBody: OrdersRecordShipmentBody, options?: Parameters<typeof apiFetch>[1]): Promise<OrderDetail> => {
 
-  return apiFetch<ordersRecordShipmentResponse>(getOrdersRecordShipmentUrl(orderId),
+  return apiFetch<OrderDetail>(getOrdersRecordShipmentUrl(orderId),
   {
     ...options,
     method: 'POST',
@@ -12120,25 +9289,6 @@ export const ordersRecordShipment = async (orderId: string,
 );}
 
 
-
-export type stockListStockResponse200 = {
-  data: ProductStockEncoded[]
-  status: 200
-}
-
-export type stockListStockResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type stockListStockResponseSuccess = (stockListStockResponse200) & {
-  headers: Headers;
-};
-export type stockListStockResponseError = (stockListStockResponse404) & {
-  headers: Headers;
-};
-
-export type stockListStockResponse = (stockListStockResponseSuccess | stockListStockResponseError)
 
 export const getStockListStockUrl = (params?: StockListStockParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12155,9 +9305,9 @@ export const getStockListStockUrl = (params?: StockListStockParams,) => {
   return stringifiedParams.length > 0 ? `/api/stock?${stringifiedParams}` : `/api/stock`
 }
 
-export const stockListStock = async (params?: StockListStockParams, options?: Parameters<typeof apiFetch>[1]): Promise<stockListStockResponse> => {
+export const stockListStock = async (params?: StockListStockParams, options?: Parameters<typeof apiFetch>[1]): Promise<ProductStockEncoded[]> => {
 
-  return apiFetch<stockListStockResponse>(getStockListStockUrl(params),
+  return apiFetch<ProductStockEncoded[]>(getStockListStockUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12167,25 +9317,6 @@ export const stockListStock = async (params?: StockListStockParams, options?: Pa
 );}
 
 
-
-export type stockListStockMovementsResponse200 = {
-  data: StockMovementEncoded[]
-  status: 200
-}
-
-export type stockListStockMovementsResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type stockListStockMovementsResponseSuccess = (stockListStockMovementsResponse200) & {
-  headers: Headers;
-};
-export type stockListStockMovementsResponseError = (stockListStockMovementsResponse404) & {
-  headers: Headers;
-};
-
-export type stockListStockMovementsResponse = (stockListStockMovementsResponseSuccess | stockListStockMovementsResponseError)
 
 export const getStockListStockMovementsUrl = (params?: StockListStockMovementsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12202,9 +9333,9 @@ export const getStockListStockMovementsUrl = (params?: StockListStockMovementsPa
   return stringifiedParams.length > 0 ? `/api/stock-movements?${stringifiedParams}` : `/api/stock-movements`
 }
 
-export const stockListStockMovements = async (params?: StockListStockMovementsParams, options?: Parameters<typeof apiFetch>[1]): Promise<stockListStockMovementsResponse> => {
+export const stockListStockMovements = async (params?: StockListStockMovementsParams, options?: Parameters<typeof apiFetch>[1]): Promise<StockMovementEncoded[]> => {
 
-  return apiFetch<stockListStockMovementsResponse>(getStockListStockMovementsUrl(params),
+  return apiFetch<StockMovementEncoded[]>(getStockListStockMovementsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12215,30 +9346,6 @@ export const stockListStockMovements = async (params?: StockListStockMovementsPa
 
 
 
-export type stockRecordStockMovementResponse201 = {
-  data: StockMovementEncoded
-  status: 201
-}
-
-export type stockRecordStockMovementResponse404 = {
-  data: ProductNotFoundEncoded
-  status: 404
-}
-
-export type stockRecordStockMovementResponse422 = {
-  data: DefectMustRemoveStockEncoded
-  status: 422
-}
-
-export type stockRecordStockMovementResponseSuccess = (stockRecordStockMovementResponse201) & {
-  headers: Headers;
-};
-export type stockRecordStockMovementResponseError = (stockRecordStockMovementResponse404 | stockRecordStockMovementResponse422) & {
-  headers: Headers;
-};
-
-export type stockRecordStockMovementResponse = (stockRecordStockMovementResponseSuccess | stockRecordStockMovementResponseError)
-
 export const getStockRecordStockMovementUrl = () => {
 
 
@@ -12247,9 +9354,9 @@ export const getStockRecordStockMovementUrl = () => {
   return `/api/stock-movements`
 }
 
-export const stockRecordStockMovement = async (stockRecordStockMovementBody: StockRecordStockMovementBody, options?: Parameters<typeof apiFetch>[1]): Promise<stockRecordStockMovementResponse> => {
+export const stockRecordStockMovement = async (stockRecordStockMovementBody: StockRecordStockMovementBody, options?: Parameters<typeof apiFetch>[1]): Promise<StockMovementEncoded> => {
 
-  return apiFetch<stockRecordStockMovementResponse>(getStockRecordStockMovementUrl(),
+  return apiFetch<StockMovementEncoded>(getStockRecordStockMovementUrl(),
   {
     ...options,
     method: 'POST',
@@ -12260,18 +9367,6 @@ export const stockRecordStockMovement = async (stockRecordStockMovementBody: Sto
 
 
 
-export type packagingListPackagingItemsResponse200 = {
-  data: PackagingItemEncoded[]
-  status: 200
-}
-
-export type packagingListPackagingItemsResponseSuccess = (packagingListPackagingItemsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type packagingListPackagingItemsResponse = (packagingListPackagingItemsResponseSuccess)
-
 export const getPackagingListPackagingItemsUrl = () => {
 
 
@@ -12280,9 +9375,9 @@ export const getPackagingListPackagingItemsUrl = () => {
   return `/api/packaging-items`
 }
 
-export const packagingListPackagingItems = async ( options?: Parameters<typeof apiFetch>[1]): Promise<packagingListPackagingItemsResponse> => {
+export const packagingListPackagingItems = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PackagingItemEncoded[]> => {
 
-  return apiFetch<packagingListPackagingItemsResponse>(getPackagingListPackagingItemsUrl(),
+  return apiFetch<PackagingItemEncoded[]>(getPackagingListPackagingItemsUrl(),
   {
     ...options,
     method: 'GET'
@@ -12293,25 +9388,6 @@ export const packagingListPackagingItems = async ( options?: Parameters<typeof a
 
 
 
-export type packagingCreatePackagingItemResponse201 = {
-  data: PackagingItemEncoded
-  status: 201
-}
-
-export type packagingCreatePackagingItemResponse409 = {
-  data: DuplicatePackagingItemNameEncoded
-  status: 409
-}
-
-export type packagingCreatePackagingItemResponseSuccess = (packagingCreatePackagingItemResponse201) & {
-  headers: Headers;
-};
-export type packagingCreatePackagingItemResponseError = (packagingCreatePackagingItemResponse409) & {
-  headers: Headers;
-};
-
-export type packagingCreatePackagingItemResponse = (packagingCreatePackagingItemResponseSuccess | packagingCreatePackagingItemResponseError)
-
 export const getPackagingCreatePackagingItemUrl = () => {
 
 
@@ -12320,9 +9396,9 @@ export const getPackagingCreatePackagingItemUrl = () => {
   return `/api/packaging-items`
 }
 
-export const packagingCreatePackagingItem = async (packagingCreatePackagingItemBody: PackagingCreatePackagingItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<packagingCreatePackagingItemResponse> => {
+export const packagingCreatePackagingItem = async (packagingCreatePackagingItemBody: PackagingCreatePackagingItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<PackagingItemEncoded> => {
 
-  return apiFetch<packagingCreatePackagingItemResponse>(getPackagingCreatePackagingItemUrl(),
+  return apiFetch<PackagingItemEncoded>(getPackagingCreatePackagingItemUrl(),
   {
     ...options,
     method: 'POST',
@@ -12333,25 +9409,6 @@ export const packagingCreatePackagingItem = async (packagingCreatePackagingItemB
 
 
 
-export type packagingSetProductPackagingResponse200 = {
-  data: ProductPackagingEncoded
-  status: 200
-}
-
-export type packagingSetProductPackagingResponse404 = {
-  data: ProductNotFoundEncoded | PackagingItemNotFoundEncoded
-  status: 404
-}
-
-export type packagingSetProductPackagingResponseSuccess = (packagingSetProductPackagingResponse200) & {
-  headers: Headers;
-};
-export type packagingSetProductPackagingResponseError = (packagingSetProductPackagingResponse404) & {
-  headers: Headers;
-};
-
-export type packagingSetProductPackagingResponse = (packagingSetProductPackagingResponseSuccess | packagingSetProductPackagingResponseError)
-
 export const getPackagingSetProductPackagingUrl = (sku: string,) => {
 
 
@@ -12361,9 +9418,9 @@ export const getPackagingSetProductPackagingUrl = (sku: string,) => {
 }
 
 export const packagingSetProductPackaging = async (sku: string,
-    packagingSetProductPackagingBody: PackagingSetProductPackagingBody, options?: Parameters<typeof apiFetch>[1]): Promise<packagingSetProductPackagingResponse> => {
+    packagingSetProductPackagingBody: PackagingSetProductPackagingBody, options?: Parameters<typeof apiFetch>[1]): Promise<ProductPackagingEncoded> => {
 
-  return apiFetch<packagingSetProductPackagingResponse>(getPackagingSetProductPackagingUrl(sku),
+  return apiFetch<ProductPackagingEncoded>(getPackagingSetProductPackagingUrl(sku),
   {
     ...options,
     method: 'PUT',
@@ -12373,18 +9430,6 @@ export const packagingSetProductPackaging = async (sku: string,
 );}
 
 
-
-export type expensesListExpensesResponse200 = {
-  data: ExpenseEncoded[]
-  status: 200
-}
-
-export type expensesListExpensesResponseSuccess = (expensesListExpensesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type expensesListExpensesResponse = (expensesListExpensesResponseSuccess)
 
 export const getExpensesListExpensesUrl = (params?: ExpensesListExpensesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12401,9 +9446,9 @@ export const getExpensesListExpensesUrl = (params?: ExpensesListExpensesParams,)
   return stringifiedParams.length > 0 ? `/api/expenses?${stringifiedParams}` : `/api/expenses`
 }
 
-export const expensesListExpenses = async (params?: ExpensesListExpensesParams, options?: Parameters<typeof apiFetch>[1]): Promise<expensesListExpensesResponse> => {
+export const expensesListExpenses = async (params?: ExpensesListExpensesParams, options?: Parameters<typeof apiFetch>[1]): Promise<ExpenseEncoded[]> => {
 
-  return apiFetch<expensesListExpensesResponse>(getExpensesListExpensesUrl(params),
+  return apiFetch<ExpenseEncoded[]>(getExpensesListExpensesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12414,18 +9459,6 @@ export const expensesListExpenses = async (params?: ExpensesListExpensesParams, 
 
 
 
-export type expensesRecordExpenseResponse201 = {
-  data: ExpenseEncoded
-  status: 201
-}
-
-export type expensesRecordExpenseResponseSuccess = (expensesRecordExpenseResponse201) & {
-  headers: Headers;
-};
-;
-
-export type expensesRecordExpenseResponse = (expensesRecordExpenseResponseSuccess)
-
 export const getExpensesRecordExpenseUrl = () => {
 
 
@@ -12434,9 +9467,9 @@ export const getExpensesRecordExpenseUrl = () => {
   return `/api/expenses`
 }
 
-export const expensesRecordExpense = async (expensesRecordExpenseBody: ExpensesRecordExpenseBody, options?: Parameters<typeof apiFetch>[1]): Promise<expensesRecordExpenseResponse> => {
+export const expensesRecordExpense = async (expensesRecordExpenseBody: ExpensesRecordExpenseBody, options?: Parameters<typeof apiFetch>[1]): Promise<ExpenseEncoded> => {
 
-  return apiFetch<expensesRecordExpenseResponse>(getExpensesRecordExpenseUrl(),
+  return apiFetch<ExpenseEncoded>(getExpensesRecordExpenseUrl(),
   {
     ...options,
     method: 'POST',
@@ -12447,25 +9480,6 @@ export const expensesRecordExpense = async (expensesRecordExpenseBody: ExpensesR
 
 
 
-export type expensesUpdateExpenseResponse200 = {
-  data: ExpenseEncoded
-  status: 200
-}
-
-export type expensesUpdateExpenseResponse404 = {
-  data: ExpenseNotFoundEncoded
-  status: 404
-}
-
-export type expensesUpdateExpenseResponseSuccess = (expensesUpdateExpenseResponse200) & {
-  headers: Headers;
-};
-export type expensesUpdateExpenseResponseError = (expensesUpdateExpenseResponse404) & {
-  headers: Headers;
-};
-
-export type expensesUpdateExpenseResponse = (expensesUpdateExpenseResponseSuccess | expensesUpdateExpenseResponseError)
-
 export const getExpensesUpdateExpenseUrl = (id: string,) => {
 
 
@@ -12475,9 +9489,9 @@ export const getExpensesUpdateExpenseUrl = (id: string,) => {
 }
 
 export const expensesUpdateExpense = async (id: string,
-    expensesUpdateExpenseBody: ExpensesUpdateExpenseBody, options?: Parameters<typeof apiFetch>[1]): Promise<expensesUpdateExpenseResponse> => {
+    expensesUpdateExpenseBody: ExpensesUpdateExpenseBody, options?: Parameters<typeof apiFetch>[1]): Promise<ExpenseEncoded> => {
 
-  return apiFetch<expensesUpdateExpenseResponse>(getExpensesUpdateExpenseUrl(id),
+  return apiFetch<ExpenseEncoded>(getExpensesUpdateExpenseUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -12488,25 +9502,6 @@ export const expensesUpdateExpense = async (id: string,
 
 
 
-export type expensesDeleteExpenseResponse200 = {
-  data: ExpenseEncoded
-  status: 200
-}
-
-export type expensesDeleteExpenseResponse404 = {
-  data: ExpenseNotFoundEncoded
-  status: 404
-}
-
-export type expensesDeleteExpenseResponseSuccess = (expensesDeleteExpenseResponse200) & {
-  headers: Headers;
-};
-export type expensesDeleteExpenseResponseError = (expensesDeleteExpenseResponse404) & {
-  headers: Headers;
-};
-
-export type expensesDeleteExpenseResponse = (expensesDeleteExpenseResponseSuccess | expensesDeleteExpenseResponseError)
-
 export const getExpensesDeleteExpenseUrl = (id: string,) => {
 
 
@@ -12515,9 +9510,9 @@ export const getExpensesDeleteExpenseUrl = (id: string,) => {
   return `/api/expenses/${id}`
 }
 
-export const expensesDeleteExpense = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<expensesDeleteExpenseResponse> => {
+export const expensesDeleteExpense = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ExpenseEncoded> => {
 
-  return apiFetch<expensesDeleteExpenseResponse>(getExpensesDeleteExpenseUrl(id),
+  return apiFetch<ExpenseEncoded>(getExpensesDeleteExpenseUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -12527,18 +9522,6 @@ export const expensesDeleteExpense = async (id: string, options?: Parameters<typ
 );}
 
 
-
-export type workshopItemsListWorkshopItemsResponse200 = {
-  data: WorkshopItemEncoded[]
-  status: 200
-}
-
-export type workshopItemsListWorkshopItemsResponseSuccess = (workshopItemsListWorkshopItemsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type workshopItemsListWorkshopItemsResponse = (workshopItemsListWorkshopItemsResponseSuccess)
 
 export const getWorkshopItemsListWorkshopItemsUrl = (params?: WorkshopItemsListWorkshopItemsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12555,9 +9538,9 @@ export const getWorkshopItemsListWorkshopItemsUrl = (params?: WorkshopItemsListW
   return stringifiedParams.length > 0 ? `/api/workshop-items?${stringifiedParams}` : `/api/workshop-items`
 }
 
-export const workshopItemsListWorkshopItems = async (params?: WorkshopItemsListWorkshopItemsParams, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsListWorkshopItemsResponse> => {
+export const workshopItemsListWorkshopItems = async (params?: WorkshopItemsListWorkshopItemsParams, options?: Parameters<typeof apiFetch>[1]): Promise<WorkshopItemEncoded[]> => {
 
-  return apiFetch<workshopItemsListWorkshopItemsResponse>(getWorkshopItemsListWorkshopItemsUrl(params),
+  return apiFetch<WorkshopItemEncoded[]>(getWorkshopItemsListWorkshopItemsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12568,35 +9551,6 @@ export const workshopItemsListWorkshopItems = async (params?: WorkshopItemsListW
 
 
 
-export type workshopItemsCreateWorkshopItemResponse201 = {
-  data: WorkshopItemEncoded
-  status: 201
-}
-
-export type workshopItemsCreateWorkshopItemResponse400 = {
-  data: LevelRequiresSupplyEncoded
-  status: 400
-}
-
-export type workshopItemsCreateWorkshopItemResponse404 = {
-  data: ExpenseNotFoundEncoded
-  status: 404
-}
-
-export type workshopItemsCreateWorkshopItemResponse409 = {
-  data: DuplicateWorkshopItemNameEncoded
-  status: 409
-}
-
-export type workshopItemsCreateWorkshopItemResponseSuccess = (workshopItemsCreateWorkshopItemResponse201) & {
-  headers: Headers;
-};
-export type workshopItemsCreateWorkshopItemResponseError = (workshopItemsCreateWorkshopItemResponse400 | workshopItemsCreateWorkshopItemResponse404 | workshopItemsCreateWorkshopItemResponse409) & {
-  headers: Headers;
-};
-
-export type workshopItemsCreateWorkshopItemResponse = (workshopItemsCreateWorkshopItemResponseSuccess | workshopItemsCreateWorkshopItemResponseError)
-
 export const getWorkshopItemsCreateWorkshopItemUrl = () => {
 
 
@@ -12605,9 +9559,9 @@ export const getWorkshopItemsCreateWorkshopItemUrl = () => {
   return `/api/workshop-items`
 }
 
-export const workshopItemsCreateWorkshopItem = async (workshopItemsCreateWorkshopItemBody: WorkshopItemsCreateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsCreateWorkshopItemResponse> => {
+export const workshopItemsCreateWorkshopItem = async (workshopItemsCreateWorkshopItemBody: WorkshopItemsCreateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<WorkshopItemEncoded> => {
 
-  return apiFetch<workshopItemsCreateWorkshopItemResponse>(getWorkshopItemsCreateWorkshopItemUrl(),
+  return apiFetch<WorkshopItemEncoded>(getWorkshopItemsCreateWorkshopItemUrl(),
   {
     ...options,
     method: 'POST',
@@ -12618,35 +9572,6 @@ export const workshopItemsCreateWorkshopItem = async (workshopItemsCreateWorksho
 
 
 
-export type workshopItemsUpdateWorkshopItemResponse200 = {
-  data: WorkshopItemEncoded
-  status: 200
-}
-
-export type workshopItemsUpdateWorkshopItemResponse400 = {
-  data: LevelRequiresSupplyEncoded
-  status: 400
-}
-
-export type workshopItemsUpdateWorkshopItemResponse404 = {
-  data: WorkshopItemNotFoundEncoded | ExpenseNotFoundEncoded
-  status: 404
-}
-
-export type workshopItemsUpdateWorkshopItemResponse409 = {
-  data: DuplicateWorkshopItemNameEncoded
-  status: 409
-}
-
-export type workshopItemsUpdateWorkshopItemResponseSuccess = (workshopItemsUpdateWorkshopItemResponse200) & {
-  headers: Headers;
-};
-export type workshopItemsUpdateWorkshopItemResponseError = (workshopItemsUpdateWorkshopItemResponse400 | workshopItemsUpdateWorkshopItemResponse404 | workshopItemsUpdateWorkshopItemResponse409) & {
-  headers: Headers;
-};
-
-export type workshopItemsUpdateWorkshopItemResponse = (workshopItemsUpdateWorkshopItemResponseSuccess | workshopItemsUpdateWorkshopItemResponseError)
-
 export const getWorkshopItemsUpdateWorkshopItemUrl = (id: string,) => {
 
 
@@ -12656,9 +9581,9 @@ export const getWorkshopItemsUpdateWorkshopItemUrl = (id: string,) => {
 }
 
 export const workshopItemsUpdateWorkshopItem = async (id: string,
-    workshopItemsUpdateWorkshopItemBody: WorkshopItemsUpdateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsUpdateWorkshopItemResponse> => {
+    workshopItemsUpdateWorkshopItemBody: WorkshopItemsUpdateWorkshopItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<WorkshopItemEncoded> => {
 
-  return apiFetch<workshopItemsUpdateWorkshopItemResponse>(getWorkshopItemsUpdateWorkshopItemUrl(id),
+  return apiFetch<WorkshopItemEncoded>(getWorkshopItemsUpdateWorkshopItemUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -12669,25 +9594,6 @@ export const workshopItemsUpdateWorkshopItem = async (id: string,
 
 
 
-export type workshopItemsDeleteWorkshopItemResponse200 = {
-  data: WorkshopItemEncoded
-  status: 200
-}
-
-export type workshopItemsDeleteWorkshopItemResponse404 = {
-  data: WorkshopItemNotFoundEncoded
-  status: 404
-}
-
-export type workshopItemsDeleteWorkshopItemResponseSuccess = (workshopItemsDeleteWorkshopItemResponse200) & {
-  headers: Headers;
-};
-export type workshopItemsDeleteWorkshopItemResponseError = (workshopItemsDeleteWorkshopItemResponse404) & {
-  headers: Headers;
-};
-
-export type workshopItemsDeleteWorkshopItemResponse = (workshopItemsDeleteWorkshopItemResponseSuccess | workshopItemsDeleteWorkshopItemResponseError)
-
 export const getWorkshopItemsDeleteWorkshopItemUrl = (id: string,) => {
 
 
@@ -12696,9 +9602,9 @@ export const getWorkshopItemsDeleteWorkshopItemUrl = (id: string,) => {
   return `/api/workshop-items/${id}`
 }
 
-export const workshopItemsDeleteWorkshopItem = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<workshopItemsDeleteWorkshopItemResponse> => {
+export const workshopItemsDeleteWorkshopItem = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<WorkshopItemEncoded> => {
 
-  return apiFetch<workshopItemsDeleteWorkshopItemResponse>(getWorkshopItemsDeleteWorkshopItemUrl(id),
+  return apiFetch<WorkshopItemEncoded>(getWorkshopItemsDeleteWorkshopItemUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -12709,18 +9615,6 @@ export const workshopItemsDeleteWorkshopItem = async (id: string, options?: Para
 
 
 
-export type reportsGetCashTotalResponse200 = {
-  data: CashTotalEncoded
-  status: 200
-}
-
-export type reportsGetCashTotalResponseSuccess = (reportsGetCashTotalResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reportsGetCashTotalResponse = (reportsGetCashTotalResponseSuccess)
-
 export const getReportsGetCashTotalUrl = () => {
 
 
@@ -12729,9 +9623,9 @@ export const getReportsGetCashTotalUrl = () => {
   return `/api/reports/cash`
 }
 
-export const reportsGetCashTotal = async ( options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetCashTotalResponse> => {
+export const reportsGetCashTotal = async ( options?: Parameters<typeof apiFetch>[1]): Promise<CashTotalEncoded> => {
 
-  return apiFetch<reportsGetCashTotalResponse>(getReportsGetCashTotalUrl(),
+  return apiFetch<CashTotalEncoded>(getReportsGetCashTotalUrl(),
   {
     ...options,
     method: 'GET'
@@ -12741,18 +9635,6 @@ export const reportsGetCashTotal = async ( options?: Parameters<typeof apiFetch>
 );}
 
 
-
-export type reportsGetOwnPrintsResponse200 = {
-  data: OwnPrintsEncoded
-  status: 200
-}
-
-export type reportsGetOwnPrintsResponseSuccess = (reportsGetOwnPrintsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reportsGetOwnPrintsResponse = (reportsGetOwnPrintsResponseSuccess)
 
 export const getReportsGetOwnPrintsUrl = (params?: ReportsGetOwnPrintsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12769,9 +9651,9 @@ export const getReportsGetOwnPrintsUrl = (params?: ReportsGetOwnPrintsParams,) =
   return stringifiedParams.length > 0 ? `/api/reports/own-prints?${stringifiedParams}` : `/api/reports/own-prints`
 }
 
-export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetOwnPrintsResponse> => {
+export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, options?: Parameters<typeof apiFetch>[1]): Promise<OwnPrintsEncoded> => {
 
-  return apiFetch<reportsGetOwnPrintsResponse>(getReportsGetOwnPrintsUrl(params),
+  return apiFetch<OwnPrintsEncoded>(getReportsGetOwnPrintsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12781,18 +9663,6 @@ export const reportsGetOwnPrints = async (params?: ReportsGetOwnPrintsParams, op
 );}
 
 
-
-export type reportsGetPrintStatisticsResponse200 = {
-  data: PrintStatisticsEncoded
-  status: 200
-}
-
-export type reportsGetPrintStatisticsResponseSuccess = (reportsGetPrintStatisticsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type reportsGetPrintStatisticsResponse = (reportsGetPrintStatisticsResponseSuccess)
 
 export const getReportsGetPrintStatisticsUrl = (params?: ReportsGetPrintStatisticsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -12809,9 +9679,9 @@ export const getReportsGetPrintStatisticsUrl = (params?: ReportsGetPrintStatisti
   return stringifiedParams.length > 0 ? `/api/reports/print-statistics?${stringifiedParams}` : `/api/reports/print-statistics`
 }
 
-export const reportsGetPrintStatistics = async (params?: ReportsGetPrintStatisticsParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetPrintStatisticsResponse> => {
+export const reportsGetPrintStatistics = async (params?: ReportsGetPrintStatisticsParams, options?: Parameters<typeof apiFetch>[1]): Promise<PrintStatisticsEncoded> => {
 
-  return apiFetch<reportsGetPrintStatisticsResponse>(getReportsGetPrintStatisticsUrl(params),
+  return apiFetch<PrintStatisticsEncoded>(getReportsGetPrintStatisticsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -12821,23 +9691,6 @@ export const reportsGetPrintStatistics = async (params?: ReportsGetPrintStatisti
 );}
 
 
-
-export type reportsGetYearReportResponse200ApplicationJson = {
-  data: YearReportEncoded
-  status: 200
-}
-
-export type reportsGetYearReportResponse200TextCsvCharsetUtf8 = {
-  data: string
-  status: 200
-}
-
-export type reportsGetYearReportResponseSuccess = (reportsGetYearReportResponse200ApplicationJson | reportsGetYearReportResponse200TextCsvCharsetUtf8) & {
-  headers: Headers;
-};
-;
-
-export type reportsGetYearReportResponse = (reportsGetYearReportResponseSuccess)
 
 export const getReportsGetYearReportUrl = (year: string,
     params?: ReportsGetYearReportParams,) => {
@@ -12856,9 +9709,9 @@ export const getReportsGetYearReportUrl = (year: string,
 }
 
 export const reportsGetYearReport = async (year: string,
-    params?: ReportsGetYearReportParams, options?: Parameters<typeof apiFetch>[1]): Promise<reportsGetYearReportResponse> => {
+    params?: ReportsGetYearReportParams, options?: Parameters<typeof apiFetch>[1]): Promise<YearReportEncoded | string> => {
 
-  return apiFetch<reportsGetYearReportResponse>(getReportsGetYearReportUrl(year,params),
+  return apiFetch<YearReportEncoded | string>(getReportsGetYearReportUrl(year,params),
   {
     ...options,
     method: 'GET'
@@ -12868,18 +9721,6 @@ export const reportsGetYearReport = async (year: string,
 );}
 
 
-
-export type printerSlotsListSlotsResponse200 = {
-  data: ListedPrinterSlot[]
-  status: 200
-}
-
-export type printerSlotsListSlotsResponseSuccess = (printerSlotsListSlotsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerSlotsListSlotsResponse = (printerSlotsListSlotsResponseSuccess)
 
 export const getPrinterSlotsListSlotsUrl = () => {
 
@@ -12889,9 +9730,9 @@ export const getPrinterSlotsListSlotsUrl = () => {
   return `/api/printer-slots`
 }
 
-export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsListSlotsResponse> => {
+export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetch>[1]): Promise<ListedPrinterSlot[]> => {
 
-  return apiFetch<printerSlotsListSlotsResponse>(getPrinterSlotsListSlotsUrl(),
+  return apiFetch<ListedPrinterSlot[]>(getPrinterSlotsListSlotsUrl(),
   {
     ...options,
     method: 'GET'
@@ -12901,18 +9742,6 @@ export const printerSlotsListSlots = async ( options?: Parameters<typeof apiFetc
 );}
 
 
-
-export type printerSlotsGetSlotMismatchesResponse200 = {
-  data: SlotMismatchEncoded[]
-  status: 200
-}
-
-export type printerSlotsGetSlotMismatchesResponseSuccess = (printerSlotsGetSlotMismatchesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerSlotsGetSlotMismatchesResponse = (printerSlotsGetSlotMismatchesResponseSuccess)
 
 export const getPrinterSlotsGetSlotMismatchesUrl = () => {
 
@@ -12922,9 +9751,9 @@ export const getPrinterSlotsGetSlotMismatchesUrl = () => {
   return `/api/slot-mismatches`
 }
 
-export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsGetSlotMismatchesResponse> => {
+export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof apiFetch>[1]): Promise<SlotMismatchEncoded[]> => {
 
-  return apiFetch<printerSlotsGetSlotMismatchesResponse>(getPrinterSlotsGetSlotMismatchesUrl(),
+  return apiFetch<SlotMismatchEncoded[]>(getPrinterSlotsGetSlotMismatchesUrl(),
   {
     ...options,
     method: 'GET'
@@ -12934,25 +9763,6 @@ export const printerSlotsGetSlotMismatches = async ( options?: Parameters<typeof
 );}
 
 
-
-export type printerSlotsLoadSpoolResponse200 = {
-  data: PrinterSlotEncoded
-  status: 200
-}
-
-export type printerSlotsLoadSpoolResponse404 = {
-  data: SpoolNotFoundEncoded
-  status: 404
-}
-
-export type printerSlotsLoadSpoolResponseSuccess = (printerSlotsLoadSpoolResponse200) & {
-  headers: Headers;
-};
-export type printerSlotsLoadSpoolResponseError = (printerSlotsLoadSpoolResponse404) & {
-  headers: Headers;
-};
-
-export type printerSlotsLoadSpoolResponse = (printerSlotsLoadSpoolResponseSuccess | printerSlotsLoadSpoolResponseError)
 
 export const getPrinterSlotsLoadSpoolUrl = (slot: string,) => {
 
@@ -12963,9 +9773,9 @@ export const getPrinterSlotsLoadSpoolUrl = (slot: string,) => {
 }
 
 export const printerSlotsLoadSpool = async (slot: string,
-    printerSlotsLoadSpoolBody: PrinterSlotsLoadSpoolBody, options?: Parameters<typeof apiFetch>[1]): Promise<printerSlotsLoadSpoolResponse> => {
+    printerSlotsLoadSpoolBody: PrinterSlotsLoadSpoolBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterSlotEncoded> => {
 
-  return apiFetch<printerSlotsLoadSpoolResponse>(getPrinterSlotsLoadSpoolUrl(slot),
+  return apiFetch<PrinterSlotEncoded>(getPrinterSlotsLoadSpoolUrl(slot),
   {
     ...options,
     method: 'PUT',
@@ -12976,18 +9786,6 @@ export const printerSlotsLoadSpool = async (slot: string,
 
 
 
-export type nozzlesListNozzlesResponse200 = {
-  data: NozzleEncoded[]
-  status: 200
-}
-
-export type nozzlesListNozzlesResponseSuccess = (nozzlesListNozzlesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type nozzlesListNozzlesResponse = (nozzlesListNozzlesResponseSuccess)
-
 export const getNozzlesListNozzlesUrl = () => {
 
 
@@ -12996,9 +9794,9 @@ export const getNozzlesListNozzlesUrl = () => {
   return `/api/nozzles`
 }
 
-export const nozzlesListNozzles = async ( options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesListNozzlesResponse> => {
+export const nozzlesListNozzles = async ( options?: Parameters<typeof apiFetch>[1]): Promise<NozzleEncoded[]> => {
 
-  return apiFetch<nozzlesListNozzlesResponse>(getNozzlesListNozzlesUrl(),
+  return apiFetch<NozzleEncoded[]>(getNozzlesListNozzlesUrl(),
   {
     ...options,
     method: 'GET'
@@ -13009,30 +9807,6 @@ export const nozzlesListNozzles = async ( options?: Parameters<typeof apiFetch>[
 
 
 
-export type nozzlesCreateNozzleResponse201 = {
-  data: NozzleEncoded
-  status: 201
-}
-
-export type nozzlesCreateNozzleResponse404 = {
-  data: WorkshopItemNotFoundEncoded
-  status: 404
-}
-
-export type nozzlesCreateNozzleResponse409 = {
-  data: DuplicateNozzleKeyEncoded | DuplicateNozzleSerialEncoded
-  status: 409
-}
-
-export type nozzlesCreateNozzleResponseSuccess = (nozzlesCreateNozzleResponse201) & {
-  headers: Headers;
-};
-export type nozzlesCreateNozzleResponseError = (nozzlesCreateNozzleResponse404 | nozzlesCreateNozzleResponse409) & {
-  headers: Headers;
-};
-
-export type nozzlesCreateNozzleResponse = (nozzlesCreateNozzleResponseSuccess | nozzlesCreateNozzleResponseError)
-
 export const getNozzlesCreateNozzleUrl = () => {
 
 
@@ -13041,9 +9815,9 @@ export const getNozzlesCreateNozzleUrl = () => {
   return `/api/nozzles`
 }
 
-export const nozzlesCreateNozzle = async (nozzlesCreateNozzleBody: NozzlesCreateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesCreateNozzleResponse> => {
+export const nozzlesCreateNozzle = async (nozzlesCreateNozzleBody: NozzlesCreateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<NozzleEncoded> => {
 
-  return apiFetch<nozzlesCreateNozzleResponse>(getNozzlesCreateNozzleUrl(),
+  return apiFetch<NozzleEncoded>(getNozzlesCreateNozzleUrl(),
   {
     ...options,
     method: 'POST',
@@ -13054,30 +9828,6 @@ export const nozzlesCreateNozzle = async (nozzlesCreateNozzleBody: NozzlesCreate
 
 
 
-export type nozzlesUpdateNozzleResponse200 = {
-  data: NozzleEncoded
-  status: 200
-}
-
-export type nozzlesUpdateNozzleResponse404 = {
-  data: NozzleNotFoundEncoded | WorkshopItemNotFoundEncoded
-  status: 404
-}
-
-export type nozzlesUpdateNozzleResponse409 = {
-  data: DuplicateNozzleSerialEncoded
-  status: 409
-}
-
-export type nozzlesUpdateNozzleResponseSuccess = (nozzlesUpdateNozzleResponse200) & {
-  headers: Headers;
-};
-export type nozzlesUpdateNozzleResponseError = (nozzlesUpdateNozzleResponse404 | nozzlesUpdateNozzleResponse409) & {
-  headers: Headers;
-};
-
-export type nozzlesUpdateNozzleResponse = (nozzlesUpdateNozzleResponseSuccess | nozzlesUpdateNozzleResponseError)
-
 export const getNozzlesUpdateNozzleUrl = (key: string,) => {
 
 
@@ -13087,9 +9837,9 @@ export const getNozzlesUpdateNozzleUrl = (key: string,) => {
 }
 
 export const nozzlesUpdateNozzle = async (key: string,
-    nozzlesUpdateNozzleBody: NozzlesUpdateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<nozzlesUpdateNozzleResponse> => {
+    nozzlesUpdateNozzleBody: NozzlesUpdateNozzleBody, options?: Parameters<typeof apiFetch>[1]): Promise<NozzleEncoded> => {
 
-  return apiFetch<nozzlesUpdateNozzleResponse>(getNozzlesUpdateNozzleUrl(key),
+  return apiFetch<NozzleEncoded>(getNozzlesUpdateNozzleUrl(key),
   {
     ...options,
     method: 'PATCH',
@@ -13100,18 +9850,6 @@ export const nozzlesUpdateNozzle = async (key: string,
 
 
 
-export type bedsListBedsResponse200 = {
-  data: BedEncoded[]
-  status: 200
-}
-
-export type bedsListBedsResponseSuccess = (bedsListBedsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type bedsListBedsResponse = (bedsListBedsResponseSuccess)
-
 export const getBedsListBedsUrl = () => {
 
 
@@ -13120,9 +9858,9 @@ export const getBedsListBedsUrl = () => {
   return `/api/beds`
 }
 
-export const bedsListBeds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<bedsListBedsResponse> => {
+export const bedsListBeds = async ( options?: Parameters<typeof apiFetch>[1]): Promise<BedEncoded[]> => {
 
-  return apiFetch<bedsListBedsResponse>(getBedsListBedsUrl(),
+  return apiFetch<BedEncoded[]>(getBedsListBedsUrl(),
   {
     ...options,
     method: 'GET'
@@ -13133,30 +9871,6 @@ export const bedsListBeds = async ( options?: Parameters<typeof apiFetch>[1]): P
 
 
 
-export type bedsCreateBedResponse201 = {
-  data: BedEncoded
-  status: 201
-}
-
-export type bedsCreateBedResponse404 = {
-  data: WorkshopItemNotFoundEncoded
-  status: 404
-}
-
-export type bedsCreateBedResponse409 = {
-  data: DuplicateBedKeyEncoded
-  status: 409
-}
-
-export type bedsCreateBedResponseSuccess = (bedsCreateBedResponse201) & {
-  headers: Headers;
-};
-export type bedsCreateBedResponseError = (bedsCreateBedResponse404 | bedsCreateBedResponse409) & {
-  headers: Headers;
-};
-
-export type bedsCreateBedResponse = (bedsCreateBedResponseSuccess | bedsCreateBedResponseError)
-
 export const getBedsCreateBedUrl = () => {
 
 
@@ -13165,9 +9879,9 @@ export const getBedsCreateBedUrl = () => {
   return `/api/beds`
 }
 
-export const bedsCreateBed = async (bedsCreateBedBody: BedsCreateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<bedsCreateBedResponse> => {
+export const bedsCreateBed = async (bedsCreateBedBody: BedsCreateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<BedEncoded> => {
 
-  return apiFetch<bedsCreateBedResponse>(getBedsCreateBedUrl(),
+  return apiFetch<BedEncoded>(getBedsCreateBedUrl(),
   {
     ...options,
     method: 'POST',
@@ -13178,25 +9892,6 @@ export const bedsCreateBed = async (bedsCreateBedBody: BedsCreateBedBody, option
 
 
 
-export type bedsUpdateBedResponse200 = {
-  data: BedEncoded
-  status: 200
-}
-
-export type bedsUpdateBedResponse404 = {
-  data: BedNotFoundEncoded | WorkshopItemNotFoundEncoded
-  status: 404
-}
-
-export type bedsUpdateBedResponseSuccess = (bedsUpdateBedResponse200) & {
-  headers: Headers;
-};
-export type bedsUpdateBedResponseError = (bedsUpdateBedResponse404) & {
-  headers: Headers;
-};
-
-export type bedsUpdateBedResponse = (bedsUpdateBedResponseSuccess | bedsUpdateBedResponseError)
-
 export const getBedsUpdateBedUrl = (key: string,) => {
 
 
@@ -13206,9 +9901,9 @@ export const getBedsUpdateBedUrl = (key: string,) => {
 }
 
 export const bedsUpdateBed = async (key: string,
-    bedsUpdateBedBody: BedsUpdateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<bedsUpdateBedResponse> => {
+    bedsUpdateBedBody: BedsUpdateBedBody, options?: Parameters<typeof apiFetch>[1]): Promise<BedEncoded> => {
 
-  return apiFetch<bedsUpdateBedResponse>(getBedsUpdateBedUrl(key),
+  return apiFetch<BedEncoded>(getBedsUpdateBedUrl(key),
   {
     ...options,
     method: 'PATCH',
@@ -13219,18 +9914,6 @@ export const bedsUpdateBed = async (key: string,
 
 
 
-export type fittedGetFittedResponse200 = {
-  data: FittedEncoded
-  status: 200
-}
-
-export type fittedGetFittedResponseSuccess = (fittedGetFittedResponse200) & {
-  headers: Headers;
-};
-;
-
-export type fittedGetFittedResponse = (fittedGetFittedResponseSuccess)
-
 export const getFittedGetFittedUrl = () => {
 
 
@@ -13239,9 +9922,9 @@ export const getFittedGetFittedUrl = () => {
   return `/api/fitted`
 }
 
-export const fittedGetFitted = async ( options?: Parameters<typeof apiFetch>[1]): Promise<fittedGetFittedResponse> => {
+export const fittedGetFitted = async ( options?: Parameters<typeof apiFetch>[1]): Promise<FittedEncoded> => {
 
-  return apiFetch<fittedGetFittedResponse>(getFittedGetFittedUrl(),
+  return apiFetch<FittedEncoded>(getFittedGetFittedUrl(),
   {
     ...options,
     method: 'GET'
@@ -13252,30 +9935,6 @@ export const fittedGetFitted = async ( options?: Parameters<typeof apiFetch>[1])
 
 
 
-export type fittedSetFittedResponse200 = {
-  data: FittedEncoded
-  status: 200
-}
-
-export type fittedSetFittedResponse404 = {
-  data: NozzleNotFoundEncoded | BedNotFoundEncoded
-  status: 404
-}
-
-export type fittedSetFittedResponse409 = {
-  data: NozzleRetiredEncoded | BedRetiredEncoded | NozzleDoesNotFitEncoded
-  status: 409
-}
-
-export type fittedSetFittedResponseSuccess = (fittedSetFittedResponse200) & {
-  headers: Headers;
-};
-export type fittedSetFittedResponseError = (fittedSetFittedResponse404 | fittedSetFittedResponse409) & {
-  headers: Headers;
-};
-
-export type fittedSetFittedResponse = (fittedSetFittedResponseSuccess | fittedSetFittedResponseError)
-
 export const getFittedSetFittedUrl = (position: 'left-nozzle' | 'right-nozzle' | 'bed',) => {
 
 
@@ -13285,9 +9944,9 @@ export const getFittedSetFittedUrl = (position: 'left-nozzle' | 'right-nozzle' |
 }
 
 export const fittedSetFitted = async (position: 'left-nozzle' | 'right-nozzle' | 'bed',
-    fittedSetFittedBody: FittedSetFittedBody, options?: Parameters<typeof apiFetch>[1]): Promise<fittedSetFittedResponse> => {
+    fittedSetFittedBody: FittedSetFittedBody, options?: Parameters<typeof apiFetch>[1]): Promise<FittedEncoded> => {
 
-  return apiFetch<fittedSetFittedResponse>(getFittedSetFittedUrl(position),
+  return apiFetch<FittedEncoded>(getFittedSetFittedUrl(position),
   {
     ...options,
     method: 'PUT',
@@ -13297,25 +9956,6 @@ export const fittedSetFitted = async (position: 'left-nozzle' | 'right-nozzle' |
 );}
 
 
-
-export type platesListPlatesResponse200 = {
-  data: ListedPlate[]
-  status: 200
-}
-
-export type platesListPlatesResponse404 = {
-  data: DesignNotFoundEncoded
-  status: 404
-}
-
-export type platesListPlatesResponseSuccess = (platesListPlatesResponse200) & {
-  headers: Headers;
-};
-export type platesListPlatesResponseError = (platesListPlatesResponse404) & {
-  headers: Headers;
-};
-
-export type platesListPlatesResponse = (platesListPlatesResponseSuccess | platesListPlatesResponseError)
 
 export const getPlatesListPlatesUrl = (params?: PlatesListPlatesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -13332,9 +9972,9 @@ export const getPlatesListPlatesUrl = (params?: PlatesListPlatesParams,) => {
   return stringifiedParams.length > 0 ? `/api/plates?${stringifiedParams}` : `/api/plates`
 }
 
-export const platesListPlates = async (params?: PlatesListPlatesParams, options?: Parameters<typeof apiFetch>[1]): Promise<platesListPlatesResponse> => {
+export const platesListPlates = async (params?: PlatesListPlatesParams, options?: Parameters<typeof apiFetch>[1]): Promise<ListedPlate[]> => {
 
-  return apiFetch<platesListPlatesResponse>(getPlatesListPlatesUrl(params),
+  return apiFetch<ListedPlate[]>(getPlatesListPlatesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -13345,35 +9985,6 @@ export const platesListPlates = async (params?: PlatesListPlatesParams, options?
 
 
 
-export type platesCreatePlateResponse201 = {
-  data: PlateRecord
-  status: 201
-}
-
-export type platesCreatePlateResponse404 = {
-  data: DesignNotFoundEncoded | ProductNotFoundEncoded | FilamentNotFoundEncoded
-  status: 404
-}
-
-export type platesCreatePlateResponse409 = {
-  data: DuplicatePlateNameEncoded
-  status: 409
-}
-
-export type platesCreatePlateResponse422 = {
-  data: PlateSetQuantityMismatchEncoded
-  status: 422
-}
-
-export type platesCreatePlateResponseSuccess = (platesCreatePlateResponse201) & {
-  headers: Headers;
-};
-export type platesCreatePlateResponseError = (platesCreatePlateResponse404 | platesCreatePlateResponse409 | platesCreatePlateResponse422) & {
-  headers: Headers;
-};
-
-export type platesCreatePlateResponse = (platesCreatePlateResponseSuccess | platesCreatePlateResponseError)
-
 export const getPlatesCreatePlateUrl = () => {
 
 
@@ -13382,9 +9993,9 @@ export const getPlatesCreatePlateUrl = () => {
   return `/api/plates`
 }
 
-export const platesCreatePlate = async (platesCreatePlateBody: PlatesCreatePlateBody, options?: Parameters<typeof apiFetch>[1]): Promise<platesCreatePlateResponse> => {
+export const platesCreatePlate = async (platesCreatePlateBody: PlatesCreatePlateBody, options?: Parameters<typeof apiFetch>[1]): Promise<PlateRecord> => {
 
-  return apiFetch<platesCreatePlateResponse>(getPlatesCreatePlateUrl(),
+  return apiFetch<PlateRecord>(getPlatesCreatePlateUrl(),
   {
     ...options,
     method: 'POST',
@@ -13395,35 +10006,6 @@ export const platesCreatePlate = async (platesCreatePlateBody: PlatesCreatePlate
 
 
 
-export type platesUpdatePlateResponse200 = {
-  data: PlateRecord
-  status: 200
-}
-
-export type platesUpdatePlateResponse404 = {
-  data: PlateNotFoundEncoded | ProductNotFoundEncoded | FilamentNotFoundEncoded
-  status: 404
-}
-
-export type platesUpdatePlateResponse409 = {
-  data: DuplicatePlateNameEncoded | PlateHasPrintJobsEncoded
-  status: 409
-}
-
-export type platesUpdatePlateResponse422 = {
-  data: PlateSetQuantityMismatchEncoded
-  status: 422
-}
-
-export type platesUpdatePlateResponseSuccess = (platesUpdatePlateResponse200) & {
-  headers: Headers;
-};
-export type platesUpdatePlateResponseError = (platesUpdatePlateResponse404 | platesUpdatePlateResponse409 | platesUpdatePlateResponse422) & {
-  headers: Headers;
-};
-
-export type platesUpdatePlateResponse = (platesUpdatePlateResponseSuccess | platesUpdatePlateResponseError)
-
 export const getPlatesUpdatePlateUrl = (id: string,) => {
 
 
@@ -13433,9 +10015,9 @@ export const getPlatesUpdatePlateUrl = (id: string,) => {
 }
 
 export const platesUpdatePlate = async (id: string,
-    platesUpdatePlateBody: PlatesUpdatePlateBody, options?: Parameters<typeof apiFetch>[1]): Promise<platesUpdatePlateResponse> => {
+    platesUpdatePlateBody: PlatesUpdatePlateBody, options?: Parameters<typeof apiFetch>[1]): Promise<PlateRecord> => {
 
-  return apiFetch<platesUpdatePlateResponse>(getPlatesUpdatePlateUrl(id),
+  return apiFetch<PlateRecord>(getPlatesUpdatePlateUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -13446,30 +10028,6 @@ export const platesUpdatePlate = async (id: string,
 
 
 
-export type platesDeletePlateResponse200 = {
-  data: PlateRecord
-  status: 200
-}
-
-export type platesDeletePlateResponse404 = {
-  data: PlateNotFoundEncoded
-  status: 404
-}
-
-export type platesDeletePlateResponse409 = {
-  data: PlateInUseEncoded
-  status: 409
-}
-
-export type platesDeletePlateResponseSuccess = (platesDeletePlateResponse200) & {
-  headers: Headers;
-};
-export type platesDeletePlateResponseError = (platesDeletePlateResponse404 | platesDeletePlateResponse409) & {
-  headers: Headers;
-};
-
-export type platesDeletePlateResponse = (platesDeletePlateResponseSuccess | platesDeletePlateResponseError)
-
 export const getPlatesDeletePlateUrl = (id: string,) => {
 
 
@@ -13478,9 +10036,9 @@ export const getPlatesDeletePlateUrl = (id: string,) => {
   return `/api/plates/${id}`
 }
 
-export const platesDeletePlate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<platesDeletePlateResponse> => {
+export const platesDeletePlate = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PlateRecord> => {
 
-  return apiFetch<platesDeletePlateResponse>(getPlatesDeletePlateUrl(id),
+  return apiFetch<PlateRecord>(getPlatesDeletePlateUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -13490,35 +10048,6 @@ export const platesDeletePlate = async (id: string, options?: Parameters<typeof 
 );}
 
 
-
-export type slicedFilesPutPlateSlicedFileResponse200 = {
-  data: StoredSlicedFileEncoded
-  status: 200
-}
-
-export type slicedFilesPutPlateSlicedFileResponse404 = {
-  data: PlateNotFoundEncoded
-  status: 404
-}
-
-export type slicedFilesPutPlateSlicedFileResponse413 = {
-  data: SlicedFileTooLargeEncoded
-  status: 413
-}
-
-export type slicedFilesPutPlateSlicedFileResponse415 = {
-  data: UnsupportedSlicedFileEncoded
-  status: 415
-}
-
-export type slicedFilesPutPlateSlicedFileResponseSuccess = (slicedFilesPutPlateSlicedFileResponse200) & {
-  headers: Headers;
-};
-export type slicedFilesPutPlateSlicedFileResponseError = (slicedFilesPutPlateSlicedFileResponse404 | slicedFilesPutPlateSlicedFileResponse413 | slicedFilesPutPlateSlicedFileResponse415) & {
-  headers: Headers;
-};
-
-export type slicedFilesPutPlateSlicedFileResponse = (slicedFilesPutPlateSlicedFileResponseSuccess | slicedFilesPutPlateSlicedFileResponseError)
 
 export const getSlicedFilesPutPlateSlicedFileUrl = (id: string,
     params?: SlicedFilesPutPlateSlicedFileParams,) => {
@@ -13538,9 +10067,9 @@ export const getSlicedFilesPutPlateSlicedFileUrl = (id: string,
 
 export const slicedFilesPutPlateSlicedFile = async (id: string,
     slicedFilesPutPlateSlicedFileBody: Blob,
-    params?: SlicedFilesPutPlateSlicedFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesPutPlateSlicedFileResponse> => {
+    params?: SlicedFilesPutPlateSlicedFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<StoredSlicedFileEncoded> => {
 
-  return apiFetch<slicedFilesPutPlateSlicedFileResponse>(getSlicedFilesPutPlateSlicedFileUrl(id,params),
+  return apiFetch<StoredSlicedFileEncoded>(getSlicedFilesPutPlateSlicedFileUrl(id,params),
   {
     ...options,
     method: 'PUT',
@@ -13551,25 +10080,6 @@ export const slicedFilesPutPlateSlicedFile = async (id: string,
 
 
 
-export type slicedFilesListPlateSlicedFilesResponse200 = {
-  data: SlicedFileInfoEncoded[]
-  status: 200
-}
-
-export type slicedFilesListPlateSlicedFilesResponse404 = {
-  data: PlateNotFoundEncoded
-  status: 404
-}
-
-export type slicedFilesListPlateSlicedFilesResponseSuccess = (slicedFilesListPlateSlicedFilesResponse200) & {
-  headers: Headers;
-};
-export type slicedFilesListPlateSlicedFilesResponseError = (slicedFilesListPlateSlicedFilesResponse404) & {
-  headers: Headers;
-};
-
-export type slicedFilesListPlateSlicedFilesResponse = (slicedFilesListPlateSlicedFilesResponseSuccess | slicedFilesListPlateSlicedFilesResponseError)
-
 export const getSlicedFilesListPlateSlicedFilesUrl = (id: string,) => {
 
 
@@ -13578,9 +10088,9 @@ export const getSlicedFilesListPlateSlicedFilesUrl = (id: string,) => {
   return `/api/plates/${id}/sliced-files`
 }
 
-export const slicedFilesListPlateSlicedFiles = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesListPlateSlicedFilesResponse> => {
+export const slicedFilesListPlateSlicedFiles = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<SlicedFileInfoEncoded[]> => {
 
-  return apiFetch<slicedFilesListPlateSlicedFilesResponse>(getSlicedFilesListPlateSlicedFilesUrl(id),
+  return apiFetch<SlicedFileInfoEncoded[]>(getSlicedFilesListPlateSlicedFilesUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13590,25 +10100,6 @@ export const slicedFilesListPlateSlicedFiles = async (id: string, options?: Para
 );}
 
 
-
-export type slicedFilesGetSlicedFileResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type slicedFilesGetSlicedFileResponse404 = {
-  data: SlicedFileNotFoundEncoded
-  status: 404
-}
-
-export type slicedFilesGetSlicedFileResponseSuccess = (slicedFilesGetSlicedFileResponse200) & {
-  headers: Headers;
-};
-export type slicedFilesGetSlicedFileResponseError = (slicedFilesGetSlicedFileResponse404) & {
-  headers: Headers;
-};
-
-export type slicedFilesGetSlicedFileResponse = (slicedFilesGetSlicedFileResponseSuccess | slicedFilesGetSlicedFileResponseError)
 
 export const getSlicedFilesGetSlicedFileUrl = (id: string,) => {
 
@@ -13618,9 +10109,9 @@ export const getSlicedFilesGetSlicedFileUrl = (id: string,) => {
   return `/api/sliced-files/${id}`
 }
 
-export const slicedFilesGetSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesGetSlicedFileResponse> => {
+export const slicedFilesGetSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<slicedFilesGetSlicedFileResponse>(getSlicedFilesGetSlicedFileUrl(id),
+  return apiFetch<Blob>(getSlicedFilesGetSlicedFileUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13630,18 +10121,6 @@ export const slicedFilesGetSlicedFile = async (id: string, options?: Parameters<
 );}
 
 
-
-export type slicedFilesGetPrintJobSlicedFileResponse200 = {
-  data: SlicedFileInfoEncoded | null
-  status: 200
-}
-
-export type slicedFilesGetPrintJobSlicedFileResponseSuccess = (slicedFilesGetPrintJobSlicedFileResponse200) & {
-  headers: Headers;
-};
-;
-
-export type slicedFilesGetPrintJobSlicedFileResponse = (slicedFilesGetPrintJobSlicedFileResponseSuccess)
 
 export const getSlicedFilesGetPrintJobSlicedFileUrl = (id: string,) => {
 
@@ -13651,9 +10130,9 @@ export const getSlicedFilesGetPrintJobSlicedFileUrl = (id: string,) => {
   return `/api/print-jobs/${id}/sliced-file`
 }
 
-export const slicedFilesGetPrintJobSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<slicedFilesGetPrintJobSlicedFileResponse> => {
+export const slicedFilesGetPrintJobSlicedFile = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<SlicedFileInfoEncoded | null> => {
 
-  return apiFetch<slicedFilesGetPrintJobSlicedFileResponse>(getSlicedFilesGetPrintJobSlicedFileUrl(id),
+  return apiFetch<SlicedFileInfoEncoded | null>(getSlicedFilesGetPrintJobSlicedFileUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13663,18 +10142,6 @@ export const slicedFilesGetPrintJobSlicedFile = async (id: string, options?: Par
 );}
 
 
-
-export type actionsListActionsResponse200 = {
-  data: ActionEncoded[]
-  status: 200
-}
-
-export type actionsListActionsResponseSuccess = (actionsListActionsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type actionsListActionsResponse = (actionsListActionsResponseSuccess)
 
 export const getActionsListActionsUrl = (params?: ActionsListActionsParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -13697,9 +10164,9 @@ export const getActionsListActionsUrl = (params?: ActionsListActionsParams,) => 
   return stringifiedParams.length > 0 ? `/api/actions?${stringifiedParams}` : `/api/actions`
 }
 
-export const actionsListActions = async (params?: ActionsListActionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<actionsListActionsResponse> => {
+export const actionsListActions = async (params?: ActionsListActionsParams, options?: Parameters<typeof apiFetch>[1]): Promise<ActionEncoded[]> => {
 
-  return apiFetch<actionsListActionsResponse>(getActionsListActionsUrl(params),
+  return apiFetch<ActionEncoded[]>(getActionsListActionsUrl(params),
   {
     ...options,
     method: 'GET'
@@ -13709,30 +10176,6 @@ export const actionsListActions = async (params?: ActionsListActionsParams, opti
 );}
 
 
-
-export type actionsRetryActionResponse200 = {
-  data: ActionEncoded
-  status: 200
-}
-
-export type actionsRetryActionResponse404 = {
-  data: ActionNotFoundEncoded
-  status: 404
-}
-
-export type actionsRetryActionResponse409 = {
-  data: ActionCannotChangeEncoded
-  status: 409
-}
-
-export type actionsRetryActionResponseSuccess = (actionsRetryActionResponse200) & {
-  headers: Headers;
-};
-export type actionsRetryActionResponseError = (actionsRetryActionResponse404 | actionsRetryActionResponse409) & {
-  headers: Headers;
-};
-
-export type actionsRetryActionResponse = (actionsRetryActionResponseSuccess | actionsRetryActionResponseError)
 
 export const getActionsRetryActionUrl = (id: string,) => {
 
@@ -13742,9 +10185,9 @@ export const getActionsRetryActionUrl = (id: string,) => {
   return `/api/actions/${id}/retry`
 }
 
-export const actionsRetryAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsRetryActionResponse> => {
+export const actionsRetryAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ActionEncoded> => {
 
-  return apiFetch<actionsRetryActionResponse>(getActionsRetryActionUrl(id),
+  return apiFetch<ActionEncoded>(getActionsRetryActionUrl(id),
   {
     ...options,
     method: 'POST'
@@ -13754,30 +10197,6 @@ export const actionsRetryAction = async (id: string, options?: Parameters<typeof
 );}
 
 
-
-export type actionsSkipActionResponse200 = {
-  data: ActionEncoded
-  status: 200
-}
-
-export type actionsSkipActionResponse404 = {
-  data: ActionNotFoundEncoded
-  status: 404
-}
-
-export type actionsSkipActionResponse409 = {
-  data: ActionCannotChangeEncoded
-  status: 409
-}
-
-export type actionsSkipActionResponseSuccess = (actionsSkipActionResponse200) & {
-  headers: Headers;
-};
-export type actionsSkipActionResponseError = (actionsSkipActionResponse404 | actionsSkipActionResponse409) & {
-  headers: Headers;
-};
-
-export type actionsSkipActionResponse = (actionsSkipActionResponseSuccess | actionsSkipActionResponseError)
 
 export const getActionsSkipActionUrl = (id: string,) => {
 
@@ -13787,9 +10206,9 @@ export const getActionsSkipActionUrl = (id: string,) => {
   return `/api/actions/${id}/skip`
 }
 
-export const actionsSkipAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsSkipActionResponse> => {
+export const actionsSkipAction = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ActionEncoded> => {
 
-  return apiFetch<actionsSkipActionResponse>(getActionsSkipActionUrl(id),
+  return apiFetch<ActionEncoded>(getActionsSkipActionUrl(id),
   {
     ...options,
     method: 'POST'
@@ -13800,18 +10219,6 @@ export const actionsSkipAction = async (id: string, options?: Parameters<typeof 
 
 
 
-export type actionsListPrintEventsResponse200 = {
-  data: PrintEventEncoded[]
-  status: 200
-}
-
-export type actionsListPrintEventsResponseSuccess = (actionsListPrintEventsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type actionsListPrintEventsResponse = (actionsListPrintEventsResponseSuccess)
-
 export const getActionsListPrintEventsUrl = (id: string,) => {
 
 
@@ -13820,9 +10227,9 @@ export const getActionsListPrintEventsUrl = (id: string,) => {
   return `/api/print-jobs/${id}/events`
 }
 
-export const actionsListPrintEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<actionsListPrintEventsResponse> => {
+export const actionsListPrintEvents = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PrintEventEncoded[]> => {
 
-  return apiFetch<actionsListPrintEventsResponse>(getActionsListPrintEventsUrl(id),
+  return apiFetch<PrintEventEncoded[]>(getActionsListPrintEventsUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13832,25 +10239,6 @@ export const actionsListPrintEvents = async (id: string, options?: Parameters<ty
 );}
 
 
-
-export type plateVersionsListPlateVersionsResponse200 = {
-  data: PlateVersionEncoded[]
-  status: 200
-}
-
-export type plateVersionsListPlateVersionsResponse404 = {
-  data: PlateNotFoundEncoded
-  status: 404
-}
-
-export type plateVersionsListPlateVersionsResponseSuccess = (plateVersionsListPlateVersionsResponse200) & {
-  headers: Headers;
-};
-export type plateVersionsListPlateVersionsResponseError = (plateVersionsListPlateVersionsResponse404) & {
-  headers: Headers;
-};
-
-export type plateVersionsListPlateVersionsResponse = (plateVersionsListPlateVersionsResponseSuccess | plateVersionsListPlateVersionsResponseError)
 
 export const getPlateVersionsListPlateVersionsUrl = (id: string,) => {
 
@@ -13860,9 +10248,9 @@ export const getPlateVersionsListPlateVersionsUrl = (id: string,) => {
   return `/api/plates/${id}/versions`
 }
 
-export const plateVersionsListPlateVersions = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsListPlateVersionsResponse> => {
+export const plateVersionsListPlateVersions = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PlateVersionEncoded[]> => {
 
-  return apiFetch<plateVersionsListPlateVersionsResponse>(getPlateVersionsListPlateVersionsUrl(id),
+  return apiFetch<PlateVersionEncoded[]>(getPlateVersionsListPlateVersionsUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13872,25 +10260,6 @@ export const plateVersionsListPlateVersions = async (id: string, options?: Param
 );}
 
 
-
-export type plateVersionsGetPlateVersionPictureResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type plateVersionsGetPlateVersionPictureResponse404 = {
-  data: PlateVersionNotFoundEncoded | PlateVersionPictureNotFoundEncoded
-  status: 404
-}
-
-export type plateVersionsGetPlateVersionPictureResponseSuccess = (plateVersionsGetPlateVersionPictureResponse200) & {
-  headers: Headers;
-};
-export type plateVersionsGetPlateVersionPictureResponseError = (plateVersionsGetPlateVersionPictureResponse404) & {
-  headers: Headers;
-};
-
-export type plateVersionsGetPlateVersionPictureResponse = (plateVersionsGetPlateVersionPictureResponseSuccess | plateVersionsGetPlateVersionPictureResponseError)
 
 export const getPlateVersionsGetPlateVersionPictureUrl = (id: string,) => {
 
@@ -13900,9 +10269,9 @@ export const getPlateVersionsGetPlateVersionPictureUrl = (id: string,) => {
   return `/api/plate-versions/${id}/picture`
 }
 
-export const plateVersionsGetPlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsGetPlateVersionPictureResponse> => {
+export const plateVersionsGetPlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<plateVersionsGetPlateVersionPictureResponse>(getPlateVersionsGetPlateVersionPictureUrl(id),
+  return apiFetch<Blob>(getPlateVersionsGetPlateVersionPictureUrl(id),
   {
     ...options,
     method: 'GET'
@@ -13912,35 +10281,6 @@ export const plateVersionsGetPlateVersionPicture = async (id: string, options?: 
 );}
 
 
-
-export type plateVersionsPutPlateVersionPictureResponse200 = {
-  data: PlateVersionEncoded
-  status: 200
-}
-
-export type plateVersionsPutPlateVersionPictureResponse404 = {
-  data: PlateVersionNotFoundEncoded
-  status: 404
-}
-
-export type plateVersionsPutPlateVersionPictureResponse413 = {
-  data: PictureTooLargeEncoded
-  status: 413
-}
-
-export type plateVersionsPutPlateVersionPictureResponse415 = {
-  data: UnsupportedPictureEncoded
-  status: 415
-}
-
-export type plateVersionsPutPlateVersionPictureResponseSuccess = (plateVersionsPutPlateVersionPictureResponse200) & {
-  headers: Headers;
-};
-export type plateVersionsPutPlateVersionPictureResponseError = (plateVersionsPutPlateVersionPictureResponse404 | plateVersionsPutPlateVersionPictureResponse413 | plateVersionsPutPlateVersionPictureResponse415) & {
-  headers: Headers;
-};
-
-export type plateVersionsPutPlateVersionPictureResponse = (plateVersionsPutPlateVersionPictureResponseSuccess | plateVersionsPutPlateVersionPictureResponseError)
 
 export const getPlateVersionsPutPlateVersionPictureUrl = (id: string,) => {
 
@@ -13951,9 +10291,9 @@ export const getPlateVersionsPutPlateVersionPictureUrl = (id: string,) => {
 }
 
 export const plateVersionsPutPlateVersionPicture = async (id: string,
-    plateVersionsPutPlateVersionPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsPutPlateVersionPictureResponse> => {
+    plateVersionsPutPlateVersionPictureBody: Blob, options?: Parameters<typeof apiFetch>[1]): Promise<PlateVersionEncoded> => {
 
-  return apiFetch<plateVersionsPutPlateVersionPictureResponse>(getPlateVersionsPutPlateVersionPictureUrl(id),
+  return apiFetch<PlateVersionEncoded>(getPlateVersionsPutPlateVersionPictureUrl(id),
   {
     ...options,
     method: 'PUT',
@@ -13964,25 +10304,6 @@ export const plateVersionsPutPlateVersionPicture = async (id: string,
 
 
 
-export type plateVersionsDeletePlateVersionPictureResponse200 = {
-  data: PlateVersionEncoded
-  status: 200
-}
-
-export type plateVersionsDeletePlateVersionPictureResponse404 = {
-  data: PlateVersionNotFoundEncoded | PlateVersionPictureNotFoundEncoded
-  status: 404
-}
-
-export type plateVersionsDeletePlateVersionPictureResponseSuccess = (plateVersionsDeletePlateVersionPictureResponse200) & {
-  headers: Headers;
-};
-export type plateVersionsDeletePlateVersionPictureResponseError = (plateVersionsDeletePlateVersionPictureResponse404) & {
-  headers: Headers;
-};
-
-export type plateVersionsDeletePlateVersionPictureResponse = (plateVersionsDeletePlateVersionPictureResponseSuccess | plateVersionsDeletePlateVersionPictureResponseError)
-
 export const getPlateVersionsDeletePlateVersionPictureUrl = (id: string,) => {
 
 
@@ -13991,9 +10312,9 @@ export const getPlateVersionsDeletePlateVersionPictureUrl = (id: string,) => {
   return `/api/plate-versions/${id}/picture`
 }
 
-export const plateVersionsDeletePlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<plateVersionsDeletePlateVersionPictureResponse> => {
+export const plateVersionsDeletePlateVersionPicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<PlateVersionEncoded> => {
 
-  return apiFetch<plateVersionsDeletePlateVersionPictureResponse>(getPlateVersionsDeletePlateVersionPictureUrl(id),
+  return apiFetch<PlateVersionEncoded>(getPlateVersionsDeletePlateVersionPictureUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -14004,18 +10325,6 @@ export const plateVersionsDeletePlateVersionPicture = async (id: string, options
 
 
 
-export type queueListQueueResponse200 = {
-  data: QueuedEntry[]
-  status: 200
-}
-
-export type queueListQueueResponseSuccess = (queueListQueueResponse200) & {
-  headers: Headers;
-};
-;
-
-export type queueListQueueResponse = (queueListQueueResponseSuccess)
-
 export const getQueueListQueueUrl = () => {
 
 
@@ -14024,9 +10333,9 @@ export const getQueueListQueueUrl = () => {
   return `/api/queue`
 }
 
-export const queueListQueue = async ( options?: Parameters<typeof apiFetch>[1]): Promise<queueListQueueResponse> => {
+export const queueListQueue = async ( options?: Parameters<typeof apiFetch>[1]): Promise<QueuedEntry[]> => {
 
-  return apiFetch<queueListQueueResponse>(getQueueListQueueUrl(),
+  return apiFetch<QueuedEntry[]>(getQueueListQueueUrl(),
   {
     ...options,
     method: 'GET'
@@ -14037,35 +10346,6 @@ export const queueListQueue = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 
-export type queueAddQueueEntryResponse201 = {
-  data: CheckedQueueEntry
-  status: 201
-}
-
-export type queueAddQueueEntryResponse404 = {
-  data: PlateNotFoundEncoded | OrderNotFoundEncoded
-  status: 404
-}
-
-export type queueAddQueueEntryResponse409 = {
-  data: PlateNotReadyEncoded
-  status: 409
-}
-
-export type queueAddQueueEntryResponse422 = {
-  data: DueDateSetByOrderEncoded
-  status: 422
-}
-
-export type queueAddQueueEntryResponseSuccess = (queueAddQueueEntryResponse201) & {
-  headers: Headers;
-};
-export type queueAddQueueEntryResponseError = (queueAddQueueEntryResponse404 | queueAddQueueEntryResponse409 | queueAddQueueEntryResponse422) & {
-  headers: Headers;
-};
-
-export type queueAddQueueEntryResponse = (queueAddQueueEntryResponseSuccess | queueAddQueueEntryResponseError)
-
 export const getQueueAddQueueEntryUrl = () => {
 
 
@@ -14074,9 +10354,9 @@ export const getQueueAddQueueEntryUrl = () => {
   return `/api/queue`
 }
 
-export const queueAddQueueEntry = async (queueAddQueueEntryBody: QueueAddQueueEntryBody, options?: Parameters<typeof apiFetch>[1]): Promise<queueAddQueueEntryResponse> => {
+export const queueAddQueueEntry = async (queueAddQueueEntryBody: QueueAddQueueEntryBody, options?: Parameters<typeof apiFetch>[1]): Promise<CheckedQueueEntry> => {
 
-  return apiFetch<queueAddQueueEntryResponse>(getQueueAddQueueEntryUrl(),
+  return apiFetch<CheckedQueueEntry>(getQueueAddQueueEntryUrl(),
   {
     ...options,
     method: 'POST',
@@ -14087,18 +10367,6 @@ export const queueAddQueueEntry = async (queueAddQueueEntryBody: QueueAddQueueEn
 
 
 
-export type queueListOwedPrintsResponse200 = {
-  data: QueueListOwedPrints200
-  status: 200
-}
-
-export type queueListOwedPrintsResponseSuccess = (queueListOwedPrintsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type queueListOwedPrintsResponse = (queueListOwedPrintsResponseSuccess)
-
 export const getQueueListOwedPrintsUrl = () => {
 
 
@@ -14107,9 +10375,9 @@ export const getQueueListOwedPrintsUrl = () => {
   return `/api/queue/owed`
 }
 
-export const queueListOwedPrints = async ( options?: Parameters<typeof apiFetch>[1]): Promise<queueListOwedPrintsResponse> => {
+export const queueListOwedPrints = async ( options?: Parameters<typeof apiFetch>[1]): Promise<QueueListOwedPrints200> => {
 
-  return apiFetch<queueListOwedPrintsResponse>(getQueueListOwedPrintsUrl(),
+  return apiFetch<QueueListOwedPrints200>(getQueueListOwedPrintsUrl(),
   {
     ...options,
     method: 'GET'
@@ -14120,18 +10388,6 @@ export const queueListOwedPrints = async ( options?: Parameters<typeof apiFetch>
 
 
 
-export type queuePlanQueueResponse200 = {
-  data: QueuePlanQueue200
-  status: 200
-}
-
-export type queuePlanQueueResponseSuccess = (queuePlanQueueResponse200) & {
-  headers: Headers;
-};
-;
-
-export type queuePlanQueueResponse = (queuePlanQueueResponseSuccess)
-
 export const getQueuePlanQueueUrl = () => {
 
 
@@ -14140,9 +10396,9 @@ export const getQueuePlanQueueUrl = () => {
   return `/api/queue/plan`
 }
 
-export const queuePlanQueue = async ( options?: Parameters<typeof apiFetch>[1]): Promise<queuePlanQueueResponse> => {
+export const queuePlanQueue = async ( options?: Parameters<typeof apiFetch>[1]): Promise<QueuePlanQueue200> => {
 
-  return apiFetch<queuePlanQueueResponse>(getQueuePlanQueueUrl(),
+  return apiFetch<QueuePlanQueue200>(getQueuePlanQueueUrl(),
   {
     ...options,
     method: 'POST'
@@ -14153,30 +10409,6 @@ export const queuePlanQueue = async ( options?: Parameters<typeof apiFetch>[1]):
 
 
 
-export type queueUpdateQueueEntryResponse200 = {
-  data: CheckedQueueEntry
-  status: 200
-}
-
-export type queueUpdateQueueEntryResponse404 = {
-  data: QueueEntryNotFoundEncoded
-  status: 404
-}
-
-export type queueUpdateQueueEntryResponse422 = {
-  data: DueDateSetByOrderEncoded
-  status: 422
-}
-
-export type queueUpdateQueueEntryResponseSuccess = (queueUpdateQueueEntryResponse200) & {
-  headers: Headers;
-};
-export type queueUpdateQueueEntryResponseError = (queueUpdateQueueEntryResponse404 | queueUpdateQueueEntryResponse422) & {
-  headers: Headers;
-};
-
-export type queueUpdateQueueEntryResponse = (queueUpdateQueueEntryResponseSuccess | queueUpdateQueueEntryResponseError)
-
 export const getQueueUpdateQueueEntryUrl = (id: string,) => {
 
 
@@ -14186,9 +10418,9 @@ export const getQueueUpdateQueueEntryUrl = (id: string,) => {
 }
 
 export const queueUpdateQueueEntry = async (id: string,
-    queueUpdateQueueEntryBody: QueueUpdateQueueEntryBody, options?: Parameters<typeof apiFetch>[1]): Promise<queueUpdateQueueEntryResponse> => {
+    queueUpdateQueueEntryBody: QueueUpdateQueueEntryBody, options?: Parameters<typeof apiFetch>[1]): Promise<CheckedQueueEntry> => {
 
-  return apiFetch<queueUpdateQueueEntryResponse>(getQueueUpdateQueueEntryUrl(id),
+  return apiFetch<CheckedQueueEntry>(getQueueUpdateQueueEntryUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -14199,18 +10431,6 @@ export const queueUpdateQueueEntry = async (id: string,
 
 
 
-export type printerGetPrinterStatusResponse200 = {
-  data: LivePrinterStatus
-  status: 200
-}
-
-export type printerGetPrinterStatusResponseSuccess = (printerGetPrinterStatusResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerGetPrinterStatusResponse = (printerGetPrinterStatusResponseSuccess)
-
 export const getPrinterGetPrinterStatusUrl = () => {
 
 
@@ -14219,9 +10439,9 @@ export const getPrinterGetPrinterStatusUrl = () => {
   return `/api/printer/status`
 }
 
-export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterStatusResponse> => {
+export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<LivePrinterStatus> => {
 
-  return apiFetch<printerGetPrinterStatusResponse>(getPrinterGetPrinterStatusUrl(),
+  return apiFetch<LivePrinterStatus>(getPrinterGetPrinterStatusUrl(),
   {
     ...options,
     method: 'GET'
@@ -14231,18 +10451,6 @@ export const printerGetPrinterStatus = async ( options?: Parameters<typeof apiFe
 );}
 
 
-
-export type printerGetPrinterHistoryResponse200 = {
-  data: PrinterHistoryEncoded
-  status: 200
-}
-
-export type printerGetPrinterHistoryResponseSuccess = (printerGetPrinterHistoryResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerGetPrinterHistoryResponse = (printerGetPrinterHistoryResponseSuccess)
 
 export const getPrinterGetPrinterHistoryUrl = (params?: PrinterGetPrinterHistoryParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -14259,9 +10467,9 @@ export const getPrinterGetPrinterHistoryUrl = (params?: PrinterGetPrinterHistory
   return stringifiedParams.length > 0 ? `/api/printer/history?${stringifiedParams}` : `/api/printer/history`
 }
 
-export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterHistoryResponse> => {
+export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistoryParams, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterHistoryEncoded> => {
 
-  return apiFetch<printerGetPrinterHistoryResponse>(getPrinterGetPrinterHistoryUrl(params),
+  return apiFetch<PrinterHistoryEncoded>(getPrinterGetPrinterHistoryUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14271,18 +10479,6 @@ export const printerGetPrinterHistory = async (params?: PrinterGetPrinterHistory
 );}
 
 
-
-export type printerGetPrinterControlResponse200 = {
-  data: PrinterControlStatusEncoded
-  status: 200
-}
-
-export type printerGetPrinterControlResponseSuccess = (printerGetPrinterControlResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerGetPrinterControlResponse = (printerGetPrinterControlResponseSuccess)
 
 export const getPrinterGetPrinterControlUrl = () => {
 
@@ -14292,9 +10488,9 @@ export const getPrinterGetPrinterControlUrl = () => {
   return `/api/printer/control`
 }
 
-export const printerGetPrinterControl = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrinterControlResponse> => {
+export const printerGetPrinterControl = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrinterControlStatusEncoded> => {
 
-  return apiFetch<printerGetPrinterControlResponse>(getPrinterGetPrinterControlUrl(),
+  return apiFetch<PrinterControlStatusEncoded>(getPrinterGetPrinterControlUrl(),
   {
     ...options,
     method: 'GET'
@@ -14305,30 +10501,6 @@ export const printerGetPrinterControl = async ( options?: Parameters<typeof apiF
 
 
 
-export type printerPausePrintResponse200 = {
-  data: PrinterCommandEncoded
-  status: 200
-}
-
-export type printerPausePrintResponse409 = {
-  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
-  status: 409
-}
-
-export type printerPausePrintResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type printerPausePrintResponseSuccess = (printerPausePrintResponse200) & {
-  headers: Headers;
-};
-export type printerPausePrintResponseError = (printerPausePrintResponse409 | printerPausePrintResponse503) & {
-  headers: Headers;
-};
-
-export type printerPausePrintResponse = (printerPausePrintResponseSuccess | printerPausePrintResponseError)
-
 export const getPrinterPausePrintUrl = () => {
 
 
@@ -14337,9 +10509,9 @@ export const getPrinterPausePrintUrl = () => {
   return `/api/printer/control/pause`
 }
 
-export const printerPausePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerPausePrintResponse> => {
+export const printerPausePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
 
-  return apiFetch<printerPausePrintResponse>(getPrinterPausePrintUrl(),
+  return apiFetch<PrinterCommandEncoded>(getPrinterPausePrintUrl(),
   {
     ...options,
     method: 'POST'
@@ -14349,30 +10521,6 @@ export const printerPausePrint = async ( options?: Parameters<typeof apiFetch>[1
 );}
 
 
-
-export type printerResumePrintResponse200 = {
-  data: PrinterCommandEncoded
-  status: 200
-}
-
-export type printerResumePrintResponse409 = {
-  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
-  status: 409
-}
-
-export type printerResumePrintResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type printerResumePrintResponseSuccess = (printerResumePrintResponse200) & {
-  headers: Headers;
-};
-export type printerResumePrintResponseError = (printerResumePrintResponse409 | printerResumePrintResponse503) & {
-  headers: Headers;
-};
-
-export type printerResumePrintResponse = (printerResumePrintResponseSuccess | printerResumePrintResponseError)
 
 export const getPrinterResumePrintUrl = () => {
 
@@ -14382,9 +10530,9 @@ export const getPrinterResumePrintUrl = () => {
   return `/api/printer/control/resume`
 }
 
-export const printerResumePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerResumePrintResponse> => {
+export const printerResumePrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
 
-  return apiFetch<printerResumePrintResponse>(getPrinterResumePrintUrl(),
+  return apiFetch<PrinterCommandEncoded>(getPrinterResumePrintUrl(),
   {
     ...options,
     method: 'POST'
@@ -14394,30 +10542,6 @@ export const printerResumePrint = async ( options?: Parameters<typeof apiFetch>[
 );}
 
 
-
-export type printerStopPrintResponse200 = {
-  data: PrinterCommandEncoded
-  status: 200
-}
-
-export type printerStopPrintResponse409 = {
-  data: PrinterCommandWaitingEncoded | PrinterCommandNotAllowedEncoded
-  status: 409
-}
-
-export type printerStopPrintResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type printerStopPrintResponseSuccess = (printerStopPrintResponse200) & {
-  headers: Headers;
-};
-export type printerStopPrintResponseError = (printerStopPrintResponse409 | printerStopPrintResponse503) & {
-  headers: Headers;
-};
-
-export type printerStopPrintResponse = (printerStopPrintResponseSuccess | printerStopPrintResponseError)
 
 export const getPrinterStopPrintUrl = () => {
 
@@ -14427,9 +10551,9 @@ export const getPrinterStopPrintUrl = () => {
   return `/api/printer/control/stop`
 }
 
-export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerStopPrintResponse> => {
+export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
 
-  return apiFetch<printerStopPrintResponse>(getPrinterStopPrintUrl(),
+  return apiFetch<PrinterCommandEncoded>(getPrinterStopPrintUrl(),
   {
     ...options,
     method: 'POST'
@@ -14440,35 +10564,6 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
 
 
 
-export type printerStartPrintResponse200 = {
-  data: PrintStartEncoded
-  status: 200
-}
-
-export type printerStartPrintResponse404 = {
-  data: QueueEntryNotFoundEncoded
-  status: 404
-}
-
-export type printerStartPrintResponse409 = {
-  data: PrintStartRefusedEncoded
-  status: 409
-}
-
-export type printerStartPrintResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type printerStartPrintResponseSuccess = (printerStartPrintResponse200) & {
-  headers: Headers;
-};
-export type printerStartPrintResponseError = (printerStartPrintResponse404 | printerStartPrintResponse409 | printerStartPrintResponse503) & {
-  headers: Headers;
-};
-
-export type printerStartPrintResponse = (printerStartPrintResponseSuccess | printerStartPrintResponseError)
-
 export const getPrinterStartPrintUrl = () => {
 
 
@@ -14477,9 +10572,9 @@ export const getPrinterStartPrintUrl = () => {
   return `/api/printer/start`
 }
 
-export const printerStartPrint = async (printerStartPrintBody: PrinterStartPrintBody, options?: Parameters<typeof apiFetch>[1]): Promise<printerStartPrintResponse> => {
+export const printerStartPrint = async (printerStartPrintBody: PrinterStartPrintBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrintStartEncoded> => {
 
-  return apiFetch<printerStartPrintResponse>(getPrinterStartPrintUrl(),
+  return apiFetch<PrintStartEncoded>(getPrinterStartPrintUrl(),
   {
     ...options,
     method: 'POST',
@@ -14490,18 +10585,6 @@ export const printerStartPrint = async (printerStartPrintBody: PrinterStartPrint
 
 
 
-export type printerGetPrintStartResponse200 = {
-  data: PrintStartEncoded | null
-  status: 200
-}
-
-export type printerGetPrintStartResponseSuccess = (printerGetPrintStartResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerGetPrintStartResponse = (printerGetPrintStartResponseSuccess)
-
 export const getPrinterGetPrintStartUrl = () => {
 
 
@@ -14510,9 +10593,9 @@ export const getPrinterGetPrintStartUrl = () => {
   return `/api/printer/start`
 }
 
-export const printerGetPrintStart = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPrintStartResponse> => {
+export const printerGetPrintStart = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PrintStartEncoded | null> => {
 
-  return apiFetch<printerGetPrintStartResponse>(getPrinterGetPrintStartUrl(),
+  return apiFetch<PrintStartEncoded | null>(getPrinterGetPrintStartUrl(),
   {
     ...options,
     method: 'GET'
@@ -14522,18 +10605,6 @@ export const printerGetPrintStart = async ( options?: Parameters<typeof apiFetch
 );}
 
 
-
-export type printerGetPlateClearanceResponse200 = {
-  data: PlateClearanceEncoded
-  status: 200
-}
-
-export type printerGetPlateClearanceResponseSuccess = (printerGetPlateClearanceResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerGetPlateClearanceResponse = (printerGetPlateClearanceResponseSuccess)
 
 export const getPrinterGetPlateClearanceUrl = () => {
 
@@ -14543,9 +10614,9 @@ export const getPrinterGetPlateClearanceUrl = () => {
   return `/api/printer/plate`
 }
 
-export const printerGetPlateClearance = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerGetPlateClearanceResponse> => {
+export const printerGetPlateClearance = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateClearanceEncoded> => {
 
-  return apiFetch<printerGetPlateClearanceResponse>(getPrinterGetPlateClearanceUrl(),
+  return apiFetch<PlateClearanceEncoded>(getPrinterGetPlateClearanceUrl(),
   {
     ...options,
     method: 'GET'
@@ -14556,18 +10627,6 @@ export const printerGetPlateClearance = async ( options?: Parameters<typeof apiF
 
 
 
-export type printerClearPlateResponse200 = {
-  data: PlateClearanceEncoded
-  status: 200
-}
-
-export type printerClearPlateResponseSuccess = (printerClearPlateResponse200) & {
-  headers: Headers;
-};
-;
-
-export type printerClearPlateResponse = (printerClearPlateResponseSuccess)
-
 export const getPrinterClearPlateUrl = () => {
 
 
@@ -14576,9 +10635,9 @@ export const getPrinterClearPlateUrl = () => {
   return `/api/printer/plate/cleared`
 }
 
-export const printerClearPlate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerClearPlateResponse> => {
+export const printerClearPlate = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateClearanceEncoded> => {
 
-  return apiFetch<printerClearPlateResponse>(getPrinterClearPlateUrl(),
+  return apiFetch<PlateClearanceEncoded>(getPrinterClearPlateUrl(),
   {
     ...options,
     method: 'POST'
@@ -14588,25 +10647,6 @@ export const printerClearPlate = async ( options?: Parameters<typeof apiFetch>[1
 );}
 
 
-
-export type printerUndoPlateClearResponse200 = {
-  data: PlateClearanceEncoded
-  status: 200
-}
-
-export type printerUndoPlateClearResponse409 = {
-  data: PlateNotMarkedClearedEncoded
-  status: 409
-}
-
-export type printerUndoPlateClearResponseSuccess = (printerUndoPlateClearResponse200) & {
-  headers: Headers;
-};
-export type printerUndoPlateClearResponseError = (printerUndoPlateClearResponse409) & {
-  headers: Headers;
-};
-
-export type printerUndoPlateClearResponse = (printerUndoPlateClearResponseSuccess | printerUndoPlateClearResponseError)
 
 export const getPrinterUndoPlateClearUrl = () => {
 
@@ -14616,9 +10656,9 @@ export const getPrinterUndoPlateClearUrl = () => {
   return `/api/printer/plate/not-cleared`
 }
 
-export const printerUndoPlateClear = async ( options?: Parameters<typeof apiFetch>[1]): Promise<printerUndoPlateClearResponse> => {
+export const printerUndoPlateClear = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateClearanceEncoded> => {
 
-  return apiFetch<printerUndoPlateClearResponse>(getPrinterUndoPlateClearUrl(),
+  return apiFetch<PlateClearanceEncoded>(getPrinterUndoPlateClearUrl(),
   {
     ...options,
     method: 'POST'
@@ -14628,25 +10668,6 @@ export const printerUndoPlateClear = async ( options?: Parameters<typeof apiFetc
 );}
 
 
-
-export type printFilesGetPrintFileResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type printFilesGetPrintFileResponse404 = {
-  data: SlicedFileNotFoundEncoded
-  status: 404
-}
-
-export type printFilesGetPrintFileResponseSuccess = (printFilesGetPrintFileResponse200) & {
-  headers: Headers;
-};
-export type printFilesGetPrintFileResponseError = (printFilesGetPrintFileResponse404) & {
-  headers: Headers;
-};
-
-export type printFilesGetPrintFileResponse = (printFilesGetPrintFileResponseSuccess | printFilesGetPrintFileResponseError)
 
 export const getPrintFilesGetPrintFileUrl = (id: string,
     params: PrintFilesGetPrintFileParams,) => {
@@ -14665,9 +10686,9 @@ export const getPrintFilesGetPrintFileUrl = (id: string,
 }
 
 export const printFilesGetPrintFile = async (id: string,
-    params: PrintFilesGetPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<printFilesGetPrintFileResponse> => {
+    params: PrintFilesGetPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<printFilesGetPrintFileResponse>(getPrintFilesGetPrintFileUrl(id,params),
+  return apiFetch<Blob>(getPrintFilesGetPrintFileUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -14678,30 +10699,6 @@ export const printFilesGetPrintFile = async (id: string,
 
 
 
-export type studioImportStudioPresetsResponse200 = {
-  data: StudioJobEncoded
-  status: 200
-}
-
-export type studioImportStudioPresetsResponse409 = {
-  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
-  status: 409
-}
-
-export type studioImportStudioPresetsResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type studioImportStudioPresetsResponseSuccess = (studioImportStudioPresetsResponse200) & {
-  headers: Headers;
-};
-export type studioImportStudioPresetsResponseError = (studioImportStudioPresetsResponse409 | studioImportStudioPresetsResponse503) & {
-  headers: Headers;
-};
-
-export type studioImportStudioPresetsResponse = (studioImportStudioPresetsResponseSuccess | studioImportStudioPresetsResponseError)
-
 export const getStudioImportStudioPresetsUrl = () => {
 
 
@@ -14710,9 +10707,9 @@ export const getStudioImportStudioPresetsUrl = () => {
   return `/api/studio/presets/import`
 }
 
-export const studioImportStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioImportStudioPresetsResponse> => {
+export const studioImportStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded> => {
 
-  return apiFetch<studioImportStudioPresetsResponse>(getStudioImportStudioPresetsUrl(),
+  return apiFetch<StudioJobEncoded>(getStudioImportStudioPresetsUrl(),
   {
     ...options,
     method: 'POST'
@@ -14723,30 +10720,6 @@ export const studioImportStudioPresets = async ( options?: Parameters<typeof api
 
 
 
-export type studioDeleteStudioPresetsResponse200 = {
-  data: StudioJobEncoded
-  status: 200
-}
-
-export type studioDeleteStudioPresetsResponse409 = {
-  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
-  status: 409
-}
-
-export type studioDeleteStudioPresetsResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type studioDeleteStudioPresetsResponseSuccess = (studioDeleteStudioPresetsResponse200) & {
-  headers: Headers;
-};
-export type studioDeleteStudioPresetsResponseError = (studioDeleteStudioPresetsResponse409 | studioDeleteStudioPresetsResponse503) & {
-  headers: Headers;
-};
-
-export type studioDeleteStudioPresetsResponse = (studioDeleteStudioPresetsResponseSuccess | studioDeleteStudioPresetsResponseError)
-
 export const getStudioDeleteStudioPresetsUrl = () => {
 
 
@@ -14755,9 +10728,9 @@ export const getStudioDeleteStudioPresetsUrl = () => {
   return `/api/studio/presets/delete`
 }
 
-export const studioDeleteStudioPresets = async (studioDeleteStudioPresetsBody: StudioDeleteStudioPresetsBody, options?: Parameters<typeof apiFetch>[1]): Promise<studioDeleteStudioPresetsResponse> => {
+export const studioDeleteStudioPresets = async (studioDeleteStudioPresetsBody: StudioDeleteStudioPresetsBody, options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded> => {
 
-  return apiFetch<studioDeleteStudioPresetsResponse>(getStudioDeleteStudioPresetsUrl(),
+  return apiFetch<StudioJobEncoded>(getStudioDeleteStudioPresetsUrl(),
   {
     ...options,
     method: 'POST',
@@ -14768,30 +10741,6 @@ export const studioDeleteStudioPresets = async (studioDeleteStudioPresetsBody: S
 
 
 
-export type studioSetStudioSlotResponse200 = {
-  data: StudioJobEncoded
-  status: 200
-}
-
-export type studioSetStudioSlotResponse409 = {
-  data: StudioJobWaitingEncoded | StudioJobRefusedEncoded
-  status: 409
-}
-
-export type studioSetStudioSlotResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type studioSetStudioSlotResponseSuccess = (studioSetStudioSlotResponse200) & {
-  headers: Headers;
-};
-export type studioSetStudioSlotResponseError = (studioSetStudioSlotResponse409 | studioSetStudioSlotResponse503) & {
-  headers: Headers;
-};
-
-export type studioSetStudioSlotResponse = (studioSetStudioSlotResponseSuccess | studioSetStudioSlotResponseError)
-
 export const getStudioSetStudioSlotUrl = () => {
 
 
@@ -14800,9 +10749,9 @@ export const getStudioSetStudioSlotUrl = () => {
   return `/api/studio/slots`
 }
 
-export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStudioSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<studioSetStudioSlotResponse> => {
+export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStudioSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded> => {
 
-  return apiFetch<studioSetStudioSlotResponse>(getStudioSetStudioSlotUrl(),
+  return apiFetch<StudioJobEncoded>(getStudioSetStudioSlotUrl(),
   {
     ...options,
     method: 'POST',
@@ -14813,18 +10762,6 @@ export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStud
 
 
 
-export type studioGetStudioJobResponse200 = {
-  data: StudioJobEncoded | null
-  status: 200
-}
-
-export type studioGetStudioJobResponseSuccess = (studioGetStudioJobResponse200) & {
-  headers: Headers;
-};
-;
-
-export type studioGetStudioJobResponse = (studioGetStudioJobResponseSuccess)
-
 export const getStudioGetStudioJobUrl = () => {
 
 
@@ -14833,9 +10770,9 @@ export const getStudioGetStudioJobUrl = () => {
   return `/api/studio/job`
 }
 
-export const studioGetStudioJob = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioGetStudioJobResponse> => {
+export const studioGetStudioJob = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded | null> => {
 
-  return apiFetch<studioGetStudioJobResponse>(getStudioGetStudioJobUrl(),
+  return apiFetch<StudioJobEncoded | null>(getStudioGetStudioJobUrl(),
   {
     ...options,
     method: 'GET'
@@ -14845,30 +10782,6 @@ export const studioGetStudioJob = async ( options?: Parameters<typeof apiFetch>[
 );}
 
 
-
-export type studioListStudioPresetsResponse200 = {
-  data: StudioPresetsEncoded
-  status: 200
-}
-
-export type studioListStudioPresetsResponse502 = {
-  data: StudioPresetsUnreadableEncoded
-  status: 502
-}
-
-export type studioListStudioPresetsResponse503 = {
-  data: PrinterControlNotSetUpEncoded
-  status: 503
-}
-
-export type studioListStudioPresetsResponseSuccess = (studioListStudioPresetsResponse200) & {
-  headers: Headers;
-};
-export type studioListStudioPresetsResponseError = (studioListStudioPresetsResponse502 | studioListStudioPresetsResponse503) & {
-  headers: Headers;
-};
-
-export type studioListStudioPresetsResponse = (studioListStudioPresetsResponseSuccess | studioListStudioPresetsResponseError)
 
 export const getStudioListStudioPresetsUrl = () => {
 
@@ -14878,9 +10791,9 @@ export const getStudioListStudioPresetsUrl = () => {
   return `/api/studio/presets`
 }
 
-export const studioListStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioListStudioPresetsResponse> => {
+export const studioListStudioPresets = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioPresetsEncoded> => {
 
-  return apiFetch<studioListStudioPresetsResponse>(getStudioListStudioPresetsUrl(),
+  return apiFetch<StudioPresetsEncoded>(getStudioListStudioPresetsUrl(),
   {
     ...options,
     method: 'GET'
@@ -14890,18 +10803,6 @@ export const studioListStudioPresets = async ( options?: Parameters<typeof apiFe
 );}
 
 
-
-export type studioGetPresetSyncStatusResponse200 = {
-  data: PresetSyncStatusEncoded | null
-  status: 200
-}
-
-export type studioGetPresetSyncStatusResponseSuccess = (studioGetPresetSyncStatusResponse200) & {
-  headers: Headers;
-};
-;
-
-export type studioGetPresetSyncStatusResponse = (studioGetPresetSyncStatusResponseSuccess)
 
 export const getStudioGetPresetSyncStatusUrl = () => {
 
@@ -14911,9 +10812,9 @@ export const getStudioGetPresetSyncStatusUrl = () => {
   return `/api/studio/presets/sync`
 }
 
-export const studioGetPresetSyncStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioGetPresetSyncStatusResponse> => {
+export const studioGetPresetSyncStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PresetSyncStatusEncoded | null> => {
 
-  return apiFetch<studioGetPresetSyncStatusResponse>(getStudioGetPresetSyncStatusUrl(),
+  return apiFetch<PresetSyncStatusEncoded | null>(getStudioGetPresetSyncStatusUrl(),
   {
     ...options,
     method: 'GET'
@@ -14924,18 +10825,6 @@ export const studioGetPresetSyncStatus = async ( options?: Parameters<typeof api
 
 
 
-export type studioSyncPresetsNowResponse200 = {
-  data: PresetSyncStatusEncoded | null
-  status: 200
-}
-
-export type studioSyncPresetsNowResponseSuccess = (studioSyncPresetsNowResponse200) & {
-  headers: Headers;
-};
-;
-
-export type studioSyncPresetsNowResponse = (studioSyncPresetsNowResponseSuccess)
-
 export const getStudioSyncPresetsNowUrl = () => {
 
 
@@ -14944,9 +10833,9 @@ export const getStudioSyncPresetsNowUrl = () => {
   return `/api/studio/presets/sync`
 }
 
-export const studioSyncPresetsNow = async ( options?: Parameters<typeof apiFetch>[1]): Promise<studioSyncPresetsNowResponse> => {
+export const studioSyncPresetsNow = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PresetSyncStatusEncoded | null> => {
 
-  return apiFetch<studioSyncPresetsNowResponse>(getStudioSyncPresetsNowUrl(),
+  return apiFetch<PresetSyncStatusEncoded | null>(getStudioSyncPresetsNowUrl(),
   {
     ...options,
     method: 'POST'
@@ -14957,19 +10846,7 @@ export const studioSyncPresetsNow = async ( options?: Parameters<typeof apiFetch
 
 
 
-export type studioListDriverFailuresResponse200 = {
-  data: DriverFailureRecordEncoded[]
-  status: 200
-}
-
-export type studioListDriverFailuresResponseSuccess = (studioListDriverFailuresResponse200) & {
-  headers: Headers;
-};
-;
-
-export type studioListDriverFailuresResponse = (studioListDriverFailuresResponseSuccess)
-
-export const getStudioListDriverFailuresUrl = (params?: StudioListDriverFailuresParams,) => {
+export const getStudioListFailuresUrl = (params?: StudioListFailuresParams,) => {
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
@@ -14981,12 +10858,12 @@ export const getStudioListDriverFailuresUrl = (params?: StudioListDriverFailures
 
   const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/studio/failures?${stringifiedParams}` : `/api/studio/failures`
+  return stringifiedParams.length > 0 ? `/api/failures?${stringifiedParams}` : `/api/failures`
 }
 
-export const studioListDriverFailures = async (params?: StudioListDriverFailuresParams, options?: Parameters<typeof apiFetch>[1]): Promise<studioListDriverFailuresResponse> => {
+export const studioListFailures = async (params?: StudioListFailuresParams, options?: Parameters<typeof apiFetch>[1]): Promise<FailureRecordEncoded[]> => {
 
-  return apiFetch<studioListDriverFailuresResponse>(getStudioListDriverFailuresUrl(params),
+  return apiFetch<FailureRecordEncoded[]>(getStudioListFailuresUrl(params),
   {
     ...options,
     method: 'GET'
@@ -14996,25 +10873,6 @@ export const studioListDriverFailures = async (params?: StudioListDriverFailures
 );}
 
 
-
-export type presetBundlesGetPresetBundleResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type presetBundlesGetPresetBundleResponse404 = {
-  data: PresetBundleNotFoundEncoded
-  status: 404
-}
-
-export type presetBundlesGetPresetBundleResponseSuccess = (presetBundlesGetPresetBundleResponse200) & {
-  headers: Headers;
-};
-export type presetBundlesGetPresetBundleResponseError = (presetBundlesGetPresetBundleResponse404) & {
-  headers: Headers;
-};
-
-export type presetBundlesGetPresetBundleResponse = (presetBundlesGetPresetBundleResponseSuccess | presetBundlesGetPresetBundleResponseError)
 
 export const getPresetBundlesGetPresetBundleUrl = (id: string,
     params: PresetBundlesGetPresetBundleParams,) => {
@@ -15033,9 +10891,9 @@ export const getPresetBundlesGetPresetBundleUrl = (id: string,
 }
 
 export const presetBundlesGetPresetBundle = async (id: string,
-    params: PresetBundlesGetPresetBundleParams, options?: Parameters<typeof apiFetch>[1]): Promise<presetBundlesGetPresetBundleResponse> => {
+    params: PresetBundlesGetPresetBundleParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<presetBundlesGetPresetBundleResponse>(getPresetBundlesGetPresetBundleUrl(id,params),
+  return apiFetch<Blob>(getPresetBundlesGetPresetBundleUrl(id,params),
   {
     ...options,
     method: 'GET'
@@ -15045,40 +10903,6 @@ export const presetBundlesGetPresetBundle = async (id: string,
 );}
 
 
-
-export type cameraTakeCameraStillResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type cameraTakeCameraStillResponse404 = {
-  data: CameraNotSetUpEncoded
-  status: 404
-}
-
-export type cameraTakeCameraStillResponse500 = {
-  data: CameraDecoderMissingEncoded
-  status: 500
-}
-
-export type cameraTakeCameraStillResponse502 = {
-  data: CameraAccessRefusedEncoded | CameraLostEncoded
-  status: 502
-}
-
-export type cameraTakeCameraStillResponse503 = {
-  data: CameraOffEncoded | CameraBusyEncoded
-  status: 503
-}
-
-export type cameraTakeCameraStillResponseSuccess = (cameraTakeCameraStillResponse200) & {
-  headers: Headers;
-};
-export type cameraTakeCameraStillResponseError = (cameraTakeCameraStillResponse404 | cameraTakeCameraStillResponse500 | cameraTakeCameraStillResponse502 | cameraTakeCameraStillResponse503) & {
-  headers: Headers;
-};
-
-export type cameraTakeCameraStillResponse = (cameraTakeCameraStillResponseSuccess | cameraTakeCameraStillResponseError)
 
 export const getCameraTakeCameraStillUrl = () => {
 
@@ -15088,9 +10912,9 @@ export const getCameraTakeCameraStillUrl = () => {
   return `/api/camera/still`
 }
 
-export const cameraTakeCameraStill = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraTakeCameraStillResponse> => {
+export const cameraTakeCameraStill = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<cameraTakeCameraStillResponse>(getCameraTakeCameraStillUrl(),
+  return apiFetch<Blob>(getCameraTakeCameraStillUrl(),
   {
     ...options,
     method: 'GET'
@@ -15100,40 +10924,6 @@ export const cameraTakeCameraStill = async ( options?: Parameters<typeof apiFetc
 );}
 
 
-
-export type cameraWatchCameraResponse200 = {
-  data: Blob
-  status: 200
-}
-
-export type cameraWatchCameraResponse404 = {
-  data: CameraNotSetUpEncoded
-  status: 404
-}
-
-export type cameraWatchCameraResponse500 = {
-  data: CameraDecoderMissingEncoded
-  status: 500
-}
-
-export type cameraWatchCameraResponse502 = {
-  data: CameraAccessRefusedEncoded | CameraLostEncoded
-  status: 502
-}
-
-export type cameraWatchCameraResponse503 = {
-  data: CameraOffEncoded | CameraBusyEncoded
-  status: 503
-}
-
-export type cameraWatchCameraResponseSuccess = (cameraWatchCameraResponse200) & {
-  headers: Headers;
-};
-export type cameraWatchCameraResponseError = (cameraWatchCameraResponse404 | cameraWatchCameraResponse500 | cameraWatchCameraResponse502 | cameraWatchCameraResponse503) & {
-  headers: Headers;
-};
-
-export type cameraWatchCameraResponse = (cameraWatchCameraResponseSuccess | cameraWatchCameraResponseError)
 
 export const getCameraWatchCameraUrl = () => {
 
@@ -15143,9 +10933,9 @@ export const getCameraWatchCameraUrl = () => {
   return `/api/camera/live`
 }
 
-export const cameraWatchCamera = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraWatchCameraResponse> => {
+export const cameraWatchCamera = async ( options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
-  return apiFetch<cameraWatchCameraResponse>(getCameraWatchCameraUrl(),
+  return apiFetch<Blob>(getCameraWatchCameraUrl(),
   {
     ...options,
     method: 'GET'
@@ -15155,18 +10945,6 @@ export const cameraWatchCamera = async ( options?: Parameters<typeof apiFetch>[1
 );}
 
 
-
-export type alertsGetAlertOverviewResponse200 = {
-  data: AlertOverviewEncoded
-  status: 200
-}
-
-export type alertsGetAlertOverviewResponseSuccess = (alertsGetAlertOverviewResponse200) & {
-  headers: Headers;
-};
-;
-
-export type alertsGetAlertOverviewResponse = (alertsGetAlertOverviewResponseSuccess)
 
 export const getAlertsGetAlertOverviewUrl = () => {
 
@@ -15176,9 +10954,9 @@ export const getAlertsGetAlertOverviewUrl = () => {
   return `/api/alerts`
 }
 
-export const alertsGetAlertOverview = async ( options?: Parameters<typeof apiFetch>[1]): Promise<alertsGetAlertOverviewResponse> => {
+export const alertsGetAlertOverview = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AlertOverviewEncoded> => {
 
-  return apiFetch<alertsGetAlertOverviewResponse>(getAlertsGetAlertOverviewUrl(),
+  return apiFetch<AlertOverviewEncoded>(getAlertsGetAlertOverviewUrl(),
   {
     ...options,
     method: 'GET'
@@ -15189,18 +10967,6 @@ export const alertsGetAlertOverview = async ( options?: Parameters<typeof apiFet
 
 
 
-export type alertsUpdateAlertSettingsResponse200 = {
-  data: AlertSettingsEncoded
-  status: 200
-}
-
-export type alertsUpdateAlertSettingsResponseSuccess = (alertsUpdateAlertSettingsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type alertsUpdateAlertSettingsResponse = (alertsUpdateAlertSettingsResponseSuccess)
-
 export const getAlertsUpdateAlertSettingsUrl = () => {
 
 
@@ -15209,9 +10975,9 @@ export const getAlertsUpdateAlertSettingsUrl = () => {
   return `/api/alerts/settings`
 }
 
-export const alertsUpdateAlertSettings = async (alertsUpdateAlertSettingsBody: AlertsUpdateAlertSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<alertsUpdateAlertSettingsResponse> => {
+export const alertsUpdateAlertSettings = async (alertsUpdateAlertSettingsBody: AlertsUpdateAlertSettingsBody, options?: Parameters<typeof apiFetch>[1]): Promise<AlertSettingsEncoded> => {
 
-  return apiFetch<alertsUpdateAlertSettingsResponse>(getAlertsUpdateAlertSettingsUrl(),
+  return apiFetch<AlertSettingsEncoded>(getAlertsUpdateAlertSettingsUrl(),
   {
     ...options,
     method: 'PATCH',
@@ -15222,25 +10988,6 @@ export const alertsUpdateAlertSettings = async (alertsUpdateAlertSettingsBody: A
 
 
 
-export type alertsRegisterAlertPhoneResponse200 = {
-  data: AlertPhoneEncoded
-  status: 200
-}
-
-export type alertsRegisterAlertPhoneResponse409 = {
-  data: AlertsNotSetUpEncoded
-  status: 409
-}
-
-export type alertsRegisterAlertPhoneResponseSuccess = (alertsRegisterAlertPhoneResponse200) & {
-  headers: Headers;
-};
-export type alertsRegisterAlertPhoneResponseError = (alertsRegisterAlertPhoneResponse409) & {
-  headers: Headers;
-};
-
-export type alertsRegisterAlertPhoneResponse = (alertsRegisterAlertPhoneResponseSuccess | alertsRegisterAlertPhoneResponseError)
-
 export const getAlertsRegisterAlertPhoneUrl = () => {
 
 
@@ -15249,9 +10996,9 @@ export const getAlertsRegisterAlertPhoneUrl = () => {
   return `/api/alerts/phones`
 }
 
-export const alertsRegisterAlertPhone = async (alertsRegisterAlertPhoneBody: AlertsRegisterAlertPhoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<alertsRegisterAlertPhoneResponse> => {
+export const alertsRegisterAlertPhone = async (alertsRegisterAlertPhoneBody: AlertsRegisterAlertPhoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<AlertPhoneEncoded> => {
 
-  return apiFetch<alertsRegisterAlertPhoneResponse>(getAlertsRegisterAlertPhoneUrl(),
+  return apiFetch<AlertPhoneEncoded>(getAlertsRegisterAlertPhoneUrl(),
   {
     ...options,
     method: 'POST',
@@ -15262,18 +11009,6 @@ export const alertsRegisterAlertPhone = async (alertsRegisterAlertPhoneBody: Ale
 
 
 
-export type alertsRemoveAlertPhoneResponse204 = {
-  data: void
-  status: 204
-}
-
-export type alertsRemoveAlertPhoneResponseSuccess = (alertsRemoveAlertPhoneResponse204) & {
-  headers: Headers;
-};
-;
-
-export type alertsRemoveAlertPhoneResponse = (alertsRemoveAlertPhoneResponseSuccess)
-
 export const getAlertsRemoveAlertPhoneUrl = (id: string,) => {
 
 
@@ -15282,9 +11017,9 @@ export const getAlertsRemoveAlertPhoneUrl = (id: string,) => {
   return `/api/alerts/phones/${id}`
 }
 
-export const alertsRemoveAlertPhone = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<alertsRemoveAlertPhoneResponse> => {
+export const alertsRemoveAlertPhone = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<alertsRemoveAlertPhoneResponse>(getAlertsRemoveAlertPhoneUrl(id),
+  return apiFetch<void>(getAlertsRemoveAlertPhoneUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -15295,30 +11030,6 @@ export const alertsRemoveAlertPhone = async (id: string, options?: Parameters<ty
 
 
 
-export type alertsSendTestAlertResponse204 = {
-  data: void
-  status: 204
-}
-
-export type alertsSendTestAlertResponse404 = {
-  data: AlertPhoneNotFoundEncoded
-  status: 404
-}
-
-export type alertsSendTestAlertResponse409 = {
-  data: AlertsNotSetUpEncoded
-  status: 409
-}
-
-export type alertsSendTestAlertResponseSuccess = (alertsSendTestAlertResponse204) & {
-  headers: Headers;
-};
-export type alertsSendTestAlertResponseError = (alertsSendTestAlertResponse404 | alertsSendTestAlertResponse409) & {
-  headers: Headers;
-};
-
-export type alertsSendTestAlertResponse = (alertsSendTestAlertResponseSuccess | alertsSendTestAlertResponseError)
-
 export const getAlertsSendTestAlertUrl = (id: string,) => {
 
 
@@ -15327,9 +11038,9 @@ export const getAlertsSendTestAlertUrl = (id: string,) => {
   return `/api/alerts/phones/${id}/test`
 }
 
-export const alertsSendTestAlert = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<alertsSendTestAlertResponse> => {
+export const alertsSendTestAlert = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<alertsSendTestAlertResponse>(getAlertsSendTestAlertUrl(id),
+  return apiFetch<void>(getAlertsSendTestAlertUrl(id),
   {
     ...options,
     method: 'POST'
@@ -15340,25 +11051,6 @@ export const alertsSendTestAlert = async (id: string, options?: Parameters<typeo
 
 
 
-export type competitorsListCompetitorSnapshotsResponse200 = {
-  data: CompetitorSnapshotEncoded[]
-  status: 200
-}
-
-export type competitorsListCompetitorSnapshotsResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type competitorsListCompetitorSnapshotsResponseSuccess = (competitorsListCompetitorSnapshotsResponse200) & {
-  headers: Headers;
-};
-export type competitorsListCompetitorSnapshotsResponseError = (competitorsListCompetitorSnapshotsResponse404) & {
-  headers: Headers;
-};
-
-export type competitorsListCompetitorSnapshotsResponse = (competitorsListCompetitorSnapshotsResponseSuccess | competitorsListCompetitorSnapshotsResponseError)
-
 export const getCompetitorsListCompetitorSnapshotsUrl = (listingId: string,) => {
 
 
@@ -15367,9 +11059,9 @@ export const getCompetitorsListCompetitorSnapshotsUrl = (listingId: string,) => 
   return `/api/listings/${listingId}/competitors`
 }
 
-export const competitorsListCompetitorSnapshots = async (listingId: string, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsListCompetitorSnapshotsResponse> => {
+export const competitorsListCompetitorSnapshots = async (listingId: string, options?: Parameters<typeof apiFetch>[1]): Promise<CompetitorSnapshotEncoded[]> => {
 
-  return apiFetch<competitorsListCompetitorSnapshotsResponse>(getCompetitorsListCompetitorSnapshotsUrl(listingId),
+  return apiFetch<CompetitorSnapshotEncoded[]>(getCompetitorsListCompetitorSnapshotsUrl(listingId),
   {
     ...options,
     method: 'GET'
@@ -15379,25 +11071,6 @@ export const competitorsListCompetitorSnapshots = async (listingId: string, opti
 );}
 
 
-
-export type competitorsSaveCompetitorSnapshotResponse200 = {
-  data: CompetitorSnapshotEncoded
-  status: 200
-}
-
-export type competitorsSaveCompetitorSnapshotResponse404 = {
-  data: ListingNotFoundEncoded
-  status: 404
-}
-
-export type competitorsSaveCompetitorSnapshotResponseSuccess = (competitorsSaveCompetitorSnapshotResponse200) & {
-  headers: Headers;
-};
-export type competitorsSaveCompetitorSnapshotResponseError = (competitorsSaveCompetitorSnapshotResponse404) & {
-  headers: Headers;
-};
-
-export type competitorsSaveCompetitorSnapshotResponse = (competitorsSaveCompetitorSnapshotResponseSuccess | competitorsSaveCompetitorSnapshotResponseError)
 
 export const getCompetitorsSaveCompetitorSnapshotUrl = (listingId: string,) => {
 
@@ -15408,9 +11081,9 @@ export const getCompetitorsSaveCompetitorSnapshotUrl = (listingId: string,) => {
 }
 
 export const competitorsSaveCompetitorSnapshot = async (listingId: string,
-    competitorsSaveCompetitorSnapshotBody: CompetitorsSaveCompetitorSnapshotBody, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsSaveCompetitorSnapshotResponse> => {
+    competitorsSaveCompetitorSnapshotBody: CompetitorsSaveCompetitorSnapshotBody, options?: Parameters<typeof apiFetch>[1]): Promise<CompetitorSnapshotEncoded> => {
 
-  return apiFetch<competitorsSaveCompetitorSnapshotResponse>(getCompetitorsSaveCompetitorSnapshotUrl(listingId),
+  return apiFetch<CompetitorSnapshotEncoded>(getCompetitorsSaveCompetitorSnapshotUrl(listingId),
   {
     ...options,
     method: 'POST',
@@ -15421,25 +11094,6 @@ export const competitorsSaveCompetitorSnapshot = async (listingId: string,
 
 
 
-export type competitorsDeleteCompetitorSnapshotResponse200 = {
-  data: CompetitorSnapshotEncoded
-  status: 200
-}
-
-export type competitorsDeleteCompetitorSnapshotResponse404 = {
-  data: CompetitorSnapshotNotFoundEncoded
-  status: 404
-}
-
-export type competitorsDeleteCompetitorSnapshotResponseSuccess = (competitorsDeleteCompetitorSnapshotResponse200) & {
-  headers: Headers;
-};
-export type competitorsDeleteCompetitorSnapshotResponseError = (competitorsDeleteCompetitorSnapshotResponse404) & {
-  headers: Headers;
-};
-
-export type competitorsDeleteCompetitorSnapshotResponse = (competitorsDeleteCompetitorSnapshotResponseSuccess | competitorsDeleteCompetitorSnapshotResponseError)
-
 export const getCompetitorsDeleteCompetitorSnapshotUrl = (id: string,) => {
 
 
@@ -15448,9 +11102,9 @@ export const getCompetitorsDeleteCompetitorSnapshotUrl = (id: string,) => {
   return `/api/competitors/${id}`
 }
 
-export const competitorsDeleteCompetitorSnapshot = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<competitorsDeleteCompetitorSnapshotResponse> => {
+export const competitorsDeleteCompetitorSnapshot = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<CompetitorSnapshotEncoded> => {
 
-  return apiFetch<competitorsDeleteCompetitorSnapshotResponse>(getCompetitorsDeleteCompetitorSnapshotUrl(id),
+  return apiFetch<CompetitorSnapshotEncoded>(getCompetitorsDeleteCompetitorSnapshotUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -15461,18 +11115,6 @@ export const competitorsDeleteCompetitorSnapshot = async (id: string, options?: 
 
 
 
-export type assistantsListAssistantsResponse200 = {
-  data: AssistantEncoded[]
-  status: 200
-}
-
-export type assistantsListAssistantsResponseSuccess = (assistantsListAssistantsResponse200) & {
-  headers: Headers;
-};
-;
-
-export type assistantsListAssistantsResponse = (assistantsListAssistantsResponseSuccess)
-
 export const getAssistantsListAssistantsUrl = () => {
 
 
@@ -15481,9 +11123,9 @@ export const getAssistantsListAssistantsUrl = () => {
   return `/api/assistants`
 }
 
-export const assistantsListAssistants = async ( options?: Parameters<typeof apiFetch>[1]): Promise<assistantsListAssistantsResponse> => {
+export const assistantsListAssistants = async ( options?: Parameters<typeof apiFetch>[1]): Promise<AssistantEncoded[]> => {
 
-  return apiFetch<assistantsListAssistantsResponse>(getAssistantsListAssistantsUrl(),
+  return apiFetch<AssistantEncoded[]>(getAssistantsListAssistantsUrl(),
   {
     ...options,
     method: 'GET'
@@ -15493,18 +11135,6 @@ export const assistantsListAssistants = async ( options?: Parameters<typeof apiF
 );}
 
 
-
-export type assistantsListAgentWritesResponse200 = {
-  data: AgentWriteEncoded[]
-  status: 200
-}
-
-export type assistantsListAgentWritesResponseSuccess = (assistantsListAgentWritesResponse200) & {
-  headers: Headers;
-};
-;
-
-export type assistantsListAgentWritesResponse = (assistantsListAgentWritesResponseSuccess)
 
 export const getAssistantsListAgentWritesUrl = (params?: AssistantsListAgentWritesParams,) => {
   const normalizedParams = new URLSearchParams();
@@ -15521,9 +11151,9 @@ export const getAssistantsListAgentWritesUrl = (params?: AssistantsListAgentWrit
   return stringifiedParams.length > 0 ? `/api/agent-writes?${stringifiedParams}` : `/api/agent-writes`
 }
 
-export const assistantsListAgentWrites = async (params?: AssistantsListAgentWritesParams, options?: Parameters<typeof apiFetch>[1]): Promise<assistantsListAgentWritesResponse> => {
+export const assistantsListAgentWrites = async (params?: AssistantsListAgentWritesParams, options?: Parameters<typeof apiFetch>[1]): Promise<AgentWriteEncoded[]> => {
 
-  return apiFetch<assistantsListAgentWritesResponse>(getAssistantsListAgentWritesUrl(params),
+  return apiFetch<AgentWriteEncoded[]>(getAssistantsListAgentWritesUrl(params),
   {
     ...options,
     method: 'GET'
@@ -15533,18 +11163,6 @@ export const assistantsListAgentWrites = async (params?: AssistantsListAgentWrit
 );}
 
 
-
-export type upkeepGetUpkeepResponse200 = {
-  data: UpkeepOverviewEncoded
-  status: 200
-}
-
-export type upkeepGetUpkeepResponseSuccess = (upkeepGetUpkeepResponse200) & {
-  headers: Headers;
-};
-;
-
-export type upkeepGetUpkeepResponse = (upkeepGetUpkeepResponseSuccess)
 
 export const getUpkeepGetUpkeepUrl = () => {
 
@@ -15554,9 +11172,9 @@ export const getUpkeepGetUpkeepUrl = () => {
   return `/api/upkeep`
 }
 
-export const upkeepGetUpkeep = async ( options?: Parameters<typeof apiFetch>[1]): Promise<upkeepGetUpkeepResponse> => {
+export const upkeepGetUpkeep = async ( options?: Parameters<typeof apiFetch>[1]): Promise<UpkeepOverviewEncoded> => {
 
-  return apiFetch<upkeepGetUpkeepResponse>(getUpkeepGetUpkeepUrl(),
+  return apiFetch<UpkeepOverviewEncoded>(getUpkeepGetUpkeepUrl(),
   {
     ...options,
     method: 'GET'
@@ -15567,30 +11185,6 @@ export const upkeepGetUpkeep = async ( options?: Parameters<typeof apiFetch>[1])
 
 
 
-export type upkeepCreateUpkeepTaskResponse201 = {
-  data: UpkeepCreateUpkeepTask201
-  status: 201
-}
-
-export type upkeepCreateUpkeepTaskResponse404 = {
-  data: NozzleNotFoundEncoded | BedNotFoundEncoded
-  status: 404
-}
-
-export type upkeepCreateUpkeepTaskResponse422 = {
-  data: UpkeepOwnerMissingEncoded | UpkeepIntervalNeedsSourceEncoded
-  status: 422
-}
-
-export type upkeepCreateUpkeepTaskResponseSuccess = (upkeepCreateUpkeepTaskResponse201) & {
-  headers: Headers;
-};
-export type upkeepCreateUpkeepTaskResponseError = (upkeepCreateUpkeepTaskResponse404 | upkeepCreateUpkeepTaskResponse422) & {
-  headers: Headers;
-};
-
-export type upkeepCreateUpkeepTaskResponse = (upkeepCreateUpkeepTaskResponseSuccess | upkeepCreateUpkeepTaskResponseError)
-
 export const getUpkeepCreateUpkeepTaskUrl = () => {
 
 
@@ -15599,9 +11193,9 @@ export const getUpkeepCreateUpkeepTaskUrl = () => {
   return `/api/upkeep/tasks`
 }
 
-export const upkeepCreateUpkeepTask = async (upkeepCreateUpkeepTaskBody: UpkeepCreateUpkeepTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepCreateUpkeepTaskResponse> => {
+export const upkeepCreateUpkeepTask = async (upkeepCreateUpkeepTaskBody: UpkeepCreateUpkeepTaskBody, options?: Parameters<typeof apiFetch>[1]): Promise<UpkeepCreateUpkeepTask201> => {
 
-  return apiFetch<upkeepCreateUpkeepTaskResponse>(getUpkeepCreateUpkeepTaskUrl(),
+  return apiFetch<UpkeepCreateUpkeepTask201>(getUpkeepCreateUpkeepTaskUrl(),
   {
     ...options,
     method: 'POST',
@@ -15612,25 +11206,6 @@ export const upkeepCreateUpkeepTask = async (upkeepCreateUpkeepTaskBody: UpkeepC
 
 
 
-export type upkeepDeleteUpkeepTaskResponse204 = {
-  data: void
-  status: 204
-}
-
-export type upkeepDeleteUpkeepTaskResponse404 = {
-  data: UpkeepTaskNotFoundEncoded
-  status: 404
-}
-
-export type upkeepDeleteUpkeepTaskResponseSuccess = (upkeepDeleteUpkeepTaskResponse204) & {
-  headers: Headers;
-};
-export type upkeepDeleteUpkeepTaskResponseError = (upkeepDeleteUpkeepTaskResponse404) & {
-  headers: Headers;
-};
-
-export type upkeepDeleteUpkeepTaskResponse = (upkeepDeleteUpkeepTaskResponseSuccess | upkeepDeleteUpkeepTaskResponseError)
-
 export const getUpkeepDeleteUpkeepTaskUrl = (id: string,) => {
 
 
@@ -15639,9 +11214,9 @@ export const getUpkeepDeleteUpkeepTaskUrl = (id: string,) => {
   return `/api/upkeep/tasks/${id}`
 }
 
-export const upkeepDeleteUpkeepTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepTaskResponse> => {
+export const upkeepDeleteUpkeepTask = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<upkeepDeleteUpkeepTaskResponse>(getUpkeepDeleteUpkeepTaskUrl(id),
+  return apiFetch<void>(getUpkeepDeleteUpkeepTaskUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -15651,25 +11226,6 @@ export const upkeepDeleteUpkeepTask = async (id: string, options?: Parameters<ty
 );}
 
 
-
-export type upkeepMarkUpkeepDoneResponse200 = {
-  data: UpkeepLogEntryEncoded
-  status: 200
-}
-
-export type upkeepMarkUpkeepDoneResponse404 = {
-  data: UpkeepTaskNotFoundEncoded
-  status: 404
-}
-
-export type upkeepMarkUpkeepDoneResponseSuccess = (upkeepMarkUpkeepDoneResponse200) & {
-  headers: Headers;
-};
-export type upkeepMarkUpkeepDoneResponseError = (upkeepMarkUpkeepDoneResponse404) & {
-  headers: Headers;
-};
-
-export type upkeepMarkUpkeepDoneResponse = (upkeepMarkUpkeepDoneResponseSuccess | upkeepMarkUpkeepDoneResponseError)
 
 export const getUpkeepMarkUpkeepDoneUrl = (id: string,) => {
 
@@ -15680,9 +11236,9 @@ export const getUpkeepMarkUpkeepDoneUrl = (id: string,) => {
 }
 
 export const upkeepMarkUpkeepDone = async (id: string,
-    upkeepMarkUpkeepDoneBody: UpkeepMarkUpkeepDoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepMarkUpkeepDoneResponse> => {
+    upkeepMarkUpkeepDoneBody: UpkeepMarkUpkeepDoneBody, options?: Parameters<typeof apiFetch>[1]): Promise<UpkeepLogEntryEncoded> => {
 
-  return apiFetch<upkeepMarkUpkeepDoneResponse>(getUpkeepMarkUpkeepDoneUrl(id),
+  return apiFetch<UpkeepLogEntryEncoded>(getUpkeepMarkUpkeepDoneUrl(id),
   {
     ...options,
     method: 'POST',
@@ -15693,25 +11249,6 @@ export const upkeepMarkUpkeepDone = async (id: string,
 
 
 
-export type upkeepDeleteUpkeepLogEntryResponse204 = {
-  data: void
-  status: 204
-}
-
-export type upkeepDeleteUpkeepLogEntryResponse404 = {
-  data: UpkeepLogEntryNotFoundEncoded
-  status: 404
-}
-
-export type upkeepDeleteUpkeepLogEntryResponseSuccess = (upkeepDeleteUpkeepLogEntryResponse204) & {
-  headers: Headers;
-};
-export type upkeepDeleteUpkeepLogEntryResponseError = (upkeepDeleteUpkeepLogEntryResponse404) & {
-  headers: Headers;
-};
-
-export type upkeepDeleteUpkeepLogEntryResponse = (upkeepDeleteUpkeepLogEntryResponseSuccess | upkeepDeleteUpkeepLogEntryResponseError)
-
 export const getUpkeepDeleteUpkeepLogEntryUrl = (id: string,) => {
 
 
@@ -15720,9 +11257,9 @@ export const getUpkeepDeleteUpkeepLogEntryUrl = (id: string,) => {
   return `/api/upkeep/log/${id}`
 }
 
-export const upkeepDeleteUpkeepLogEntry = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepDeleteUpkeepLogEntryResponse> => {
+export const upkeepDeleteUpkeepLogEntry = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<upkeepDeleteUpkeepLogEntryResponse>(getUpkeepDeleteUpkeepLogEntryUrl(id),
+  return apiFetch<void>(getUpkeepDeleteUpkeepLogEntryUrl(id),
   {
     ...options,
     method: 'DELETE'
@@ -15733,18 +11270,6 @@ export const upkeepDeleteUpkeepLogEntry = async (id: string, options?: Parameter
 
 
 
-export type upkeepSetPrinterBaselineResponse204 = {
-  data: void
-  status: 204
-}
-
-export type upkeepSetPrinterBaselineResponseSuccess = (upkeepSetPrinterBaselineResponse204) & {
-  headers: Headers;
-};
-;
-
-export type upkeepSetPrinterBaselineResponse = (upkeepSetPrinterBaselineResponseSuccess)
-
 export const getUpkeepSetPrinterBaselineUrl = () => {
 
 
@@ -15753,9 +11278,9 @@ export const getUpkeepSetPrinterBaselineUrl = () => {
   return `/api/upkeep/printer-baseline`
 }
 
-export const upkeepSetPrinterBaseline = async (upkeepSetPrinterBaselineBody: UpkeepSetPrinterBaselineBody, options?: Parameters<typeof apiFetch>[1]): Promise<upkeepSetPrinterBaselineResponse> => {
+export const upkeepSetPrinterBaseline = async (upkeepSetPrinterBaselineBody: UpkeepSetPrinterBaselineBody, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
 
-  return apiFetch<upkeepSetPrinterBaselineResponse>(getUpkeepSetPrinterBaselineUrl(),
+  return apiFetch<void>(getUpkeepSetPrinterBaselineUrl(),
   {
     ...options,
     method: 'PUT',

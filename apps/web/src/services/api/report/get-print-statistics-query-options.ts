@@ -8,10 +8,10 @@ export const getPrintStatisticsQueryOptions = (year?: number) =>
 	queryOptions({
 		queryKey: reportKeys.printStatistics(year),
 		queryFn: async () => {
-			const response = await reportsGetPrintStatistics(
+			const body = await reportsGetPrintStatistics(
 				year === undefined ? undefined : { year: String(year) },
 			)
 
-			return PrintStatistics.fromApi(response.data)
+			return PrintStatistics.fromApi(body)
 		},
 	})

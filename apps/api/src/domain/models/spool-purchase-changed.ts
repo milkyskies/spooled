@@ -9,6 +9,9 @@ export class SpoolPurchaseChanged extends Schema.TaggedError<SpoolPurchaseChange
 		current: PurchaseFacts,
 	},
 ) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return "This spool's purchase changed since you opened it, so nothing was saved. Check the current figures and send your correction again."
 	}

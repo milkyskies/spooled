@@ -7,6 +7,7 @@ import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { exampleFilament } from "../../domain/services/example-filament"
+import type { FailureEntry } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { DriverProgress } from "../../domain/services/printer-control"
@@ -17,7 +18,7 @@ import {
 	StudioJobsLive,
 } from "../../domain/services/studio-jobs"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
-import { type LoggedFailure, memoryDriverFailureLog } from "./fake-driver-failure-log"
+import { memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import {
 	deleteStudioPresets,
@@ -61,14 +62,14 @@ const slotRow = (reportedPresetId: Option.Option<string>) =>
 type World = {
 	readonly driver: FakeDriver
 	readonly reported: Ref.Ref<Option.Option<string>>
-	readonly logged: Ref.Ref<ReadonlyArray<LoggedFailure>>
+	readonly logged: Ref.Ref<ReadonlyArray<FailureEntry>>
 }
 
 const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
 		const driver = yield* makeFakeDriver
 		const reported = yield* Ref.make(Option.none<string>())
-		const logged = yield* Ref.make<ReadonlyArray<LoggedFailure>>([])
+		const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
 		let next = 0
 
 		return yield* test({ driver, reported, logged }).pipe(
@@ -77,7 +78,7 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 					fakePrinterControl(driver),
 					StudioJobsLive,
 					PresetBundlesLive,
-					memoryDriverFailureLog(logged),
+					memoryFailureLog(logged),
 					Layer.succeed(IdGenerator, {
 						nextId: () => Effect.sync(() => `0190000${next++}-0000-7000-8000-000000000000`),
 					}),
@@ -164,7 +165,11 @@ describe("deleting Studio presets", () => {
 					Option.some(mismatch),
 				)
 				expect(yield* Ref.get(logged)).toStrictEqual([
-					{ command: { kind: "presets-delete", names: ["Old PLA"] }, failure: mismatch },
+					{
+						source: "driver",
+						context: { kind: "presets-delete", names: ["Old PLA"] },
+						failure: mismatch,
+					},
 				])
 			}),
 		),

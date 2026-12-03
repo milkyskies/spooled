@@ -1,0 +1,14 @@
+language js(typescript)
+
+// A catch clause takes every error alike, so a failure the code did not foresee is swallowed or mislabelled. Use Effect.try, Result.try or a typed catchTag. Where a platform API leaves no other way, suppress with `// biome-ignore lint/plugin: <reason>`.
+or {
+	`try { $body } catch ($error) { $handler }`,
+	`try { $body } catch { $handler }`,
+	`try { $body } catch ($error) { $handler } finally { $last }`,
+	`try { $body } catch { $handler } finally { $last }`
+} as $node where {
+	register_diagnostic(
+		span = $node,
+		message = "`try`/`catch` is banned. Use Effect.try, Result.try or a typed catchTag, or suppress at a trusted boundary with `// biome-ignore lint/plugin: <reason>`."
+	)
+}

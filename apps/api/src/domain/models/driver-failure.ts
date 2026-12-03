@@ -1,13 +1,8 @@
 import { Data, Schema } from "effect"
-
-export const Retry = Schema.Literals(["safe", "after-fix", "never"]).annotate({
-	description:
-		"safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer.",
-})
-export type Retry = typeof Retry.Type
+import { Failure, type FailureCategory, type Retry } from "./failure"
 
 // The driver's kinds, and DriverUnreachable and SlotsDiffer, which only spooled reports.
-export const FailureKind = Schema.Literals([
+export const DriverFailureKind = Schema.Literals([
 	"StudioMissing",
 	"Busy",
 	"DialogOpen",
@@ -22,32 +17,75 @@ export const FailureKind = Schema.Literals([
 	"DriverUnreachable",
 	"SlotsDiffer",
 ])
-export type FailureKind = typeof FailureKind.Type
+export type DriverFailureKind = typeof DriverFailureKind.Type
 
-export const FailureDetail = Schema.Record(Schema.String, Schema.String)
-export type FailureDetail = typeof FailureDetail.Type
+export const DriverFailureDetail = Schema.Record(Schema.String, Schema.String)
+export type DriverFailureDetail = typeof DriverFailureDetail.Type
 
-// What went wrong with a command through Bambu Studio, in the shape the Studio driver answers with and spooled passes on unchanged.
+// What went wrong with a command through Bambu Studio: a Failure whose kind is one of the driver's, in the shape the Studio driver answers with and spooled passes on unchanged.
 export const DriverFailure = Schema.Struct({
-	kind: FailureKind,
-	message: Schema.String.annotate({ description: "What happened, in words for the owner." }),
-	retry: Retry,
-	fix: Schema.optionalKey(Schema.String).annotate({
-		description: "What the owner or an assistant should do before trying again.",
-	}),
-	detail: Schema.optionalKey(FailureDetail).annotate({
+	...Failure.fields,
+	kind: DriverFailureKind,
+	detail: Schema.optionalKey(DriverFailureDetail).annotate({
 		description:
 			"Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed.",
 	}),
 }).annotate({ identifier: "DriverFailure" })
 export type DriverFailure = typeof DriverFailure.Type
 
+export const categoryOf = (kind: DriverFailureKind): FailureCategory => {
+	switch (kind) {
+		case "BadRequest":
+			return "invalid"
+		case "SlotsDiffer":
+			return "conflict"
+		case "StudioMissing":
+		case "Busy":
+		case "DialogOpen":
+		case "DriverUnreachable":
+		case "PermissionMissing":
+			return "unavailable"
+		case "NotConfirmed":
+		case "PrinterRefused":
+		case "FileUnavailable":
+			return "upstream"
+		case "ControlMissing":
+		case "SelectionMismatch":
+		case "DriverCrashed":
+			return "broken"
+		default: {
+			const _exhaustive: never = kind
+			return _exhaustive
+		}
+	}
+}
+
 // A driver command that failed. Every way a driver command ends badly is carried in this one error.
 export class DriverFailed extends Data.TaggedError("DriverFailed")<{
 	readonly failure: DriverFailure
 }> {
+	get kind() {
+		return this.failure.kind
+	}
+
 	override get message() {
 		return this.failure.message
+	}
+
+	get category(): FailureCategory {
+		return categoryOf(this.failure.kind)
+	}
+
+	get retry(): Retry {
+		return this.failure.retry
+	}
+
+	get fix() {
+		return this.failure.fix
+	}
+
+	get detail() {
+		return this.failure.detail
 	}
 }
 
@@ -62,7 +100,7 @@ export const driverUnreachable = (cause: string) =>
 		detail: { cause },
 	})
 
-export const driverCrashed = (message: string, detail: FailureDetail) =>
+export const driverCrashed = (message: string, detail: DriverFailureDetail) =>
 	failed({
 		kind: "DriverCrashed",
 		message,

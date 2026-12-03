@@ -3,6 +3,10 @@ import { Schema } from "effect"
 export class SpoolFileInvalid extends Schema.TaggedError<SpoolFileInvalid>()("SpoolFileInvalid", {
 	reason: Schema.String,
 }) {
+	readonly category = "invalid"
+	readonly retry = "after-fix"
+	readonly fix = "Fix the file and send it again"
+
 	override get message() {
 		return this.reason
 	}

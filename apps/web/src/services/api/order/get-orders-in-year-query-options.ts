@@ -10,11 +10,11 @@ export const getOrdersInYearQueryOptions = (year: number) =>
 	queryOptions({
 		queryKey: orderKeys.year(year),
 		queryFn: async () => {
-			const response = await ordersListOrders({
+			const body = await ordersListOrders({
 				orderedFrom: startOfYearJst(year),
 				orderedBefore: startOfYearJst(year + 1),
 			})
 
-			return response.data.map(SoldOrder.fromApi)
+			return body.map(SoldOrder.fromApi)
 		},
 	})

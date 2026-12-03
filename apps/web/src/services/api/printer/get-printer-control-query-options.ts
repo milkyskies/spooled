@@ -7,9 +7,9 @@ export const getPrinterControlQueryOptions = () =>
 	queryOptions({
 		queryKey: printerKeys.control(),
 		queryFn: async () => {
-			const response = await printerGetPrinterControl()
+			const body = await printerGetPrinterControl()
 
-			return printerControlFromApi(response.data)
+			return printerControlFromApi(body)
 		},
 		// A pending command settles within seconds, so the card asks often only while one waits.
 		refetchInterval: (query) => (query.state.data?.command?.state === "pending" ? 1000 : 1000 * 5),

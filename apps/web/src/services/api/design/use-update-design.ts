@@ -1,7 +1,6 @@
 import { createOptimisticMutationHook } from "@/lib/query/create-optimistic-mutation-hook"
 import { Design, type DesignStatus } from "@/models/design"
 import { designsUpdateDesign } from "@/services/api/_generated/spooled"
-import { UnexpectedResponse } from "@/services/api/unexpected-response"
 import { designKeys } from "./design-keys"
 
 interface DesignChange {
@@ -27,11 +26,7 @@ export const useUpdateDesign = createOptimisticMutationHook<
 	ReadonlyArray<Design> | undefined
 >({
 	mutationFn: async (variables) => {
-		const response = await designsUpdateDesign(variables.slug, variables.change)
-
-		if (response.status !== 200) {
-			throw new UnexpectedResponse("UpdateDesign", response.status, response.data)
-		}
+		await designsUpdateDesign(variables.slug, variables.change)
 	},
 	optimistic: {
 		cancelQueries: [designKeys.list()],

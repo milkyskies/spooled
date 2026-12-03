@@ -1,4 +1,5 @@
 import { Cause, Effect, Layer } from "effect"
+import { noteFailure } from "../../application/use-case/failure-log"
 import {
 	checkHourly,
 	runPresetSyncs,
@@ -6,12 +7,12 @@ import {
 } from "../../application/use-case/sync-studio-presets"
 import { PrinterControl } from "../../domain/services/printer-control"
 
-// A sync that dies is logged and the loop goes on, so the next trigger still syncs.
+// A sync that dies goes to the failure log and the loop goes on, so the next trigger still syncs.
 const keptAlive = <A, E, R>(loop: Effect.Effect<A, E, R>, what: string) =>
 	loop.pipe(
 		Effect.catchCauseIf(
 			(cause) => !Cause.hasInterrupts(cause),
-			(cause) => Effect.logError(`the preset sync ${what} stopped`, cause),
+			(cause) => noteFailure("driver", `run the preset sync ${what}`, cause),
 		),
 		Effect.forever,
 	)

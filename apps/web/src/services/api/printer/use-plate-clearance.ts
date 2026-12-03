@@ -5,20 +5,18 @@ import { printerKeys } from "./printer-keys"
 
 export const useClearPlate = createMutationHook<PlateClearance>({
 	mutationFn: async () => {
-		const response = await printerClearPlate()
+		const body = await printerClearPlate()
 
-		return plateClearanceFromApi(response.data)
+		return plateClearanceFromApi(body)
 	},
 	invalidateKeys: () => [printerKeys.plate()],
 })
 
 export const useUndoPlateClear = createMutationHook<PlateClearance>({
 	mutationFn: async () => {
-		const response = await printerUndoPlateClear()
+		const body = await printerUndoPlateClear()
 
-		if (response.status !== 200) throw new Error("The plate is not marked cleared")
-
-		return plateClearanceFromApi(response.data)
+		return plateClearanceFromApi(body)
 	},
 	invalidateKeys: () => [printerKeys.plate()],
 })

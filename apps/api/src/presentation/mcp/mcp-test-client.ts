@@ -1,7 +1,7 @@
 import { BunHttpServer } from "@effect/platform-bun"
 import { Effect, Layer, Option, Redacted } from "effect"
 import { HttpRouter } from "effect/http"
-import { DriverFailureLogLive } from "../../application/use-case/driver-failure-log"
+import { FailureLogLive } from "../../application/use-case/failure-log"
 import { ApiKey, ApiKeyId } from "../../domain/models/api-key"
 import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
@@ -46,7 +46,7 @@ const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-he
 	Layer.provideMerge(PrinterCommandsLive),
 	Layer.provideMerge(StudioJobsLive),
 	Layer.provideMerge(PresetBundlesLive),
-	Layer.provideMerge(DriverFailureLogLive),
+	Layer.provideMerge(FailureLogLive),
 	Layer.provideMerge(PrintStartsLive),
 	Layer.provideMerge(PrinterControlOff),
 	Layer.provideMerge(FileLinksOff),

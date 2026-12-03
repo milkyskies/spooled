@@ -6,6 +6,10 @@ export class FilamentNotUsableOnBed extends Schema.TaggedError<FilamentNotUsable
 	"FilamentNotUsableOnBed",
 	{ key: FilamentKey, bedType: BedType },
 ) {
+	readonly category = "refused"
+	readonly retry = "after-fix"
+	readonly fix = "Pick another build plate, or change the filament's bedSettings"
+
 	override get message() {
 		return `The filament "${this.key}" must not print on ${this.bedType}, as its bedSettings say.`
 	}

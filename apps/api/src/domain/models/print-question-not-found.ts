@@ -5,6 +5,9 @@ export class PrintQuestionNotFound extends Schema.TaggedError<PrintQuestionNotFo
 	"PrintQuestionNotFound",
 	{ printJobId: PrintJobId },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The print "${this.printJobId}" has no question. Only a print the printer reported is asked about.`
 	}

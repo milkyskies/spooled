@@ -6,6 +6,7 @@ import type { Filament } from "../../domain/models/filament"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { exampleFilament } from "../../domain/services/example-filament"
+import type { FailureEntry } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PresetSync, PresetSyncLive } from "../../domain/services/preset-sync"
@@ -14,7 +15,7 @@ import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { DriverProgress } from "../../domain/services/printer-control"
 import { PresetBundlesLive, StudioJobs, StudioJobsLive } from "../../domain/services/studio-jobs"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
-import { type LoggedFailure, memoryDriverFailureLog } from "./fake-driver-failure-log"
+import { memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { buildPresetBundle } from "./studio-jobs"
 import {
@@ -61,13 +62,13 @@ const dialogOpen: DriverFailure = {
 
 type World = {
 	readonly driver: FakeDriver
-	readonly logged: Ref.Ref<ReadonlyArray<LoggedFailure>>
+	readonly logged: Ref.Ref<ReadonlyArray<FailureEntry>>
 }
 
 const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
 		const driver = yield* makeFakeDriver
-		const logged = yield* Ref.make<ReadonlyArray<LoggedFailure>>([])
+		const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
 		const filaments = yield* Ref.make<ReadonlyArray<Filament>>([filament])
 		let next = 0
 
@@ -82,7 +83,7 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 					PrinterCommandsLive,
 					PrintStartsLive,
 					PresetSyncLive,
-					memoryDriverFailureLog(logged),
+					memoryFailureLog(logged),
 					Layer.succeed(IdGenerator, {
 						nextId: () => Effect.sync(() => `0190000${next++}-0000-7000-8000-000000000000`),
 					}),

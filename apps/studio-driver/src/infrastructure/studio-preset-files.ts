@@ -1,5 +1,5 @@
 import { basename, join } from "node:path"
-import { Effect, FileSystem, Layer, Option, type PlatformError, Ref } from "effect"
+import { Effect, FileSystem, Layer, Option, type PlatformError, Ref, Schema } from "effect"
 import { unzipSync } from "fflate"
 import { type FileUnavailable, fileUnavailable } from "../domain/models/failure"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
@@ -7,16 +7,10 @@ import { PresetsConfig } from "./config"
 
 type Json = Readonly<Record<string, unknown>>
 
-const isObject = (value: unknown): value is Json =>
-	typeof value === "object" && value !== null && !Array.isArray(value)
-
-const parseObject = (text: string) => {
-	const value: unknown = JSON.parse(text)
-
-	if (!isObject(value)) throw new Error("not a JSON object")
-
-	return value
-}
+// Callers run this inside Effect.try, which turns a file that is not a JSON object into their typed failure.
+const parseObject: (text: string) => Json = Schema.decodeUnknownSync(
+	Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)),
+)
 
 const presetOf = (fileName: string, settings: Json): FilamentPreset => ({
 	name: typeof settings.name === "string" ? settings.name : basename(fileName, ".json"),

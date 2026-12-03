@@ -1,0 +1,9 @@
+language js(typescript)
+
+// A thrown exception is invisible in a function's type, so a caller cannot know to handle it. Fail with a tagged error (Effect.fail) instead. Where a library contract demands a throw, such as a TanStack Query function, suppress with `// biome-ignore lint/plugin: <which contract>`.
+`throw $error` as $node where {
+	register_diagnostic(
+		span = $node,
+		message = "`throw` is banned. Fail with a tagged error that carries a kind, a message and a retry, or suppress at a trusted boundary with `// biome-ignore lint/plugin: <reason>`."
+	)
+}

@@ -20,11 +20,8 @@ import {
 	SetPlateVersionVerdictInput,
 	setPlateVersionVerdict,
 } from "../../application/use-case/set-plate-version-verdict"
-import { PlateNotFound } from "../../domain/models/plate-not-found"
+import { Failure } from "../../domain/models/failure"
 import { BeganPlateVersion, PlateVersion } from "../../domain/models/plate-version"
-import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
-import { PrintJobNotFound } from "../../domain/models/print-job-not-found"
-import { PrintOfAnotherPlate } from "../../domain/models/print-of-another-plate"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
@@ -32,13 +29,14 @@ import type { QueueRepository } from "../../domain/repositories/queue-repository
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
+import { answerTool } from "./tool-failure"
 
 const BeginPlateVersionTool = Tool.make("BeginPlateVersion", {
 	description:
 		"Call this when a plate has been sliced, with the commit its files are at and, in one or two sentences, what changed. A version begins when the plate's newest version has already been printed. When the newest version has no print yet, its slice is replaced instead, so ten tries in the slicer leave one version. Do not call it for a slice with no change after a print. The result says whether a new version began and which number it got. The first version of a plate is number 1.",
 	parameters: BeginPlateVersionInput,
 	success: BeganPlateVersion,
-	failure: PlateNotFound,
+	failure: Failure,
 })
 
 const ListPlateVersionsTool = Tool.make("ListPlateVersions", {
@@ -46,7 +44,7 @@ const ListPlateVersionsTool = Tool.make("ListPlateVersions", {
 		"Read a plate's versions, newest first, by the plate's id from ListPlates: each with its number, commit, what changed, the owner's verdict and reason, its measurements and the ids of its prints. Read this before changing a plate, including the versions that failed and why.",
 	parameters: ListPlateVersionsInput,
 	success: Schema.Struct({ versions: Schema.Array(PlateVersion) }),
-	failure: PlateNotFound,
+	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
 const SetPlateVersionVerdictTool = Tool.make("SetPlateVersionVerdict", {
@@ -54,7 +52,7 @@ const SetPlateVersionVerdictTool = Tool.make("SetPlateVersionVerdict", {
 		"Write down the owner's verdict on one plate version: untested, works, works-with-changes or failed, with a reason. The verdict is about the version, not about a print: a print can succeed and its version still fail. Write only a verdict the owner has said, never one guessed from a photo or a measurement. A version with no print yet accepts a verdict.",
 	parameters: SetPlateVersionVerdictInput,
 	success: PlateVersion,
-	failure: PlateVersionNotFound,
+	failure: Failure,
 })
 
 const SetPlateVersionMeasurementsTool = Tool.make("SetPlateVersionMeasurements", {
@@ -62,7 +60,7 @@ const SetPlateVersionMeasurementsTool = Tool.make("SetPlateVersionMeasurements",
 		'Replace the measurements of one plate version with the list given: each a name, the size designed and the size measured in mm, and an optional note such as "unreliable, the walls moved".',
 	parameters: SetPlateVersionMeasurementsInput,
 	success: PlateVersion,
-	failure: PlateVersionNotFound,
+	failure: Failure,
 })
 
 const MovePrintToVersionTool = Tool.make("MovePrintToVersion", {
@@ -70,7 +68,7 @@ const MovePrintToVersionTool = Tool.make("MovePrintToVersion", {
 		"Move a print to another version of the plate it ran, for a print that joined the wrong version. Both ids come from ListPlateVersions or ListPrintJobs. A print joins a version by itself when it is recorded.",
 	parameters: MovePrintToVersionInput,
 	success: PlateVersion,
-	failure: Schema.Union([PlateVersionNotFound, PrintJobNotFound, PrintOfAnotherPlate]),
+	failure: Failure,
 })
 
 export const PlateVersionsToolkit = Toolkit.make(
@@ -94,32 +92,16 @@ export const PlateVersionsToolHandlersLive = PlateVersionsToolkit.toLayer(
 		>()
 
 		return {
-			BeginPlateVersion: (input) =>
-				beginPlateVersion(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
+			BeginPlateVersion: (input) => beginPlateVersion(input).pipe(answerTool(services)),
 			ListPlateVersions: (input) =>
 				listPlateVersions(input).pipe(
 					Effect.map((versions) => ({ versions })),
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
+					answerTool(services),
 				),
-			SetPlateVersionVerdict: (input) =>
-				setPlateVersionVerdict(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
+			SetPlateVersionVerdict: (input) => setPlateVersionVerdict(input).pipe(answerTool(services)),
 			SetPlateVersionMeasurements: (input) =>
-				setPlateVersionMeasurements(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
-			MovePrintToVersion: (input) =>
-				movePrintToVersion(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
+				setPlateVersionMeasurements(input).pipe(answerTool(services)),
+			MovePrintToVersion: (input) => movePrintToVersion(input).pipe(answerTool(services)),
 		}
 	}),
 )
