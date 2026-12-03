@@ -1,6 +1,12 @@
-import { Effect, HashMap, Layer, Ref, Semaphore } from "effect"
+import { Effect, HashMap, Layer, Option, Ref, Semaphore } from "effect"
 import type { CommandStatus } from "../domain/models/command"
-import { CommandStore, IdGenerator, StudioLock } from "../domain/repositories/command-store"
+import {
+	CommandStore,
+	IdGenerator,
+	type PreparedPrint,
+	PreparedPrints,
+	StudioLock,
+} from "../domain/repositories/command-store"
 
 // Commands live only in memory. spooled asks about a command within seconds, so a restart losing them costs nothing.
 export const MemoryCommandStoreLive = Layer.effect(
@@ -30,3 +36,16 @@ export const StudioLockLive = Layer.effect(
 export const IdGeneratorLive = Layer.succeed(IdGenerator, {
 	next: Effect.sync(() => crypto.randomUUID()),
 })
+
+export const MemoryPreparedPrintsLive = Layer.effect(
+	PreparedPrints,
+	Ref.make(Option.none<PreparedPrint>()).pipe(
+		Effect.map((prepared) =>
+			PreparedPrints.of({
+				current: Ref.get(prepared),
+				set: (print) => Ref.set(prepared, Option.some(print)),
+				clear: Ref.set(prepared, Option.none()),
+			}),
+		),
+	),
+)

@@ -3,6 +3,7 @@ import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { ControlPresence, Controls, Health } from "../../domain/models/health"
 import { StudioLock } from "../../domain/repositories/command-store"
 import { CuaDriver } from "../../domain/services/cua-driver"
+import { PrintFiles } from "../../domain/services/print-file"
 import { readPrinterName } from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
@@ -14,10 +15,14 @@ const noControls: Controls = {
 	pause: "missing",
 	resume: "missing",
 	stop: "missing",
+	print: "missing",
 }
 
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
-export const findControls = (elements: ReadonlyArray<AxElement>): Controls => {
+export const findControls = (
+	elements: ReadonlyArray<AxElement>,
+	studioInstalled: boolean,
+): Controls => {
 	const pauseResume = findButton(elements, "Pause").pipe(
 		Option.orElse(() => findButton(elements, "Resume")),
 	)
@@ -26,6 +31,7 @@ export const findControls = (elements: ReadonlyArray<AxElement>): Controls => {
 		pause: presence(pauseResume),
 		resume: presence(pauseResume),
 		stop: presence(findButton(elements, "Stop")),
+		print: studioInstalled ? "found" : "missing",
 	}
 }
 
@@ -61,7 +67,10 @@ export const checkStudio = Effect.gen(function* () {
 		studio: "running",
 		signedIn: Option.isSome(printer),
 		printer,
-		controls: findControls(page.value.elements),
+		controls: findControls(
+			page.value.elements,
+			yield* PrintFiles.use((files) => files.studioInstalled),
+		),
 		camera,
 	} satisfies Health
 }).pipe((effect) => StudioLock.use((lock) => lock.withStudio(effect)))

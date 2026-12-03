@@ -3,12 +3,15 @@ import { Duration, Effect, Layer, Option, Schema } from "effect"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
 import { CuaDriver, type Screenshot, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
+import { PrintFiles } from "../domain/services/print-file"
 import { TextLine } from "../domain/services/screen-text"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
+	MemoryPreparedPrintsLive,
 	StudioLockLive,
 } from "../infrastructure/memory-command-store"
+import { preprintCheckShot, sendReadyShot } from "./print-dialogs"
 
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/${name}`, import.meta.url))
 
@@ -18,6 +21,9 @@ const ocrFixture = (name: string) =>
 export const studioPid = 41756
 export const mainWindowId = 30934
 export const dialogWindowId = 31600
+// Studio's own Send print job window, hidden in windows.json until a print opens it.
+export const sendWindowId = 31427
+export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
 
 export const devicePrintingTree = fixture("device-printing.tree.md").toString("utf8")
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
@@ -64,10 +70,24 @@ export type FakeStudio = {
 	// What a press of each element index opens, if anything.
 	dialogOnPress: Map<number, Shot>
 	dialog: Option.Option<Shot>
+	dialogTitle: string
 	// False keeps a dialog open whatever is clicked in it.
 	dialogCloses: boolean
 	presses: Array<number>
 	clicks: Array<{ windowId: number; x: number; y: number }>
+	keys: Array<string>
+	studioInstalled: boolean
+	slicedPlates: ReadonlyArray<number>
+	opened: Array<string>
+	// The tree the main window shows once Studio loaded a file: the Preview tab with its print button.
+	loadedTree: string
+	// A dialog Studio raises while it loads the file, if any.
+	loadDialog: Option.Option<{ readonly title: string; readonly shot: Shot }>
+	// The Send print job dialog that Print plate opens, and what pressing its Send button does.
+	sendShot: Shot
+	sendDialog: Option.Option<Shot>
+	onSend: "closes" | "fails" | "preprint"
+	preprintShot: Shot
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -77,41 +97,101 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	mainShot: cameraStoppedShot,
 	dialogOnPress: new Map(),
 	dialog: Option.none(),
+	dialogTitle: infoDialogTitle,
 	dialogCloses: true,
 	presses: [],
 	clicks: [],
+	keys: [],
+	studioInstalled: true,
+	slicedPlates: [1],
+	opened: [],
+	loadedTree: prepareTabTree,
+	loadDialog: Option.none(),
+	sendShot: sendReadyShot,
+	sendDialog: Option.none(),
+	onSend: "closes",
+	preprintShot: preprintCheckShot,
 	...overrides,
 })
 
-const dialogWindow: StudioWindow = {
+const emptyShot: Shot = { png: new Uint8Array(1), width: 10, height: 10, lines: [] }
+
+const dialogWindow = (title: string): StudioWindow => ({
 	window_id: dialogWindowId,
-	title: infoDialogTitle,
+	title,
 	layer: 0,
 	is_on_screen: true,
 	bounds: { width: 869, height: 199 },
-}
+})
+
+const showsPrintButton = (tree: string) => tree.includes('"Print plate"')
 
 // Stands in for cua-driver and Vision with saved trees and screenshots, and records every press and click.
 export const fakeStudioLayer = (studio: FakeStudio) => {
-	const shotFor = (windowId: number) =>
-		windowId === dialogWindowId
-			? Option.getOrElse(studio.dialog, () => studio.mainShot)
-			: studio.mainShot
-	const shots = () => [studio.mainShot, ...Option.toArray(studio.dialog)]
+	const shotFor = (windowId: number) => {
+		if (windowId === dialogWindowId) return Option.getOrElse(studio.dialog, () => studio.mainShot)
+
+		if (windowId === sendWindowId) return Option.getOrElse(studio.sendDialog, () => emptyShot)
+
+		return studio.mainShot
+	}
+	const shots = () => [
+		studio.mainShot,
+		...Option.toArray(studio.dialog),
+		...Option.toArray(studio.sendDialog),
+	]
+
+	const clickSendDialog = (x: number, y: number) => {
+		const send = studio.sendDialog.pipe(
+			Option.flatMap((shot) =>
+				Option.fromNullishOr(shot.lines.find((line) => line.text === "Send")),
+			),
+		)
+		const hit = Option.exists(
+			send,
+			(line) => x === line.x + line.width / 2 && y === line.y + line.height / 2,
+		)
+
+		if (!hit) return
+
+		switch (studio.onSend) {
+			case "closes":
+				studio.sendDialog = Option.none()
+				return
+			case "fails":
+				studio.sendDialog = Option.some(sendFailedLines(studio.sendShot))
+				return
+			case "preprint":
+				studio.dialog = Option.some(studio.preprintShot)
+				studio.dialogTitle = "Pre-print check"
+				return
+		}
+	}
 
 	const driver = CuaDriver.of({
 		findRunningApp: () =>
 			Effect.sync(() => (studio.running ? Option.some(studioPid) : Option.none())),
 		listWindows: () =>
 			Effect.sync(() => [
-				...savedWindows,
-				...Option.toArray(Option.as(studio.dialog, dialogWindow)),
+				...savedWindows.map((window) =>
+					window.window_id === sendWindowId
+						? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
+						: window,
+				),
+				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 			]),
 		windowTree: () => Effect.sync(() => studio.tree),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
 		pressElement: (_pid, _windowId, index) =>
 			Effect.sync(() => {
 				studio.presses.push(index)
+
+				if (showsPrintButton(studio.tree) && index === 2) {
+					studio.sendDialog = Option.some(studio.sendShot)
+
+					return
+				}
+
 				studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
 			}),
 		clickAt: (_pid, windowId, x, y) =>
@@ -123,9 +203,35 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				else if (windowId === mainWindowId && studio.mainShot === cameraPlayingShot)
 					studio.mainShot = cameraStoppedShot
 
-				if (windowId === dialogWindowId && studio.dialogCloses) studio.dialog = Option.none()
+				if (windowId === dialogWindowId && studio.dialogCloses) {
+					studio.dialog = Option.none()
+					studio.dialogTitle = infoDialogTitle
+				}
+
+				if (windowId === sendWindowId) clickSendDialog(x, y)
 			}),
 		maxImageDimension: Effect.succeed(1568),
+		pressKey: (_pid, key) =>
+			Effect.sync(() => {
+				studio.keys.push(key)
+
+				if (key === "escape") studio.sendDialog = Option.none()
+			}),
+	})
+
+	const files = PrintFiles.of({
+		download: () => Effect.succeed({ path: downloadedPath, slicedPlates: studio.slicedPlates }),
+		openInStudio: (path) =>
+			Effect.sync(() => {
+				studio.opened.push(path)
+				studio.tree = studio.loadedTree
+
+				if (Option.isSome(studio.loadDialog)) {
+					studio.dialog = Option.some(studio.loadDialog.value.shot)
+					studio.dialogTitle = studio.loadDialog.value.title
+				}
+			}),
+		studioInstalled: Effect.sync(() => studio.studioInstalled),
 	})
 
 	const reader = TextReader.of({
@@ -140,9 +246,29 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			dialogWait: Duration.millis(30),
 			pollEvery: Duration.millis(1),
 			commandTimeout: Duration.seconds(2),
+			loadWait: Duration.millis(30),
+			sendWait: Duration.millis(30),
+			printTimeout: Duration.seconds(2),
 		}),
+		Layer.succeed(PrintFiles, files),
 		MemoryCommandStoreLive,
+		MemoryPreparedPrintsLive,
 		StudioLockLive,
 		IdGeneratorLive,
 	)
 }
+
+// The dialog as Studio leaves it after a failed send: the same window with the failure in its status line.
+const sendFailedLines = (shot: Shot): Shot => ({
+	...shot,
+	lines: [
+		...shot.lines,
+		{
+			text: "Failed to send the print job. Please try again.",
+			x: 60,
+			y: 1180,
+			width: 700,
+			height: 28,
+		},
+	],
+})

@@ -22,3 +22,15 @@ export class IdGenerator extends Context.Service<
 	IdGenerator,
 	{ readonly next: Effect.Effect<string> }
 >()("IdGenerator") {}
+
+// The print whose Send print job dialog the driver left open. A newer print-prepare replaces it, and print-send or print-cancel ends it.
+export type PreparedPrint = { readonly prepareId: string; readonly dialogWindowId: number }
+
+export class PreparedPrints extends Context.Service<
+	PreparedPrints,
+	{
+		readonly current: Effect.Effect<Option.Option<PreparedPrint>>
+		readonly set: (print: PreparedPrint) => Effect.Effect<void>
+		readonly clear: Effect.Effect<void>
+	}
+>()("PreparedPrints") {}

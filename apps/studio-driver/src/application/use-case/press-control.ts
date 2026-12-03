@@ -1,68 +1,17 @@
-import { Data, Duration, Effect, Option } from "effect"
+import { Effect, Option } from "effect"
 import { findButton } from "../../domain/models/ax-element"
-import type { Command, CommandKind } from "../../domain/models/command"
-import { findInfoDialog, type StudioWindow } from "../../domain/models/studio-window"
-import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
+import type { ButtonCommand, ButtonKind } from "../../domain/models/command"
+import { findInfoDialog, findSendDialog } from "../../domain/models/studio-window"
+import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
-import {
-	answerDialog,
-	clickPoint,
-	DialogAnswer,
-	dialogText,
-} from "../../domain/services/screen-text"
+import { answerDialog, DialogAnswer, dialogText } from "../../domain/services/screen-text"
 import { type DevicePage, readElements } from "./open-device-page"
+import { clickLine, fail, listWindows, readWindow as readDialog, waitFor } from "./studio-steps"
 
-export class CommandFailed extends Data.TaggedError("CommandFailed")<{ readonly reason: string }> {}
-
-const fail = (reason: string) => Effect.fail(new CommandFailed({ reason }))
-
-// Polls until found returns a value or the wait runs out.
-const waitFor = <A, E, R>(found: Effect.Effect<Option.Option<A>, E, R>, wait: Duration.Duration) =>
-	Effect.gen(function* () {
-		const timing = yield* DriverTiming
-		const attempts = Math.max(
-			1,
-			Math.ceil(Duration.toMillis(wait) / Math.max(1, Duration.toMillis(timing.pollEvery))),
-		)
-
-		for (let attempt = 0; attempt < attempts; attempt++) {
-			const value = yield* found
-
-			if (Option.isSome(value)) return value
-
-			yield* Effect.sleep(timing.pollEvery)
-		}
-
-		return yield* found
-	})
-
-const openDialog = (pid: number) =>
-	CuaDriver.use((driver) => driver.listWindows(pid)).pipe(Effect.map(findInfoDialog))
-
-const readDialog = (dialog: StudioWindow) =>
-	Effect.gen(function* () {
-		const driver = yield* CuaDriver
-		const reader = yield* TextReader
-		const screenshot = yield* driver.screenshot(dialog.window_id)
-
-		return { screenshot, lines: yield* reader.read(screenshot.png) }
-	})
-
-const clickLine = (
-	pid: number,
-	dialog: StudioWindow,
-	line: Parameters<typeof clickPoint>[0],
-	image: Parameters<typeof clickPoint>[1],
-) =>
-	Effect.gen(function* () {
-		const driver = yield* CuaDriver
-		const point = clickPoint(line, image, yield* driver.maxImageDimension)
-
-		yield* driver.clickAt(pid, dialog.window_id, point.x, point.y)
-	})
+const openDialog = (pid: number) => listWindows(pid).pipe(Effect.map(findInfoDialog))
 
 // Studio may answer a press with a "Bambu Studio info" window whose buttons are drawn, not exposed to accessibility. The driver reads the window and presses the button that carries out the command.
-const answerConfirmation = (pid: number, kind: CommandKind) =>
+const answerConfirmation = (pid: number, kind: ButtonKind) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const dialog = yield* waitFor(openDialog(pid), timing.dialogWait)
@@ -93,7 +42,7 @@ const answerConfirmation = (pid: number, kind: CommandKind) =>
 			return yield* fail("Studio's confirmation stayed open after the driver answered it")
 	})
 
-const labelFor = (kind: CommandKind) => {
+const labelFor = (kind: ButtonKind) => {
 	switch (kind) {
 		case "pause":
 			return {
@@ -111,9 +60,15 @@ const labelFor = (kind: CommandKind) => {
 }
 
 // Presses the button for one command on the open Device page and answers any confirmation. Succeeding means the click went through, not that the printer obeyed.
-export const pressControl = (command: Command, page: DevicePage) =>
+export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
+
+		if (Option.isSome(findSendDialog(yield* listWindows(page.pid))))
+			return yield* fail(
+				"Studio shows the Send print job dialog, which blocks its other windows. Send or cancel the prepared print first",
+			)
+
 		const existing = yield* openDialog(page.pid)
 
 		if (Option.isSome(existing)) {

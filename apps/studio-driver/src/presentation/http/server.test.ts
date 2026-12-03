@@ -79,7 +79,7 @@ describe("the driver's HTTP contract", () => {
 				studio: "missing",
 				signedIn: false,
 				printer: null,
-				controls: { pause: "missing", resume: "missing", stop: "missing" },
+				controls: { pause: "missing", resume: "missing", stop: "missing", print: "missing" },
 				camera: "unknown",
 			})
 		}),
@@ -103,6 +103,41 @@ describe("the driver's HTTP contract", () => {
 
 			expect(status).toEqual({ state: "sent" })
 		}),
+	)
+
+	it.live(
+		"answers a finished print-prepare with the mapping and prepareId, and refuses plate 0",
+		() =>
+			withServer(makeFakeStudio(), async (send) => {
+				const badPlate = await send(
+					"/commands",
+					post({ kind: "print-prepare", fileUrl: "https://spooled.example/f.3mf", plate: 0 }),
+				)
+				const accepted = await send(
+					"/commands",
+					post({ kind: "print-prepare", fileUrl: "https://spooled.example/f.3mf", plate: 1 }),
+				)
+				const { id } = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))(
+					await accepted.json(),
+				)
+
+				let status: unknown = { state: "running" }
+
+				for (let poll = 0; poll < 200 && JSON.stringify(status).includes("running"); poll++) {
+					await Bun.sleep(1)
+					status = await (await send(`/commands/${id}`)).json()
+				}
+
+				expect([badPlate.status, accepted.status]).toEqual([400, 202])
+				expect(status).toEqual({
+					state: "sent",
+					mapping: [
+						{ filament: "PLA", colourHex: "#d32f2f", slot: "A2" },
+						{ filament: "PETG", colourHex: "#161616", slot: "Ext" },
+					],
+					prepareId: expect.any(String),
+				})
+			}),
 	)
 
 	it.live("answers 409 while another command runs and 503 when Studio is missing", () =>

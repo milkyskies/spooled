@@ -13,8 +13,11 @@ import {
 	prepareTabTree,
 	type Shot,
 } from "../../test-support/fake-studio"
+import { settled } from "../../test-support/settled-command"
 import { checkStudio } from "./check-studio"
-import { getCommand, submitCommand } from "./submit-command"
+import { submitCommand } from "./submit-command"
+
+const noExtras = { mapping: Option.none(), prepareId: Option.none() }
 
 const pause: Command = { kind: "pause" }
 const stop: Command = { kind: "stop" }
@@ -31,20 +34,6 @@ const stopConfirmation: Shot = {
 	],
 }
 
-// Waits for the background press to settle, giving up after a bounded number of polls.
-const settled = (id: string) =>
-	Effect.gen(function* () {
-		for (let poll = 0; poll < 500; poll++) {
-			const status = yield* getCommand(id)
-
-			if (status.state !== "running") return status
-
-			yield* Effect.sleep("1 millis")
-		}
-
-		return yield* Effect.die(`command ${id} was still running after 500 polls`)
-	})
-
 const run = (studio: FakeStudio, command: Command) =>
 	Effect.gen(function* () {
 		const { id } = yield* submitCommand(command)
@@ -58,7 +47,7 @@ describe("a pause command", () => {
 			const studio = makeFakeStudio()
 			const status = yield* run(studio, pause)
 
-			expect(status).toEqual({ state: "sent", reason: Option.none() })
+			expect(status).toEqual({ ...noExtras, state: "sent", reason: Option.none() })
 			expect(studio.presses).toEqual([1])
 		}),
 	)
@@ -70,6 +59,7 @@ describe("a pause command", () => {
 			const status = yield* run(studio, pause)
 
 			expect(status).toEqual({
+				...noExtras,
 				state: "failed",
 				reason: Option.some("Studio shows Resume, so the print is already paused"),
 			})
@@ -125,6 +115,7 @@ describe("Studio's confirmation dialogs", () => {
 			const status = yield* run(studio, stop)
 
 			expect(status).toEqual({
+				...noExtras,
 				state: "failed",
 				reason: Option.some("Studio's confirmation stayed open after the driver answered it"),
 			})
@@ -188,7 +179,7 @@ describe("the self-check", () => {
 				studio: "running",
 				signedIn: true,
 				printer: Option.some("talos"),
-				controls: { pause: "found", resume: "found", stop: "found" },
+				controls: { pause: "found", resume: "found", stop: "found", print: "found" },
 				camera: "stopped",
 			})
 			expect(studio.presses).toEqual([])

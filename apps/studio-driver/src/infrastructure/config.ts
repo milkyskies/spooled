@@ -22,4 +22,5 @@ export const ServerConfig = Config.all({
 export const ToolsConfig = Config.all({
 	cuaDriverPath: pathOr("CUA_DRIVER_PATH", "cua-driver"),
 	ocrPath: pathOr("STUDIO_DRIVER_OCR_PATH", bundledOcr),
+	studioAppPath: pathOr("STUDIO_APP_PATH", "/Applications/BambuStudio.app"),
 })

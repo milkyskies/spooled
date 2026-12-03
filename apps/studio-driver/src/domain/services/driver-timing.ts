@@ -9,6 +9,12 @@ export class DriverTiming extends Context.Service<
 		readonly dialogWait: Duration.Duration
 		readonly pollEvery: Duration.Duration
 		readonly commandTimeout: Duration.Duration
+		// How long Studio gets to load a sliced file, and to open and fill the Send print job dialog.
+		readonly loadWait: Duration.Duration
+		// How long Studio gets to send a print job and close its dialog after Send is pressed.
+		readonly sendWait: Duration.Duration
+		// The limit for a whole print command, which downloads a file and waits for Studio twice.
+		readonly printTimeout: Duration.Duration
 	}
 >()("DriverTiming") {}
 
@@ -17,4 +23,7 @@ export const defaultTiming = {
 	dialogWait: Duration.seconds(3),
 	pollEvery: Duration.millis(250),
 	commandTimeout: Duration.seconds(30),
+	loadWait: Duration.seconds(60),
+	sendWait: Duration.seconds(90),
+	printTimeout: Duration.minutes(3),
 }
