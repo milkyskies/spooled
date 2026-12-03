@@ -59,6 +59,8 @@ export class PrinterStatus extends Data.Class<{
 	readonly chamber: Heater | undefined
 	// Undefined until the printer has reported its door.
 	readonly doorOpen: boolean | undefined
+	// Undefined until the printer has reported its chamber light.
+	readonly chamberLight: boolean | undefined
 	readonly fans: ReadonlyArray<Fan>
 	readonly queueEntryId: string | undefined
 	readonly slotLines: ReadonlyArray<SlotLine>
@@ -80,6 +82,7 @@ export class PrinterStatus extends Data.Class<{
 			bed: heaterOf(dto.bed),
 			chamber: heaterOf(dto.chamber),
 			doorOpen: dto.doorOpen ?? undefined,
+			chamberLight: dto.chamberLight ?? undefined,
 			fans: dto.fans,
 			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),
 			queueEntryId: dto.queueEntryId ?? undefined,

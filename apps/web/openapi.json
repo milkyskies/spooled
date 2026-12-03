@@ -11400,6 +11400,244 @@
 				}
 			}
 		},
+		"/api/printer/control": {
+			"get": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.getPrinterControl",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterControlStatus",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlStatusEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/control/pause": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.pausePrint",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrinterCommandWaiting | PrinterCommandNotAllowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrinterCommandWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrinterCommandNotAllowedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/control/resume": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.resumePrint",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrinterCommandWaiting | PrinterCommandNotAllowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrinterCommandWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrinterCommandNotAllowedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/control/stop": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.stopPrint",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrinterCommandWaiting | PrinterCommandNotAllowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrinterCommandWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrinterCommandNotAllowedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/control/light": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.setChamberLight",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "PrinterCommandWaiting | PrinterCommandNotAllowed",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PrinterCommandWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/PrinterCommandNotAllowedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"on": {
+										"type": "boolean",
+										"description": "True to switch the chamber light on."
+									}
+								},
+								"required": [
+									"on"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/alerts": {
 			"get": {
 				"tags": [
@@ -13134,6 +13372,147 @@
 				],
 				"additionalProperties": false
 			},
+			"PrinterCommandNotAllowedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrinterCommandNotAllowed"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"PrinterCommandWaitingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrinterCommandWaiting"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"PrinterControlNotSetUpEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrinterControlNotSetUp"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"PrinterCommandEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"pause",
+							"resume",
+							"stop",
+							"light"
+						]
+					},
+					"lightOn": {
+						"anyOf": [
+							{
+								"type": "boolean"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"confirmed",
+							"failed"
+						]
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"requestedAt": {
+						"type": "string"
+					},
+					"settledAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"lightOn",
+					"state",
+					"reason",
+					"requestedAt",
+					"settledAt"
+				],
+				"additionalProperties": false
+			},
+			"PrinterControlStatusEncoded": {
+				"type": "object",
+				"properties": {
+					"setUp": {
+						"type": "boolean",
+						"description": "False when the server has no Studio driver to send commands through."
+					},
+					"command": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/PrinterCommandEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"setUp",
+					"command"
+				],
+				"additionalProperties": false
+			},
 			"PrinterHistoryEncoded": {
 				"type": "object",
 				"properties": {
@@ -13445,6 +13824,16 @@
 							}
 						]
 					},
+					"chamberLight": {
+						"anyOf": [
+							{
+								"type": "boolean"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"fans": {
 						"type": "array",
 						"items": {
@@ -13679,6 +14068,7 @@
 					"bed",
 					"chamber",
 					"doorOpen",
+					"chamberLight",
 					"fans",
 					"queueEntryId",
 					"slotLines"

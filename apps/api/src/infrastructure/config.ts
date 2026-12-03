@@ -40,3 +40,17 @@ export type VapidKeys = {
 	readonly privateKey: Redacted.Redacted
 	readonly subject: string
 }
+
+// None turns printer control off. Both are needed, so a driver is never called without its token.
+export const StudioDriverConfig = Config.all({
+	url: Config.option(Config.String("STUDIO_DRIVER_URL")),
+	token: Config.option(Config.Redacted("STUDIO_DRIVER_TOKEN")),
+}).pipe(
+	Config.map(({ url, token }) =>
+		Option.all({
+			url: filled(url, (text) => text),
+			token: filled(token, Redacted.value),
+		}),
+	),
+)
+export type StudioDriverConnection = Option.Option.Value<Config.Success<typeof StudioDriverConfig>>

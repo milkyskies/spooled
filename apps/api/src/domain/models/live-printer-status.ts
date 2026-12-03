@@ -32,6 +32,9 @@ export const detailFields = {
 	bed: Schema.OptionFromNullOr(Heater),
 	chamber: Schema.OptionFromNullOr(Heater),
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
+	chamberLight: Schema.OptionFromNullOr(Schema.Boolean).annotate({
+		description: "Whether the chamber light is on, or null until the printer reports it.",
+	}),
 	fans: Schema.Array(Fan),
 }
 
@@ -43,6 +46,7 @@ export const noDetails: PrinterDetails = {
 	bed: Option.none(),
 	chamber: Option.none(),
 	doorOpen: Option.none(),
+	chamberLight: Option.none(),
 	fans: [],
 }
 

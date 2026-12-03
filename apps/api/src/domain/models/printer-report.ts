@@ -31,6 +31,7 @@ export type PrinterStatus = {
 	readonly bedTarget?: number
 	readonly chamberTemp?: number
 	readonly doorOpen?: boolean
+	readonly chamberLight?: boolean
 	// Fan speeds in percent.
 	readonly partFan?: number
 	readonly leftAuxFan?: number

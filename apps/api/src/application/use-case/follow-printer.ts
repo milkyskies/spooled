@@ -38,6 +38,7 @@ import { alertPrintEnd } from "./alert-print-end"
 import { alertSlotMismatch } from "./alert-slot-mismatch"
 import { applyFittedReport } from "./apply-fitted-report"
 import { applyTrayReport } from "./apply-tray-report"
+import { confirmPrinterCommand } from "./confirm-printer-command"
 import { type FollowedUnits, followUnits, noUnits } from "./follow-ams-units"
 import { linkPrintedCodes } from "./link-printed-codes"
 import { notePrinterProblem } from "./note-printer-problem"
@@ -287,7 +288,10 @@ const track = (followed: Followed, event: PrinterEvent) =>
 
 		const units = yield* followUnits(followed.units, event, now)
 
-		yield* monitor.publish(new PrinterReading({ ...readingOf(tracker), amsUnits: units.readings }))
+		const reading = new PrinterReading({ ...readingOf(tracker), amsUnits: units.readings })
+
+		yield* monitor.publish(reading)
+		yield* confirmPrinterCommand(reading)
 
 		const endings = [...followed.unstored, ...(yield* endingsOf(changes, followed))]
 		const unstored = yield* storeEnds(endings)
@@ -350,7 +354,7 @@ const restore = Effect.gen(function* () {
 const goOffline = Effect.gen(function* () {
 	const monitor = yield* PrinterMonitor
 	const { updatedAt, ...last } = yield* monitor.latest
-	const { stage, nozzle, bed, chamber, doorOpen, fans } = last
+	const { stage, nozzle, bed, chamber, doorOpen, chamberLight, fans } = last
 
 	// The details stay, so the card can show them greyed out with the time of the last report.
 	yield* monitor.publish(
@@ -358,7 +362,7 @@ const goOffline = Effect.gen(function* () {
 			connected: false,
 			state: "offline",
 			updatedAt,
-			details: { stage, nozzle, bed, chamber, doorOpen, fans },
+			details: { stage, nozzle, bed, chamber, doorOpen, chamberLight, fans },
 		}),
 	)
 })
