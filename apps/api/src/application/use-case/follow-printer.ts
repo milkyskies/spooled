@@ -11,15 +11,18 @@ import {
 } from "effect"
 import { blankReading, PrinterReading } from "../../domain/models/live-printer-status"
 import { distrusted } from "../../domain/models/plate-at-start"
+import type { PrintReport } from "../../domain/models/print-report"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
 import type { RunStart } from "../../domain/models/run-start"
 import { PrintEnd, type RunningPrint, RunRecord } from "../../domain/models/running-print"
 import type { SlotLoad } from "../../domain/models/slot-load"
+import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { completeSetup, printSetup, unknownSetup } from "../../domain/services/current-setup"
+import { PrintReportChange, printReportChange } from "../../domain/services/print-report-change"
 import {
 	newPrintTracker,
 	PrintChange,
@@ -80,6 +83,8 @@ type Followed = {
 	// The printer's error as it was last noted.
 	readonly problem: ProblemReading
 	readonly units: FollowedUnits
+	// The last report of a print on the printer as it is stored.
+	readonly printReport: Option.Option<PrintReport>
 }
 
 const readSlots = Effect.gen(function* () {
@@ -285,6 +290,18 @@ const noteProblem = (noted: ProblemReading, reading: ProblemReading) => {
 	)
 }
 
+// A failure is only logged, and the report stored before stays the one compared against, so the next report tries again.
+const storePrintReport = (stored: Option.Option<PrintReport>, reading: PrinterReading, now: Date) =>
+	Effect.gen(function* () {
+		const reports = yield* PrintReportRepository
+
+		return yield* PrintReportChange.$match(printReportChange(stored, reading, now), {
+			Keep: () => Effect.succeed(stored),
+			Save: ({ report }) => reports.save(report).pipe(Effect.as(Option.some(report))),
+			Clear: () => reports.clear().pipe(Effect.as(Option.none<PrintReport>())),
+		}).pipe(noteUnlessInterrupted("store the printer's last print report", stored))
+	})
+
 const startsRun = (before: PrintTracker, after: PrintTracker) =>
 	Option.isSome(after.run) &&
 	!Option.exists(before.run, ({ firstSeenAt }) =>
@@ -308,6 +325,8 @@ const track = (followed: Followed, event: PrinterEvent) =>
 		const reading = new PrinterReading({ ...readingOf(tracker), amsUnits: units.readings })
 
 		yield* monitor.publish(reading)
+
+		const printReport = yield* storePrintReport(followed.printReport, reading, now)
 		yield* confirmPrinterCommand(reading)
 		yield* confirmPrintStart(reading)
 		yield* followPlateClearance(changes).pipe(
@@ -323,7 +342,7 @@ const track = (followed: Followed, event: PrinterEvent) =>
 		const heardAt = reportsRun ? Option.some(now) : followed.heardAt
 
 		return [
-			{ tracker, setup, saved, unstored, heardAt, problem, units },
+			{ tracker, setup, saved, unstored, heardAt, problem, units, printReport },
 			hasWork ? [now] : [],
 		] as const
 	})
@@ -340,6 +359,7 @@ const abandon = (print: RunningPrint) =>
 // Picks up the print that was running when the server last stopped. The printer runs one print at a time, so any older one has ended unseen.
 const restore = Effect.gen(function* () {
 	const running = yield* RunningPrintRepository
+	const printReport = yield* (yield* PrintReportRepository).find()
 	const now = yield* DateTime.nowAsDate
 	const open = (yield* running.findAll()).filter((print) => Option.isNone(print.ended))
 
@@ -354,6 +374,7 @@ const restore = Effect.gen(function* () {
 			heardAt: Option.none(),
 			problem: ProblemReading.Unknown(),
 			units: noUnits,
+			printReport,
 		}),
 		onSome: ({ run, setup, updatedAt }): Followed => ({
 			tracker: resumedTracker(run),
@@ -363,6 +384,7 @@ const restore = Effect.gen(function* () {
 			heardAt: Option.some(updatedAt),
 			problem: ProblemReading.Unknown(),
 			units: noUnits,
+			printReport,
 		}),
 	})
 }).pipe(

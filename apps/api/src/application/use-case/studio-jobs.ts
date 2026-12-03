@@ -17,7 +17,12 @@ import { FilamentRepository } from "../../domain/repositories/filament-repositor
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { type DriverCommand, PrinterControl } from "../../domain/services/printer-control"
+import { requestPresetSync } from "../../domain/services/preset-sync"
+import {
+	type DriverCommand,
+	type PresetToCompare,
+	PrinterControl,
+} from "../../domain/services/printer-control"
 import { studioFilamentsOf } from "../../domain/services/studio-filament"
 import { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
 import { buildPreset, presetFileName } from "../../domain/services/studio-preset-bundle"
@@ -63,9 +68,12 @@ const settleJob = (id: string, failure: Option.Option<DriverFailure>) =>
 	})
 
 const failJob = (id: string, command: DriverCommand, failure: DriverFailure) =>
-	recordDriverFailure(command, failure).pipe(Effect.andThen(settleJob(id, Option.some(failure))))
+	recordDriverFailure(command, failure).pipe(
+		Effect.andThen(settleJob(id, Option.some(failure))),
+		Effect.as(Option.some(failure)),
+	)
 
-const beginJob = (
+export const beginJob = (
 	kind: StudioJobKind,
 	presets: ReadonlyArray<string>,
 	slot: Option.Option<StudioSlot>,
@@ -89,8 +97,12 @@ const beginJob = (
 		return job
 	})
 
-// Runs the command on the driver and settles the job by the driver's answer. Sent from the driver is the proof for presets, because the driver reads Studio's folder back before it answers.
-const settleByDriver = (job: StudioJob, command: DriverCommand, window: Duration.Input) =>
+// Runs the command on the driver and settles the job by the driver's answer, which it also returns. Sent from the driver is the proof for presets, because the driver reads Studio's folder back before it answers.
+export const settleByDriver = (
+	job: StudioJob,
+	command: DriverCommand,
+	window: Duration.Input,
+): Effect.Effect<Option.Option<DriverFailure>, never, StudioJobs | PrinterControl> =>
 	Effect.gen(function* () {
 		const reached = yield* runOnDriver(command).pipe(Effect.timeoutOption(window))
 
@@ -109,6 +121,8 @@ const settleByDriver = (job: StudioJob, command: DriverCommand, window: Duration
 			return yield* failJob(job.id, command, reached.value.failure)
 
 		yield* settleJob(job.id, Option.none())
+
+		return Option.none<DriverFailure>()
 	}).pipe(Effect.catchTag("DriverFailed", ({ failure }) => failJob(job.id, command, failure)))
 
 // Builds the .bbsflmt Studio imports: every studio filament spooled lists, each a stand-alone preset on top of its Studio base preset, inside the limits spooled holds for it.
@@ -119,6 +133,7 @@ export const buildPresetBundle = Effect.gen(function* () {
 	if (entries.length === 0) return yield* refused("spooled lists no studio filaments to import")
 
 	const files: Record<string, Uint8Array> = {}
+	const presets: Array<PresetToCompare> = []
 
 	for (const entry of entries) {
 		const filament = all.find((each) => each.key === entry.filamentKey)
@@ -140,9 +155,10 @@ export const buildPresetBundle = Effect.gen(function* () {
 		files[presetFileName(entry.name)] = new TextEncoder().encode(
 			JSON.stringify(preset.success, null, 4),
 		)
+		presets.push({ name: entry.name, settings: preset.success })
 	}
 
-	return { names: entries.map((entry) => entry.name), bytes: zipSync(files) }
+	return { names: entries.map((entry) => entry.name), presets, bytes: zipSync(files) }
 })
 
 export const importStudioPresets = Effect.gen(function* () {
@@ -165,7 +181,12 @@ export const importStudioPresets = Effect.gen(function* () {
 
 	const fileUrl = yield* links.signPresetBundle(job.id)
 
-	yield* Effect.forkDetach(settleByDriver(job, { kind: "presets-import", fileUrl }, presetsWindow))
+	// A check after the import records the presets as in sync, or names what still differs.
+	yield* Effect.forkDetach(
+		settleByDriver(job, { kind: "presets-import", fileUrl }, presetsWindow).pipe(
+			Effect.andThen(requestPresetSync("manual")),
+		),
+	)
 
 	return job
 }).pipe(Effect.withSpan("importStudioPresets"))

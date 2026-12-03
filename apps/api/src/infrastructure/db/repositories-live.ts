@@ -29,6 +29,7 @@ import { PrintJobEditRepositoryLive } from "./print-job-edit-repository"
 import { PrintJobRepositoryLive } from "./print-job-repository"
 import { PrintPhotoRepositoryLive } from "./print-photo-repository"
 import { PrintQuestionRepositoryLive } from "./print-question-repository"
+import { PrintReportRepositoryLive } from "./print-report-repository"
 import { PrinterSampleRepositoryLive } from "./printer-sample-repository"
 import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
@@ -77,6 +78,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	PrinterSampleRepositoryLive,
 	PlateRepositoryLive,
 	PlateClearanceRepositoryLive,
+	PrintReportRepositoryLive,
 	FailureRepositoryLive,
 	PlateVersionRepositoryLive,
 	QueueRepositoryLive,

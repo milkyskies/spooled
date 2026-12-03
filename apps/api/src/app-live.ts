@@ -1,6 +1,7 @@
 import { Layer } from "effect"
 import { FailureLogLive } from "./application/use-case/failure-log"
 import { IdGeneratorLive } from "./domain/services/id-generator"
+import { PresetSyncLive } from "./domain/services/preset-sync"
 import { PrintStartsLive } from "./domain/services/print-starts"
 import { PrinterCommandsLive } from "./domain/services/printer-commands"
 import { PrinterMonitorLive } from "./domain/services/printer-monitor"
@@ -16,6 +17,7 @@ import { AlertChannelLive } from "./infrastructure/push/web-push-channel"
 import { ActionRunnerLive } from "./presentation/actions/server"
 import { AlertSenderLive } from "./presentation/alerts/server"
 import { HttpServerLive } from "./presentation/http/server"
+import { PresetSyncRunnerLive } from "./presentation/preset-sync/server"
 import { PrinterListenerLive } from "./presentation/printer/server"
 
 export const AppLive = Layer.mergeAll(
@@ -23,7 +25,9 @@ export const AppLive = Layer.mergeAll(
 	PrinterListenerLive,
 	AlertSenderLive,
 	ActionRunnerLive,
+	PresetSyncRunnerLive,
 ).pipe(
+	Layer.provide(PresetSyncLive),
 	Layer.provide(FailureLogLive),
 	Layer.provide(AlertChannelLive),
 	Layer.provide(RepositoriesLive),

@@ -110,6 +110,7 @@ import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
+import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { PrintEvent } from "../../domain/models/print-event"
 import { PrintJobDetail } from "../../domain/models/print-job"
 import { CorrectedPrintJob, PrintJobEdit } from "../../domain/models/print-job-edit"
@@ -836,6 +837,12 @@ const StudioGroup = HttpApiGroup.make("studio").add(
 	}),
 	HttpApiEndpoint.get("listStudioPresets", "/studio/presets", {
 		success: StudioPresets,
+	}),
+	HttpApiEndpoint.get("getPresetSyncStatus", "/studio/presets/sync", {
+		success: Schema.OptionFromNullOr(PresetSyncStatus),
+	}),
+	HttpApiEndpoint.post("syncPresetsNow", "/studio/presets/sync", {
+		success: Schema.OptionFromNullOr(PresetSyncStatus),
 	}),
 	HttpApiEndpoint.get("listFailures", "/failures", {
 		query: {

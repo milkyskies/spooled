@@ -1,10 +1,10 @@
 {
-  "id": "ecdbde01-6eed-48bf-aa1c-4370ed7a692f",
+  "version": "8",
+  "dialect": "postgres",
+  "id": "1b05a8fd-90e5-44ea-87eb-1d1f073c55c5",
   "prevIds": [
     "5676a28b-278c-4a1f-8d11-4dfd37dcdfc3"
   ],
-  "version": "8",
-  "dialect": "postgres",
   "ddl": [
     {
       "isRlsEnabled": false,
@@ -74,7 +74,7 @@
     },
     {
       "isRlsEnabled": false,
-      "name": "failure",
+      "name": "driver_failure",
       "entityType": "tables",
       "schema": "public"
     },
@@ -273,6 +273,12 @@
     {
       "isRlsEnabled": false,
       "name": "print_question",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "print_report",
       "entityType": "tables",
       "schema": "public"
     },
@@ -1557,7 +1563,7 @@
       "name": "id",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "timestamp with time zone",
@@ -1570,20 +1576,7 @@
       "name": "at",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "source",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "jsonb",
@@ -1593,10 +1586,10 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "context",
+      "name": "command",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "text",
@@ -1609,7 +1602,7 @@
       "name": "kind",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "text",
@@ -1622,7 +1615,7 @@
       "name": "message",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "text",
@@ -1635,7 +1628,7 @@
       "name": "retry",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "text",
@@ -1648,7 +1641,7 @@
       "name": "fix",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "jsonb",
@@ -1661,7 +1654,7 @@
       "name": "detail",
       "entityType": "columns",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "type": "uuid",
@@ -5460,6 +5453,97 @@
       "table": "print_question"
     },
     {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "state",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "plate",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "started_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "remaining_minutes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "integer",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "progress_percent",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "type": "timestamp with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "reported_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
       "type": "timestamp with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -8063,10 +8147,10 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "failure_at_idx",
+      "name": "driver_failure_at_idx",
       "entityType": "indexes",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "nameExplicit": true,
@@ -10003,9 +10087,9 @@
         "id"
       ],
       "nameExplicit": false,
-      "name": "failure_pkey",
+      "name": "driver_failure_pkey",
       "schema": "public",
-      "table": "failure",
+      "table": "driver_failure",
       "entityType": "pks"
     },
     {
@@ -10236,6 +10320,16 @@
       "name": "print_question_pkey",
       "schema": "public",
       "table": "print_question",
+      "entityType": "pks"
+    },
+    {
+      "columns": [
+        "id"
+      ],
+      "nameExplicit": false,
+      "name": "print_report_pkey",
+      "schema": "public",
+      "table": "print_report",
       "entityType": "pks"
     },
     {
@@ -10773,18 +10867,11 @@
       "table": "design"
     },
     {
-      "value": "\"source\" in ('driver', 'http', 'mcp', 'printer-listener', 'camera', 'alerts', 'actions')",
-      "name": "failure_source_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "failure"
-    },
-    {
       "value": "\"retry\" in ('safe', 'after-fix', 'never')",
-      "name": "failure_retry_check",
+      "name": "driver_failure_retry_check",
       "entityType": "checks",
       "schema": "public",
-      "table": "failure"
+      "table": "driver_failure"
     },
     {
       "value": "\"category\" in ('equipment', 'tools', 'parts', 'supplies', 'packaging', 'filament_other', 'shipping_supplies', 'fees', 'other')",
@@ -11226,6 +11313,20 @@
       "entityType": "checks",
       "schema": "public",
       "table": "print_question"
+    },
+    {
+      "value": "\"id\" = 1",
+      "name": "print_report_single_row_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_report"
+    },
+    {
+      "value": "\"state\" in ('printing', 'paused')",
+      "name": "print_report_state_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "print_report"
     },
     {
       "value": "\"assignment\" in ('manual', 'auto', 'asked')",

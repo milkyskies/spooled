@@ -610,47 +610,45 @@ export interface FailureRecordEncoded {
   failure: Failure;
 }
 
-export type StudioPresetsEncodedHeldItem = {
-  name: string;
-  filamentId: string | null;
-};
-
-export interface StudioPresetsEncoded {
-  /** The studio filaments spooled lists now, by the name Studio shows. */
-  listed: string[];
-  /** The user filament presets in Studio's folder on the Mac. */
-  held: StudioPresetsEncodedHeldItem[];
-  /** Presets Studio holds with a spooled-style filament id that spooled no longer lists. These are the ones to delete. */
-  leftOver: string[];
-}
-
-export type StudioJobEncodedKind = typeof StudioJobEncodedKind[keyof typeof StudioJobEncodedKind];
+/**
+ * unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why.
+ */
+export type PresetSyncStatusEncodedState = typeof PresetSyncStatusEncodedState[keyof typeof PresetSyncStatusEncodedState];
 
 
-export const StudioJobEncodedKind = {
-  'presets-import': 'presets-import',
-  'presets-delete': 'presets-delete',
-  'slot-set': 'slot-set',
-} as const;
-
-export type StudioJobEncodedState = typeof StudioJobEncodedState[keyof typeof StudioJobEncodedState];
-
-
-export const StudioJobEncodedState = {
-  pending: 'pending',
-  confirmed: 'confirmed',
+export const PresetSyncStatusEncodedState = {
+  unchecked: 'unchecked',
+  checking: 'checking',
+  'in-sync': 'in-sync',
+  syncing: 'syncing',
   failed: 'failed',
 } as const;
 
-export type StudioJobEncodedSlot = typeof StudioJobEncodedSlot[keyof typeof StudioJobEncodedSlot] | null;
+export interface PresetDifference {
+  /** The preset by the name Studio shows. */
+  preset: string;
+  /** The settings Studio holds with another value than spooled would import. Empty when Studio lacks the whole preset. */
+  keys: string[];
+}
+
+export type PresetSyncStatusEncodedLastCheck = {
+  at: string;
+  differences: PresetDifference[];
+} | null;
+
+export type PresetSyncStatusEncodedLastImport = {
+  at: string;
+  differences: PresetDifference[];
+} | null;
+
+export type PresetSyncStatusEncodedLastFailureTrigger = typeof PresetSyncStatusEncodedLastFailureTrigger[keyof typeof PresetSyncStatusEncodedLastFailureTrigger];
 
 
-export const StudioJobEncodedSlot = {
-  A1: 'A1',
-  A2: 'A2',
-  A3: 'A3',
-  A4: 'A4',
-  Ext: 'Ext',
+export const PresetSyncStatusEncodedLastFailureTrigger = {
+  'filament-changed': 'filament-changed',
+  hourly: 'hourly',
+  reconnected: 'reconnected',
+  manual: 'manual',
 } as const;
 
 export type DriverFailureKind = typeof DriverFailureKind[keyof typeof DriverFailureKind];
@@ -700,6 +698,65 @@ export interface DriverFailure {
   /** Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed. */
   detail?: DriverFailureDetail;
 }
+
+export type PresetSyncStatusEncodedLastFailure = {
+  at: string;
+  trigger: PresetSyncStatusEncodedLastFailureTrigger;
+  error: DriverFailure;
+  /** True when Studio was only busy or out of reach, such as a dialog open or the Mac asleep. The next trigger tries again without anyone doing anything. */
+  waiting: boolean;
+} | null;
+
+export interface PresetSyncStatusEncoded {
+  /** unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why. */
+  state: PresetSyncStatusEncodedState;
+  lastCheck: PresetSyncStatusEncodedLastCheck;
+  lastImport: PresetSyncStatusEncodedLastImport;
+  lastFailure: PresetSyncStatusEncodedLastFailure;
+}
+
+export type StudioPresetsEncodedHeldItem = {
+  name: string;
+  filamentId: string | null;
+};
+
+export interface StudioPresetsEncoded {
+  /** The studio filaments spooled lists now, by the name Studio shows. */
+  listed: string[];
+  /** The user filament presets in Studio's folder on the Mac. */
+  held: StudioPresetsEncodedHeldItem[];
+  /** Presets Studio holds with a spooled-style filament id that spooled no longer lists. These are the ones to delete. */
+  leftOver: string[];
+}
+
+export type StudioJobEncodedKind = typeof StudioJobEncodedKind[keyof typeof StudioJobEncodedKind];
+
+
+export const StudioJobEncodedKind = {
+  'presets-import': 'presets-import',
+  'presets-delete': 'presets-delete',
+  'slot-set': 'slot-set',
+} as const;
+
+export type StudioJobEncodedState = typeof StudioJobEncodedState[keyof typeof StudioJobEncodedState];
+
+
+export const StudioJobEncodedState = {
+  pending: 'pending',
+  confirmed: 'confirmed',
+  failed: 'failed',
+} as const;
+
+export type StudioJobEncodedSlot = typeof StudioJobEncodedSlot[keyof typeof StudioJobEncodedSlot] | null;
+
+
+export const StudioJobEncodedSlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
 
 export interface StudioJobEncoded {
   id: string;
@@ -10740,6 +10797,48 @@ export const studioListStudioPresets = async ( options?: Parameters<typeof apiFe
   {
     ...options,
     method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStudioGetPresetSyncStatusUrl = () => {
+
+
+
+
+  return `/api/studio/presets/sync`
+}
+
+export const studioGetPresetSyncStatus = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PresetSyncStatusEncoded | null> => {
+
+  return apiFetch<PresetSyncStatusEncoded | null>(getStudioGetPresetSyncStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getStudioSyncPresetsNowUrl = () => {
+
+
+
+
+  return `/api/studio/presets/sync`
+}
+
+export const studioSyncPresetsNow = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PresetSyncStatusEncoded | null> => {
+
+  return apiFetch<PresetSyncStatusEncoded | null>(getStudioSyncPresetsNowUrl(),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

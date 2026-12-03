@@ -62,6 +62,7 @@ import type {
 	SpoolWeightChange,
 } from "../../domain/models/print-job-edit"
 import { QuestionAnswer } from "../../domain/models/print-question"
+import { ReportedPrintState } from "../../domain/models/print-report"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
@@ -1424,6 +1425,24 @@ export const plateClearanceTable = pgTable(
 	(table) => [
 		check("plate_clearance_state_check", isOneOf(table.state, PlateClearanceState.literals)),
 		index("plate_clearance_at_idx").on(table.at),
+	],
+)
+
+// The last report about a print on the printer. The table holds one row at most, so the id is always 1.
+export const printReportTable = pgTable(
+	"print_report",
+	{
+		id: integer("id").primaryKey(),
+		state: text("state").notNull(),
+		plate: text("plate"),
+		startedAt: timestamp("started_at", { withTimezone: true, mode: "date" }),
+		remainingMinutes: integer("remaining_minutes"),
+		progressPercent: integer("progress_percent"),
+		reportedAt: timestamp("reported_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(table) => [
+		check("print_report_single_row_check", sql`${table.id} = 1`),
+		check("print_report_state_check", isOneOf(table.state, ReportedPrintState.literals)),
 	],
 )
 

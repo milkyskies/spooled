@@ -28,5 +28,5 @@ export const startStudioJob = async (order: StudioOrder): Promise<StudioJob> =>
 
 export const useStartStudioJob = createMutationHook<StudioJob, StudioOrder>({
 	mutationFn: startStudioJob,
-	invalidateKeys: () => [studioKeys.job(), studioKeys.connection()],
+	invalidateKeys: () => [studioKeys.job(), studioKeys.connection(), studioKeys.presetSync()],
 })

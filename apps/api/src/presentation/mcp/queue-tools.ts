@@ -17,6 +17,7 @@ import type { NozzleRepository } from "../../domain/repositories/nozzle-reposito
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import type { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -94,6 +95,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 			| IdGenerator
 			| PrinterMonitor
 			| RunningPrintRepository
+			| PrintReportRepository
 		>()
 
 		return {

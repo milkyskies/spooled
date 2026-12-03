@@ -8,8 +8,10 @@ import {
 	listStudioPresets,
 	setStudioSlot,
 } from "../../application/use-case/studio-jobs"
+import { getPresetSyncStatus } from "../../application/use-case/sync-studio-presets"
 import { Failure } from "../../domain/models/failure"
 import { FailureRecord } from "../../domain/models/failure-record"
+import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
@@ -56,6 +58,13 @@ const ListStudioPresetsTool = Tool.make("ListStudioPresets", {
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
+const GetPresetSyncStatusTool = Tool.make("GetPresetSyncStatus", {
+	description:
+		"Read how spooled keeps Studio's filament presets in sync. spooled compares the presets it would import with Studio's user folder whenever a studio filament changes, every hour, and when the Studio driver answers again after it could not be reached, and imports only when they differ. lastCheck and lastImport carry the differences by preset and key (no keys means Studio lacked the whole preset). lastFailure carries the error { kind, message, retry, fix, detail }; waiting true means Studio was only busy or asleep and the next trigger tries again by itself. Auto-sync never deletes: left-over presets stay for DeleteStudioPresets. Null on a server that runs no sync, such as the MCP server on stdio.",
+	success: Schema.OptionFromNullOr(PresetSyncStatus),
+	failure: Failure,
+}).annotate(Tool.Readonly, true)
+
 const ListFailuresTool = Tool.make("ListFailures", {
 	description:
 		"Read the latest failures someone should look at, newest first: when, where (source: driver, http, mcp, printer-listener, camera, alerts or actions), what spooled was doing (context), and the failure with its kind, message, retry, fix and detail. A failed Studio driver command's detail can name a screenshot and an accessibility tree saved on the Mac at the moment of failure. A wrong id or a refused change is answered at once and not kept. limit defaults to 50.",
@@ -72,6 +81,7 @@ export const StudioToolkit = Toolkit.make(
 	SetStudioSlotTool,
 	GetStudioJobTool,
 	ListStudioPresetsTool,
+	GetPresetSyncStatusTool,
 	ListFailuresTool,
 )
 
@@ -93,6 +103,7 @@ export const StudioToolHandlersLive = StudioToolkit.toLayer(
 			SetStudioSlot: ({ slot, preset }) => setStudioSlot(slot, preset).pipe(answerTool(services)),
 			GetStudioJob: () => getStudioJob.pipe(answerTool(services)),
 			ListStudioPresets: () => listStudioPresets.pipe(answerTool(services)),
+			GetPresetSyncStatus: () => getPresetSyncStatus.pipe(answerTool(services)),
 			ListFailures: ({ limit }) => listFailures(limit ?? 50).pipe(answerTool(services)),
 		}
 	}),

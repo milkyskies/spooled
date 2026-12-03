@@ -1,4 +1,8 @@
-import type { DriverFailure, StudioJobEncoded } from "@/services/api/_generated/spooled"
+import type {
+	DriverFailure,
+	PresetSyncStatusEncoded,
+	StudioJobEncoded,
+} from "@/services/api/_generated/spooled"
 
 type Connection = "connected" | "not-set-up" | "unreachable"
 
@@ -33,6 +37,7 @@ export class FakeStudioApi {
 	studioFilaments: Array<string> = []
 	job: StudioJobEncoded | null = null
 	refusal: string | undefined = undefined
+	presetSync: PresetSyncStatusEncoded | null = null
 	readonly sent: Array<Sent> = []
 
 	settle(outcome: { readonly failure: DriverFailure } | "confirmed") {
@@ -67,6 +72,8 @@ export class FakeStudioApi {
 		switch (path) {
 			case "/api/studio/job":
 				return json(200, this.job)
+			case "/api/studio/presets/sync":
+				return json(200, this.presetSync)
 			case "/api/filaments/studio":
 				return json(
 					200,

@@ -50,6 +50,7 @@ import { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import type { PrintJobRecord, PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
+import { PrintReport } from "../../domain/models/print-report"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ProductId } from "../../domain/models/product"
@@ -74,6 +75,7 @@ import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import { PrintQuestionRepository } from "../../domain/repositories/print-question-repository"
+import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
@@ -221,6 +223,7 @@ const makeStore = (fileProblem: Option.Option<string> = Option.none()) => {
 		archive: sliced,
 		filaments,
 		platesUnreadable: false,
+		printReport: { current: Option.none<PrintReport>() },
 	}
 }
 
@@ -317,7 +320,6 @@ const recordingMonitor = (readings: Array<PrinterReading>) =>
 
 			return PrinterMonitor.of({
 				latest: monitor.latest,
-				lastPrint: monitor.lastPrint,
 				publish: (reading) =>
 					Effect.sync(() => readings.push(reading)).pipe(Effect.andThen(monitor.publish(reading))),
 			})
@@ -371,6 +373,17 @@ const makeTestLive = (
 
 	return Layer.mergeAll(
 		inMemoryRunningPrints(store.runningPrints),
+		Layer.succeed(PrintReportRepository, {
+			find: () => Effect.sync(() => store.printReport.current),
+			save: (report) =>
+				Effect.sync(() => {
+					store.printReport.current = Option.some(report)
+				}),
+			clear: () =>
+				Effect.sync(() => {
+					store.printReport.current = Option.none()
+				}),
+		}),
 		makeFittedLive(store.fitted),
 		makeAlertsLive(store.alerts),
 		makeUpkeepLive(makeUpkeepStore()),
@@ -2271,6 +2284,57 @@ describe("printer listener, a damp AMS", () => {
 
 			expect(alertSubjects(below)).toEqual([])
 			expect(alertSubjects(off)).toEqual([])
+		}),
+	)
+})
+
+describe("the stored print report", () => {
+	it.effect(
+		"stores what the printer last said about the print, and clears it once the print finishes",
+		() =>
+			Effect.gen(function* () {
+				const printing = yield* follow([
+					...printStart(bothMapped),
+					later("1 minute", delta({ mc_remaining_time: 50, mc_percent: 66 })),
+				])
+
+				expect(
+					Option.map(printing.printReport.current, ({ state, plate, remainingMinutes }) => ({
+						state,
+						plate,
+						remainingMinutes,
+					})),
+				).toStrictEqual(
+					Option.some({
+						state: "printing",
+						plate: Option.some("cable-clips"),
+						remainingMinutes: Option.some(50),
+					}),
+				)
+
+				const ended = yield* follow([...printStart(bothMapped), later("1 hour", finished)])
+
+				expect(ended.printReport.current).toStrictEqual(Option.none())
+			}),
+	)
+
+	it.effect("keeps the stored report across a restart until the printer reports again", () =>
+		Effect.gen(function* () {
+			const store = makeStore()
+			const report = new PrintReport({
+				state: "printing",
+				plate: Option.some("cable-clips"),
+				startedAt: Option.some(new Date("2026-12-03T12:32:00Z")),
+				remainingMinutes: Option.some(50),
+				progressPercent: Option.some(66),
+				reportedAt: new Date("2026-12-03T14:30:00Z"),
+			})
+
+			store.printReport.current = Option.some(report)
+
+			const restarted = yield* follow([later(0, PrinterEvent.Connected())], store)
+
+			expect(restarted.printReport.current).toStrictEqual(Option.some(report))
 		}),
 	)
 })

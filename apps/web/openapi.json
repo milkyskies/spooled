@@ -24470,6 +24470,262 @@
 				}
 			}
 		},
+		"/api/studio/presets/sync": {
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.getPresetSyncStatus",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PresetSyncStatusEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.syncPresetsNow",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/PresetSyncStatusEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/failures": {
 			"get": {
 				"tags": [
@@ -28443,6 +28699,193 @@
 				],
 				"additionalProperties": false
 			},
+			"PresetSyncStatusEncoded": {
+				"type": "object",
+				"properties": {
+					"state": {
+						"type": "string",
+						"enum": [
+							"unchecked",
+							"checking",
+							"in-sync",
+							"syncing",
+							"failed"
+						],
+						"description": "unchecked: no check since the server started. checking: comparing with Studio's folder. in-sync: Studio holds what spooled would import. syncing: importing the differences. failed: the last sync stopped; lastFailure says why."
+					},
+					"lastCheck": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"differences": {
+										"type": "array",
+										"items": {
+											"$ref": "#/components/schemas/PresetDifference"
+										}
+									}
+								},
+								"required": [
+									"at",
+									"differences"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastImport": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"differences": {
+										"type": "array",
+										"items": {
+											"$ref": "#/components/schemas/PresetDifference"
+										}
+									}
+								},
+								"required": [
+									"at",
+									"differences"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"lastFailure": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"at": {
+										"type": "string"
+									},
+									"trigger": {
+										"type": "string",
+										"enum": [
+											"filament-changed",
+											"hourly",
+											"reconnected",
+											"manual"
+										]
+									},
+									"error": {
+										"$ref": "#/components/schemas/DriverFailure"
+									},
+									"waiting": {
+										"type": "boolean",
+										"description": "True when Studio was only busy or out of reach, such as a dialog open or the Mac asleep. The next trigger tries again without anyone doing anything."
+									}
+								},
+								"required": [
+									"at",
+									"trigger",
+									"error",
+									"waiting"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"state",
+					"lastCheck",
+					"lastImport",
+					"lastFailure"
+				],
+				"additionalProperties": false
+			},
+			"DriverFailure": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"StudioMissing",
+							"Busy",
+							"DialogOpen",
+							"ControlMissing",
+							"SelectionMismatch",
+							"NotConfirmed",
+							"PrinterRefused",
+							"BadRequest",
+							"FileUnavailable",
+							"DriverCrashed",
+							"PermissionMissing",
+							"DriverUnreachable",
+							"SlotsDiffer"
+						]
+					},
+					"message": {
+						"type": "string",
+						"description": "What happened, in words for the owner."
+					},
+					"retry": {
+						"type": "string",
+						"enum": [
+							"safe",
+							"after-fix",
+							"never"
+						],
+						"description": "safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer."
+					},
+					"fix": {
+						"type": "string",
+						"description": "What the owner or an assistant should do before trying again."
+					},
+					"detail": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "string"
+						},
+						"description": "Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed."
+					}
+				},
+				"required": [
+					"kind",
+					"message",
+					"retry"
+				],
+				"additionalProperties": false
+			},
+			"PresetDifference": {
+				"type": "object",
+				"properties": {
+					"preset": {
+						"type": "string",
+						"description": "The preset by the name Studio shows."
+					},
+					"keys": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The settings Studio holds with another value than spooled would import. Empty when Studio lacks the whole preset."
+					}
+				},
+				"required": [
+					"preset",
+					"keys"
+				],
+				"additionalProperties": false
+			},
 			"StudioPresetsEncoded": {
 				"type": "object",
 				"properties": {
@@ -28574,59 +29017,6 @@
 					"error",
 					"requestedAt",
 					"settledAt"
-				],
-				"additionalProperties": false
-			},
-			"DriverFailure": {
-				"type": "object",
-				"properties": {
-					"kind": {
-						"type": "string",
-						"enum": [
-							"StudioMissing",
-							"Busy",
-							"DialogOpen",
-							"ControlMissing",
-							"SelectionMismatch",
-							"NotConfirmed",
-							"PrinterRefused",
-							"BadRequest",
-							"FileUnavailable",
-							"DriverCrashed",
-							"PermissionMissing",
-							"DriverUnreachable",
-							"SlotsDiffer"
-						]
-					},
-					"message": {
-						"type": "string",
-						"description": "What happened, in words for the owner."
-					},
-					"retry": {
-						"type": "string",
-						"enum": [
-							"safe",
-							"after-fix",
-							"never"
-						],
-						"description": "safe: sending the request again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer."
-					},
-					"fix": {
-						"type": "string",
-						"description": "What the owner or an assistant should do before trying again."
-					},
-					"detail": {
-						"type": "object",
-						"additionalProperties": {
-							"type": "string"
-						},
-						"description": "Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed."
-					}
-				},
-				"required": [
-					"kind",
-					"message",
-					"retry"
 				],
 				"additionalProperties": false
 			},
