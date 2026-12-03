@@ -486,6 +486,7 @@ export const DriverFailureKind = {
   BadRequest: 'BadRequest',
   FileUnavailable: 'FileUnavailable',
   DriverCrashed: 'DriverCrashed',
+  PermissionMissing: 'PermissionMissing',
   DriverUnreachable: 'DriverUnreachable',
   SlotsDiffer: 'SlotsDiffer',
 } as const;

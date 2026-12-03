@@ -1,10 +1,10 @@
 import { BunRuntime } from "@effect/platform-bun"
-import { Console, Effect, Schema } from "effect"
+import { Console, Effect, Option, Schema } from "effect"
 import { checkStudio } from "./application/use-case/check-studio"
 import { Health } from "./domain/models/health"
 import { StudioLive } from "./studio-live"
 
-// Runs the same check as GET /health once, prints it, and exits 1 when Studio or any control is missing or the Camera panel keeps playing, so a scheduler can alert on the exit code.
+// Runs the same check as GET /health once, prints it, and exits 1 when the check failed, Studio or any control is missing, or the Camera panel keeps playing, so a scheduler can alert on the exit code.
 const program = Effect.gen(function* () {
 	const health = yield* checkStudio
 	const missing = Object.entries(health.controls).flatMap(([name, presence]) =>
@@ -12,6 +12,11 @@ const program = Effect.gen(function* () {
 	)
 
 	yield* Console.log(JSON.stringify(yield* Schema.encodeEffect(Health)(health), null, "\t"))
+
+	if (Option.isSome(health.failure))
+		return yield* Effect.fail(
+			[health.failure.value.message, health.failure.value.fix].filter(Boolean).join(". "),
+		)
 
 	if (health.studio === "missing") return yield* Effect.fail("Bambu Studio is not running")
 

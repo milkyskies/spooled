@@ -1,5 +1,6 @@
-import { Effect, FileSystem, Layer, Option, Schema } from "effect"
+import { Effect, FileSystem, Layer, Option, Schedule, Schema, Semaphore } from "effect"
 import { ChildProcessSpawner } from "effect/process"
+import { permissionMissing } from "../domain/models/failure"
 import { StudioWindow } from "../domain/models/studio-window"
 import { CuaDriver, DriverError } from "../domain/services/cua-driver"
 import { ToolsConfig } from "./config"
@@ -37,6 +38,28 @@ const decode =
 const text = (envelope: typeof Envelope.Type) =>
 	envelope.content.map((block) => block.text ?? "").join("\n")
 
+const grants = ["Accessibility", "Screen Recording"] as const
+
+// check_permissions answers one line per grant, such as "✅ Accessibility: granted.".
+export const missingGrants = (answer: string) =>
+	grants.filter((grant) => {
+		const line = answer.split("\n").find((candidate) => candidate.includes(`${grant}:`))
+
+		return line === undefined || !/\bgranted\b/u.test(line) || /\bnot granted\b/iu.test(line)
+	})
+
+const settingsPane = (grant: (typeof grants)[number]) =>
+	grant === "Accessibility" ? "Accessibility" : "Screen & System Audio Recording"
+
+const cuaDriverDenied = (missing: ReadonlyArray<(typeof grants)[number]>) =>
+	permissionMissing(
+		`macOS has not given CuaDriver ${missing.join(" and ")}, so the driver cannot see or press anything in Studio`,
+		`In System Settings > Privacy & Security, turn on CuaDriver under ${missing.map(settingsPane).join(" and under ")}, then run \`cua-driver stop\` so the daemon restarts with the grant`,
+		{ checkPermissions: missing.join(", ") },
+	)
+
+const daemonStart = { schedule: Schedule.spaced("250 millis"), times: 40 }
+
 export const CuaDriverLive = Layer.effect(
 	CuaDriver,
 	Effect.gen(function* () {
@@ -44,16 +67,61 @@ export const CuaDriverLive = Layer.effect(
 		const fs = yield* FileSystem.FileSystem
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
+		const run = (program: string, args: ReadonlyArray<string>) =>
+			runProcess(program, args).pipe(
+				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+			)
+
+		const daemonRunning = run(cuaDriverPath, ["status"]).pipe(
+			Effect.map((output) => output.exitCode === 0),
+		)
+
+		const daemonLock = yield* Semaphore.make(1)
+
+		// Without a daemon, `cua-driver call` runs in this process, and macOS checks the program that started the driver for Accessibility and Screen Recording: bun under the launchd agent, which has neither, so every window comes back untitled. The daemon runs as CuaDriver.app through LaunchServices, which `open` gives it, so CuaDriver's own grants apply.
+		const ensureDaemon = daemonLock.withPermit(
+			Effect.gen(function* () {
+				if (yield* daemonRunning) return
+
+				yield* Effect.logInfo("Starting the cua-driver daemon as CuaDriver.app")
+
+				const opened = yield* run("/usr/bin/open", [
+					"-n",
+					"-g",
+					"-a",
+					"CuaDriver",
+					"--args",
+					"serve",
+				])
+
+				if (opened.exitCode !== 0)
+					return yield* new DriverError({
+						reason: `CuaDriver.app could not be opened: ${opened.stderr.trim()}`,
+					})
+
+				yield* daemonRunning.pipe(
+					Effect.filterOrFail(
+						(running) => running,
+						() =>
+							new DriverError({ reason: "the cua-driver daemon did not start within 10 seconds" }),
+					),
+					Effect.retry(daemonStart),
+				)
+			}),
+		)
+
 		const call = (tool: string, args: object, extra: ReadonlyArray<string> = []) =>
 			Effect.gen(function* () {
-				const output = yield* runProcess(cuaDriverPath, [
+				yield* ensureDaemon
+
+				const output = yield* run(cuaDriverPath, [
 					"call",
 					tool,
 					JSON.stringify(args),
 					"--raw",
 					"--compact",
 					...extra,
-				]).pipe(Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner))
+				])
 
 				if (output.stdout.trim() === "")
 					return yield* new DriverError({
@@ -74,6 +142,13 @@ export const CuaDriverLive = Layer.effect(
 			)
 
 		return CuaDriver.of({
+			checkAccess: call("check_permissions", { prompt: false }).pipe(
+				Effect.flatMap((envelope) => {
+					const missing = missingGrants(text(envelope))
+
+					return missing.length === 0 ? Effect.void : Effect.fail(cuaDriverDenied(missing))
+				}),
+			),
 			findRunningApp: (bundleId) =>
 				structured("list_apps", {}, Apps).pipe(
 					Effect.map(({ apps }) =>

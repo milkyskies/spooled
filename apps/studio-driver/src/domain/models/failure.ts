@@ -15,6 +15,7 @@ export const FailureKind = Schema.Literals([
 	"BadRequest",
 	"FileUnavailable",
 	"DriverCrashed",
+	"PermissionMissing",
 ])
 export type FailureKind = typeof FailureKind.Type
 
@@ -69,6 +70,9 @@ export class FileUnavailable extends Data.TaggedError("FileUnavailable")<Fields>
 // cua-driver failed, or the driver itself hit a bug. detail carries the output or the defect.
 export class DriverCrashed extends Data.TaggedError("DriverCrashed")<Fields> {}
 
+// macOS refused the driver a privacy permission, such as Accessibility or Screen Recording, that only the owner can grant in System Settings.
+export class PermissionMissing extends Data.TaggedError("PermissionMissing")<Fields> {}
+
 export type CommandError =
 	| StudioMissing
 	| Busy
@@ -80,6 +84,7 @@ export type CommandError =
 	| BadRequest
 	| FileUnavailable
 	| DriverCrashed
+	| PermissionMissing
 
 const kindOf = (error: CommandError): FailureKind => {
 	switch (error._tag) {
@@ -93,6 +98,7 @@ const kindOf = (error: CommandError): FailureKind => {
 		case "BadRequest":
 		case "FileUnavailable":
 		case "DriverCrashed":
+		case "PermissionMissing":
 			return error._tag
 		default: {
 			const _exhaustive: never = error
@@ -177,3 +183,6 @@ export const driverCrashed = (message: string, detail: FailureDetail) =>
 		fix: "Read the Studio driver's log and the saved evidence; the driver or cua-driver needs a fix",
 		detail,
 	})
+
+export const permissionMissing = (message: string, fix: string, detail: FailureDetail = {}) =>
+	new PermissionMissing({ message, retry: "after-fix", fix, detail })

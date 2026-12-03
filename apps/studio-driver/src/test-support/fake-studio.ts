@@ -9,7 +9,7 @@ import {
 	settingTitle,
 	slotBodyBelowName,
 } from "../application/use-case/slot-set"
-import { fileUnavailable } from "../domain/models/failure"
+import { fileUnavailable, type PermissionMissing } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
 import { AppControls, type Checkbox, type OpenPanel } from "../domain/services/app-controls"
 import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/services/cua-driver"
@@ -230,6 +230,8 @@ export type FakeStudio = {
 	evidence: Array<string>
 	// Fails every cua-driver call with this reason.
 	driverFails: Option.Option<string>
+	// What checkAccess fails with, as when macOS has not given CuaDriver its grants.
+	accessDenied: Option.Option<PermissionMissing>
 	// Each slot's filament as AMS Materials Setting shows it, by alias.
 	slotFilaments: Map<string, string>
 	// The slot whose AMS Materials Setting is open, and the filament its field shows.
@@ -290,6 +292,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	removed: [],
 	evidence: [],
 	driverFails: Option.none(),
+	accessDenied: Option.none(),
 	slotFilaments: new Map([["A2", "GENESIS PLA+ 白"]]),
 	setting: Option.none(),
 	picker: Option.none(),
@@ -655,6 +658,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	}
 
 	const driver = CuaDriver.of({
+		checkAccess: Effect.suspend(() =>
+			Option.match(studio.accessDenied, {
+				onNone: () => Effect.void,
+				onSome: (denied) => Effect.fail(denied),
+			}),
+		),
 		findRunningApp: () =>
 			Effect.sync(() => (studio.running ? Option.some(studioPid) : Option.none())),
 		listWindows: () =>

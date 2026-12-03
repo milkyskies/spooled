@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { Failure } from "./failure"
 
 export const ControlPresence = Schema.Literals(["found", "missing"])
 export type ControlPresence = typeof ControlPresence.Type
@@ -23,5 +24,7 @@ export const Health = Schema.Struct({
 	printer: Schema.OptionFromNullOr(Schema.String),
 	controls: Controls,
 	camera: CameraState,
+	// Why the check could not see Studio, when it could not. Null when every step worked.
+	failure: Schema.OptionFromNullOr(Failure),
 })
 export type Health = typeof Health.Type

@@ -14251,6 +14251,7 @@
 							"BadRequest",
 							"FileUnavailable",
 							"DriverCrashed",
+							"PermissionMissing",
 							"DriverUnreachable",
 							"SlotsDiffer"
 						]
