@@ -81,8 +81,8 @@ describe("a pause command", () => {
 			expect(status.state).toBe("sent")
 			expect(studio.presses).toEqual([1])
 			expect(studio.clicks).toEqual([
-				{ windowId: mainWindowId, x: 669, y: 86 },
-				{ windowId: mainWindowId, x: 420, y: 842 },
+				{ windowId: mainWindowId, x: 802, y: 104 },
+				{ windowId: mainWindowId, x: 504, y: 1010 },
 			])
 			expect(studio.mainShot).toBe(cameraStoppedShot)
 		}),
@@ -108,7 +108,7 @@ describe("Studio's confirmation dialogs", () => {
 			expect(
 				Option.match(status.error, { onNone: () => "", onSome: (error) => error.message }),
 			).toMatch(/^Studio answered: Turning the lights off during a task/u)
-			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 1167, y: 276 }])
+			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 1294, y: 306 }])
 		}),
 	)
 
@@ -201,7 +201,14 @@ describe("the self-check", () => {
 				studio: "running",
 				signedIn: true,
 				printer: Option.some("talos"),
-				controls: { pause: "found", resume: "found", stop: "found", print: "found" },
+				controls: {
+					pause: "found",
+					resume: "found",
+					stop: "found",
+					print: "found",
+					presets: "found",
+					slots: "missing",
+				},
 				camera: "stopped",
 			})
 			expect(studio.presses).toEqual([])

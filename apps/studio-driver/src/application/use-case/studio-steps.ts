@@ -38,15 +38,10 @@ export const readWindow = (window: StudioWindow) =>
 		return { screenshot, lines: yield* reader.read(screenshot.png) }
 	})
 
-export const clickLine = (
-	pid: number,
-	window: StudioWindow,
-	line: TextLine,
-	image: Parameters<typeof clickPoint>[1],
-) =>
+export const clickLine = (pid: number, window: StudioWindow, line: TextLine) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
-		const point = clickPoint(line, image, yield* driver.maxImageDimension)
+		const point = clickPoint(line)
 
 		yield* driver.clickAt(pid, window.window_id, point.x, point.y)
 	})

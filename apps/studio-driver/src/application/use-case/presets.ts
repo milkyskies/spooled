@@ -5,6 +5,7 @@ import {
 	badRequest,
 	controlMissing,
 	dialogOpen,
+	driverCrashed,
 	notConfirmed,
 	selectionMismatch,
 } from "../../domain/models/failure"
@@ -32,7 +33,7 @@ const listed = (names: ReadonlyArray<string>) => names.join(", ") || "none"
 // Presses the drawn button whose text matches, or fails naming the dialog. Studio draws these buttons itself, so accessibility cannot see them.
 const pressDrawn = (pid: number, dialog: StudioWindow, pattern: RegExp, what: string) =>
 	Effect.gen(function* () {
-		const { screenshot, lines } = yield* readWindow(dialog)
+		const { lines } = yield* readWindow(dialog)
 		const button = findLine(lines, pattern)
 
 		if (Option.isNone(button))
@@ -40,7 +41,7 @@ const pressDrawn = (pid: number, dialog: StudioWindow, pattern: RegExp, what: st
 				dialog: `${dialog.title} ${dialogText(lines)}`.trim(),
 			})
 
-		yield* clickLine(pid, dialog, button.value, screenshot)
+		yield* clickLine(pid, dialog, button.value)
 
 		return dialogText(lines)
 	})
@@ -55,7 +56,7 @@ const closedAfter = (pid: number, dialog: StudioWindow) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 
-		yield* waitFor(
+		return yield* waitFor(
 			listWindows(pid).pipe(
 				Effect.map((windows) =>
 					windows.some((window) => window.window_id === dialog.window_id && window.is_on_screen)
@@ -76,13 +77,13 @@ const importStep = (pid: number, main: StudioWindow) =>
 
 		if (dialog === undefined) return Option.none<string>()
 
-		const { screenshot, lines } = yield* readWindow(dialog)
+		const { lines } = yield* readWindow(dialog)
 		const body = bodyOf(dialog, lines)
 		const press = (pattern: RegExp) =>
 			Option.match(findLine(lines, pattern), {
 				onNone: () => Effect.succeed(false),
 				onSome: (button) =>
-					clickLine(pid, dialog, button, screenshot).pipe(
+					clickLine(pid, dialog, button).pipe(
 						Effect.andThen(closedAfter(pid, dialog)),
 						Effect.as(true),
 					),
@@ -133,7 +134,8 @@ const chooseInPanel = (pid: number, downloaded: string) =>
 			controls
 				.chooseFile(pid, name)
 				.pipe(Effect.map((found) => (found ? Option.some(true) : Option.none()))),
-			timing.dialogWait,
+			// The panel lists a file copied into its folder only after a few seconds, longer than Studio takes to open a dialog.
+			timing.loadWait,
 		).pipe(Effect.tapError(() => files.removePlaced(placed.value)))
 
 		if (Option.isNone(chosen)) {
@@ -230,13 +232,13 @@ const untickAll = (pid: number, held: ReadonlySet<string>) =>
 const openFilamentTab = (pid: number, manager: StudioWindow) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
-		const { screenshot, lines } = yield* readWindow(manager)
+		const { lines } = yield* readWindow(manager)
 		const tab = findLine(lines, /^filament presets/u)
 
 		if (Option.isNone(tab))
 			return yield* controlMissing("Studio's preset manager shows no Filament presets tab")
 
-		yield* clickLine(pid, manager, tab.value, screenshot)
+		yield* clickLine(pid, manager, tab.value)
 		yield* Effect.sleep(timing.settle)
 	})
 
@@ -267,7 +269,13 @@ const tickExactly = (pid: number, names: ReadonlyArray<string>, held: ReadonlySe
 		)
 	})
 
-const confirmDelete = (pid: number, mainWindowId: number) =>
+// The number Studio's confirmation names, as in "1 Filament Preset will be deleted.".
+export const deletedCount = (text: string) =>
+	Option.fromNullishOr(
+		/(\d+)\s+filament presets?\s+will be deleted/u.exec(text.toLowerCase())?.[1],
+	).pipe(Option.map(Number))
+
+const confirmDelete = (pid: number, mainWindowId: number, expected: number) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const dialog = yield* waitFor(
@@ -295,7 +303,39 @@ const confirmDelete = (pid: number, mainWindowId: number) =>
 			)
 		}
 
-		yield* pressDrawn(pid, dialog.value, /^delete$/u, "Delete")
+		const count = deletedCount(dialogText(lines))
+
+		if (!Option.contains(count, expected)) {
+			yield* pressDrawn(pid, dialog.value, /^cancel$/u, "Cancel").pipe(Effect.ignore)
+
+			return yield* selectionMismatch(
+				`Studio was about to delete ${Option.getOrElse(Option.map(count, String), () => "an unknown number of")} presets instead of ${expected}`,
+				{ dialog: dialogText(lines) },
+			)
+		}
+
+		yield* pressUntilClosed(pid, dialog.value, /^delete$/u, "Delete")
+	})
+
+// Studio's confirmation opens as a modal over the preset manager, and on 2026-12-03 it ignored the first posted click on Delete and took the second. The driver presses again only while the dialog is still open, so a press never lands on the manager underneath.
+const confirmPresses = 3
+
+const pressUntilClosed = (pid: number, dialog: StudioWindow, pattern: RegExp, what: string) =>
+	Effect.gen(function* () {
+		for (let press = 0; press < confirmPresses; press++) {
+			yield* pressDrawn(pid, dialog, pattern, what)
+
+			if (Option.isSome(yield* closedAfter(pid, dialog))) return
+		}
+
+		const { lines } = yield* readWindow(dialog)
+
+		return yield* notConfirmed(
+			`Studio kept ${dialog.title} open after ${what} was pressed ${confirmPresses} times`,
+			{
+				dialog: dialogText(lines),
+			},
+		)
 	})
 
 const presetsGone = (names: ReadonlyArray<string>) =>
@@ -344,7 +384,7 @@ export const deletePresets = (command: PresetsDelete) =>
 			yield* openFilamentTab(pid, manager.value)
 			yield* tickExactly(pid, command.names, held)
 
-			const { screenshot, lines } = yield* readWindow(manager.value)
+			const { lines } = yield* readWindow(manager.value)
 			const deleteButton = findLine(lines, /^delete$/u)
 
 			if (Option.isNone(deleteButton)) {
@@ -353,20 +393,29 @@ export const deletePresets = (command: PresetsDelete) =>
 				return yield* controlMissing("Studio's preset manager shows no Delete button")
 			}
 
-			yield* clickLine(pid, manager.value, deleteButton.value, screenshot)
-			yield* confirmDelete(pid, main.window_id)
+			yield* clickLine(pid, manager.value, deleteButton.value)
+			yield* confirmDelete(pid, main.window_id, command.names.length)
 		}).pipe(Effect.ensuring(close))
 
 		const gone = yield* waitFor(presetsGone(command.names), timing.loadWait)
 
+		const after = (yield* files.userPresets).map((preset) => preset.name)
+
 		if (Option.isNone(gone))
 			return yield* notConfirmed("Studio's user folder still holds presets the driver deleted", {
-				remaining: listed(
-					(yield* files.userPresets)
-						.map((preset) => preset.name)
-						.filter((name) => command.names.includes(name)),
-				),
+				remaining: listed(after.filter((name) => command.names.includes(name))),
 			})
+
+		const lost = [...held].filter((name) => !command.names.includes(name) && !after.includes(name))
+
+		if (lost.length > 0)
+			return yield* driverCrashed(
+				`Studio deleted presets the command did not name: ${listed(lost)}`,
+				{
+					lost: listed(lost),
+					asked: listed(command.names),
+				},
+			)
 	})
 
 // The filament presets Studio holds, with the filament id a slot set to each would report.

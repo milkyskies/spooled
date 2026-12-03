@@ -1,6 +1,14 @@
 import { readFileSync } from "node:fs"
 import { Duration, Effect, Layer, Option, Schema } from "effect"
+import { PNG } from "pngjs"
 import { importMenu, managerMenu, managerTitle } from "../application/use-case/presets"
+import {
+	belowName,
+	pencilBelowName,
+	selectTitle,
+	settingTitle,
+	slotBodyBelowName,
+} from "../application/use-case/slot-set"
 import { fileUnavailable } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
 import { AppControls, type Checkbox, type OpenPanel } from "../domain/services/app-controls"
@@ -83,6 +91,47 @@ export const importResultShot = shotFixture("presets/import-result")
 
 export const managerWindowId = 31700
 export const panelWindowId = 31800
+export const settingWindowId = 31900
+export const pickerWindowId = 32000
+
+const textLine = (text: string, x: number, y: number, width: number, height = 28): TextLine => ({
+	text,
+	x,
+	y,
+	width,
+	height,
+})
+
+const blankPng = (() => {
+	const image = new PNG({ width: 700, height: 500 })
+
+	image.data.fill(60)
+
+	return PNG.sync.write(image)
+})()
+
+// A drawn window the fake reads back by its text alone. Each shot gets its own bytes, because the fake reader finds a shot's lines by its PNG.
+const drawnShot = (lines: ReadonlyArray<TextLine>): Shot => ({
+	png: new Uint8Array(blankPng),
+	width: 700,
+	height: 500,
+	lines,
+})
+
+export const slotNames = ["A1", "A2", "A3", "A4", "Ext"] as const
+
+// The Device page with the AMS slot names drawn under the camera, where AMSControl puts them. Their places are made up: the real Device tab has not been seen with the AMS since the driver learned slots.
+export const deviceSlotsShot: Shot = {
+	...cameraStoppedShot,
+	png: new Uint8Array(cameraStoppedShot.png),
+	lines: [
+		...cameraStoppedShot.lines,
+		...slotNames.map((name, index) => textLine(name, 1880 - 400 + index * 70, 700, 30, 24)),
+	],
+}
+
+// Vision misreads Japanese in Studio's small text, and keeps the Latin words.
+const garbled = (text: string) => text.replace(/[^ -~]+/gu, "#")
 
 // The checkboxes of the Filament presets tab as the saved accessibility tree lists them: each AXCheckBox takes its label from the AXStaticText that follows it.
 export const checkboxesOf = (tree: string): Array<Checkbox> => {
@@ -169,6 +218,10 @@ export type FakeStudio = {
 	toggles: Array<number>
 	// Leaves the deleted presets' files in place.
 	deleteKeepsFiles: boolean
+	// Clicks on the delete confirmation that Studio ignores before one takes, as the real one ignored the first.
+	confirmIgnores: number
+	// Presets whose files Studio also removes on a delete, as a broken Studio might.
+	deleteAlsoRemoves: ReadonlyArray<string>
 	panel: Option.Option<OpenPanel>
 	// Folder names Studio remembers, so the bundle can be put there.
 	panelFolders: ReadonlyArray<string>
@@ -177,6 +230,25 @@ export type FakeStudio = {
 	evidence: Array<string>
 	// Fails every cua-driver call with this reason.
 	driverFails: Option.Option<string>
+	// Each slot's filament as AMS Materials Setting shows it, by alias.
+	slotFilaments: Map<string, string>
+	// The slot whose AMS Materials Setting is open, and the filament its field shows.
+	setting: Option.Option<{ slot: string; chosen: string }>
+	picker: Option.Option<{
+		tab: "manager" | "system"
+		brand: string | undefined
+		picked: string | undefined
+	}>
+	selectedSlot: string | undefined
+	// Slot names clicked, which on the real Device tab re-reads the spool's RFID.
+	refreshedSlots: Array<string>
+	// False when the pencil sits somewhere other than the driver computes.
+	pencilOpens: boolean
+	// Shows Studio's tip that a slot cannot change while printing.
+	settingRefuses: boolean
+	// Keeps AMS Materials Setting open after Confirm.
+	confirmKeepsOpen: boolean
+	slotsSent: Array<{ slot: string; filament: string }>
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -210,12 +282,23 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	stuckRows: new Set(),
 	toggles: [],
 	deleteKeepsFiles: false,
+	deleteAlsoRemoves: [],
+	confirmIgnores: 0,
 	panel: Option.none(),
 	panelFolders: ["prints"],
 	placed: [],
 	removed: [],
 	evidence: [],
 	driverFails: Option.none(),
+	slotFilaments: new Map([["A2", "GENESIS PLA+ 白"]]),
+	setting: Option.none(),
+	picker: Option.none(),
+	selectedSlot: undefined,
+	refreshedSlots: [],
+	pencilOpens: true,
+	settingRefuses: false,
+	confirmKeepsOpen: false,
+	slotsSent: [],
 	...overrides,
 })
 
@@ -240,6 +323,22 @@ const managerWindow: StudioWindow = {
 	bounds: { width: 788, height: 567 },
 }
 
+const settingWindow: StudioWindow = {
+	window_id: settingWindowId,
+	title: settingTitle,
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 350, height: 250 },
+}
+
+const pickerWindow: StudioWindow = {
+	window_id: pickerWindowId,
+	title: selectTitle,
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 350, height: 250 },
+}
+
 const panelWindow: StudioWindow = {
 	window_id: panelWindowId,
 	title: "Open",
@@ -253,7 +352,7 @@ const hits = (shot: Shot, text: string | RegExp, x: number, y: number) =>
 	shot.lines.some((line) => {
 		if (typeof text === "string" ? line.text !== text : !text.test(line.text)) return false
 
-		const point = clickPoint(line, shot, 1568)
+		const point = clickPoint(line)
 
 		return point.x === x && point.y === y
 	})
@@ -269,6 +368,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === managerWindowId) return managerShot()
 
+		if (windowId === settingWindowId) return settingShot()
+
+		if (windowId === pickerWindowId) return pickerShot()
+
 		if (windowId === sendWindowId) return Option.getOrElse(studio.sendDialog, () => emptyShot)
 
 		return studio.mainShot
@@ -276,6 +379,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	const shots = () => [
 		studio.mainShot,
 		managerShot(),
+		...drawn,
 		...Option.toArray(studio.dialog),
 		...Option.toArray(studio.sendDialog),
 	]
@@ -307,12 +411,173 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		)
 
 		if (!studio.deleteKeepsFiles)
-			studio.presetFiles = studio.presetFiles.filter((preset) => !ticked.has(preset.name))
+			studio.presetFiles = studio.presetFiles.filter(
+				(preset) => !ticked.has(preset.name) && !studio.deleteAlsoRemoves.includes(preset.name),
+			)
 
 		studio.manager = Option.map(studio.manager, (manager) => ({
 			...manager,
 			rows: manager.rows.filter((row) => !ticked.has(row.label)),
 		}))
+	}
+
+	const drawn: Array<Shot> = []
+
+	const mainBounds = () =>
+		savedWindows.find((window) => window.window_id === mainWindowId)?.bounds ?? {
+			width: 0,
+			height: 0,
+		}
+
+	const draw = (lines: ReadonlyArray<TextLine>) => {
+		const shot = drawnShot(lines)
+
+		drawn.push(shot)
+
+		return shot
+	}
+
+	const settingShot = () =>
+		Option.match(studio.setting, {
+			onNone: () => emptyShot,
+			onSome: ({ chosen }) =>
+				draw([
+					textLine(settingTitle, 20, 10, 300),
+					textLine("Filament", 40, 100, 100),
+					textLine(garbled(chosen), 200, 100, 300),
+					...(studio.settingRefuses
+						? [
+								textLine(
+									"Tip: Setting AMS slot information while printing is not supported",
+									40,
+									300,
+									600,
+								),
+							]
+						: [textLine("Confirm", 400, 420, 100), textLine("Close", 540, 420, 80)]),
+				]),
+		})
+
+	const pickerRows = () =>
+		Option.match(studio.picker, {
+			onNone: () => [],
+			onSome: ({ brand }) =>
+				brand === undefined
+					? []
+					: studio.presetFiles
+							.filter((preset) => [preset.settings.filament_vendor].flat()[0] === brand)
+							.map((preset) => preset.name.replace(/\s*@.*$/u, "")),
+		})
+
+	const pickerShot = () =>
+		Option.match(studio.picker, {
+			onNone: () => emptyShot,
+			onSome: ({ tab }) =>
+				draw([
+					textLine(selectTitle, 20, 10, 200),
+					textLine("Filament Manager", 20, 50, 150),
+					textLine("System presets", 200, 50, 150),
+					...(tab === "system"
+						? [
+								...[
+									...new Set(
+										studio.presetFiles.map((preset) =>
+											String([preset.settings.filament_vendor].flat()[0]),
+										),
+									),
+								].map((brand, index) => textLine(brand, 20, 100 + index * 40, 120)),
+								...pickerRows().map((alias, index) =>
+									textLine(garbled(alias), 200, 100 + index * 40, 400),
+								),
+							]
+						: []),
+					textLine("Confirm", 400, 440, 100),
+					textLine("Close", 540, 440, 80),
+				]),
+		})
+
+	const hitLine = (shot: Shot, x: number, y: number) =>
+		shot.lines.find((line) => {
+			const point = clickPoint(line)
+
+			return point.x === x && point.y === y
+		})
+
+	const clickSlots = (windowId: number, x: number, y: number) => {
+		if (windowId === mainWindowId) {
+			for (const name of studio.mainShot.lines) {
+				const at = (points: number) => belowName(name, studio.mainShot, mainBounds().width, points)
+				const body = at(slotBodyBelowName)
+				const pencil = at(pencilBelowName)
+
+				if (body.x === x && body.y === y) studio.selectedSlot = name.text
+
+				if (
+					pencil.x === x &&
+					pencil.y === y &&
+					studio.pencilOpens &&
+					studio.selectedSlot === name.text
+				)
+					studio.setting = Option.some({
+						slot: name.text,
+						chosen: studio.slotFilaments.get(name.text) ?? "",
+					})
+
+				if (
+					slotNames.some((slot) => slot === name.text) &&
+					clickPoint(name).x === x &&
+					clickPoint(name).y === y
+				)
+					studio.refreshedSlots.push(name.text)
+			}
+
+			return studio.mainShot === deviceSlotsShot
+		}
+
+		if (windowId === settingWindowId && Option.isSome(studio.setting)) {
+			const text = hitLine(settingShot(), x, y)?.text
+			const setting = studio.setting.value
+
+			if (text === "Close") studio.setting = Option.none()
+
+			if (text === "Confirm" && !studio.confirmKeepsOpen) {
+				studio.slotsSent.push({ slot: setting.slot, filament: setting.chosen })
+				studio.setting = Option.none()
+			}
+
+			if (text === garbled(setting.chosen))
+				studio.picker = Option.some({ tab: "manager", brand: undefined, picked: undefined })
+
+			return true
+		}
+
+		if (windowId === pickerWindowId && Option.isSome(studio.picker)) {
+			const picker = studio.picker.value
+			const text = hitLine(pickerShot(), x, y)?.text
+
+			if (text === "System presets") studio.picker = Option.some({ ...picker, tab: "system" })
+			else if (text === "Close") studio.picker = Option.none()
+			else if (text === "Confirm") {
+				if (picker.picked !== undefined)
+					studio.setting = Option.map(studio.setting, (setting) => ({
+						...setting,
+						chosen: picker.picked ?? setting.chosen,
+					}))
+
+				studio.picker = Option.none()
+			} else if (text !== undefined) {
+				const rowY = hitLine(pickerShot(), x, y)?.y
+				const row = pickerRows().find((_alias, index) => 100 + index * 40 === rowY && x > 200)
+
+				studio.picker = Option.some(
+					row === undefined ? { ...picker, brand: text } : { ...picker, picked: row },
+				)
+			}
+
+			return true
+		}
+
+		return false
 	}
 
 	// The preset windows' drawn buttons. Answers whether the click was one of them.
@@ -331,6 +596,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		switch (studio.dialogTitle) {
 			case "Bambu Studio - Delete":
+				if (studio.confirmIgnores > 0) {
+					studio.confirmIgnores -= 1
+
+					return true
+				}
+
 				if (hits(deleteConfirmShot, "Delete", x, y)) deleteTicked()
 
 				closeDialog()
@@ -396,8 +667,25 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 				...Option.toArray(Option.as(studio.manager, managerWindow)),
 				...Option.toArray(Option.as(studio.panel, panelWindow)),
+				...Option.toArray(Option.as(studio.setting, settingWindow)),
+				...Option.toArray(Option.as(studio.picker, pickerWindow)),
 			]),
-		windowTree: () => failing(Effect.sync(() => studio.tree)),
+		windowTree: (_pid, windowId) =>
+			failing(
+				Effect.sync(() => {
+					if (windowId === settingWindowId)
+						return Option.match(studio.setting, {
+							onNone: () => "",
+							onSome: ({ chosen }) =>
+								`- AXApplication "Bambu Studio"\n  - [0] AXWindow "${settingTitle}"\n    - AXStaticText = "Filament"\n    - AXStaticText = "${chosen}"`,
+						})
+
+					if (windowId === pickerWindowId)
+						return `- AXApplication "Bambu Studio"\n  - [0] AXWindow "${selectTitle}"`
+
+					return studio.tree
+				}),
+			),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
 		pressElement: (_pid, _windowId, index) =>
 			Effect.sync(() => {
@@ -417,6 +705,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (clickPresetWindows(windowId, x, y)) return
 
+				if (clickSlots(windowId, x, y)) return
+
 				if (windowId === mainWindowId && studio.tree !== studio.deviceTree)
 					studio.tree = studio.deviceTree
 				else if (windowId === mainWindowId && studio.mainShot === cameraPlayingShot)
@@ -429,7 +719,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (windowId === sendWindowId) clickSendDialog(x, y)
 			}),
-		maxImageDimension: Effect.succeed(1568),
 		pressKey: (_pid, key) =>
 			Effect.sync(() => {
 				studio.keys.push(key)

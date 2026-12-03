@@ -121,7 +121,7 @@ const leavePlater = (pid: number, main: StudioWindow) =>
 		if (Option.isNone(tab))
 			return yield* controlMissing("The Device tab cannot be found in Studio's window")
 
-		yield* clickLine(pid, main, tab.value, screenshot)
+		yield* clickLine(pid, main, tab.value)
 		yield* Effect.sleep(timing.settle)
 
 		if (Option.isSome(findPrintButton(yield* readElements(pid, main.window_id))))
@@ -131,12 +131,12 @@ const leavePlater = (pid: number, main: StudioWindow) =>
 // Answers one dialog Studio raises while it loads a file. Unsaved work is never thrown away: the unsaved project prompt is cancelled and the print fails.
 const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 	Effect.gen(function* () {
-		const { screenshot, lines } = yield* readWindow(dialog)
+		const { lines } = yield* readWindow(dialog)
 		const text = dialogText(lines)
 		const press = (pattern: RegExp) =>
 			Option.match(findLine(lines, pattern), {
 				onNone: () => Effect.void,
-				onSome: (line) => clickLine(pid, dialog, line, screenshot),
+				onSome: (line) => clickLine(pid, dialog, line),
 			})
 
 		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {
@@ -374,11 +374,11 @@ const sendStep = (pid: number, dialogWindowId: number) =>
 		)
 
 		if (preprint !== undefined) {
-			const { screenshot, lines } = yield* readWindow(preprint)
+			const { lines } = yield* readWindow(preprint)
 
 			yield* Option.match(findLine(lines, /^cancel$/u), {
 				onNone: () => Effect.void,
-				onSome: (line) => clickLine(pid, preprint, line, screenshot),
+				onSome: (line) => clickLine(pid, preprint, line),
 			})
 
 			return Option.some<SendStep>({
@@ -446,7 +446,7 @@ export const sendPrint = (command: PrintSend) =>
 				{ dialog: dialogText(view.lines) },
 			)
 
-		yield* clickLine(pid, view.window, button.value, view.screenshot)
+		yield* clickLine(pid, view.window, button.value)
 
 		const outcome = yield* waitFor(sendStep(pid, view.window.window_id), timing.sendWait)
 

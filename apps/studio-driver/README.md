@@ -92,11 +92,28 @@ spooled builds a `.bbsflmt`, a zip of preset JSON files, from the studio filamen
 2. **Open the manager.** File > Batch Preset Management opens "Management user presets" on its Printer presets tab. Its tabs are drawn, so the driver clicks the "Filament presets" text it reads from the screenshot.
 3. **Tick exactly the names.** The window can open with presets already ticked, so the driver clears every tick first, ticks the named rows, and reads the ticks back through System Events. cua-driver's tree leaves out a checkbox's value. Group rows tick themselves when all their presets are ticked, so only rows that are presets count.
 4. **Refuse any difference.** A ticked set other than `names` unticks everything, closes the window and fails as SelectionMismatch with `detail.asked` and `detail.ticked`.
-5. **Delete.** The driver presses the drawn Delete and answers "N Filament Preset will be deleted." with Delete. `sent` only once the presets' files are gone from the user folder.
+5. **Delete.** The driver presses the drawn Delete. Studio asks "N Filament Preset will be deleted." in a modal over the manager. The driver presses Cancel and fails as SelectionMismatch when N is not the number of names. Otherwise it presses Delete, and presses again only while the dialog stays open: on 2026-12-03 it ignored the first posted click and took the second.
+6. **Check the folder.** `sent` only once the named presets' files are gone. A preset the command did not name that disappeared too fails the command as DriverCrashed with `detail.lost`.
+
+On 2026-12-03, during the first real delete test, the manager opened with `GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle` ticked, and that preset was lost from Studio. Re-importing fab's bundle restored it. The tests keep that case: a window that opens with another preset ticked deletes only the named one.
+
+## slot-set
+
+`{ kind: "slot-set", slot: "A1".."A4" | "Ext", preset }` sets an AMS slot's filament on the Device tab, the way the owner does by hand. The steps come from Studio's source (`AMSItem.cpp`, `AMSMaterialsSetting.cpp`, `FilamentSelectDialog.cpp`).
+
+1. **Check the preset.** It must be a user preset Studio holds, or the command fails as BadRequest. Studio lists a user preset in the slot dialog only when it inherits nothing, names the X2D in `compatible_printers` and has a `filament_id`, which spooled's presets do.
+2. **Find the slot.** The slot's name ("A2") is drawn above the slot, and the driver reads it from the Device page's screenshot. The name is AMSrefresh, whose click re-reads the spool's RFID, so the driver never clicks it.
+3. **Open AMS Materials Setting.** The slot and its pencil are drawn, with no accessibility element. The driver clicks the slot's body 48 points below the name's centre to select it, then the pencil strip 78 points below. Load and Unload sit at least 59 points below that strip.
+4. **Choose the filament.** If AMS Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
+5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when AMS Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
+
+Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the AMS report to show that slot's `tray_info_idx` equal to the preset's `filament_id`.
 
 ## Self-check
 
 `pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when Studio or any control is missing or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
+
+`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
 
 `print` is `found` when Studio's program is at `STUDIO_APP_PATH`, because the driver hands files to Studio through it. The print button and the Send print job dialog live on Studio's Prepare and Preview tabs, and the self-check stays on the Device tab, so a renamed print button or dialog shows up only as a failed print-prepare with its reason.
 
@@ -129,7 +146,7 @@ Studio's Device tab has a Camera panel that plays the printer's camera. While it
 
 Text is read with macOS Vision through the small Swift helper in `ocr/`. Vision ships with macOS, so the Mac needs nothing from Homebrew, and Vision reads Studio's small anti-aliased interface text reliably and returns a box for every line, which the click needs. Tesseract would add a dependency and misreads small interface text more often.
 
-cua-driver clicks in the coordinates of its own screenshots, which are scaled so the long side fits `max_image_dimension` (1568 by default). The driver reads that setting and scales the full-resolution boxes from Vision to match.
+cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's screenshot and turns them into screen points by the display's backing scale, so the driver clicks Vision's boxes as they are. Earlier cua-driver versions scaled clicks to `max_image_dimension`; with that, a click on Studio's main window, wider than 1568 pixels, landed at half the distance, and the Device tab ignored it on 2026-12-03.
 
 ## Tests
 
@@ -137,11 +154,13 @@ cua-driver clicks in the coordinates of its own screenshots, which are scaled so
 
 ## Not yet verified on the real printer
 
+- **slot-set is UNVERIFIED.** On 2026-12-03 Studio had lost its cloud connection and showed "No printer", so the Device tab had no AMS. The click offsets, the Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
+- presets-import and presets-delete ran end to end on the real Studio on 2026-12-03: a throwaway preset was imported and deleted, and the seven real presets were untouched.
+
 - Pause, Resume and Stop have never been pressed on the real Studio, so their confirmations, if any, are unknown. The first real test is a small test print the owner starts.
 - The driver's own camera stop: the stop button was clicked at the point the driver computes on 2026-12-03 and the panel stopped, but the driver's code has only found that point in saved screenshots, because the panel was already stopped afterwards.
 - How soon Studio restarts the Camera panel by itself. It stayed stopped on the Device tab for the 5 minutes watched.
 - Whether Pause and Stop stay in the accessibility tree while the printer is idle.
-- Opening the Device tab by its text: the tab was already open on 2026-12-03, so the click was tested against a saved screenshot only.
 - **Every step of starting a print is UNVERIFIED.** Nothing has opened a file, pressed Print plate, or pressed Send in the real Studio. The steps come from Studio's source and from read-only snapshots. The first real send runs with the owner watching. These are the parts most likely to need a fix:
   - Whether `BambuStudio --single-instance <file>` hands the file to the running Studio and exits, and whether Studio raises its window when it does.
   - Whether the Send print job dialog's painted text and the filament boxes read cleanly through Vision, and how an X2D's two nozzles lay out the boxes.

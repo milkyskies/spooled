@@ -52,7 +52,7 @@ export const openDevicePage = Effect.gen(function* () {
 	if (Option.isNone(tab))
 		return yield* controlMissing("The Device tab cannot be found in Studio's window")
 
-	const point = clickPoint(tab.value, screenshot, yield* driver.maxImageDimension)
+	const point = clickPoint(tab.value)
 
 	yield* driver.clickAt(page.pid, page.window.window_id, point.x, point.y)
 	yield* Effect.sleep(timing.settle)

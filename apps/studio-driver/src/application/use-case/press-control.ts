@@ -25,14 +25,14 @@ const answerConfirmation = (pid: number, kind: ButtonKind) =>
 
 		if (Option.isNone(dialog)) return
 
-		const { screenshot, lines } = yield* readDialog(dialog.value)
+		const { lines } = yield* readDialog(dialog.value)
 		const answer = answerDialog(lines, kind)
 
 		yield* DialogAnswer.$match(answer, {
-			Confirm: ({ button }) => clickLine(pid, dialog.value, button, screenshot),
+			Confirm: ({ button }) => clickLine(pid, dialog.value, button),
 			Refuse: ({ text, dismiss }) =>
 				Effect.gen(function* () {
-					if (Option.isSome(dismiss)) yield* clickLine(pid, dialog.value, dismiss.value, screenshot)
+					if (Option.isSome(dismiss)) yield* clickLine(pid, dialog.value, dismiss.value)
 
 					return yield* printerRefused(
 						`Studio answered: ${text}`,

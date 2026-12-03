@@ -35,7 +35,7 @@ export const keepCameraStopped = (page: DevicePage) =>
 
 		if (Option.isNone(icon)) return seen
 
-		const point = toClickSpace(icon.value, seen.screenshot, yield* driver.maxImageDimension)
+		const point = toClickSpace(icon.value)
 
 		yield* driver.clickAt(page.pid, page.window.window_id, point.x, point.y)
 		yield* Effect.sleep(timing.settle)

@@ -10,7 +10,7 @@ import {
 	managerFilamentTree,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
-import { presetRows, sameNames, tickedNames } from "./presets"
+import { deletedCount, presetRows, sameNames, tickedNames } from "./presets"
 import { submitCommand } from "./submit-command"
 
 const white = "GENESIS PLA+ 白 @BBL X2D 0.4 nozzle"
@@ -48,7 +48,68 @@ describe("the Filament presets tab's rows", () => {
 	})
 })
 
+describe("Studio's delete confirmation", () => {
+	it("names how many presets it is about to delete", () => {
+		expect(deletedCount("1 Filament Preset will be deleted.")).toEqual(Option.some(1))
+		expect(deletedCount("3 Filament Presets will be deleted.")).toEqual(Option.some(3))
+		expect(deletedCount("Delete?")).toEqual(Option.none())
+	})
+})
+
 describe("presets-delete", () => {
+	// On 2026-12-03 Batch Preset Management opened with GENESIS PLA+ 黒 ticked while a throwaway preset was being deleted, and 黒 was lost from Studio.
+	it.live("keeps a preset the window opened ticked, as GENESIS PLA+ 黒 was on 2026-12-03", () => {
+		const studio = makeFakeStudio({ managerRows: rowsTicking([black]) })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-delete", names: [white] })
+
+			expect(status.state).toBe("sent")
+			expect(names(studio)).toContain(black)
+			expect(names(studio)).not.toContain(white)
+		})
+	})
+
+	it.live(
+		"presses Delete again while Studio's confirmation stays open, as it did on 2026-12-03",
+		() => {
+			const studio = makeFakeStudio({ confirmIgnores: 1 })
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, { kind: "presets-delete", names: [white] })
+
+				expect(status.state).toBe("sent")
+				expect(names(studio)).not.toContain(white)
+				expect(names(studio)).toContain(black)
+			})
+		},
+	)
+
+	it.live("cancels when Studio's confirmation counts other presets than were asked", () => {
+		const studio = makeFakeStudio()
+		const before = names(makeFakeStudio())
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-delete", names: [white, clear] })
+
+			expect(errorOf(status)).toMatchObject({ kind: "SelectionMismatch" })
+			expect(names(studio)).toEqual(before)
+		})
+	})
+
+	it.live("fails as DriverCrashed when another preset vanished with the named one", () => {
+		const studio = makeFakeStudio({ deleteAlsoRemoves: [black] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-delete", names: [white] })
+
+			expect(errorOf(status)).toMatchObject({
+				kind: "DriverCrashed",
+				detail: { lost: black, asked: white },
+			})
+		})
+	})
+
 	it.live("ticks exactly the named preset, deletes it, and waits for its file to go", () => {
 		const studio = makeFakeStudio()
 
@@ -132,6 +193,17 @@ describe("presets-delete", () => {
 const fileUrl = "https://spooled.example/api/preset-bundles/1/spooled.bbsflmt"
 
 describe("presets-import", () => {
+	it.live("fails as FileUnavailable, safe to repeat, when the bundle cannot be downloaded", () => {
+		const studio = makeFakeStudio({ downloadFails: true })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-import", fileUrl })
+
+			expect(errorOf(status)).toMatchObject({ kind: "FileUnavailable", retry: "safe" })
+			expect(studio.menuPresses).toEqual([])
+		})
+	})
+
 	it.live("opens the bundle from the panel's folder and checks Studio saved it", () => {
 		const studio = makeFakeStudio({
 			bundle: [{ name: "PLA new @BBL X2D 0.4 nozzle", settings: { nozzle_temperature: ["220"] } }],

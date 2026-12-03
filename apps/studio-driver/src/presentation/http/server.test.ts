@@ -79,7 +79,14 @@ describe("the driver's HTTP contract", () => {
 				studio: "missing",
 				signedIn: false,
 				printer: null,
-				controls: { pause: "missing", resume: "missing", stop: "missing", print: "missing" },
+				controls: {
+					pause: "missing",
+					resume: "missing",
+					stop: "missing",
+					print: "missing",
+					presets: "missing",
+					slots: "missing",
+				},
 				camera: "unknown",
 			})
 		}),

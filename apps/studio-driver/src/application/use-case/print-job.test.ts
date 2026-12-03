@@ -76,7 +76,7 @@ describe("print-prepare", () => {
 				const status = yield* run(prepare)
 
 				expect(status.state).toBe("sent")
-				expect(studio.clicks).toEqual([{ windowId: mainWindowId, x: 669, y: 86 }])
+				expect(studio.clicks).toEqual([{ windowId: mainWindowId, x: 803, y: 104 }])
 				expect(studio.presses).toEqual([2])
 			}).pipe(Effect.provide(fakeStudioLayer(studio)))
 		},
