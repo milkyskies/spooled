@@ -3,13 +3,17 @@
 #MISE args=["num"]
 set -euo pipefail
 
+source scripts/test-database.sh
+
 NUM="$1"
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 WT_DIR="$REPO_ROOT/../spooled-worktrees/$NUM"
 DB_NAME="spooled_wt_$NUM"
+TEST_DB_NAME="$(test_database_name "$WT_DIR")"
 
 git worktree remove "$WT_DIR" 2>/dev/null || true
 dropdb "$DB_NAME" 2>/dev/null || true
+psql -q "$TEST_DATABASE_ADMIN_URL" -c "drop database if exists $TEST_DB_NAME" 2>/dev/null || true
 git worktree prune
 
-echo "Cleaned up worktree $NUM (database: $DB_NAME)"
+echo "Cleaned up worktree $NUM (databases: $DB_NAME, $TEST_DB_NAME)"
