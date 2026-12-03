@@ -1,6 +1,7 @@
 import { Plus } from "lucide-react"
 import { useState } from "react"
 import { TextField } from "@/features/shared/components/text-field"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
@@ -134,7 +135,7 @@ export function AddUpkeepTask(props: AddUpkeepTaskProps) {
 			)}
 			{create.isError && (
 				<p role="alert" className="text-sm text-destructive">
-					The task was not added. Try again.
+					{problemText("The task was not added", create.error)}
 				</p>
 			)}
 			<div className="flex gap-2">

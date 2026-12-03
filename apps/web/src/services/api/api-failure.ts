@@ -1,5 +1,5 @@
 import { Option } from "effect"
-import { type Failure, failureOfAnswer, unreachable } from "@/models/failure"
+import { type Failure, failureOfAnswer } from "@/models/failure"
 
 export class ApiKeyRefused extends Error {
 	override readonly name = "ApiKeyRefused"
@@ -23,7 +23,7 @@ export class ApiFailure extends Error {
 export const isFailureOf = (error: unknown, kind: string): error is ApiFailure =>
 	error instanceof ApiFailure && error.failure.kind === kind
 
-// A screen shows every error as a Failure, so an error thrown before spooled answered becomes one too.
+// A screen shows every error as a Failure. fetch failing is caught in apiFetch, so any other error here is a bug in the screen.
 export const failureOfError = (error: unknown): Failure => {
 	if (error instanceof ApiFailure) return error.failure
 
@@ -36,7 +36,13 @@ export const failureOfError = (error: unknown): Failure => {
 		}
 	}
 
-	return unreachable(error)
+	return {
+		kind: "ScreenBug",
+		message: "This screen hit a bug",
+		retry: "safe",
+		fix: "Reload the page; if this stays, the screen needs a fix",
+		detail: { cause: String(error) },
+	}
 }
 
 // A missing row, or an id the API cannot read, means the thing is not there for the screen that asked.

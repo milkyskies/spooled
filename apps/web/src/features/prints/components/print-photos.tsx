@@ -3,10 +3,13 @@ import { type ChangeEvent, useEffect, useRef, useState } from "react"
 import { photoCountText, photoProblem } from "@/features/prints/print-photo-wording"
 import { usePrintPhotoUrl } from "@/features/prints/use-print-photo-url"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { shrinkPicture } from "@/features/shared/shrink-picture"
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
+import { canRetry } from "@/models/failure"
 import { maxPrintPhotos, printPhotoLimits } from "@/models/print-photo"
+import { failureOfError } from "@/services/api/api-failure"
 import { getPrintPhotosQueryOptions } from "@/services/api/print-job/get-print-photos-query-options"
 import { useAddPrintPhoto } from "@/services/api/print-job/use-add-print-photo"
 import { useRemovePrintPhoto } from "@/services/api/print-job/use-remove-print-photo"
@@ -114,7 +117,7 @@ export function PrintPhotos(props: PrintPhotosProps) {
 					setConfirming(false)
 					setOpenId(undefined)
 				},
-				onError: () => setProblem("The photo was not removed. Try again."),
+				onError: (error) => setProblem(problemText("The photo was not removed", error)),
 			},
 		)
 	}
@@ -202,9 +205,11 @@ export function PrintPhotos(props: PrintPhotosProps) {
 						<Button variant="outline" disabled={busy} onClick={() => setWaiting(undefined)}>
 							Discard
 						</Button>
-						<Button disabled={busy} onClick={() => void send(waiting.photo)}>
-							Try again
-						</Button>
+						{(add.error === null || canRetry(failureOfError(add.error))) && (
+							<Button disabled={busy} onClick={() => void send(waiting.photo)}>
+								Try again
+							</Button>
+						)}
 					</div>
 				</div>
 			) : (

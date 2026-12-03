@@ -1,5 +1,6 @@
 import { alertEvents, eventLabels } from "@/features/alerts/alert-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import type { AlertSettings } from "@/models/alert"
 import { useUpdateAlertSettings } from "@/services/api/alert/use-update-alert-settings"
@@ -30,7 +31,7 @@ export function EventsPanel(props: EventsPanelProps) {
 			</ul>
 			{update.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The setting did not change. Try again.
+					{problemText("The setting did not change", update.error)}
 				</p>
 			)}
 		</Panel>

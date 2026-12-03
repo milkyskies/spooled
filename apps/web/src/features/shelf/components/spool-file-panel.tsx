@@ -117,7 +117,7 @@ export function SpoolFilePanel() {
 
 		preview.mutate(csv, {
 			onSuccess: (result) => setChosen({ csv, preview: result }),
-			onError: (error) => setProblem(error.message),
+			onError: (error) => setProblem(failureText(failureOfError(error))),
 		})
 	}
 
@@ -203,7 +203,7 @@ export function SpoolFilePanel() {
 											reset()
 											setAdded(count)
 										},
-										onError: (error) => setProblem(error.message),
+										onError: (error) => setProblem(failureText(failureOfError(error))),
 									},
 								)
 							}

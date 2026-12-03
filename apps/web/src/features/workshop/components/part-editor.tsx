@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { type PartKind, useUpdatePart } from "@/services/api/fitted/use-update-part"
 
@@ -33,7 +34,7 @@ export function PartEditor(props: PartEditorProps) {
 		)
 	}
 
-	const problem = update.isError ? "The change was not saved. Try again." : undefined
+	const problem = update.isError ? problemText("The change was not saved", update.error) : undefined
 
 	if (retiring) {
 		return (

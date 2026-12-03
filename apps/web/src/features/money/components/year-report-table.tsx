@@ -3,6 +3,7 @@ import { useState } from "react"
 import { OwnPrintsLine } from "@/features/money/components/own-prints-line"
 import { Panel } from "@/features/shared/components/panel"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatYen } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -15,7 +16,11 @@ interface YearReportTableProps {
 
 export function YearReportTable(props: YearReportTableProps) {
 	const { data: report } = useSuspenseQuery(getYearReportQueryOptions(props.year))
-	const [download, setDownload] = useState<"idle" | "busy" | "failed">("idle")
+	const [download, setDownload] = useState<
+		| { readonly kind: "idle" }
+		| { readonly kind: "busy" }
+		| { readonly kind: "failed"; readonly error: unknown }
+	>({ kind: "idle" })
 
 	const lines = [
 		{ label: "Revenue", amount: report.revenueYen, deducted: false },
@@ -27,11 +32,11 @@ export function YearReportTable(props: YearReportTableProps) {
 	]
 
 	const startDownload = async () => {
-		setDownload("busy")
+		setDownload({ kind: "busy" })
 
 		await downloadYearReportCsv(props.year).then(
-			() => setDownload("idle"),
-			() => setDownload("failed"),
+			() => setDownload({ kind: "idle" }),
+			(error: unknown) => setDownload({ kind: "failed", error }),
 		)
 	}
 
@@ -39,7 +44,7 @@ export function YearReportTable(props: YearReportTableProps) {
 		<Panel
 			title={`Year report ${report.year}`}
 			aside={
-				<Button variant="outline" disabled={download === "busy"} onClick={startDownload}>
+				<Button variant="outline" disabled={download.kind === "busy"} onClick={startDownload}>
 					Download CSV
 				</Button>
 			}
@@ -67,8 +72,10 @@ export function YearReportTable(props: YearReportTableProps) {
 			<PanelBoundary>
 				<OwnPrintsLine year={props.year} />
 			</PanelBoundary>
-			{download === "failed" && (
-				<p className="text-sm text-late">The CSV did not download. Try again.</p>
+			{download.kind === "failed" && (
+				<p className="text-sm text-late">
+					{problemText("The CSV did not download", download.error)}
+				</p>
 			)}
 		</Panel>
 	)

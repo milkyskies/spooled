@@ -64,7 +64,7 @@ A print-send or print-cancel fails when its `prepareId` is unknown, already sent
 
 ## Failures
 
-Every failed command answers `{ state: "failed", error: { kind, message, retry, fix?, detail? } }`. spooled passes the same object on through its HTTP API, its MCP tools and the printer card, and stores each one in its failure log (`GET /api/studio/failures`, MCP `ListDriverFailures`).
+Every failed command answers `{ state: "failed", error: { kind, message, retry, fix?, detail? } }`. spooled passes the same object on through its HTTP API, its MCP tools and the printer card, and stores each one in its failure log (`GET /api/failures`, MCP `ListFailures`), next to the failures from the rest of spooled.
 
 - `message` says what happened, in words for the owner.
 - `retry` is `safe` when sending the same command again cannot double its effect, `after-fix` when it fails again until someone does what `fix` says, and `never` when repeating it is wrong, such as a send that may already have reached the printer.

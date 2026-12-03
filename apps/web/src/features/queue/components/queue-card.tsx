@@ -1,6 +1,7 @@
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
 import { useRunChanges } from "@/features/queue/use-run-changes"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -93,7 +94,7 @@ export function QueueCard(props: QueueCardProps) {
 			<RunStart entry={entry} />
 			{run.failed && (
 				<p role="alert" className="px-3 pt-1 text-sm font-medium text-late">
-					The change was not saved. Try again.
+					{problemText("The change was not saved", run.failed)}
 				</p>
 			)}
 			<div className="mt-auto grid grid-cols-2 gap-2 p-3">

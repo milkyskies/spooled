@@ -3,6 +3,7 @@ import { type Choice, ChoiceField } from "@/features/shared/components/choice-fi
 import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
 import { fitsLabels, fitsSide } from "@/features/shared/printer-setup"
+import { problemText } from "@/features/shared/problem-text"
 import type { NozzlePosition } from "@/models/fitted"
 import type { NozzleFits, NozzleFlow } from "@/models/nozzle"
 import { type NozzleValues, useCreateNozzle } from "@/services/api/nozzle/use-create-nozzle"
@@ -72,7 +73,7 @@ export function NozzleForm(props: NozzleFormProps) {
 			submitLabel="Add"
 			busy={create.isPending}
 			complete={complete}
-			problem={create.isError ? "The nozzle was not added. Try again." : undefined}
+			problem={create.isError ? problemText("The nozzle was not added", create.error) : undefined}
 			onSubmit={submit}
 			onCancel={props.onClose}
 		>

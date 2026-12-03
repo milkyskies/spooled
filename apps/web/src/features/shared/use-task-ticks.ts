@@ -8,6 +8,7 @@ import { usePendingTicks, useTickTask } from "@/services/api/task/use-tick-task"
 export interface FailedTick {
 	readonly text: string
 	readonly done: boolean
+	readonly error: Error
 }
 
 export interface TaskTicks {
@@ -27,10 +28,10 @@ export const useTaskTicks = (): TaskTicks => {
 	const tasks = withTicks(stored, pending, new Date())
 
 	const tick = useTickTask({
-		onError: (refused) => {
+		onError: (refused, error) => {
 			const text = stored.find((task) => task.id === refused.id)?.text ?? ""
 
-			setFailed((current) => new Map(current).set(refused.id, { text, done: refused.done }))
+			setFailed((current) => new Map(current).set(refused.id, { text, done: refused.done, error }))
 		},
 	})
 

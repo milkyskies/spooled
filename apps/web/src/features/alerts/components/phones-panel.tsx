@@ -2,6 +2,7 @@ import { useState } from "react"
 import { useRememberedPhone } from "@/features/alerts/remembered-phone"
 import { useRemovePhone } from "@/features/alerts/use-remove-phone"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatDate, japanDay } from "@/lib/format"
 import type { AlertPhone } from "@/models/alert"
@@ -55,7 +56,7 @@ function PhoneRow(props: PhoneRowProps) {
 			</div>
 			{remove.isError && (
 				<p role="alert" className="pb-1 text-sm font-medium text-late">
-					The phone was not removed. Try again.
+					{problemText("The phone was not removed", remove.error)}
 				</p>
 			)}
 		</li>

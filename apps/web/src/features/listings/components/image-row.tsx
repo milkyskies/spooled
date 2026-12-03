@@ -6,6 +6,7 @@ import { ImagePlace } from "@/features/listings/components/image-place"
 import { ShareButton } from "@/features/listings/components/share-button"
 import { kindLabels } from "@/features/listings/listing-wording"
 import { useImageUpload } from "@/features/listings/use-image-upload"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import type { Listing, ListingImage } from "@/models/listing"
 import { useRemoveListingImage } from "@/services/api/listing/use-remove-listing-image"
@@ -53,7 +54,7 @@ function RemoveImage(props: RemoveImageProps) {
 			</div>
 			{remove.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The image was not removed. Try again.
+					{problemText("The image was not removed", remove.error)}
 				</p>
 			)}
 		</div>
@@ -122,7 +123,9 @@ export function ImageRow(props: ImageRowProps) {
 					start={{ job: image.job, kind: image.kind, note: image.note ?? null }}
 					submitLabel={update.isPending ? "Saving" : "Save"}
 					busy={update.isPending}
-					problem={update.isError ? "The image was not saved. Try again." : undefined}
+					problem={
+						update.isError ? problemText("The image was not saved", update.error) : undefined
+					}
 					onSubmit={save}
 					onCancel={() => setEditing(false)}
 				>

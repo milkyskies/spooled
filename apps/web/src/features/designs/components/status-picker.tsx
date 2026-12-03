@@ -1,5 +1,6 @@
 import { lifecycle, statusLabels } from "@/features/designs/design-groups"
 import { ChoiceButton } from "@/features/shared/components/choice-button"
+import { problemText } from "@/features/shared/problem-text"
 import type { Design } from "@/models/design"
 import { useUpdateDesign } from "@/services/api/design/use-update-design"
 
@@ -33,7 +34,7 @@ export function StatusPicker(props: StatusPickerProps) {
 			</fieldset>
 			{update.isError && (
 				<p role="alert" className="pt-1 text-sm font-medium text-late">
-					The status did not change. Try again.
+					{problemText("The status did not change", update.error)}
 				</p>
 			)}
 		</div>

@@ -1,7 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router"
 import { ApiKeyGate } from "@/features/access/components/api-key-gate"
+import { FailureNotice } from "@/features/shared/components/failure-notice"
 import { AppProviders } from "@/features/shared/providers/app-providers"
-import { Button } from "@/features/shared/ui/button"
 
 export const Route = createRootRoute({
 	component: () => (
@@ -13,13 +13,8 @@ export const Route = createRootRoute({
 	),
 	errorComponent: (props) => (
 		<main className="mx-auto flex max-w-2xl flex-col gap-4 p-6">
-			<h1 className="type-large">Something broke</h1>
-			<pre className="overflow-auto tile p-3 text-sm">
-				{props.error instanceof Error ? props.error.message : String(props.error)}
-			</pre>
-			<Button className="self-start" onClick={props.reset}>
-				Try again
-			</Button>
+			<h1 className="type-large">This page did not load</h1>
+			<FailureNotice error={props.error} onRetry={props.reset} />
 		</main>
 	),
 	notFoundComponent: () => (

@@ -1,6 +1,7 @@
 import { useState } from "react"
 import { ImageForm, type ImageValues } from "@/features/listings/components/image-form"
 import { ImagePlace } from "@/features/listings/components/image-place"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import type { Listing, ListingImage } from "@/models/listing"
 import { useAddListingImage } from "@/services/api/listing/use-add-listing-image"
@@ -59,7 +60,7 @@ export function AddImage(props: AddImageProps) {
 				start={start}
 				submitLabel={add.isPending ? "Adding" : "Add"}
 				busy={add.isPending}
-				problem={add.isError ? "The image was not added. Try again." : undefined}
+				problem={add.isError ? problemText("The image was not added", add.error) : undefined}
 				onSubmit={addImage}
 				onCancel={() => setOpen(false)}
 			/>

@@ -2,6 +2,7 @@ import { Pencil } from "lucide-react"
 import { useState } from "react"
 import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import type { Filament } from "@/models/filament"
 import { useUpdateFilament } from "@/services/api/filament/use-update-filament"
@@ -33,7 +34,9 @@ function ProductLineForm(props: ProductLineFormProps) {
 			submitLabel="Save"
 			busy={update.isPending}
 			complete={complete}
-			problem={update.error ? "The product line was not saved. Try again." : undefined}
+			problem={
+				update.error ? problemText("The product line was not saved", update.error) : undefined
+			}
 			onSubmit={submit}
 			onCancel={props.onClose}
 		>

@@ -9,9 +9,10 @@ import {
 	printButtons,
 } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
-import { canRetry } from "@/models/failure"
+import { canRetry, failureText } from "@/models/failure"
 import { orderOf, type PrinterOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
+import { failureOfError } from "@/services/api/api-failure"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
 import { useSendPrinterCommand } from "@/services/api/printer/use-send-printer-command"
 
@@ -95,7 +96,7 @@ export function PrinterControls(props: PrinterControlsProps) {
 			)}
 			{send.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					{send.error.message}
+					{failureText(failureOfError(send.error))}
 				</p>
 			)}
 		</section>

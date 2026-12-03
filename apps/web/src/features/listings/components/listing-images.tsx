@@ -3,6 +3,7 @@ import { FieldFindings } from "@/features/listings/components/field-findings"
 import { ImageRow } from "@/features/listings/components/image-row"
 import { moved } from "@/features/listings/image-file"
 import { countWording, imagesWording } from "@/features/listings/listing-wording"
+import { problemText } from "@/features/shared/problem-text"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/models/listing"
 import { useReorderListingImages } from "@/services/api/listing/use-reorder-listing-images"
@@ -57,7 +58,7 @@ export function ListingImages(props: ListingImagesProps) {
 			</ol>
 			{reorder.isError && (
 				<p role="alert" className="px-3 pb-3 text-sm font-medium text-late">
-					The order did not change. Try again.
+					{problemText("The order did not change", reorder.error)}
 				</p>
 			)}
 			<AddImage listing={listing} others={props.others} />

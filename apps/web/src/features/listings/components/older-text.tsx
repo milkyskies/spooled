@@ -1,4 +1,5 @@
 import { outOfDateWording } from "@/features/listings/listing-wording"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import type { Listing } from "@/models/listing"
 import { useMarkListingUpdated } from "@/services/api/listing/use-mark-listing-updated"
@@ -27,7 +28,7 @@ export function OlderText(props: OlderTextProps) {
 			</Button>
 			{mark.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The listing was not marked. Try again.
+					{problemText("The listing was not marked", mark.error)}
 				</p>
 			)}
 		</div>

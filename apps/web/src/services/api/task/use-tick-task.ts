@@ -7,7 +7,7 @@ import { queueKeys } from "@/services/api/queue/queue-keys"
 import { taskKeys } from "./task-keys"
 
 interface TickTaskOptions {
-	readonly onError: (tick: TaskTick) => void
+	readonly onError: (tick: TaskTick, error: Error) => void
 }
 
 export const useTickTask = (options: TickTaskOptions) => {
@@ -32,7 +32,7 @@ export const useTickTask = (options: TickTaskOptions) => {
 				tasks?.map((task) => (task.id === stored.id ? stored : task)),
 			)
 		},
-		onError: (_error, tick) => options.onError(tick),
+		onError: (error, tick) => options.onError(tick, error),
 		onSettled: () => {
 			// This tick still counts as running here. The last one refetches for all of them.
 			if (queryClient.isMutating({ mutationKey: taskKeys.ticks() }) > 1) return

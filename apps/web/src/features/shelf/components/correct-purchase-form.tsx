@@ -1,4 +1,5 @@
 import { useId, useState } from "react"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldError, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
@@ -125,7 +126,9 @@ export function CorrectPurchaseForm(props: CorrectPurchaseFormProps) {
 			)}
 			{!stale && problem && <p className="text-sm font-medium text-late">{problem}</p>}
 			{(preview.isError || correct.isError) && (
-				<FieldError>The correction was not saved. Try again.</FieldError>
+				<FieldError>
+					{problemText("The correction was not saved", correct.error ?? preview.error)}
+				</FieldError>
 			)}
 			{!stale && answer?.kind === "effect" ? (
 				<Button

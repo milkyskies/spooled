@@ -1,6 +1,7 @@
 import { ArrowDown, ArrowUp } from "lucide-react"
 import { TaskForm } from "@/features/shared/components/task-form"
 import { samePlates } from "@/features/shared/needed-before"
+import { problemText } from "@/features/shared/problem-text"
 import { type MoveDirection, moveTarget } from "@/features/shared/task-list"
 import { Button } from "@/features/shared/ui/button"
 import type { Task } from "@/models/task"
@@ -54,7 +55,7 @@ export function EditTask(props: EditTaskProps) {
 			submitLabel="Save"
 			cancelLabel="Close"
 			busy={update.isPending}
-			problem={update.isError ? "The task was not changed. Try again." : undefined}
+			problem={update.isError ? problemText("The task was not changed", update.error) : undefined}
 			onSubmit={save}
 			onCancel={props.onClose}
 		>

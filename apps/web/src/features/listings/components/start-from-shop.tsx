@@ -1,3 +1,4 @@
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import type { Listing } from "@/models/listing"
 import { useCopyListing } from "@/services/api/listing/use-copy-listing"
@@ -43,7 +44,7 @@ export function StartFromShop(props: StartFromShopProps) {
 			)}
 			{copy.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
-					The listing was not copied. Try again.
+					{problemText("The listing was not copied", copy.error)}
 				</p>
 			)}
 		</div>

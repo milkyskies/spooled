@@ -1,3 +1,4 @@
+import { problemText } from "@/features/shared/problem-text"
 import { PictureUnreadable } from "@/features/shared/shrink-picture"
 import { maxPrintPhotos } from "@/models/print-photo"
 import { isFailureOf, isRefusedPicture } from "@/services/api/api-failure"
@@ -17,7 +18,7 @@ export const photoProblem = (error: unknown): string => {
 		return "That file is not a picture. JPEG, PNG and WebP photos work."
 	}
 
-	return "The photo was not saved. It is still here, so try again."
+	return `${problemText("The photo was not saved", error)} It is still here.`
 }
 
 export const photoCountText = (count: number): string =>

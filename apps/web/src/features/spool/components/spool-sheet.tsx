@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
 import { useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { SpoolChanges } from "@/features/spool/components/spool-changes"
 import { needsAsking, type SlotChoice, slotChoice } from "@/features/spool/slot-choice"
@@ -81,7 +82,7 @@ function SlotButton(props: SlotButtonProps) {
 			</button>
 			{load.isError && (
 				<p role="alert" className="pb-2 text-sm font-medium text-late">
-					The slot was not saved. Try again.
+					{problemText("The slot was not saved", load.error)}
 				</p>
 			)}
 		</li>
