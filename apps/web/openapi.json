@@ -11638,6 +11638,160 @@
 				}
 			}
 		},
+		"/api/camera/still": {
+			"get": {
+				"tags": [
+					"camera"
+				],
+				"operationId": "camera.takeCameraStill",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "CameraNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CameraNotSetUpEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "CameraDecoderMissing",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CameraDecoderMissingEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "CameraAccessRefused | CameraLost",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/CameraAccessRefusedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/CameraLostEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "CameraOff | CameraBusy",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/CameraOffEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/CameraBusyEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/camera/live": {
+			"get": {
+				"tags": [
+					"camera"
+				],
+				"operationId": "camera.watchCamera",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"multipart/x-mixed-replace": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "CameraNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CameraNotSetUpEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "CameraDecoderMissing",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/CameraDecoderMissingEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "CameraAccessRefused | CameraLost",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/CameraAccessRefusedEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/CameraLostEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "CameraOff | CameraBusy",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/CameraOffEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/CameraBusyEncoded"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/alerts": {
 			"get": {
 				"tags": [
@@ -13369,6 +13523,100 @@
 					"path",
 					"status",
 					"note"
+				],
+				"additionalProperties": false
+			},
+			"CameraNotSetUpEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraNotSetUp"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"CameraDecoderMissingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraDecoderMissing"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"CameraLostEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraLost"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"CameraAccessRefusedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraAccessRefused"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"CameraBusyEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraBusy"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"CameraOffEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"CameraOff"
+						]
+					}
+				},
+				"required": [
+					"_tag"
 				],
 				"additionalProperties": false
 			},
@@ -24973,6 +25221,9 @@
 		},
 		{
 			"name": "printer"
+		},
+		{
+			"name": "camera"
 		},
 		{
 			"name": "alerts"

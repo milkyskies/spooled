@@ -91,6 +91,14 @@ import { AnsweredPrintJob } from "../../domain/models/answered-print-job"
 import { Bed } from "../../domain/models/bed"
 import { BedNotFound } from "../../domain/models/bed-not-found"
 import { BedRetired } from "../../domain/models/bed-retired"
+import {
+	CameraAccessRefused,
+	CameraBusy,
+	CameraDecoderMissing,
+	CameraLost,
+	CameraNotSetUp,
+	CameraOff,
+} from "../../domain/models/camera-errors"
 import { CashTotal } from "../../domain/models/cash-total"
 import { ColourNames } from "../../domain/models/colour-names"
 import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
@@ -1223,6 +1231,32 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 )
 
+// One multipart part per picture, which a browser shows as video in an img and a script can read part by part.
+const CameraVideo = Schema.Uint8Array.pipe(
+	HttpApiSchema.asUint8Array({ contentType: "multipart/x-mixed-replace" }),
+)
+
+const cameraErrors = [
+	CameraOff.pipe(HttpApiSchema.status(503)),
+	CameraBusy.pipe(HttpApiSchema.status(503)),
+	CameraAccessRefused.pipe(HttpApiSchema.status(502)),
+	CameraLost.pipe(HttpApiSchema.status(502)),
+	CameraDecoderMissing.pipe(HttpApiSchema.status(500)),
+	CameraNotSetUp.pipe(HttpApiSchema.status(404)),
+]
+
+// The pictures are fetched with the caller's own key, so the printer's access code never leaves the server.
+const CameraGroup = HttpApiGroup.make("camera").add(
+	HttpApiEndpoint.get("takeCameraStill", "/camera/still", {
+		success: PictureBytes,
+		error: cameraErrors,
+	}),
+	HttpApiEndpoint.get("watchCamera", "/camera/live", {
+		success: CameraVideo,
+		error: cameraErrors,
+	}),
+)
+
 // Alerts are for the owner's phone, so they have no MCP tools.
 const AlertsGroup = HttpApiGroup.make("alerts").add(
 	HttpApiEndpoint.get("getAlertOverview", "/alerts", {
@@ -1308,6 +1342,7 @@ export class Api extends HttpApi.make("api")
 		PlateVersionsGroup,
 		QueueGroup,
 		PrinterGroup,
+		CameraGroup,
 		AlertsGroup,
 		CompetitorsGroup,
 		AssistantsGroup,

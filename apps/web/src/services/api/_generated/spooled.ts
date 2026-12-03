@@ -388,6 +388,73 @@ export interface AlertOverviewEncoded {
   alerts: AlertEntryEncoded[];
 }
 
+export type _CameraNotSetUpEncodedTag = typeof _CameraNotSetUpEncodedTag[keyof typeof _CameraNotSetUpEncodedTag];
+
+
+export const _CameraNotSetUpEncodedTag = {
+  CameraNotSetUp: 'CameraNotSetUp',
+} as const;
+
+export interface CameraNotSetUpEncoded {
+  _tag: _CameraNotSetUpEncodedTag;
+}
+
+export type _CameraDecoderMissingEncodedTag = typeof _CameraDecoderMissingEncodedTag[keyof typeof _CameraDecoderMissingEncodedTag];
+
+
+export const _CameraDecoderMissingEncodedTag = {
+  CameraDecoderMissing: 'CameraDecoderMissing',
+} as const;
+
+export interface CameraDecoderMissingEncoded {
+  _tag: _CameraDecoderMissingEncodedTag;
+}
+
+export type _CameraLostEncodedTag = typeof _CameraLostEncodedTag[keyof typeof _CameraLostEncodedTag];
+
+
+export const _CameraLostEncodedTag = {
+  CameraLost: 'CameraLost',
+} as const;
+
+export interface CameraLostEncoded {
+  _tag: _CameraLostEncodedTag;
+  reason: string;
+}
+
+export type _CameraAccessRefusedEncodedTag = typeof _CameraAccessRefusedEncodedTag[keyof typeof _CameraAccessRefusedEncodedTag];
+
+
+export const _CameraAccessRefusedEncodedTag = {
+  CameraAccessRefused: 'CameraAccessRefused',
+} as const;
+
+export interface CameraAccessRefusedEncoded {
+  _tag: _CameraAccessRefusedEncodedTag;
+}
+
+export type _CameraBusyEncodedTag = typeof _CameraBusyEncodedTag[keyof typeof _CameraBusyEncodedTag];
+
+
+export const _CameraBusyEncodedTag = {
+  CameraBusy: 'CameraBusy',
+} as const;
+
+export interface CameraBusyEncoded {
+  _tag: _CameraBusyEncodedTag;
+}
+
+export type _CameraOffEncodedTag = typeof _CameraOffEncodedTag[keyof typeof _CameraOffEncodedTag];
+
+
+export const _CameraOffEncodedTag = {
+  CameraOff: 'CameraOff',
+} as const;
+
+export interface CameraOffEncoded {
+  _tag: _CameraOffEncodedTag;
+}
+
 export type _PrinterCommandNotAllowedEncodedTag = typeof _PrinterCommandNotAllowedEncodedTag[keyof typeof _PrinterCommandNotAllowedEncodedTag];
 
 
@@ -14042,6 +14109,116 @@ export const printerSetChamberLight = async (printerSetChamberLightBody: Printer
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSetChamberLightBody)
+  }
+);}
+
+
+
+export type cameraTakeCameraStillResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type cameraTakeCameraStillResponse404 = {
+  data: CameraNotSetUpEncoded
+  status: 404
+}
+
+export type cameraTakeCameraStillResponse500 = {
+  data: CameraDecoderMissingEncoded
+  status: 500
+}
+
+export type cameraTakeCameraStillResponse502 = {
+  data: CameraAccessRefusedEncoded | CameraLostEncoded
+  status: 502
+}
+
+export type cameraTakeCameraStillResponse503 = {
+  data: CameraOffEncoded | CameraBusyEncoded
+  status: 503
+}
+
+export type cameraTakeCameraStillResponseSuccess = (cameraTakeCameraStillResponse200) & {
+  headers: Headers;
+};
+export type cameraTakeCameraStillResponseError = (cameraTakeCameraStillResponse404 | cameraTakeCameraStillResponse500 | cameraTakeCameraStillResponse502 | cameraTakeCameraStillResponse503) & {
+  headers: Headers;
+};
+
+export type cameraTakeCameraStillResponse = (cameraTakeCameraStillResponseSuccess | cameraTakeCameraStillResponseError)
+
+export const getCameraTakeCameraStillUrl = () => {
+
+
+
+
+  return `/api/camera/still`
+}
+
+export const cameraTakeCameraStill = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraTakeCameraStillResponse> => {
+
+  return apiFetch<cameraTakeCameraStillResponse>(getCameraTakeCameraStillUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export type cameraWatchCameraResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type cameraWatchCameraResponse404 = {
+  data: CameraNotSetUpEncoded
+  status: 404
+}
+
+export type cameraWatchCameraResponse500 = {
+  data: CameraDecoderMissingEncoded
+  status: 500
+}
+
+export type cameraWatchCameraResponse502 = {
+  data: CameraAccessRefusedEncoded | CameraLostEncoded
+  status: 502
+}
+
+export type cameraWatchCameraResponse503 = {
+  data: CameraOffEncoded | CameraBusyEncoded
+  status: 503
+}
+
+export type cameraWatchCameraResponseSuccess = (cameraWatchCameraResponse200) & {
+  headers: Headers;
+};
+export type cameraWatchCameraResponseError = (cameraWatchCameraResponse404 | cameraWatchCameraResponse500 | cameraWatchCameraResponse502 | cameraWatchCameraResponse503) & {
+  headers: Headers;
+};
+
+export type cameraWatchCameraResponse = (cameraWatchCameraResponseSuccess | cameraWatchCameraResponseError)
+
+export const getCameraWatchCameraUrl = () => {
+
+
+
+
+  return `/api/camera/live`
+}
+
+export const cameraWatchCamera = async ( options?: Parameters<typeof apiFetch>[1]): Promise<cameraWatchCameraResponse> => {
+
+  return apiFetch<cameraWatchCameraResponse>(getCameraWatchCameraUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

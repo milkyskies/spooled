@@ -5,6 +5,7 @@ import { PrinterMonitorLive } from "./domain/services/printer-monitor"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { LoggerLive } from "./infrastructure/logger"
+import { CameraLive } from "./infrastructure/printer/camera-feed"
 import { PrinterErrorTextsLive } from "./infrastructure/printer/error-texts"
 import { PrinterControlLive } from "./infrastructure/printer/studio-driver"
 import { AlertChannelLive } from "./infrastructure/push/web-push-channel"
@@ -25,6 +26,7 @@ export const AppLive = Layer.mergeAll(
 	Layer.provide(PrinterMonitorLive),
 	Layer.provide(PrinterCommandsLive),
 	Layer.provide(PrinterControlLive),
+	Layer.provide(CameraLive),
 	Layer.provide(PrinterErrorTextsLive),
 	Layer.provide(SqlLive),
 	Layer.provide(LoggerLive),
