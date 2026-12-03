@@ -15,6 +15,10 @@ RUN pnpm install --prod --frozen-lockfile --filter @spooled/api
 
 # 1.3.14 and 1.4.0 break printer FTPS.
 FROM oven/bun:1.4.5-slim
+# ffmpeg reads the printer's camera stream and turns it into JPEG pictures.
+RUN apt-get update \
+	&& apt-get install -y --no-install-recommends ffmpeg \
+	&& rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=api-deps /app/node_modules ./node_modules
 COPY --from=api-deps /app/apps/api/node_modules ./apps/api/node_modules
