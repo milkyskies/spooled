@@ -14,7 +14,7 @@ export const startWords = (start: PrintStart | null | undefined, queueEntryId: s
 		case "started":
 			return undefined
 		case "failed":
-			return start.reason ?? "The start did not go through"
+			return start.error?.message ?? "The start did not go through"
 		default: {
 			const _exhaustive: never = start.state
 			return _exhaustive

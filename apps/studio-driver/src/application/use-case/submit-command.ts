@@ -21,6 +21,7 @@ import {
 	type PreparedPrints,
 	StudioLock,
 } from "../../domain/repositories/command-store"
+import type { AppControls } from "../../domain/services/app-controls"
 import type { CuaDriver, DriverError, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { Evidence } from "../../domain/services/evidence"
@@ -52,6 +53,7 @@ type Work = Effect.Effect<
 	PrintResult,
 	CommandError | DriverError,
 	| CuaDriver
+	| AppControls
 	| TextReader
 	| DriverTiming
 	| PrintFiles
@@ -70,7 +72,9 @@ const pressInBackground = (command: ButtonCommand, page: DevicePage): Work =>
 const stopCameraOnDevicePage = openDevicePage.pipe(
 	Effect.flatMap(stopCameraAfter),
 	Effect.catch((error) =>
-		Effect.logWarning(`Studio's Camera panel could not be checked after the send: ${error.message}`),
+		Effect.logWarning(
+			`Studio's Camera panel could not be checked after the send: ${error.message}`,
+		),
 	),
 )
 
@@ -201,9 +205,10 @@ export const submitCommand = (command: Command) =>
 				: lock.withStudio(studioWindows).pipe(
 						Effect.as({
 							effect: studioWork(command),
-							limit: command.kind.startsWith("print-")
-								? timing.printTimeout
-								: timing.commandTimeout,
+							limit:
+								command.kind.startsWith("print-") || command.kind.startsWith("presets-")
+									? timing.printTimeout
+									: timing.commandTimeout,
 						}),
 					)
 		).pipe(

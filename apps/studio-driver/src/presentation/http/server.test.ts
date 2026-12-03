@@ -85,7 +85,7 @@ describe("the driver's HTTP contract", () => {
 		}),
 	)
 
-	it.live("accepts a command with 202 and reports it sent without a reason", () =>
+	it.live("accepts a command with 202 and reports it sent without an error", () =>
 		withServer(makeFakeStudio(), async (send) => {
 			const accepted = await send("/commands", post({ kind: "pause" }))
 			const { id } = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))(
@@ -159,11 +159,31 @@ describe("the driver's HTTP contract", () => {
 
 			expect(busy).toEqual({
 				status: 409,
-				body: { _tag: "CommandBusy", reason: "Another command is still running" },
+				body: {
+					_tag: "CommandBusy",
+					error: {
+						kind: "Busy",
+						message: "Another command is still running in Studio",
+						retry: "safe",
+						fix: "Wait a few seconds and send the command again",
+					},
+				},
 			})
 			expect(missing).toEqual({
 				status: 503,
-				body: { _tag: "StudioUnavailable", reason: "Bambu Studio is not running" },
+				body: {
+					_tag: "StudioUnavailable",
+					error: {
+						kind: "StudioMissing",
+						message: "Bambu Studio is not running",
+						retry: "after-fix",
+						fix: "Start Bambu Studio on the Mac, sign in, and leave its main window open",
+						detail: {
+							screenshot: "/evidence/refused/main.png",
+							tree: "/evidence/refused/main.tree.md",
+						},
+					},
+				},
 			})
 		}),
 	)

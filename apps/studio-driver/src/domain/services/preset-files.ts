@@ -21,8 +21,14 @@ export type ResolvedPreset = {
 export class PresetFiles extends Context.Service<
 	PresetFiles,
 	{
-		// Saves the .bbsflmt at url to a local path Studio's open panel can reach, and reads the presets inside.
+		// Saves the .bbsflmt at url in the driver's download folder and reads the presets inside.
 		readonly download: (url: string) => Effect.Effect<DownloadedPresets, FileUnavailable>
+		// Studio's file panel opens in a folder Studio remembers and cua-driver cannot steer it elsewhere, so the bundle goes to that folder instead. The copy carries a name of its own. None when no folder Studio remembers has the name the panel shows.
+		readonly placeForPanel: (
+			path: string,
+			folderName: string,
+		) => Effect.Effect<Option.Option<string>, FileUnavailable>
+		readonly removePlaced: (path: string) => Effect.Effect<void>
 		// The user filament presets Studio keeps on disk, in every account folder.
 		readonly userPresets: Effect.Effect<ReadonlyArray<FilamentPreset>, FileUnavailable>
 		// A system preset as a slice would use it. None when Studio has no preset of that name.
@@ -73,7 +79,10 @@ export type ImportCheck =
 	| {
 			readonly kind: "differs"
 			readonly missing: ReadonlyArray<string>
-			readonly differing: ReadonlyArray<{ readonly name: string; readonly keys: ReadonlyArray<string> }>
+			readonly differing: ReadonlyArray<{
+				readonly name: string
+				readonly keys: ReadonlyArray<string>
+			}>
 	  }
 
 // Whether Studio's user folder now holds every preset of the imported file with the file's settings.

@@ -1,0 +1,56 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "Management user presets" actions=[AXRaise]
+    - [1] AXCheckBox
+    - [2] AXTextField actions=[AXShowMenu, AXConfirm]
+    - [3] AXCheckBox
+    - AXStaticText = "GENESIS PLA+ 白" help="GENESIS PLA+ 白"
+    - [4] AXCheckBox
+    - AXStaticText = "GENESIS PLA+ 白 @BBL X2D 0.4 nozzle" help="GENESIS PLA+ 白 @BBL X2D 0.4 nozzle"
+    - [5] AXCheckBox
+    - AXStaticText = "TINMORRY マーブル PETG マーブルライトグレー" help="TINMORRY マーブル PETG マーブルライトグレー"
+    - [6] AXCheckBox
+    - AXStaticText = "TINMORRY マーブル PETG マーブルライトグレー @BBL X2D 0.4 nozzle" help="TINMORRY マーブル PETG マーブルライトグレー @BBL X2D 0.4 nozzle"
+    - [7] AXCheckBox
+    - AXStaticText = "GENESIS PLA+ 黒" help="GENESIS PLA+ 黒"
+    - [8] AXCheckBox
+    - AXStaticText = "GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle" help="GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle"
+    - [9] AXCheckBox
+    - AXStaticText = "eSUN ベーシック PETG クリア" help="eSUN ベーシック PETG クリア"
+    - [10] AXCheckBox
+    - AXStaticText = "eSUN ベーシック PETG クリア @BBL X2D 0.4 nozzle" help="eSUN ベーシック PETG クリア @BBL X2D 0.4 nozzle"
+    - [11] AXCheckBox
+    - AXStaticText = "ELEGOO 高速 PETG ブラック" help="ELEGOO 高速 PETG ブラック"
+    - [12] AXCheckBox
+    - AXStaticText = "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" help="ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle"
+    - [13] AXCheckBox
+    - AXStaticText = "ELEGOO TPU 95A 半透明" help="ELEGOO TPU 95A 半透明"
+    - [14] AXCheckBox
+    - AXStaticText = "ELEGOO TPU 95A 半透明 @BBL X2D 0.4 nozzle" help="ELEGOO TPU 95A 半透明 @BBL X2D 0.4 nozzle"
+    - [15] AXCheckBox
+    - AXStaticText = "ELEGOO 高速 PETG ホワイト" help="ELEGOO 高速 PETG ホワイト"
+    - [16] AXCheckBox
+    - AXStaticText = "ELEGOO 高速 PETG ホワイト @BBL X2D 0.4 nozzle" help="ELEGOO 高速 PETG ホワイト @BBL X2D 0.4 nozzle"
+    - [17] AXCheckBox
+    - AXStaticText = "Select All"
+    - AXStaticText
+    - [18] AXButton
+    - [19] AXButton actions=[AXShowMenu]
+      - AXGroup
+        - AXGroup
+    - [20] AXButton
+    - AXStaticText = "Management user presets"
+  - [21] AXMenuBar actions=[AXCancel]
+    - [22] AXMenuBarItem "Apple" actions=[AXCancel, AXPick]
+      - [23] AXMenu actions=[AXCancel]
+    - [24] AXMenuBarItem "Bambu Studio" actions=[AXCancel, AXPick]
+      - [25] AXMenu actions=[AXCancel]
+    - [26] AXMenuBarItem "File" actions=[AXCancel, AXPick]
+      - [27] AXMenu actions=[AXCancel]
+    - [28] AXMenuBarItem "Edit" actions=[AXCancel, AXPick]
+      - [29] AXMenu actions=[AXCancel]
+    - [30] AXMenuBarItem "View" actions=[AXCancel, AXPick]
+      - [31] AXMenu actions=[AXCancel]
+    - [32] AXMenuBarItem "Window" actions=[AXCancel, AXPick]
+      - [33] AXMenu actions=[AXCancel]
+    - [34] AXMenuBarItem "Help" actions=[AXCancel, AXPick]
+      - [35] AXMenu actions=[AXCancel]

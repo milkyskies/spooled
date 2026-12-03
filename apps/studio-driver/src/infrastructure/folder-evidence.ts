@@ -1,10 +1,10 @@
 import { join } from "node:path"
 import { DateTime, Effect, FileSystem, Layer, Option } from "effect"
+import { studioBundleId } from "../application/use-case/open-device-page"
 import type { FailureDetail } from "../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../domain/models/studio-window"
 import { CuaDriver } from "../domain/services/cua-driver"
 import { Evidence } from "../domain/services/evidence"
-import { studioBundleId } from "../application/use-case/open-device-page"
 import { EvidenceConfig } from "./config"
 
 // Enough to look back over a bad day without filling the disk.
@@ -62,7 +62,10 @@ export const folderEvidence = (folder: string) =>
 				if (Option.isNone(pid)) return { evidence: "Studio was not running, so nothing was saved" }
 
 				const now = yield* DateTime.now
-				const into = join(folder, `${DateTime.formatIso(now).replace(/:/gu, "-")}-${safeName(label)}`)
+				const into = join(
+					folder,
+					`${DateTime.formatIso(now).replace(/:/gu, "-")}-${safeName(label)}`,
+				)
 
 				yield* fs.makeDirectory(into, { recursive: true })
 

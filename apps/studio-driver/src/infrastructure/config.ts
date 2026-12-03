@@ -42,4 +42,5 @@ export const PresetsConfig = Config.all({
 	userPresetsPath: pathOr("STUDIO_USER_PRESETS_PATH", join(studioSupport, "user")),
 	systemPresetsPath: pathOr("STUDIO_SYSTEM_PRESETS_PATH", join(studioSupport, "system", "BBL")),
 	downloadPath: pathOr("STUDIO_DRIVER_DOWNLOAD_PATH", join(homedir(), "Downloads", "spooled")),
+	studioConfigPath: pathOr("STUDIO_CONFIG_PATH", join(studioSupport, "BambuStudio.conf")),
 })

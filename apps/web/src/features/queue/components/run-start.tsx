@@ -3,6 +3,7 @@ import { Play } from "lucide-react"
 import { useId, useState } from "react"
 import { isStarting, startQuestion, startWords } from "@/features/queue/run-start-wording"
 import { Button } from "@/features/shared/ui/button"
+import { canRetry } from "@/models/driver-failure"
 import type { QueueEntry } from "@/models/queue-entry"
 import { getPlateClearanceQueryOptions } from "@/services/api/printer/get-plate-clearance-query-options"
 import { getPrintStartQueryOptions } from "@/services/api/printer/get-print-start-query-options"
@@ -77,6 +78,7 @@ export function RunStart(props: RunStartProps) {
 	const words = startWords(latest, entry.id)
 	const failed = latest?.queueEntryId === entry.id && latest.state === "failed"
 	const busy = isStarting(latest)
+	const retrySafe = failed && latest.error !== undefined && canRetry(latest.error)
 
 	if (entry.status !== "queued" || entry.plateName === undefined) return null
 
@@ -85,6 +87,7 @@ export function RunStart(props: RunStartProps) {
 			{words !== undefined && (
 				<div role="status" className={failed ? "text-sm text-late" : "text-sm text-live"}>
 					<p className="font-medium">{words}</p>
+					{failed && latest.error?.fix !== undefined && <p>{latest.error.fix}</p>}
 					{failed && latest.mismatches.length > 0 && (
 						<ul className="list-disc pl-5">
 							{latest.mismatches.map((mismatch) => (
@@ -102,7 +105,7 @@ export function RunStart(props: RunStartProps) {
 					onClick={() => setAsking(true)}
 				>
 					<Play />
-					{failed ? "Retry" : "Start"}
+					{retrySafe ? "Retry" : "Start"}
 				</Button>
 			)}
 			{asking && (

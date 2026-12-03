@@ -1,5 +1,5 @@
 import { basename, join } from "node:path"
-import { Effect, FileSystem, Layer, Option, type PlatformError } from "effect"
+import { Effect, FileSystem, Layer, Option, type PlatformError, Ref } from "effect"
 import { unzipSync } from "fflate"
 import { type FileUnavailable, fileUnavailable } from "../domain/models/failure"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
@@ -38,11 +38,23 @@ export const studioVersion = (vendorVersion: string) =>
 
 const templateOnlyKeys = new Set(["name", "instantiation"])
 
+// The folder of the last model or project opened in Studio, where its file panel opens until a config is imported in the session.
+export const lastOpenedFolder = (studioConfig: string) =>
+	Option.fromNullishOr(
+		/"last_opened_folder"\s*:\s*("(?:[^"\\]|\\.)*")/u.exec(studioConfig)?.[1],
+	).pipe(
+		Option.flatMap((quoted) => Option.liftThrowable(() => String(JSON.parse(quoted)))()),
+		Option.filter((folder) => folder !== ""),
+	)
+
 export const StudioPresetFilesLive = Layer.effect(
 	PresetFiles,
 	Effect.gen(function* () {
-		const { userPresetsPath, systemPresetsPath, downloadPath } = yield* PresetsConfig
+		const { userPresetsPath, systemPresetsPath, downloadPath, studioConfigPath } =
+			yield* PresetsConfig
 		const fs = yield* FileSystem.FileSystem
+		// After an import Studio's file panel opens in the folder of the imported file until Studio restarts, and Studio writes that folder nowhere.
+		const lastPlacedFolder = yield* Ref.make(Option.none<string>())
 		const systemFilaments = join(systemPresetsPath, "filament")
 
 		const readJson = (path: string) =>
@@ -147,6 +159,32 @@ export const StudioPresetFilesLive = Layer.effect(
 
 					return { path, presets }
 				}).pipe(Effect.catchTag("PlatformError", unreadable("The preset file could not be saved"))),
+			placeForPanel: (path, folderName) =>
+				Effect.gen(function* () {
+					const studioConfig = yield* fs
+						.readFileString(studioConfigPath)
+						.pipe(Effect.orElseSucceed(() => ""))
+					const remembered = [
+						...Option.toArray(yield* Ref.get(lastPlacedFolder)),
+						...Option.toArray(lastOpenedFolder(studioConfig)),
+					]
+					const folder = remembered.find((candidate) => basename(candidate) === folderName)
+
+					if (folder === undefined) return Option.none<string>()
+
+					const placed = join(folder, `spooled-presets-${Date.now()}.bbsflmt`)
+
+					yield* fs.copyFile(path, placed)
+					yield* Ref.set(lastPlacedFolder, Option.some(folder))
+
+					return Option.some(placed)
+				}).pipe(
+					Effect.catchTag(
+						"PlatformError",
+						unreadable("The preset file could not be put where Studio's file panel looks"),
+					),
+				),
+			removePlaced: (path) => fs.remove(path).pipe(Effect.ignore),
 			userPresets: Effect.gen(function* () {
 				const presets: Array<FilamentPreset> = []
 
@@ -163,7 +201,9 @@ export const StudioPresetFilesLive = Layer.effect(
 				}
 
 				return presets
-			}).pipe(Effect.catchTag("PlatformError", unreadable("Studio's user presets could not be read"))),
+			}).pipe(
+				Effect.catchTag("PlatformError", unreadable("Studio's user presets could not be read")),
+			),
 			systemPreset: (name) =>
 				Effect.gen(function* () {
 					const vendor = yield* readJson(`${systemPresetsPath}.json`)

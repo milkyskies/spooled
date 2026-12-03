@@ -6,7 +6,7 @@ const start = (overrides: Partial<PrintStart>): PrintStart => ({
 	queueEntryId: "run-1",
 	plateName: "hook coupon plate",
 	state: "preparing",
-	reason: undefined,
+	error: undefined,
 	mismatches: [],
 	...overrides,
 })
@@ -18,10 +18,15 @@ describe("the start of a run on its queue card", () => {
 		expect(startWords(start({ state: "started" }), "run-1")).toBeUndefined()
 	})
 
-	it("shows the reason of a failed start", () => {
-		expect(
-			startWords(start({ state: "failed", reason: "The printer did not start" }), "run-1"),
-		).toBe("The printer did not start")
+	it("shows the message of a failed start", () => {
+		const error = {
+			kind: "NotConfirmed",
+			message: "The printer did not start",
+			retry: "never",
+			fix: undefined,
+		} as const
+
+		expect(startWords(start({ state: "failed", error }), "run-1")).toBe("The printer did not start")
 	})
 
 	it("says nothing on another run's card", () => {

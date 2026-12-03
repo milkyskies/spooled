@@ -140,6 +140,15 @@ export const controlMissing = (message: string, detail: FailureDetail = {}) =>
 		detail,
 	})
 
+// The window never ticked exactly the named presets, so nothing was deleted. The same command ticks the same rows again until someone looks at the window.
+export const selectionMismatch = (message: string, detail: FailureDetail) =>
+	new SelectionMismatch({
+		message,
+		retry: "after-fix",
+		fix: "Open File > Batch Preset Management in Studio and check the Filament presets tab lists the names",
+		detail,
+	})
+
 export const notConfirmed = (message: string, detail: FailureDetail = {}) =>
 	new NotConfirmed({
 		message,

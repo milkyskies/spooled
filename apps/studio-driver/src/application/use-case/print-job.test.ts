@@ -34,7 +34,11 @@ const run = (command: Command) =>
 		return yield* settled(id)
 	})
 
-const reasonOf = (status: CommandStatus) => Option.getOrElse(status.reason, () => "")
+const messageOf = (status: CommandStatus) =>
+	Option.match(status.error, { onNone: () => "", onSome: (error) => error.message })
+
+const kindOf = (status: CommandStatus) =>
+	Option.match(status.error, { onNone: () => "", onSome: (error) => error.kind })
 
 const prepareIdOf = (status: CommandStatus) => Option.getOrElse(status.prepareId, () => "")
 
@@ -84,9 +88,10 @@ describe("print-prepare", () => {
 		return Effect.gen(function* () {
 			const status = yield* run({ ...prepare, plate: 2 })
 
-			expect(reasonOf(status)).toBe(
-				"Studio opens a file on its first sliced plate, 1, and the driver cannot pick plate 2. Export plate 2 on its own",
+			expect(messageOf(status)).toBe(
+				"Studio opens a file on its first sliced plate, 1, and the driver cannot pick plate 2",
 			)
+			expect(kindOf(status)).toBe("BadRequest")
 			expect(studio.opened).toEqual([])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
@@ -97,7 +102,7 @@ describe("print-prepare", () => {
 		return Effect.gen(function* () {
 			const status = yield* run({ ...prepare, plate: 3 })
 
-			expect(reasonOf(status)).toBe("The file has no sliced plate 3. Its sliced plates are: 1")
+			expect(messageOf(status)).toBe("The file has no sliced plate 3. Its sliced plates are: 1")
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
@@ -109,7 +114,8 @@ describe("print-prepare", () => {
 		return Effect.gen(function* () {
 			const status = yield* run(prepare)
 
-			expect(reasonOf(status)).toMatch(/^Studio's open project has unsaved changes/u)
+			expect(messageOf(status)).toMatch(/^Studio's open project has unsaved changes/u)
+			expect(kindOf(status)).toBe("DialogOpen")
 			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 945, y: 314 }])
 			expect(studio.presses).toEqual([])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
@@ -134,7 +140,7 @@ describe("print-prepare", () => {
 		return Effect.gen(function* () {
 			const status = yield* run(prepare)
 
-			expect(reasonOf(status)).toBe(
+			expect(messageOf(status)).toBe(
 				"Studio's Send print job dialog does not show the printer talos",
 			)
 			expect(studio.keys).toEqual(["escape"])
@@ -148,7 +154,8 @@ describe("print-prepare", () => {
 		return Effect.gen(function* () {
 			const status = yield* run(prepare)
 
-			expect(reasonOf(status)).toMatch(/^Studio was still synchronizing with the printer/u)
+			expect(messageOf(status)).toMatch(/^Studio was still synchronizing with the printer/u)
+			expect(kindOf(status)).toBe("NotConfirmed")
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
@@ -160,9 +167,8 @@ describe("print-prepare", () => {
 
 			const second = yield* run(prepare)
 
-			expect(reasonOf(second)).toBe(
-				"Studio already shows the Send print job dialog. Send or cancel that print first",
-			)
+			expect(messageOf(second)).toBe("Studio already shows the Send print job dialog")
+			expect(kindOf(second)).toBe("DialogOpen")
 			expect(studio.opened).toEqual([downloadedPath])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
@@ -178,7 +184,7 @@ describe("print-send", () => {
 
 			expect(status).toEqual({
 				state: "sent",
-				reason: Option.none(),
+				error: Option.none(),
 				mapping: Option.none(),
 				prepareId: Option.none(),
 			})
@@ -186,7 +192,7 @@ describe("print-send", () => {
 
 			const again = yield* run({ kind: "print-send", prepareId })
 
-			expect(reasonOf(again)).toMatch(/^No prepared print /u)
+			expect(messageOf(again)).toMatch(/^No prepared print /u)
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
@@ -197,7 +203,8 @@ describe("print-send", () => {
 			const prepareId = prepareIdOf(yield* run(prepare))
 			const status = yield* run({ kind: "print-send", prepareId })
 
-			expect(reasonOf(status)).toBe("Studio cannot send: The printer is busy on other print job")
+			expect(messageOf(status)).toBe("Studio cannot send: The printer is busy on other print job")
+			expect(kindOf(status)).toBe("PrinterRefused")
 			expect(studio.clicks).not.toContainEqual(sendClick)
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
@@ -211,8 +218,13 @@ describe("print-send", () => {
 				const prepareId = prepareIdOf(yield* run(prepare))
 				const status = yield* run({ kind: "print-send", prepareId })
 
-				expect(reasonOf(status)).toBe(
-					"Studio's pre-print check warned, so nothing was sent: The nozzle type in the file differs from the printer's nozzle. Confirm Cancel",
+				expect(messageOf(status)).toBe("Studio's pre-print check warned, so nothing was sent")
+				expect(status.error.pipe(Option.map((error) => error.detail))).toEqual(
+					Option.some({
+						dialog: "The nozzle type in the file differs from the printer's nozzle. Confirm Cancel",
+						screenshot: "/evidence/print-send/main.png",
+						tree: "/evidence/print-send/main.tree.md",
+					}),
 				)
 				expect(studio.clicks).toContainEqual({ windowId: dialogWindowId, x: 895, y: 314 })
 				expect(Option.isSome(studio.sendDialog)).toBe(true)
@@ -231,7 +243,7 @@ describe("print-send", () => {
 			const prepareId = prepareIdOf(yield* run(prepare))
 			const status = yield* run({ kind: "print-send", prepareId })
 
-			expect(reasonOf(status)).toBe(
+			expect(messageOf(status)).toBe(
 				"Studio answered: Failed to send the print job. Please try again.",
 			)
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
@@ -248,8 +260,8 @@ describe("print-send", () => {
 			const status = yield* run({ kind: "print-send", prepareId })
 			const cancel = yield* run({ kind: "print-cancel", prepareId })
 
-			expect(reasonOf(status)).toBe("Studio's Send print job dialog is no longer open")
-			expect(reasonOf(cancel)).toMatch(/^No prepared print /u)
+			expect(messageOf(status)).toBe("Studio's Send print job dialog is no longer open")
+			expect(messageOf(cancel)).toMatch(/^No prepared print /u)
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 })
@@ -276,7 +288,7 @@ describe("print-cancel", () => {
 
 			const status = yield* run({ kind: "print-cancel", prepareId: "not-a-print" })
 
-			expect(reasonOf(status)).toBe(
+			expect(messageOf(status)).toBe(
 				"No prepared print not-a-print: it was sent, cancelled, or replaced by a newer print-prepare",
 			)
 			expect(studio.keys).toEqual([])
@@ -295,7 +307,7 @@ describe("other commands while a print is prepared", () => {
 
 			const status = yield* run({ kind: "pause" })
 
-			expect(reasonOf(status)).toMatch(/^Studio shows the Send print job dialog/u)
+			expect(messageOf(status)).toMatch(/^Studio shows the Send print job dialog/u)
 			expect(studio.presses).toEqual([2])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})

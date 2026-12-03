@@ -47,7 +47,7 @@ describe("a pause command", () => {
 			const studio = makeFakeStudio()
 			const status = yield* run(studio, pause)
 
-			expect(status).toEqual({ ...noExtras, state: "sent", reason: Option.none() })
+			expect(status).toEqual({ ...noExtras, state: "sent", error: Option.none() })
 			expect(studio.presses).toEqual([1])
 		}),
 	)
@@ -61,7 +61,13 @@ describe("a pause command", () => {
 			expect(status).toEqual({
 				...noExtras,
 				state: "failed",
-				reason: Option.some("Studio shows Resume, so the print is already paused"),
+				error: Option.some({
+					kind: "BadRequest",
+					message: "Studio shows Resume, so the print is already paused",
+					retry: "after-fix",
+					fix: "Read the printer's state before choosing the command",
+					detail: { screenshot: "/evidence/pause/main.png", tree: "/evidence/pause/main.tree.md" },
+				}),
 			})
 			expect(studio.presses).toEqual([])
 		}),
@@ -99,9 +105,9 @@ describe("Studio's confirmation dialogs", () => {
 			const studio = makeFakeStudio({ dialogOnPress: new Map([[2, lightDialogShot]]) })
 			const status = yield* run(studio, stop)
 
-			expect(Option.getOrElse(status.reason, () => "")).toMatch(
-				/^Studio answered: Turning the lights off during a task/u,
-			)
+			expect(
+				Option.match(status.error, { onNone: () => "", onSome: (error) => error.message }),
+			).toMatch(/^Studio answered: Turning the lights off during a task/u)
 			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 1167, y: 276 }])
 		}),
 	)
@@ -117,7 +123,13 @@ describe("Studio's confirmation dialogs", () => {
 			expect(status).toEqual({
 				...noExtras,
 				state: "failed",
-				reason: Option.some("Studio's confirmation stayed open after the driver answered it"),
+				error: Option.some({
+					kind: "NotConfirmed",
+					message: "Studio's confirmation stayed open after the driver answered it",
+					retry: "safe",
+					fix: "Look at Studio's window to see what it did",
+					detail: { screenshot: "/evidence/stop/main.png", tree: "/evidence/stop/main.tree.md" },
+				}),
 			})
 		}),
 	)
@@ -154,8 +166,18 @@ describe("refusals", () => {
 
 				const blocked = yield* submitCommand(pause)
 
-				expect(Option.getOrElse((yield* settled(blocked.id)).reason, () => "")).toBe(
-					"Studio already shows a dialog: Are you sure you want to stop this print? OK Cancel",
+				expect((yield* settled(blocked.id)).error).toEqual(
+					Option.some({
+						kind: "DialogOpen",
+						message: "Studio already shows a dialog",
+						retry: "after-fix",
+						fix: "Answer or close the dialog in Studio, then send the command again",
+						detail: {
+							dialog: "Are you sure you want to stop this print? OK Cancel",
+							screenshot: "/evidence/pause/main.png",
+							tree: "/evidence/pause/main.tree.md",
+						},
+					}),
 				)
 
 				studio.dialog = Option.none()

@@ -2,21 +2,20 @@ import { Duration, Effect, Option } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
 import {
+	badRequest,
+	type CommandError,
+	controlMissing,
+	dialogOpen,
+	notConfirmed,
+	printerRefused,
+	studioMissing,
+} from "../../domain/models/failure"
+import {
 	findOtherDialogs,
 	findSendDialog,
 	pickMainWindow,
 	type StudioWindow,
 } from "../../domain/models/studio-window"
-import {
-	badRequest,
-	type CommandError,
-	controlMissing,
-	dialogOpen,
-	fileUnavailable,
-	notConfirmed,
-	printerRefused,
-	studioMissing,
-} from "../../domain/models/failure"
 import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
 import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
@@ -79,7 +78,7 @@ export const studioWindows = Effect.gen(function* () {
 })
 
 // A dialog Studio already shows was put there by someone else, so the driver reads it and leaves it alone.
-const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWindow) =>
+export const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWindow) =>
 	Effect.gen(function* () {
 		const sendDialog = findSendDialog(windows)
 
@@ -243,7 +242,10 @@ const readyMapping = (view: DialogView) =>
 		? readMapping(view.lines, view.screenshot.png)
 		: Option.none()
 
-const notReady = (view: DialogView, wait: Duration.Duration): Effect.Effect<never, CommandError> => {
+const notReady = (
+	view: DialogView,
+	wait: Duration.Duration,
+): Effect.Effect<never, CommandError> => {
 	if (!showsPrinter(view.lines))
 		return printerRefused(
 			`Studio's Send print job dialog does not show the printer ${printerName}`,
@@ -314,7 +316,9 @@ export const preparePrint = (command: PrintPrepare) =>
 			const last = yield* viewSendDialog(pid)
 
 			if (Option.isNone(last))
-				return yield* notConfirmed("Studio did not open the Send print job dialog after Print plate")
+				return yield* notConfirmed(
+					"Studio did not open the Send print job dialog after Print plate",
+				)
 
 			yield* closeSendDialog(pid)
 
@@ -355,7 +359,9 @@ const openPrepared = (prepareId: string) =>
 		return { pid, view: view.value }
 	})
 
-type SendStep = { readonly kind: "sent" } | { readonly kind: "failed"; readonly error: CommandError }
+type SendStep =
+	| { readonly kind: "sent" }
+	| { readonly kind: "failed"; readonly error: CommandError }
 
 const preprintTitle = /^pre-print check$/iu
 
@@ -429,7 +435,9 @@ export const sendPrint = (command: PrintSend) =>
 		const button = findSendButton(view.lines)
 
 		if (Option.isNone(button))
-			return yield* controlMissing("The Send button cannot be found in Studio's Send print job dialog")
+			return yield* controlMissing(
+				"The Send button cannot be found in Studio's Send print job dialog",
+			)
 
 		if (!sendEnabled(view.screenshot.png, button.value))
 			return yield* printerRefused(

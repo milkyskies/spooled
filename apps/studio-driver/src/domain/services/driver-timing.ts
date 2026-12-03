@@ -13,7 +13,7 @@ export class DriverTiming extends Context.Service<
 		readonly loadWait: Duration.Duration
 		// How long Studio gets to send a print job and close its dialog after Send is pressed.
 		readonly sendWait: Duration.Duration
-		// The limit for a whole print command, which downloads a file and waits for Studio twice.
+		// The limit for a whole print or preset command, which downloads a file and waits for Studio more than once.
 		readonly printTimeout: Duration.Duration
 	}
 >()("DriverTiming") {}

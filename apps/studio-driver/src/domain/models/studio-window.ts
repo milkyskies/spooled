@@ -46,12 +46,11 @@ export const findSendDialog = (windows: ReadonlyArray<StudioWindow>) =>
 		windows.find((window) => window.is_on_screen && window.title === sendDialogTitle),
 	)
 
-// Every other titled window Studio shows on screen while a file loads or a print is sent is a question or a message, such as the unsaved project prompt.
+// Every other titled window Studio shows on screen is a question or a message, such as the unsaved project prompt. Modal ones, such as Import result, sit above the normal window layer.
 export const findOtherDialogs = (windows: ReadonlyArray<StudioWindow>, mainWindowId: number) =>
 	windows.filter(
 		(window) =>
 			window.is_on_screen &&
-			window.layer === 0 &&
 			window.window_id !== mainWindowId &&
 			window.title.trim() !== "" &&
 			window.title !== sendDialogTitle,

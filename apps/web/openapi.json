@@ -11805,6 +11805,374 @@
 				}
 			}
 		},
+		"/api/studio/presets/import": {
+			"post": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.importStudioPresets",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "StudioJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioJobEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "StudioJobWaiting | StudioJobRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/StudioJobWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StudioJobRefusedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/studio/presets/delete": {
+			"post": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.deleteStudioPresets",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "StudioJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioJobEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "StudioJobWaiting | StudioJobRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/StudioJobWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StudioJobRefusedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"names": {
+										"type": "array",
+										"prefixItems": [
+											{
+												"type": "string"
+											}
+										],
+										"minItems": 1,
+										"items": {
+											"type": "string"
+										}
+									}
+								},
+								"required": [
+									"names"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/studio/slots": {
+			"post": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.setStudioSlot",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "StudioJob",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioJobEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "StudioJobWaiting | StudioJobRefused",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/StudioJobWaitingEncoded"
+										},
+										{
+											"$ref": "#/components/schemas/StudioJobRefusedEncoded"
+										}
+									]
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"slot": {
+										"type": "string",
+										"enum": [
+											"A1",
+											"A2",
+											"A3",
+											"A4",
+											"Ext"
+										]
+									},
+									"preset": {
+										"type": "string"
+									}
+								},
+								"required": [
+									"slot",
+									"preset"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/studio/job": {
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.getStudioJob",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"anyOf": [
+										{
+											"$ref": "#/components/schemas/StudioJobEncoded"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/studio/presets": {
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.listStudioPresets",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "StudioPresets",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPresetsEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "StudioPresetsUnreadable",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/StudioPresetsUnreadableEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "PrinterControlNotSetUp",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterControlNotSetUpEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/studio/failures": {
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.listDriverFailures",
+				"parameters": [
+					{
+						"name": "limit",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/DriverFailureRecordEncoded"
+									}
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/preset-bundles/{id}/spooled.bbsflmt": {
+			"get": {
+				"tags": [
+					"presetBundles"
+				],
+				"operationId": "presetBundles.getPresetBundle",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					},
+					{
+						"name": "expires",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					},
+					{
+						"name": "signature",
+						"in": "query",
+						"schema": {
+							"type": "string"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/octet-stream": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "PresetBundleNotFound",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PresetBundleNotFoundEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/camera/still": {
 			"get": {
 				"tags": [
@@ -13787,6 +14155,304 @@
 				],
 				"additionalProperties": false
 			},
+			"PresetBundleNotFoundEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PresetBundleNotFound"
+						]
+					},
+					"id": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"id"
+				],
+				"additionalProperties": false
+			},
+			"DriverFailureRecordEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"at": {
+						"type": "string"
+					},
+					"command": {
+						"type": "object",
+						"description": "The command spooled asked the driver for, such as { kind: \"pause\" } or { kind: \"slot-set\", slot: \"A2\", preset: \"…\" }. Signed file links are left out."
+					},
+					"failure": {
+						"$ref": "#/components/schemas/DriverFailure"
+					}
+				},
+				"required": [
+					"id",
+					"at",
+					"command",
+					"failure"
+				],
+				"additionalProperties": false
+			},
+			"DriverFailure": {
+				"type": "object",
+				"properties": {
+					"kind": {
+						"type": "string",
+						"enum": [
+							"StudioMissing",
+							"Busy",
+							"DialogOpen",
+							"ControlMissing",
+							"SelectionMismatch",
+							"NotConfirmed",
+							"PrinterRefused",
+							"BadRequest",
+							"FileUnavailable",
+							"DriverCrashed",
+							"DriverUnreachable",
+							"SlotsDiffer"
+						]
+					},
+					"message": {
+						"type": "string",
+						"description": "What happened, in words for the owner."
+					},
+					"retry": {
+						"type": "string",
+						"enum": [
+							"safe",
+							"after-fix",
+							"never"
+						],
+						"description": "safe: sending the command again cannot double its effect. after-fix: it fails again until someone does what fix says. never: do not send it again, such as a print send that may already have reached the printer."
+					},
+					"fix": {
+						"type": "string",
+						"description": "What the owner or an assistant should do before trying again."
+					},
+					"detail": {
+						"type": "object",
+						"additionalProperties": {
+							"type": "string"
+						},
+						"description": "Named facts behind the failure: a dialog's text, ticked preset lists, cua-driver's output, or the paths on the Studio Mac of the screenshot and accessibility tree saved when it failed."
+					}
+				},
+				"required": [
+					"kind",
+					"message",
+					"retry"
+				],
+				"additionalProperties": false
+			},
+			"StudioPresetsUnreadableEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"StudioPresetsUnreadable"
+						]
+					},
+					"error": {
+						"$ref": "#/components/schemas/DriverFailure"
+					}
+				},
+				"required": [
+					"_tag",
+					"error"
+				],
+				"additionalProperties": false
+			},
+			"PrinterControlNotSetUpEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"PrinterControlNotSetUp"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
+			"StudioPresetsEncoded": {
+				"type": "object",
+				"properties": {
+					"listed": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The studio filaments spooled lists now, by the name Studio shows."
+					},
+					"held": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"name": {
+									"type": "string"
+								},
+								"filamentId": {
+									"anyOf": [
+										{
+											"type": "string"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"name",
+								"filamentId"
+							],
+							"additionalProperties": false
+						},
+						"description": "The user filament presets in Studio's folder on the Mac."
+					},
+					"leftOver": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "Presets Studio holds with a spooled-style filament id that spooled no longer lists. These are the ones to delete."
+					}
+				},
+				"required": [
+					"listed",
+					"held",
+					"leftOver"
+				],
+				"additionalProperties": false
+			},
+			"StudioJobEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string"
+					},
+					"kind": {
+						"type": "string",
+						"enum": [
+							"presets-import",
+							"presets-delete",
+							"slot-set"
+						]
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"pending",
+							"confirmed",
+							"failed"
+						]
+					},
+					"presets": {
+						"type": "array",
+						"items": {
+							"type": "string"
+						},
+						"description": "The presets the job imports, deletes, or sets the slot to, by the name Studio shows."
+					},
+					"slot": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"A1",
+									"A2",
+									"A3",
+									"A4",
+									"Ext"
+								]
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"error": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/DriverFailure"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"requestedAt": {
+						"type": "string"
+					},
+					"settledAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"id",
+					"kind",
+					"state",
+					"presets",
+					"slot",
+					"error",
+					"requestedAt",
+					"settledAt"
+				],
+				"additionalProperties": false
+			},
+			"StudioJobRefusedEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"StudioJobRefused"
+						]
+					},
+					"reason": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"_tag",
+					"reason"
+				],
+				"additionalProperties": false
+			},
+			"StudioJobWaitingEncoded": {
+				"type": "object",
+				"properties": {
+					"_tag": {
+						"type": "string",
+						"enum": [
+							"StudioJobWaiting"
+						]
+					}
+				},
+				"required": [
+					"_tag"
+				],
+				"additionalProperties": false
+			},
 			"SlicedFileNotFoundEncoded": {
 				"type": "object",
 				"properties": {
@@ -13930,10 +14596,10 @@
 						],
 						"description": "preparing: Studio is opening the file and its Send dialog. starting: Studio pressed Send, and spooled waits for the printer to report the plate running. started: the printer reported it. failed: the start stopped, with a reason."
 					},
-					"reason": {
+					"error": {
 						"anyOf": [
 							{
-								"type": "string"
+								"$ref": "#/components/schemas/DriverFailure"
 							},
 							{
 								"type": "null"
@@ -13966,7 +14632,7 @@
 					"queueEntryId",
 					"plateName",
 					"state",
-					"reason",
+					"error",
 					"mismatches",
 					"requestedAt",
 					"settledAt"
@@ -14010,21 +14676,6 @@
 				"required": [
 					"_tag",
 					"reason"
-				],
-				"additionalProperties": false
-			},
-			"PrinterControlNotSetUpEncoded": {
-				"type": "object",
-				"properties": {
-					"_tag": {
-						"type": "string",
-						"enum": [
-							"PrinterControlNotSetUp"
-						]
-					}
-				},
-				"required": [
-					"_tag"
 				],
 				"additionalProperties": false
 			},
@@ -14084,10 +14735,10 @@
 							"failed"
 						]
 					},
-					"reason": {
+					"error": {
 						"anyOf": [
 							{
-								"type": "string"
+								"$ref": "#/components/schemas/DriverFailure"
 							},
 							{
 								"type": "null"
@@ -14112,7 +14763,7 @@
 					"id",
 					"kind",
 					"state",
-					"reason",
+					"error",
 					"requestedAt",
 					"settledAt"
 				],
@@ -25552,6 +26203,12 @@
 		},
 		{
 			"name": "printFiles"
+		},
+		{
+			"name": "studio"
+		},
+		{
+			"name": "presetBundles"
 		},
 		{
 			"name": "camera"

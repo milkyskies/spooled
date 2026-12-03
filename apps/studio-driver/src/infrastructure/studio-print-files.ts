@@ -53,7 +53,8 @@ export const StudioPrintFilesLive = Layer.effect(
 					})
 					const response = yield* Effect.tryPromise({
 						try: (signal) => fetch(url, { signal }),
-						catch: (error) => fileUnavailable(`The sliced file could not be fetched: ${String(error)}`),
+						catch: (error) =>
+							fileUnavailable(`The sliced file could not be fetched: ${String(error)}`),
 					})
 
 					if (!response.ok)
@@ -64,7 +65,8 @@ export const StudioPrintFilesLive = Layer.effect(
 					const bytes = new Uint8Array(
 						yield* Effect.tryPromise({
 							try: () => response.arrayBuffer(),
-							catch: (error) => fileUnavailable(`The sliced file stopped downloading: ${String(error)}`),
+							catch: (error) =>
+								fileUnavailable(`The sliced file stopped downloading: ${String(error)}`),
 						}),
 					)
 					const names = yield* Effect.try({
