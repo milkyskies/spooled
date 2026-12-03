@@ -4,7 +4,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { ConfigProvider, Effect, Layer, Option } from "effect"
 import { parseAxTree } from "../domain/models/ax-element"
 import { CuaDriver } from "../domain/services/cua-driver"
-import { CuaDriverLive } from "./cua-driver-cli"
+import { CuaDriverLive, missingGrants } from "./cua-driver-cli"
 
 const fakeCli = fileURLToPath(new URL("../../fixtures/fake-cua-driver/cua-driver", import.meta.url))
 
@@ -37,4 +37,16 @@ describe("the cua-driver command line adapter", () => {
 			)
 		}).pipe(Effect.provide(DriverTest)),
 	)
+
+	it.live("passes the access check when CuaDriver holds both grants", () =>
+		CuaDriver.use((driver) => driver.checkAccess).pipe(Effect.provide(DriverTest)),
+	)
+
+	it("names the grants check_permissions reports missing", () => {
+		expect(missingGrants("✅ Accessibility: granted.\n✅ Screen Recording: granted.")).toEqual([])
+		expect(missingGrants("✅ Accessibility: granted.\n❌ Screen Recording: NOT granted.")).toEqual([
+			"Screen Recording",
+		])
+		expect(missingGrants("")).toEqual(["Accessibility", "Screen Recording"])
+	})
 })

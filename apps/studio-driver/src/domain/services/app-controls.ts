@@ -1,5 +1,5 @@
 import { Context, type Effect, type Option } from "effect"
-import type { DriverError } from "./cua-driver"
+import type { DriverFault } from "./cua-driver"
 
 export type Checkbox = {
 	// The text drawn beside the checkbox, empty when there is none.
@@ -21,27 +21,27 @@ export class AppControls extends Context.Service<
 		readonly pressMenuItem: (
 			pid: number,
 			path: ReadonlyArray<string>,
-		) => Effect.Effect<void, DriverError>
+		) => Effect.Effect<void, DriverFault>
 		readonly hasMenuItem: (
 			pid: number,
 			path: ReadonlyArray<string>,
-		) => Effect.Effect<boolean, DriverError>
+		) => Effect.Effect<boolean, DriverFault>
 		// Every checkbox of the window in the order the window lists them.
 		readonly checkboxes: (
 			pid: number,
 			windowTitle: string,
-		) => Effect.Effect<ReadonlyArray<Checkbox>, DriverError>
+		) => Effect.Effect<ReadonlyArray<Checkbox>, DriverFault>
 		// position counts from 0 in the order checkboxes returns.
 		readonly toggleCheckbox: (
 			pid: number,
 			windowTitle: string,
 			position: number,
-		) => Effect.Effect<void, DriverError>
-		readonly closeWindow: (pid: number, windowTitle: string) => Effect.Effect<void, DriverError>
+		) => Effect.Effect<void, DriverFault>
+		readonly closeWindow: (pid: number, windowTitle: string) => Effect.Effect<void, DriverFault>
 		// None when Studio shows no file panel.
-		readonly openPanel: (pid: number) => Effect.Effect<Option.Option<OpenPanel>, DriverError>
+		readonly openPanel: (pid: number) => Effect.Effect<Option.Option<OpenPanel>, DriverFault>
 		// Selects the file in the panel's current folder and presses Open. False when the folder does not list it.
-		readonly chooseFile: (pid: number, fileName: string) => Effect.Effect<boolean, DriverError>
-		readonly cancelOpenPanel: (pid: number) => Effect.Effect<void, DriverError>
+		readonly chooseFile: (pid: number, fileName: string) => Effect.Effect<boolean, DriverFault>
+		readonly cancelOpenPanel: (pid: number) => Effect.Effect<void, DriverFault>
 	}
 >()("AppControls") {}

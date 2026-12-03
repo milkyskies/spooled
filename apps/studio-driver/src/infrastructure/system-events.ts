@@ -1,7 +1,8 @@
 import { Effect, Layer, Option, Schedule } from "effect"
 import { ChildProcessSpawner } from "effect/process"
+import { type PermissionMissing, permissionMissing } from "../domain/models/failure"
 import { AppControls, type Checkbox } from "../domain/services/app-controls"
-import { DriverError } from "../domain/services/cua-driver"
+import { DriverError, type DriverFault } from "../domain/services/cua-driver"
 import { runProcess } from "./run-process"
 
 // System Events addresses the process by pid, so no script names Studio. Arguments travel as argv, never spliced into the script, so a quote in a label cannot break it.
@@ -128,6 +129,35 @@ export const parseCheckboxes = (output: string): ReadonlyArray<Checkbox> =>
 		return { label: label.trim(), ticked: value.trim() === "1" }
 	})
 
+// macOS checks the program that started the driver, not osascript: bun under the launchd agent, or the terminal app when the driver runs from a terminal.
+const launcher = (program: string) =>
+	`It checks the program that started the driver: ${program} under its launchd agent, or the terminal app when it runs from a terminal`
+
+export const permissionFailure = (
+	stderr: string,
+	program: string,
+): Option.Option<PermissionMissing> => {
+	if (/assistive access|-25211/u.test(stderr))
+		return Option.some(
+			permissionMissing(
+				`macOS does not give the Studio driver Accessibility, so it cannot read or press Studio's menus. ${launcher(program)}`,
+				`In System Settings > Privacy & Security > Accessibility, click +, press Command-Shift-G, enter ${program}, click Open, and switch it on`,
+				{ osascript: stderr },
+			),
+		)
+
+	if (/-1743|not authori[sz]ed to send Apple events/iu.test(stderr))
+		return Option.some(
+			permissionMissing(
+				`macOS does not let the Studio driver control System Events, so it cannot read or press Studio's menus. ${launcher(program)}`,
+				`In System Settings > Privacy & Security > Automation, open the entry for ${program} and switch on System Events`,
+				{ osascript: stderr },
+			),
+		)
+
+	return Option.none()
+}
+
 // Studio rebuilds its menus now and then, and a script that lands in that moment cannot find the item.
 const transientRetry = { schedule: Schedule.spaced("500 millis"), times: 2 }
 
@@ -139,12 +169,17 @@ export const SystemEventsLive = Layer.effect(
 		const run = (what: string, script: string, args: ReadonlyArray<string | number>) =>
 			runProcess("/usr/bin/osascript", ["-e", script, ...args.map(String)]).pipe(
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-				Effect.flatMap((output) =>
-					output.exitCode === 0
-						? Effect.succeed(output.stdout.trim())
-						: Effect.fail(new DriverError({ reason: `${what} failed: ${output.stderr.trim()}` })),
-				),
-				Effect.retry(transientRetry),
+				Effect.flatMap((output): Effect.Effect<string, DriverFault> => {
+					const stderr = output.stderr.trim()
+
+					if (output.exitCode === 0) return Effect.succeed(output.stdout.trim())
+
+					return Option.match(permissionFailure(stderr, process.execPath), {
+						onNone: () => Effect.fail(new DriverError({ reason: `${what} failed: ${stderr}` })),
+						onSome: (denied) => Effect.fail(denied),
+					})
+				}),
+				Effect.retry({ ...transientRetry, while: (error) => error._tag === "DriverError" }),
 			)
 
 		return AppControls.of({

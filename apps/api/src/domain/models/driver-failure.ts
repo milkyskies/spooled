@@ -18,6 +18,7 @@ export const FailureKind = Schema.Literals([
 	"BadRequest",
 	"FileUnavailable",
 	"DriverCrashed",
+	"PermissionMissing",
 	"DriverUnreachable",
 	"SlotsDiffer",
 ])
