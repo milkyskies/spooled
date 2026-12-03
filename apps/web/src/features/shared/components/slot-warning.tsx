@@ -8,7 +8,7 @@ interface SlotWarningProps {
 	className?: string | undefined
 }
 
-// Only warns. A print is never stopped or held back for it.
+// Only warns. A print started in Studio is never stopped for it.
 export function SlotWarning(props: SlotWarningProps) {
 	const warnings = slotWarnings(props.lines)
 

@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
 import { RunReadiness } from "./run-readiness"
+import { RunStart } from "./run-start"
 import { RunTicks } from "./run-ticks"
 
 interface QueueCardProps {
@@ -89,6 +90,7 @@ export function QueueCard(props: QueueCardProps) {
 			</dl>
 			{entry.notes && <p className="px-3 pt-1 text-xs text-muted-foreground">{entry.notes}</p>}
 			<RunTicks entry={entry} number={props.number} onChange={run.change} />
+			<RunStart entry={entry} />
 			{run.failed && (
 				<p role="alert" className="px-3 pt-1 text-sm font-medium text-late">
 					The change was not saved. Try again.

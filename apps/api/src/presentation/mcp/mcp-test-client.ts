@@ -5,6 +5,8 @@ import { ApiKey, ApiKeyId } from "../../domain/models/api-key"
 import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
 import { hashApiKey } from "../../domain/services/api-key-secrets"
+import { FileLinksOff } from "../../domain/services/file-links"
+import { PrintStartsLive } from "../../domain/services/print-starts"
 import { PrinterCommandsLive } from "../../domain/services/printer-commands"
 import { PrinterControlOff } from "../../domain/services/printer-control"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
@@ -40,7 +42,9 @@ const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-he
 	Layer.provide(KeysLive),
 	Layer.provideMerge(PrinterMonitorLive),
 	Layer.provideMerge(PrinterCommandsLive),
+	Layer.provideMerge(PrintStartsLive),
 	Layer.provideMerge(PrinterControlOff),
+	Layer.provideMerge(FileLinksOff),
 	Layer.provideMerge(PrinterErrorTextsNone),
 	Layer.provideMerge(TestLive),
 	Layer.provide(BunHttpServer.layerHttpServices),

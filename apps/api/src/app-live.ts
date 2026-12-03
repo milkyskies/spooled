@@ -1,9 +1,11 @@
 import { Layer } from "effect"
 import { IdGeneratorLive } from "./domain/services/id-generator"
+import { PrintStartsLive } from "./domain/services/print-starts"
 import { PrinterCommandsLive } from "./domain/services/printer-commands"
 import { PrinterMonitorLive } from "./domain/services/printer-monitor"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
+import { FileLinksLive } from "./infrastructure/files/signed-file-links"
 import { LoggerLive } from "./infrastructure/logger"
 import { CameraLive } from "./infrastructure/printer/camera-feed"
 import { PrinterErrorTextsLive } from "./infrastructure/printer/error-texts"
@@ -25,7 +27,9 @@ export const AppLive = Layer.mergeAll(
 	Layer.provide(IdGeneratorLive),
 	Layer.provide(PrinterMonitorLive),
 	Layer.provide(PrinterCommandsLive),
+	Layer.provide(PrintStartsLive),
 	Layer.provide(PrinterControlLive),
+	Layer.provide(FileLinksLive),
 	Layer.provide(CameraLive),
 	Layer.provide(PrinterErrorTextsLive),
 	Layer.provide(SqlLive),

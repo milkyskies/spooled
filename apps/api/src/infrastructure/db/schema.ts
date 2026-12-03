@@ -41,6 +41,7 @@ import { ListingImageKind } from "../../domain/models/listing-image"
 import { NozzleDiameterMm, NozzleFits, NozzleFlow } from "../../domain/models/nozzle"
 import { FeeSource, OrderStatus, ShipmentMethod } from "../../domain/models/order"
 import { ItemKind } from "../../domain/models/packaging"
+import { PlateClearanceState } from "../../domain/models/plate-clearance"
 import type { Measurement } from "../../domain/models/plate-version"
 import { Verdict } from "../../domain/models/plate-version"
 import { FeeAppliesTo, PlatformKey } from "../../domain/models/platform"
@@ -1405,3 +1406,19 @@ export const upkeepLogTable = pgTable("upkeep_log", {
 	doneBy: text("done_by").notNull(),
 	...timestamps(),
 })
+
+// The log of the build plate's state. The latest row is the state now. A row of the printer's own making has the sender "printer".
+export const plateClearanceTable = pgTable(
+	"plate_clearance",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		state: text("state").notNull(),
+		clearedBy: jsonb("cleared_by"),
+		sender: text("sender").notNull(),
+		at: timestamp("at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(table) => [
+		check("plate_clearance_state_check", isOneOf(table.state, PlateClearanceState.literals)),
+		index("plate_clearance_at_idx").on(table.at),
+	],
+)

@@ -19,6 +19,7 @@ import { ListingRepositoryLive } from "./listing-repository"
 import { NozzleRepositoryLive } from "./nozzle-repository"
 import { OrderRepositoryLive } from "./order-repository"
 import { PackagingRepositoryLive } from "./packaging-repository"
+import { PlateClearanceRepositoryLive } from "./plate-clearance-repository"
 import { PlateRepositoryLive } from "./plate-repository"
 import { PlateVersionRepositoryLive } from "./plate-version-repository"
 import { PlatformRepositoryLive } from "./platform-repository"
@@ -74,6 +75,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	PrinterSlotRepositoryLive,
 	PrinterSampleRepositoryLive,
 	PlateRepositoryLive,
+	PlateClearanceRepositoryLive,
 	PlateVersionRepositoryLive,
 	QueueRepositoryLive,
 	RunningPrintRepositoryLive,

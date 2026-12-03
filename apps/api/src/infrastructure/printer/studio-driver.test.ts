@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Redacted, Ref } from "effect"
+import { Effect, Layer, Option, Redacted, Ref } from "effect"
 import {
 	HttpClient,
 	HttpClientError,
@@ -120,6 +120,36 @@ describe("the Studio driver", () => {
 
 			expect(progress).toStrictEqual(DriverProgress.Failed({ reason: "Lamp was not found" }))
 			expect((yield* Ref.get(seen))[0]?.url).toBe("http://studio-mac:4870/commands/c-7")
+		}),
+	)
+
+	it.effect("reads a finished print-prepare with its slots and prepare id", () =>
+		Effect.gen(function* () {
+			const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+			const progress = yield* PrinterControl.use((control) => control.progress("c-8")).pipe(
+				Effect.provide(
+					driverWith(
+						answering(seen, 200, {
+							state: "sent",
+							prepareId: "prep-3",
+							mapping: [
+								{ filament: "Bambu PETG HF", colourHex: "#FFFFFF", slot: "A2" },
+								{ filament: "Generic TPU", colourHex: null, slot: "Ext" },
+							],
+						}),
+					),
+				),
+			)
+
+			expect(progress).toStrictEqual(
+				DriverProgress.Prepared({
+					prepareId: "prep-3",
+					mapping: [
+						{ filament: "Bambu PETG HF", colourHex: Option.some("#FFFFFF"), slot: "A2" },
+						{ filament: "Generic TPU", colourHex: Option.none(), slot: "Ext" },
+					],
+				}),
+			)
 		}),
 	)
 })
