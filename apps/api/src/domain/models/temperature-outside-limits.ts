@@ -13,6 +13,9 @@ export class TemperatureOutsideLimits extends Schema.TaggedError<TemperatureOuts
 		limitC: Schema.Int,
 	},
 ) {
+	readonly category = "refused"
+	readonly retry = "after-fix"
+
 	override get message() {
 		const side = this.temperatureC > this.limitC ? "above" : "below"
 

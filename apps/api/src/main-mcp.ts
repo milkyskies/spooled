@@ -1,6 +1,6 @@
 import { BunRuntime } from "@effect/platform-bun"
 import { Layer } from "effect"
-import { DriverFailureLogLive } from "./application/use-case/driver-failure-log"
+import { FailureLogLive } from "./application/use-case/failure-log"
 import { IdGeneratorLive } from "./domain/services/id-generator"
 import { PrintStartsLive } from "./domain/services/print-starts"
 import { PrinterCommandsLive } from "./domain/services/printer-commands"
@@ -16,7 +16,7 @@ import { McpServerStdioLive } from "./presentation/mcp/server"
 
 // Stdio is the MCP protocol wire, so this entry point installs no logger on stdout.
 McpServerStdioLive.pipe(
-	Layer.provide(DriverFailureLogLive),
+	Layer.provide(FailureLogLive),
 	Layer.provide(AlertChannelLive),
 	Layer.provide(RepositoriesLive),
 	Layer.provide(IdGeneratorLive),

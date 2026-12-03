@@ -7,6 +7,9 @@ export class PlateInUse extends Schema.TaggedError<PlateInUse>()("PlateInUse", {
 	name: Name,
 	usedBy: Schema.Literals(["print_job", "queue_entry"]),
 }) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		const user = this.usedBy === "print_job" ? "a print job" : "a queue entry"
 

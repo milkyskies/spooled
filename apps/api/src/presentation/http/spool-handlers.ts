@@ -15,47 +15,36 @@ import { previewSpoolImport } from "../../application/use-case/preview-spool-imp
 import { recordSpoolPurchase } from "../../application/use-case/record-spool-purchase"
 import { updateReorderSettings } from "../../application/use-case/update-reorder-settings"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const SpoolsHandlersLive = HttpApiBuilder.group(Api, "spools", (handlers) =>
 	handlers
-		.handle("listSpools", ({ query }) =>
-			listSpools(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
-		.handle("getColourNames", () =>
-			getColourNames.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
-		.handle("getReorderForecast", () =>
-			getReorderForecast.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
+		.handle("listSpools", ({ query }) => listSpools(query).pipe(Effect.mapError(httpFailure)))
+		.handle("getColourNames", () => getColourNames.pipe(Effect.mapError(httpFailure)))
+		.handle("getReorderForecast", () => getReorderForecast.pipe(Effect.mapError(httpFailure)))
 		.handle("updateReorderSettings", ({ payload }) =>
-			updateReorderSettings(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			updateReorderSettings(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("recordSpoolPurchase", ({ payload }) =>
-			recordSpoolPurchase(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			recordSpoolPurchase(payload).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("exportSpools", () => exportSpools.pipe(Effect.orDie))
+		.handle("exportSpools", () => exportSpools.pipe(Effect.mapError(httpFailure)))
 		.handle("previewSpoolImport", ({ payload }) =>
-			previewSpoolImport(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			previewSpoolImport(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("confirmSpoolImport", ({ payload }) =>
-			confirmSpoolImport(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			confirmSpoolImport(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("adjustSpool", ({ params, payload }) =>
-			adjustSpool({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			adjustSpool({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("listSpoolChanges", ({ params }) =>
-			listSpoolChanges(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			listSpoolChanges(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("correctSpoolPurchase", ({ params, payload }) =>
-			correctSpoolPurchase({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			correctSpoolPurchase({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("previewSpoolPurchase", ({ params, payload }) =>
-			previewSpoolPurchase({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			previewSpoolPurchase({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		),
 )

@@ -119,7 +119,7 @@ const makeServer = (logged: Array<Record<string, unknown>> = [], frontendRoot = 
 const bearer = (key: string) => ({ authorization: `Bearer ${key}` })
 
 describe("API key authentication", () => {
-	it.effect("refuses a missing, unknown or revoked key with the same empty 401", () =>
+	it.effect("refuses a missing, unknown or revoked key with the same 401 and KeyRefused failure", () =>
 		Effect.gen(function* () {
 			const send = yield* makeServer()
 
@@ -128,7 +128,10 @@ describe("API key authentication", () => {
 					const response = yield* send(path, { headers })
 
 					expect(response.status).toBe(401)
-					expect(yield* Effect.promise(() => response.text())).toBe("")
+					expect(yield* Effect.promise(() => response.json())).toMatchObject({
+						kind: "KeyRefused",
+						retry: "after-fix",
+					})
 				}
 			}
 

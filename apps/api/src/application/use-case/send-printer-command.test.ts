@@ -3,7 +3,7 @@ import { Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
 import { DriverFailed, type DriverFailure } from "../../domain/models/driver-failure"
 import { blankReading, type PrinterState } from "../../domain/models/live-printer-status"
-import type { DriverFailureLog } from "../../domain/services/driver-failure-log"
+import type { FailureEntry, FailureLog } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
 import {
@@ -13,11 +13,7 @@ import {
 } from "../../domain/services/printer-control"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { confirmPrinterCommand } from "./confirm-printer-command"
-import {
-	DriverFailureLogDiscard,
-	type LoggedFailure,
-	memoryDriverFailureLog,
-} from "./fake-driver-failure-log"
+import { FailureLogDiscard, memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { getPrinterControl } from "./get-printer-control"
 import { notThrough, notThroughFailure, sendPrinterCommand } from "./send-printer-command"
@@ -29,7 +25,7 @@ const ids = Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("command-1
 
 const testLive = (
 	control: Layer.Layer<PrinterControl>,
-	log: Layer.Layer<DriverFailureLog> = DriverFailureLogDiscard,
+	log: Layer.Layer<FailureLog> = FailureLogDiscard,
 ) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log)
 
 const busy: DriverFailure = {
@@ -64,14 +60,14 @@ const withDriver = <A, E>(
 	) => Effect.Effect<
 		A,
 		E,
-		PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl | DriverFailureLog
+		PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl | FailureLog
 	>,
 	refusal?: Effect.Effect<never, DriverFailed>,
-	logged?: Ref.Ref<ReadonlyArray<LoggedFailure>>,
+	logged?: Ref.Ref<ReadonlyArray<FailureEntry>>,
 ) =>
 	Effect.gen(function* () {
 		const driver = yield* makeFakeDriver
-		const log = logged === undefined ? DriverFailureLogDiscard : memoryDriverFailureLog(logged)
+		const log = logged === undefined ? FailureLogDiscard : memoryFailureLog(logged)
 
 		return yield* test(driver).pipe(
 			Effect.provide(testLive(fakePrinterControl(driver, refusal), log)),
@@ -145,7 +141,7 @@ describe("sending a printer command", () => {
 		"fails at once with the driver's failure when Studio could not press the button, and logs it",
 		() =>
 			Effect.gen(function* () {
-				const logged = yield* Ref.make<ReadonlyArray<LoggedFailure>>([])
+				const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
 
 				yield* withDriver(
 					(driver) =>
@@ -164,7 +160,7 @@ describe("sending a printer command", () => {
 				)
 
 				expect(yield* Ref.get(logged)).toStrictEqual([
-					{ command: { kind: "pause" }, failure: missingPause },
+					{ source: "driver", context: { kind: "pause" }, failure: missingPause },
 				])
 			}),
 	)

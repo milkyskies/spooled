@@ -4,16 +4,15 @@ import { createPackagingItem } from "../../application/use-case/create-packaging
 import { listPackagingItems } from "../../application/use-case/list-packaging-items"
 import { setProductPackaging } from "../../application/use-case/set-product-packaging"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const PackagingHandlersLive = HttpApiBuilder.group(Api, "packaging", (handlers) =>
 	handlers
-		.handle("listPackagingItems", () => listPackagingItems({}).pipe(Effect.orDie))
+		.handle("listPackagingItems", () => listPackagingItems({}).pipe(Effect.mapError(httpFailure)))
 		.handle("createPackagingItem", ({ payload }) =>
-			createPackagingItem(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			createPackagingItem(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("setProductPackaging", ({ params, payload }) =>
-			setProductPackaging({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			setProductPackaging({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		),
 )

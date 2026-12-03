@@ -5,19 +5,20 @@ import { deleteWorkshopItem } from "../../application/use-case/delete-workshop-i
 import { listWorkshopItems } from "../../application/use-case/list-workshop-items"
 import { updateWorkshopItem } from "../../application/use-case/update-workshop-item"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const WorkshopItemsHandlersLive = HttpApiBuilder.group(Api, "workshopItems", (handlers) =>
 	handlers
-		.handle("listWorkshopItems", ({ query }) => listWorkshopItems(query).pipe(Effect.orDie))
+		.handle("listWorkshopItems", ({ query }) =>
+			listWorkshopItems(query).pipe(Effect.mapError(httpFailure)),
+		)
 		.handle("createWorkshopItem", ({ payload }) =>
-			createWorkshopItem(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			createWorkshopItem(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateWorkshopItem", ({ params, payload }) =>
-			updateWorkshopItem({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateWorkshopItem({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("deleteWorkshopItem", ({ params }) =>
-			deleteWorkshopItem(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			deleteWorkshopItem(params).pipe(Effect.mapError(httpFailure)),
 		),
 )

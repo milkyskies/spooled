@@ -9,6 +9,9 @@ export class ListingImageNotFound extends Schema.TaggedError<ListingImageNotFoun
 		imageId: ListingImageId,
 	},
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `The listing "${this.listingId}" has no image with the id "${this.imageId}".`
 	}

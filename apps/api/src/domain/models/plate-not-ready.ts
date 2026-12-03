@@ -9,6 +9,9 @@ export class PlateNotReady extends Schema.TaggedError<PlateNotReady>()("PlateNot
 	// Only the checks that did not pass.
 	checks: Schema.Array(ReadinessCheck),
 }) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		const reasons = this.checks.flatMap((check) => Option.toArray(check.detail)).join(" ")
 

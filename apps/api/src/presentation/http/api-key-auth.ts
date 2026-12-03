@@ -1,7 +1,9 @@
-import { Effect, Option, Redacted } from "effect"
+import { Effect, Option, Redacted, Result } from "effect"
 import { HttpRouter, HttpServerRequest, HttpServerResponse } from "effect/http"
 import { authenticateApiKey } from "../../application/use-case/authenticate-api-key"
+import { type Failure, failureOf } from "../../domain/models/failure"
 import type { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
+import type { DbError } from "../../domain/repositories/db-error"
 import { CurrentActor } from "../../domain/services/current-actor"
 import { makeFrontend } from "./frontend"
 
@@ -23,10 +25,20 @@ const bearerKey = (request: HttpServerRequest.HttpServerRequest) =>
 		Option.map((key) => Redacted.make(key)),
 	)
 
-const unauthorized = HttpServerResponse.empty({
+const keyRefused: Failure = {
+	kind: "KeyRefused",
+	message: "The request has no API key, or its key is revoked or unknown",
+	retry: "after-fix",
+	fix: "Send a current key as Authorization: Bearer <key>; mise run key:create makes one",
+}
+
+const unauthorized = HttpServerResponse.jsonUnsafe(keyRefused, {
 	status: 401,
 	headers: { "www-authenticate": "Bearer" },
 })
+
+const keyUnchecked = (error: DbError) =>
+	HttpServerResponse.jsonUnsafe(failureOf(error), { status: 503 })
 
 export const apiKeyAuthLive = (frontendRoot: string) =>
 	HttpRouter.middleware(
@@ -50,13 +62,15 @@ export const apiKeyAuthLive = (frontendRoot: string) =>
 					if (Option.isNone(key)) return unauthorized
 
 					const apiKey = yield* authenticateApiKey(key.value).pipe(
-						Effect.catchTag("DbError", (error) => Effect.die(error)),
+						Effect.map(Result.succeed),
+						Effect.catchTag("DbError", (error) => Effect.succeed(Result.fail(error))),
 						Effect.provide(services),
 					)
 
-					if (Option.isNone(apiKey)) return unauthorized
+					if (Result.isFailure(apiKey)) return keyUnchecked(apiKey.failure)
+					if (Option.isNone(apiKey.success)) return unauthorized
 
-					const { name } = apiKey.value
+					const { name } = apiKey.success.value
 
 					// Scoped to the whole request, so the server's access log line carries the name too.
 					yield* Effect.annotateLogsScoped({ actor: name })

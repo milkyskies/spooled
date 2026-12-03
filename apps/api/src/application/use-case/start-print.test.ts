@@ -12,7 +12,7 @@ import { QueueEntryId } from "../../domain/models/queue-entry"
 import { SlotLine } from "../../domain/models/slot-line"
 import { FilamentKey, Grams, Name, PositiveGrams } from "../../domain/models/values"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
-import type { DriverFailureLog } from "../../domain/services/driver-failure-log"
+import type { FailureLog } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import type { RunToStart } from "../../domain/services/print-start-checks"
@@ -21,7 +21,7 @@ import { DriverProgress, type PrinterControl } from "../../domain/services/print
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
 import { confirmPrintStart } from "./confirm-print-start"
-import { DriverFailureLogDiscard } from "./fake-driver-failure-log"
+import { FailureLogDiscard } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { makePlateClearance } from "./in-memory-plate-clearance"
 import { didNotStart, slotsDiffer, startPrint } from "./start-print"
@@ -67,13 +67,7 @@ const links = Layer.succeed(
 	signedFileLinks(Option.some("http://ceres:3000"), new Uint8Array(32)),
 )
 
-type Services =
-	| PrinterControl
-	| PrintStarts
-	| PrinterMonitor
-	| IdGenerator
-	| FileLinks
-	| DriverFailureLog
+type Services = PrinterControl | PrintStarts | PrinterMonitor | IdGenerator | FileLinks | FailureLog
 
 const withDriver = <A, E>(
 	test: (driver: FakeDriver) => Effect.Effect<A, E, Services | PlateClearanceRepository>,
@@ -91,7 +85,7 @@ const withDriver = <A, E>(
 					ids,
 					links,
 					clearance.live,
-					DriverFailureLogDiscard,
+					FailureLogDiscard,
 				),
 			),
 		)

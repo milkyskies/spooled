@@ -44,6 +44,9 @@ export class PrintStartRefused extends Schema.TaggedError<PrintStartRefused>()(
 	"PrintStartRefused",
 	{ reason: Schema.String },
 ) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return this.reason
 	}

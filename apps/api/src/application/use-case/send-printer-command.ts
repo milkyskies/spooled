@@ -7,12 +7,12 @@ import {
 	PrinterControlNotSetUp,
 	type PrinterOrder,
 } from "../../domain/models/printer-command"
-import { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { refusalOf } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { recordDriverFailure } from "./failure-log"
 
 // A command that no report confirms in this time is given up, so the owner can try again.
 export const commandWindow = "20 seconds"
@@ -31,7 +31,6 @@ const driverPoll = "1 second"
 const fail = (id: string, order: PrinterOrder, failure: DriverFailure) =>
 	Effect.gen(function* () {
 		const commands = yield* PrinterCommands
-		const log = yield* DriverFailureLog
 		const settledAt = yield* DateTime.nowAsDate
 		const settled = yield* commands.settle(
 			id,
@@ -44,7 +43,7 @@ const fail = (id: string, order: PrinterOrder, failure: DriverFailure) =>
 				}),
 		)
 
-		if (Option.isSome(settled)) yield* log.record(order, failure)
+		if (Option.isSome(settled)) yield* recordDriverFailure(order, failure)
 
 		return settled
 	})

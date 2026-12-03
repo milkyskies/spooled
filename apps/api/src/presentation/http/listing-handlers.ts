@@ -14,60 +14,46 @@ import { updateListing } from "../../application/use-case/update-listing"
 import { updateListingImage } from "../../application/use-case/update-listing-image"
 import { maxListingFileBytes } from "../../domain/models/listing-image"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 import { pictureResponse, readPicture } from "./picture-body"
 
 export const ListingsHandlersLive = HttpApiBuilder.group(Api, "listings", (handlers) =>
 	handlers
-		.handle("listListings", ({ query }) =>
-			listListings(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
+		.handle("listListings", ({ query }) => listListings(query).pipe(Effect.mapError(httpFailure)))
 		.handle("getListing", ({ params }) =>
-			getListingDetail(params.id).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			getListingDetail(params.id).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("createListing", ({ payload }) =>
-			createListing(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			createListing(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateListing", ({ params, payload }) =>
-			updateListing({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateListing({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("copyListingContent", ({ params, payload }) =>
-			copyListingContent({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			copyListingContent({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("markListingUpdated", ({ params }) =>
-			markListingUpdated(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			markListingUpdated(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("addListingImages", ({ params, payload }) =>
-			addListingImages({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			addListingImages({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("reorderListingImages", ({ params, payload }) =>
-			reorderListingImages({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			reorderListingImages({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateListingImage", ({ params, payload }) =>
-			updateListingImage({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateListingImage({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("removeListingImage", ({ params }) =>
-			removeListingImage(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			removeListingImage(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getListingImageFile", ({ params }) =>
-			getListingImageFile(params).pipe(
-				Effect.map(pictureResponse),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			getListingImageFile(params).pipe(Effect.map(pictureResponse), Effect.mapError(httpFailure)),
 		)
 		.handleRaw("putListingImageFile", ({ params, request }) =>
 			readPicture(request, maxListingFileBytes).pipe(
 				Effect.flatMap((bytes) => putListingImageFile({ ...params, bytes })),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
+				Effect.mapError(httpFailure),
 			),
 		),
 )

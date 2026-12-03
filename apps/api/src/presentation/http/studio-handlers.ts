@@ -1,40 +1,31 @@
 import { Effect } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
+import { listFailures } from "../../application/use-case/failure-log"
 import {
 	deleteStudioPresets,
 	getPresetBundle,
 	getStudioJob,
 	importStudioPresets,
-	listDriverFailures,
 	listStudioPresets,
 	setStudioSlot,
 } from "../../application/use-case/studio-jobs"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const StudioHandlersLive = HttpApiBuilder.group(Api, "studio", (handlers) =>
 	handlers
-		.handle("importStudioPresets", () =>
-			importStudioPresets.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
+		.handle("importStudioPresets", () => importStudioPresets.pipe(Effect.mapError(httpFailure)))
 		.handle("deleteStudioPresets", ({ payload }) =>
-			deleteStudioPresets(payload.names).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			deleteStudioPresets(payload.names).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("setStudioSlot", ({ payload }) =>
-			setStudioSlot(payload.slot, payload.preset).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			setStudioSlot(payload.slot, payload.preset).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getStudioJob", () => getStudioJob)
-		.handle("listStudioPresets", () =>
-			listStudioPresets.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
-		.handle("listDriverFailures", ({ query }) =>
-			listDriverFailures(query.limit ?? 50).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+		.handle("listStudioPresets", () => listStudioPresets.pipe(Effect.mapError(httpFailure)))
+		.handle("listFailures", ({ query }) =>
+			listFailures(query.limit ?? 50).pipe(Effect.mapError(httpFailure)),
 		),
 )
 
@@ -50,6 +41,7 @@ export const PresetBundlesHandlersLive = HttpApiBuilder.group(Api, "presetBundle
 					},
 				}),
 			),
+			Effect.mapError(httpFailure),
 		),
 	),
 )

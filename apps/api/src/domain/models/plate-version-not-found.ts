@@ -5,6 +5,9 @@ export class PlateVersionNotFound extends Schema.TaggedError<PlateVersionNotFoun
 	"PlateVersionNotFound",
 	{ id: PlateVersionId },
 ) {
+	readonly category = "missing"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `No plate version has the id "${this.id}".`
 	}

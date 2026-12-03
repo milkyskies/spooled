@@ -8,7 +8,6 @@ import {
 import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
 import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
-import { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import {
@@ -24,6 +23,7 @@ import {
 	PrinterControl,
 } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { recordDriverFailure } from "./failure-log"
 import { runOnDriver } from "./run-on-driver"
 import { commandWindow, notThrough } from "./send-printer-command"
 
@@ -51,10 +51,9 @@ const fail = (
 ) =>
 	Effect.gen(function* () {
 		const starts = yield* PrintStarts
-		const log = yield* DriverFailureLog
 		const settledAt = yield* DateTime.nowAsDate
 
-		yield* log.record(command, failure)
+		yield* recordDriverFailure(command, failure)
 
 		yield* starts.update(
 			id,

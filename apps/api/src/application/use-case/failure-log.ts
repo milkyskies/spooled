@@ -1,13 +1,14 @@
 import { DateTime, Effect, Layer } from "effect"
 import { AlertSubject } from "../../domain/models/alert"
-import { DriverFailureRecord } from "../../domain/models/driver-failure-record"
+import type { DriverFailure } from "../../domain/models/driver-failure"
+import { FailureRecord } from "../../domain/models/failure-record"
 import type { AlertRepository } from "../../domain/repositories/alert-repository"
 import type { AlertSettingsRepository } from "../../domain/repositories/alert-settings-repository"
-import { DriverFailureRepository } from "../../domain/repositories/driver-failure-repository"
+import { FailureRepository } from "../../domain/repositories/failure-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import type { AlertChannel } from "../../domain/services/alert-channel"
 import { alertKeys } from "../../domain/services/alert-keys"
-import { DriverFailureLog } from "../../domain/services/driver-failure-log"
+import { FailureLog } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import type { DriverCommand } from "../../domain/services/printer-control"
 import { raiseAlert } from "./raise-alert"
@@ -23,17 +24,22 @@ const loggable = (command: DriverCommand): Record<string, unknown> => {
 	return { ...command }
 }
 
-export const DriverFailureLogLive = Layer.effect(
-	DriverFailureLog,
+export const recordDriverFailure = (command: DriverCommand, failure: DriverFailure) =>
+	FailureLog.use((log) => log.record({ source: "driver", context: loggable(command), failure }))
+
+export const listFailures = (limit: number) => FailureLog.use((log) => log.latest(limit))
+
+export const FailureLogLive = Layer.effect(
+	FailureLog,
 	Effect.gen(function* () {
-		const repository = yield* DriverFailureRepository
+		const repository = yield* FailureRepository
 		const context = yield* Effect.context<
 			Transactor | IdGenerator | AlertChannel | AlertRepository | AlertSettingsRepository
 		>()
 
-		return DriverFailureLog.of({
+		return FailureLog.of({
 			latest: (limit) => repository.latest(limit),
-			record: (command, failure) =>
+			record: ({ source, context: doing, failure }) =>
 				Effect.gen(function* () {
 					const transactor = yield* Transactor
 					const ids = yield* IdGenerator
@@ -43,11 +49,11 @@ export const DriverFailureLogLive = Layer.effect(
 					yield* transactor.run(
 						Effect.gen(function* () {
 							yield* repository.insert(
-								new DriverFailureRecord({ id, at, command: loggable(command), failure }),
+								new FailureRecord({ id, at, source, context: { ...doing }, failure }),
 							)
 
 							// A control the driver cannot find stays gone until the driver's code changes, so the owner hears of it at once.
-							if (failure.kind === "ControlMissing")
+							if (source === "driver" && failure.kind === "ControlMissing")
 								yield* raiseAlert({
 									event: "printerProblem",
 									key: alertKeys.studioControl(failure.message),
@@ -59,7 +65,7 @@ export const DriverFailureLogLive = Layer.effect(
 					)
 				}).pipe(
 					Effect.catchTag("DbError", (error) =>
-						Effect.logError("could not record a failed driver command", error),
+						Effect.logError("could not record a failure", { source, failure }, error),
 					),
 					Effect.provide(context),
 				),

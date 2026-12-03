@@ -5,6 +5,9 @@ export class OutputsRequireSuccessfulJob extends Schema.TaggedError<OutputsRequi
 	"OutputsRequireSuccessfulJob",
 	{ outcome: PrintOutcome },
 ) {
+	readonly category = "refused"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return `Only a successful print job can have outputs, and this job's outcome is "${this.outcome}". Remove the outputs, or set the outcome to success.`
 	}

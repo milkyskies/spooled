@@ -9,32 +9,29 @@ import { getPrinterStatus } from "../../application/use-case/get-printer-status"
 import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
 import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handlers) =>
 	handlers
-		.handle("getPrinterStatus", () =>
-			getPrinterStatus().pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
+		.handle("getPrinterStatus", () => getPrinterStatus().pipe(Effect.mapError(httpFailure)))
 		.handle("getPrinterHistory", ({ query }) =>
-			getPrinterHistory(query).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			getPrinterHistory(query).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getPrinterControl", () => getPrinterControl)
-		.handle("pausePrint", () => sendPrinterCommand({ kind: "pause" }))
-		.handle("resumePrint", () => sendPrinterCommand({ kind: "resume" }))
-		.handle("stopPrint", () => sendPrinterCommand({ kind: "stop" }))
+		.handle("pausePrint", () =>
+			sendPrinterCommand({ kind: "pause" }).pipe(Effect.mapError(httpFailure)),
+		)
+		.handle("resumePrint", () =>
+			sendPrinterCommand({ kind: "resume" }).pipe(Effect.mapError(httpFailure)),
+		)
+		.handle("stopPrint", () =>
+			sendPrinterCommand({ kind: "stop" }).pipe(Effect.mapError(httpFailure)),
+		)
 		.handle("startPrint", ({ payload }) =>
-			startQueuedRun(payload.queueEntryId).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			startQueuedRun(payload.queueEntryId).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getPrintStart", () => getPrintStart)
-		.handle("getPlateClearance", () =>
-			getPlateClearance.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
-		.handle("clearPlate", () =>
-			clearPlate.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		)
-		.handle("undoPlateClear", () =>
-			undoPlateClear.pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
-		),
+		.handle("getPlateClearance", () => getPlateClearance.pipe(Effect.mapError(httpFailure)))
+		.handle("clearPlate", () => clearPlate.pipe(Effect.mapError(httpFailure)))
+		.handle("undoPlateClear", () => undoPlateClear.pipe(Effect.mapError(httpFailure))),
 )

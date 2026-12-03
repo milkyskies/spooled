@@ -6,18 +6,17 @@ import { listQueue } from "../../application/use-case/list-queue"
 import { planQueue } from "../../application/use-case/plan-queue"
 import { updateQueueEntry } from "../../application/use-case/update-queue-entry"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 
 export const QueueHandlersLive = HttpApiBuilder.group(Api, "queue", (handlers) =>
 	handlers
-		.handle("listQueue", () => listQueue().pipe(Effect.orDie))
-		.handle("listOwedPrints", () => listOwedPrints().pipe(Effect.orDie))
-		.handle("planQueue", () => planQueue().pipe(Effect.orDie))
+		.handle("listQueue", () => listQueue().pipe(Effect.mapError(httpFailure)))
+		.handle("listOwedPrints", () => listOwedPrints().pipe(Effect.mapError(httpFailure)))
+		.handle("planQueue", () => planQueue().pipe(Effect.mapError(httpFailure)))
 		.handle("addQueueEntry", ({ payload }) =>
-			addQueueEntry(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			addQueueEntry(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateQueueEntry", ({ params, payload }) =>
-			updateQueueEntry({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateQueueEntry({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		),
 )

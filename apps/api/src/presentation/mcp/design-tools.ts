@@ -8,17 +8,20 @@ import { Design } from "../../domain/models/design"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DesignSize } from "../../domain/models/design-size"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
+import { Failure } from "../../domain/models/failure"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import type { DesignSizeRepository } from "../../domain/repositories/design-size-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
+import type { FailureLog } from "../../domain/services/failure-log"
 import type { IdGenerator } from "../../domain/services/id-generator"
+import { answerTool } from "./tool-failure"
 
 const CreateDesignTool = Tool.make("CreateDesign", {
 	description:
 		"Record a new printable design of the 3D print business, such as a shrimp hotel: its slug, name, status and notes. A design is the model itself. A design only the owner uses needs no product. Use CreateProduct for each sellable colour, size or bundle of it.",
 	parameters: CreateDesignInput,
 	success: Design,
-	failure: DuplicateDesignSlug,
+	failure: Failure,
 })
 
 const UpdateDesignTool = Tool.make("UpdateDesign", {
@@ -26,7 +29,7 @@ const UpdateDesignTool = Tool.make("UpdateDesign", {
 		"Record a change to an existing design, found by its slug: rename it with name, give it a new slug with newSlug, move its status (idea, drafting, modelled, printed, selling, retired) or replace its notes. Only the fields you pass change. A design's slug is the folder name under projects/ in the fab repository, so rename that folder to match. The old slug keeps finding the design. Its next step is its first open task, so change that with CreateTasks, UpdateTask or CompleteTask.",
 	parameters: UpdateDesignInput,
 	success: Design,
-	failure: Schema.Union([DesignNotFound, DuplicateDesignSlug]),
+	failure: Failure,
 })
 
 const SetDesignSizesTool = Tool.make("SetDesignSizes", {
@@ -34,14 +37,14 @@ const SetDesignSizesTool = Tool.make("SetDesignSizes", {
 		"Replace every named size of a design, such as widthCm 12.5 cm. A listing's title or description shows a size's number wherever it holds the key in braces, such as {widthCm}. A live listing whose text changes with a size is then out of date.",
 	parameters: SetDesignSizesInput,
 	success: Schema.Struct({ sizes: Schema.Array(DesignSize) }),
-	failure: DesignNotFound,
+	failure: Failure,
 })
 
 const ListDesignSizesTool = Tool.make("ListDesignSizes", {
 	description: "Read the named sizes of a design, each with its value, unit and when it was sent.",
 	parameters: ListDesignSizesInput,
 	success: Schema.Struct({ sizes: Schema.Array(DesignSize) }),
-	failure: DesignNotFound,
+	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
 export const DesignsToolkit = Toolkit.make(
@@ -55,31 +58,21 @@ export const DesignsToolkit = Toolkit.make(
 export const DesignsToolHandlersLive = DesignsToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			DesignRepository | DesignSizeRepository | Transactor | IdGenerator
+			FailureLog | DesignRepository | DesignSizeRepository | Transactor | IdGenerator
 		>()
 
 		return {
-			CreateDesign: (input) =>
-				createDesign(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
-			UpdateDesign: (input) =>
-				updateDesign(input).pipe(
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
-				),
+			CreateDesign: (input) => createDesign(input).pipe(answerTool(services)),
+			UpdateDesign: (input) => updateDesign(input).pipe(answerTool(services)),
 			SetDesignSizes: (input) =>
 				setDesignSizes(input).pipe(
 					Effect.map((sizes) => ({ sizes })),
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
+					answerTool(services),
 				),
 			ListDesignSizes: (input) =>
 				listDesignSizes(input).pipe(
 					Effect.map((sizes) => ({ sizes })),
-					Effect.catchTag("DbError", (error) => Effect.die(error)),
-					Effect.provide(services),
+					answerTool(services),
 				),
 		}
 	}),

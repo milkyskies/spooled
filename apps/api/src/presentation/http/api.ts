@@ -108,7 +108,6 @@ import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
 import { DesignSize } from "../../domain/models/design-size"
-import { DriverFailureRecord } from "../../domain/models/driver-failure-record"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { DuplicateBedKey } from "../../domain/models/duplicate-bed-key"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
@@ -122,6 +121,7 @@ import { DuplicateStudioId } from "../../domain/models/duplicate-studio-id"
 import { DuplicateWorkshopItemName } from "../../domain/models/duplicate-workshop-item-name"
 import { Expense, ExpenseId } from "../../domain/models/expense"
 import { ExpenseNotFound } from "../../domain/models/expense-not-found"
+import { FailureRecord } from "../../domain/models/failure-record"
 import { FeeRuleNotFound } from "../../domain/models/fee-rule-not-found"
 import { Filament } from "../../domain/models/filament"
 import { FilamentHasNoSettings } from "../../domain/models/filament-has-no-settings"
@@ -253,6 +253,7 @@ import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/v
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
 import { YearReport } from "../../domain/models/year-report"
+import { FailureResponses } from "./http-failure"
 
 // The server ignores the type a file claims, so one schema stands for a picture of any type.
 const PictureBytes = Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/*" }))
@@ -264,63 +265,41 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.get("getDesignBySlug", "/designs/:slug", {
 		params: { slug: Slug },
 		success: Design,
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createDesign", "/designs", {
 		payload: CreateDesignInput,
 		success: Design.pipe(HttpApiSchema.status(201)),
-		error: DuplicateDesignSlug.pipe(HttpApiSchema.status(409)),
 	}),
 	HttpApiEndpoint.patch("updateDesign", "/designs/:slug", {
 		params: { slug: Slug },
 		payload: UpdateDesignChanges,
 		success: Design,
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateDesignSlug.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.get("getDesignPicture", "/designs/:slug/picture", {
 		params: { slug: Slug },
 		success: PictureBytes,
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			DesignPictureNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.put("putDesignPicture", "/designs/:slug/picture", {
 		params: { slug: Slug },
 		payload: PictureBytes,
 		success: Design,
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			PictureTooLarge.pipe(HttpApiSchema.status(413)),
-			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
-		],
 	}),
 	HttpApiEndpoint.delete("deleteDesignPicture", "/designs/:slug/picture", {
 		params: { slug: Slug },
 		success: Design,
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			DesignPictureNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.get("listDesignSizes", "/designs/:slug/sizes", {
 		params: { slug: Slug },
 		success: Schema.Array(DesignSize),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setDesignSizes", "/designs/:slug/sizes", {
 		params: { slug: Slug },
 		payload: SetDesignSizesDetails,
 		success: Schema.Array(DesignSize),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getDesignCosts", "/designs/:slug/costs", {
 		params: { slug: Slug },
 		success: DesignCosts,
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("listDesignCosts", "/design-costs", {
 		success: Schema.Array(DesignCosts),
@@ -331,43 +310,27 @@ const TasksGroup = HttpApiGroup.make("tasks").add(
 	HttpApiEndpoint.get("listTasks", "/tasks", {
 		query: ListTasksInput,
 		success: Schema.Array(Task),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createTasks", "/tasks", {
 		payload: CreateTasksInput,
 		success: Schema.Array(Task).pipe(HttpApiSchema.status(201)),
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			TaskNotFound.pipe(HttpApiSchema.status(404)),
-			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateTask", "/tasks/:id", {
 		params: { id: TaskId },
 		payload: UpdateTaskChanges,
 		success: Task,
-		error: [
-			TaskNotFound.pipe(HttpApiSchema.status(404)),
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			TaskInAnotherDesign.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.post("completeTask", "/tasks/:id/complete", {
 		params: { id: TaskId },
 		success: Task,
-		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("reopenTask", "/tasks/:id/reopen", {
 		params: { id: TaskId },
 		success: Task,
-		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.delete("deleteTask", "/tasks/:id", {
 		params: { id: TaskId },
 		success: Task,
-		error: TaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -376,28 +339,19 @@ const UpkeepGroup = HttpApiGroup.make("upkeep").add(
 	HttpApiEndpoint.post("createUpkeepTask", "/upkeep/tasks", {
 		payload: CreateUpkeepTaskInput,
 		success: Schema.Struct({ id: UpkeepTaskId }).pipe(HttpApiSchema.status(201)),
-		error: [
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			UpkeepOwnerMissing.pipe(HttpApiSchema.status(422)),
-			UpkeepIntervalNeedsSource.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.delete("deleteUpkeepTask", "/upkeep/tasks/:id", {
 		params: { id: UpkeepTaskId },
 		success: HttpApiSchema.NoContent,
-		error: UpkeepTaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("markUpkeepDone", "/upkeep/tasks/:id/done", {
 		params: { id: UpkeepTaskId },
 		payload: OwnerUpkeepDonePayload,
 		success: UpkeepLogEntry,
-		error: UpkeepTaskNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.delete("deleteUpkeepLogEntry", "/upkeep/log/:id", {
 		params: { id: UpkeepLogEntryId },
 		success: HttpApiSchema.NoContent,
-		error: UpkeepLogEntryNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setPrinterBaseline", "/upkeep/printer-baseline", {
 		payload: SetPrinterBaselineInput,
@@ -409,36 +363,25 @@ const ProductsGroup = HttpApiGroup.make("products").add(
 	HttpApiEndpoint.get("listProducts", "/products", {
 		query: ListProductsInput,
 		success: Schema.Array(Product),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createProduct", "/products", {
 		payload: CreateProductInput,
 		success: Product.pipe(HttpApiSchema.status(201)),
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateProductSku.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateProduct", "/products/:sku", {
 		params: { sku: Sku },
 		payload: UpdateProductChanges,
 		success: Product,
-		error: [
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateProductSku.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.get("getProductCost", "/products/:sku/cost", {
 		params: { sku: Sku },
 		query: ProductCostRange,
 		success: ProductCostBreakdown,
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.put("setStockTarget", "/products/:sku/stock-target", {
 		params: { sku: Sku },
 		payload: SetStockTargetDetails,
 		success: Product,
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -452,20 +395,11 @@ const FilamentsGroup = HttpApiGroup.make("filaments").add(
 	HttpApiEndpoint.post("createFilament", "/filaments", {
 		payload: CreateFilamentInput,
 		success: Filament.pipe(HttpApiSchema.status(201)),
-		error: [
-			DuplicateFilamentKey.pipe(HttpApiSchema.status(409)),
-			DuplicateStudioId.pipe(HttpApiSchema.status(409)),
-			TemperatureOutsideLimits.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateFilament", "/filaments/:key", {
 		params: { key: FilamentKey },
 		payload: UpdateFilamentChanges,
 		success: Filament,
-		error: [
-			FilamentNotFound.pipe(HttpApiSchema.status(404)),
-			TemperatureOutsideLimits.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 )
 
@@ -473,36 +407,19 @@ const FilamentTestsGroup = HttpApiGroup.make("filamentTests").add(
 	HttpApiEndpoint.get("listFilamentTests", "/filament-tests", {
 		query: ListFilamentTestsInput,
 		success: Schema.Array(FilamentTest),
-		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("recordFilamentTest", "/filament-tests", {
 		payload: RecordFilamentTestInput,
 		success: FilamentTest.pipe(HttpApiSchema.status(201)),
-		error: [
-			FilamentNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleRetired.pipe(HttpApiSchema.status(409)),
-			BedRetired.pipe(HttpApiSchema.status(409)),
-			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			FilamentHasNoSettings.pipe(HttpApiSchema.status(422)),
-			FilamentNotUsableOnBed.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateFilamentTest", "/filament-tests/:id", {
 		params: { id: FilamentTestId },
 		payload: UpdateFilamentTestChanges,
 		success: FilamentTest,
-		error: [
-			FilamentTestNotFound.pipe(HttpApiSchema.status(404)),
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.delete("deleteFilamentTest", "/filament-tests/:id", {
 		params: { id: FilamentTestId },
 		success: FilamentTest,
-		error: FilamentTestNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -510,12 +427,10 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 	HttpApiEndpoint.get("listSpools", "/spools", {
 		query: ListSpoolsInput,
 		success: Schema.Array(ListedSpool),
-		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("recordSpoolPurchase", "/spools", {
 		payload: RecordSpoolPurchaseInput,
 		success: Spool.pipe(HttpApiSchema.status(201)),
-		error: FilamentNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("exportSpools", "/spools/export", {
 		success: Schema.String.pipe(HttpApiSchema.asText({ contentType: "text/csv; charset=utf-8" })),
@@ -523,33 +438,24 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 	HttpApiEndpoint.post("previewSpoolImport", "/spools/import/preview", {
 		payload: PreviewSpoolImportInput,
 		success: SpoolImportPreview,
-		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
 	}),
 	HttpApiEndpoint.post("confirmSpoolImport", "/spools/import", {
 		payload: ConfirmSpoolImportInput,
 		success: SpoolImportResult,
-		error: SpoolFileInvalid.pipe(HttpApiSchema.status(400)),
 	}),
 	HttpApiEndpoint.patch("adjustSpool", "/spools/:id", {
 		params: { id: SpoolId },
 		payload: AdjustSpoolChanges,
 		success: Spool,
-		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("listSpoolChanges", "/spools/:id/changes", {
 		params: { id: SpoolId },
 		success: Schema.Array(SpoolChange),
-		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.patch("correctSpoolPurchase", "/spools/:id/purchase", {
 		params: { id: SpoolId },
 		payload: CorrectSpoolPurchaseChanges,
 		success: CorrectedSpoolPurchase,
-		error: [
-			SpoolNotFound.pipe(HttpApiSchema.status(404)),
-			SpoolPurchaseChanged.pipe(HttpApiSchema.status(409)),
-			NetGramsBelowRemaining.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.get("getColourNames", "/colour-names", { success: ColourNames }),
 	HttpApiEndpoint.get("getReorderForecast", "/reorder", { success: ReorderForecast }),
@@ -561,11 +467,6 @@ const SpoolsGroup = HttpApiGroup.make("spools").add(
 		params: { id: SpoolId },
 		payload: CorrectSpoolPurchaseChanges,
 		success: PurchaseEffect,
-		error: [
-			SpoolNotFound.pipe(HttpApiSchema.status(404)),
-			SpoolPurchaseChanged.pipe(HttpApiSchema.status(409)),
-			NetGramsBelowRemaining.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 )
 
@@ -573,41 +474,19 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	HttpApiEndpoint.get("listPrintJobs", "/print-jobs", {
 		query: ListPrintJobsInput,
 		success: Schema.Array(PrintJobDetail),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getPrintJob", "/print-jobs/:id", {
 		params: { id: PrintJobId },
 		success: PrintJobDetail,
-		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("recordPrintJob", "/print-jobs", {
 		payload: RecordPrintJobInput,
 		success: PrintJobDetail.pipe(HttpApiSchema.status(201)),
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			SpoolNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			OutputsRequireSuccessfulJob.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updatePrintJob", "/print-jobs/:id", {
 		params: { id: PrintJobId },
 		payload: UpdatePrintJobChanges,
 		success: CorrectedPrintJob,
-		error: [
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			SpoolNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			PrintJobChanged.pipe(HttpApiSchema.status(409)),
-			SetResultLocked.pipe(HttpApiSchema.status(409)),
-			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
-			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.get("listOpenPrintQuestions", "/print-questions", {
 		success: Schema.Array(PrintQuestion),
@@ -615,36 +494,19 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	HttpApiEndpoint.get("getPrintQuestion", "/print-jobs/:id/question", {
 		params: { id: PrintJobId },
 		success: PrintQuestion,
-		error: PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("answerPrintQuestion", "/print-jobs/:id/question/answer", {
 		params: { id: PrintJobId },
 		payload: AnswerPrintQuestionChanges,
 		success: AnsweredPrintJob,
-		error: [
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			PrintQuestionNotFound.pipe(HttpApiSchema.status(404)),
-			PrintQuestionRefused.pipe(HttpApiSchema.status(403)),
-			PrintQuestionAnswered.pipe(HttpApiSchema.status(409)),
-			PrintJobChanged.pipe(HttpApiSchema.status(409)),
-			SetResultLocked.pipe(HttpApiSchema.status(409)),
-			StockAlreadyGone.pipe(HttpApiSchema.status(409)),
-			SpoolNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-			PrintEndsBeforeStart.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.get("listPrintJobEdits", "/print-jobs/:id/edits", {
 		params: { id: PrintJobId },
 		success: Schema.Array(PrintJobEdit),
-		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("listPrintJobSpoolCharges", "/print-jobs/:id/spool-charges", {
 		params: { id: PrintJobId },
 		success: Schema.Array(SpoolCharge),
-		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("listPrintPhotoCounts", "/print-photo-counts", {
 		success: Schema.Array(PrintPhotoCount),
@@ -652,34 +514,19 @@ const PrintJobsGroup = HttpApiGroup.make("printJobs").add(
 	HttpApiEndpoint.get("listPrintPhotos", "/print-jobs/:id/photos", {
 		params: { id: PrintJobId },
 		success: Schema.Array(PrintPhoto),
-		error: PrintJobNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("addPrintPhoto", "/print-jobs/:id/photos", {
 		params: { id: PrintJobId },
 		payload: PictureBytes,
 		success: PrintPhoto.pipe(HttpApiSchema.status(201)),
-		error: [
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			TooManyPrintPhotos.pipe(HttpApiSchema.status(409)),
-			PictureTooLarge.pipe(HttpApiSchema.status(413)),
-			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
-		],
 	}),
 	HttpApiEndpoint.get("getPrintPhoto", "/print-jobs/:id/photos/:photoId", {
 		params: { id: PrintJobId, photoId: PrintPhotoId },
 		success: PictureBytes,
-		error: [
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.delete("removePrintPhoto", "/print-jobs/:id/photos/:photoId", {
 		params: { id: PrintJobId, photoId: PrintPhotoId },
 		success: HttpApiSchema.NoContent,
-		error: [
-			PrintJobNotFound.pipe(HttpApiSchema.status(404)),
-			PrintPhotoNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 )
 
@@ -713,104 +560,56 @@ const ListingsGroup = HttpApiGroup.make("listings").add(
 	HttpApiEndpoint.get("listListings", "/listings", {
 		query: ListListingsInput,
 		success: Schema.Array(ListingDetail),
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getListing", "/listings/:id", {
 		params: { id: ListingId },
 		success: ListingDetail,
-		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createListing", "/listings", {
 		payload: CreateListingInput,
 		success: ListingDetail.pipe(HttpApiSchema.status(201)),
-		error: [
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingOfAnotherProduct.pipe(HttpApiSchema.status(422)),
-			ListingNotReady.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateListing", "/listings/:id", {
 		params: { id: ListingId },
 		payload: UpdateListingChanges,
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingNotReady.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.post("copyListingContent", "/listings/:id/copy", {
 		params: { id: ListingId },
 		payload: CopyListingContentDetails,
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingOfAnotherProduct.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.post("markListingUpdated", "/listings/:id/shop-updated", {
 		params: { id: ListingId },
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingNotLive.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.post("addListingImages", "/listings/:id/images", {
 		params: { id: ListingId },
 		payload: AddListingImagesDetails,
 		success: ListingDetail.pipe(HttpApiSchema.status(201)),
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingFileNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.put("reorderListingImages", "/listings/:id/images/order", {
 		params: { id: ListingId },
 		payload: ReorderListingImagesDetails,
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageOrderMismatch.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateListingImage", "/listings/:id/images/:imageId", {
 		params: { id: ListingId, imageId: ListingImageId },
 		payload: UpdateListingImageChanges,
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
-			ListingFileNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.delete("removeListingImage", "/listings/:id/images/:imageId", {
 		params: { id: ListingId, imageId: ListingImageId },
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.get("getListingImageFile", "/listings/:id/images/:imageId/file", {
 		params: { id: ListingId, imageId: ListingImageId },
 		success: PictureBytes,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageNotMade.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.put("putListingImageFile", "/listings/:id/images/:imageId/file", {
 		params: { id: ListingId, imageId: ListingImageId },
 		payload: PictureBytes,
 		success: ListingDetail,
-		error: [
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingImageNotFound.pipe(HttpApiSchema.status(404)),
-			PictureTooLarge.pipe(HttpApiSchema.status(413)),
-			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
-		],
 	}),
 )
 
@@ -822,24 +621,16 @@ const OrdersGroup = HttpApiGroup.make("orders").add(
 	HttpApiEndpoint.post("recordOrder", "/orders", {
 		payload: RecordOrderInput,
 		success: OrderDetail.pipe(HttpApiSchema.status(201)),
-		error: [
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			ListingNotFound.pipe(HttpApiSchema.status(404)),
-			ListingMismatch.pipe(HttpApiSchema.status(422)),
-			FeeRuleNotFound.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateOrder", "/orders/:id", {
 		params: { id: OrderId },
 		payload: UpdateOrderChanges,
 		success: OrderDetail,
-		error: OrderNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("recordShipment", "/orders/:orderId/shipments", {
 		params: { orderId: OrderId },
 		payload: RecordShipmentDetails,
 		success: OrderDetail.pipe(HttpApiSchema.status(201)),
-		error: OrderNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -847,20 +638,14 @@ const StockGroup = HttpApiGroup.make("stock").add(
 	HttpApiEndpoint.get("listStock", "/stock", {
 		query: ListStockInput,
 		success: Schema.Array(ProductStock),
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("listStockMovements", "/stock-movements", {
 		query: ListStockMovementsInput,
 		success: Schema.Array(StockMovement),
-		error: ProductNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("recordStockMovement", "/stock-movements", {
 		payload: RecordStockMovementInput,
 		success: StockMovement.pipe(HttpApiSchema.status(201)),
-		error: [
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			DefectMustRemoveStock.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 )
 
@@ -871,16 +656,11 @@ const PackagingGroup = HttpApiGroup.make("packaging").add(
 	HttpApiEndpoint.post("createPackagingItem", "/packaging-items", {
 		payload: CreatePackagingItemInput,
 		success: PackagingItem.pipe(HttpApiSchema.status(201)),
-		error: DuplicatePackagingItemName.pipe(HttpApiSchema.status(409)),
 	}),
 	HttpApiEndpoint.put("setProductPackaging", "/products/:sku/packaging", {
 		params: { sku: Sku },
 		payload: SetProductPackagingDetails,
 		success: ProductPackaging,
-		error: [
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			PackagingItemNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 )
 
@@ -897,12 +677,10 @@ const ExpensesGroup = HttpApiGroup.make("expenses").add(
 		params: { id: ExpenseId },
 		payload: UpdateExpenseChanges,
 		success: Expense,
-		error: ExpenseNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.delete("deleteExpense", "/expenses/:id", {
 		params: { id: ExpenseId },
 		success: Expense,
-		error: ExpenseNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -914,27 +692,15 @@ const WorkshopItemsGroup = HttpApiGroup.make("workshopItems").add(
 	HttpApiEndpoint.post("createWorkshopItem", "/workshop-items", {
 		payload: CreateWorkshopItemInput,
 		success: WorkshopItem.pipe(HttpApiSchema.status(201)),
-		error: [
-			LevelRequiresSupply.pipe(HttpApiSchema.status(400)),
-			ExpenseNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateWorkshopItemName.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateWorkshopItem", "/workshop-items/:id", {
 		params: { id: WorkshopItemId },
 		payload: UpdateWorkshopItemChanges,
 		success: WorkshopItem,
-		error: [
-			LevelRequiresSupply.pipe(HttpApiSchema.status(400)),
-			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
-			ExpenseNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateWorkshopItemName.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.delete("deleteWorkshopItem", "/workshop-items/:id", {
 		params: { id: WorkshopItemId },
 		success: WorkshopItem,
-		error: WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -971,7 +737,6 @@ const PrinterSlotsGroup = HttpApiGroup.make("printerSlots").add(
 		params: { slot: SlotName },
 		payload: LoadSpoolChanges,
 		success: PrinterSlot,
-		error: SpoolNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -982,21 +747,11 @@ const NozzlesGroup = HttpApiGroup.make("nozzles").add(
 	HttpApiEndpoint.post("createNozzle", "/nozzles", {
 		payload: CreateNozzleInput,
 		success: Nozzle.pipe(HttpApiSchema.status(201)),
-		error: [
-			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateNozzleKey.pipe(HttpApiSchema.status(409)),
-			DuplicateNozzleSerial.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateNozzle", "/nozzles/:key", {
 		params: { key: NozzleKey },
 		payload: UpdateNozzleChanges,
 		success: Nozzle,
-		error: [
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateNozzleSerial.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 )
 
@@ -1007,19 +762,11 @@ const BedsGroup = HttpApiGroup.make("beds").add(
 	HttpApiEndpoint.post("createBed", "/beds", {
 		payload: CreateBedInput,
 		success: Bed.pipe(HttpApiSchema.status(201)),
-		error: [
-			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicateBedKey.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateBed", "/beds/:key", {
 		params: { key: BedKey },
 		payload: UpdateBedChanges,
 		success: Bed,
-		error: [
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			WorkshopItemNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 )
 
@@ -1031,13 +778,6 @@ const FittedGroup = HttpApiGroup.make("fitted").add(
 		params: { position: FittedPosition },
 		payload: SetFittedChanges,
 		success: Fitted,
-		error: [
-			NozzleNotFound.pipe(HttpApiSchema.status(404)),
-			BedNotFound.pipe(HttpApiSchema.status(404)),
-			NozzleRetired.pipe(HttpApiSchema.status(409)),
-			BedRetired.pipe(HttpApiSchema.status(409)),
-			NozzleDoesNotFit.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 )
 
@@ -1045,39 +785,19 @@ const PlatesGroup = HttpApiGroup.make("plates").add(
 	HttpApiEndpoint.get("listPlates", "/plates", {
 		query: ListPlatesInput,
 		success: Schema.Array(ListedPlate),
-		error: DesignNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("createPlate", "/plates", {
 		payload: CreatePlateInput,
 		success: PlateRecord.pipe(HttpApiSchema.status(201)),
-		error: [
-			DesignNotFound.pipe(HttpApiSchema.status(404)),
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			FilamentNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicatePlateName.pipe(HttpApiSchema.status(409)),
-			PlateSetQuantityMismatch.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updatePlate", "/plates/:id", {
 		params: { id: PlateId },
 		payload: UpdatePlateChanges,
 		success: PlateRecord,
-		error: [
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			ProductNotFound.pipe(HttpApiSchema.status(404)),
-			FilamentNotFound.pipe(HttpApiSchema.status(404)),
-			DuplicatePlateName.pipe(HttpApiSchema.status(409)),
-			PlateHasPrintJobs.pipe(HttpApiSchema.status(409)),
-			PlateSetQuantityMismatch.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.delete("deletePlate", "/plates/:id", {
 		params: { id: PlateId },
 		success: PlateRecord,
-		error: [
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			PlateInUse.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 )
 
@@ -1091,21 +811,14 @@ const SlicedFilesGroup = HttpApiGroup.make("slicedFiles").add(
 		query: { filename: Schema.optionalKey(Schema.String) },
 		payload: SlicedFileBytes,
 		success: StoredSlicedFile,
-		error: [
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			SlicedFileTooLarge.pipe(HttpApiSchema.status(413)),
-			UnsupportedSlicedFile.pipe(HttpApiSchema.status(415)),
-		],
 	}),
 	HttpApiEndpoint.get("listPlateSlicedFiles", "/plates/:id/sliced-files", {
 		params: { id: PlateId },
 		success: Schema.Array(SlicedFileInfo),
-		error: PlateNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getSlicedFile", "/sliced-files/:id", {
 		params: { id: SlicedFileId },
 		success: SlicedFileBytes,
-		error: SlicedFileNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getPrintJobSlicedFile", "/print-jobs/:id/sliced-file", {
 		params: { id: PrintJobId },
@@ -1121,18 +834,10 @@ const ActionsGroup = HttpApiGroup.make("actions").add(
 	HttpApiEndpoint.post("retryAction", "/actions/:id/retry", {
 		params: { id: ActionId },
 		success: Action,
-		error: [
-			ActionNotFound.pipe(HttpApiSchema.status(404)),
-			ActionCannotChange.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.post("skipAction", "/actions/:id/skip", {
 		params: { id: ActionId },
 		success: Action,
-		error: [
-			ActionNotFound.pipe(HttpApiSchema.status(404)),
-			ActionCannotChange.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 	HttpApiEndpoint.get("listPrintEvents", "/print-jobs/:id/events", {
 		params: { id: PrintJobId },
@@ -1144,33 +849,19 @@ const PlateVersionsGroup = HttpApiGroup.make("plateVersions").add(
 	HttpApiEndpoint.get("listPlateVersions", "/plates/:id/versions", {
 		params: { id: PlateId },
 		success: Schema.Array(PlateVersion),
-		error: PlateNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.get("getPlateVersionPicture", "/plate-versions/:id/picture", {
 		params: { id: PlateVersionId },
 		success: PictureBytes,
-		error: [
-			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
-			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.put("putPlateVersionPicture", "/plate-versions/:id/picture", {
 		params: { id: PlateVersionId },
 		payload: PictureBytes,
 		success: PlateVersion,
-		error: [
-			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
-			PictureTooLarge.pipe(HttpApiSchema.status(413)),
-			UnsupportedPicture.pipe(HttpApiSchema.status(415)),
-		],
 	}),
 	HttpApiEndpoint.delete("deletePlateVersionPicture", "/plate-versions/:id/picture", {
 		params: { id: PlateVersionId },
 		success: PlateVersion,
-		error: [
-			PlateVersionNotFound.pipe(HttpApiSchema.status(404)),
-			PlateVersionPictureNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 )
 
@@ -1187,31 +878,15 @@ const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.post("addQueueEntry", "/queue", {
 		payload: AddQueueEntryInput,
 		success: CheckedQueueEntry.pipe(HttpApiSchema.status(201)),
-		error: [
-			PlateNotFound.pipe(HttpApiSchema.status(404)),
-			OrderNotFound.pipe(HttpApiSchema.status(404)),
-			PlateNotReady.pipe(HttpApiSchema.status(409)),
-			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 	HttpApiEndpoint.patch("updateQueueEntry", "/queue/:id", {
 		params: { id: QueueEntryId },
 		payload: UpdateQueueEntryChanges,
 		success: CheckedQueueEntry,
-		error: [
-			QueueEntryNotFound.pipe(HttpApiSchema.status(404)),
-			DueDateSetByOrder.pipe(HttpApiSchema.status(422)),
-		],
 	}),
 )
 
 // A command the driver refused is not an error here. It comes back as a failed command, so the card can offer Retry.
-const commandErrors = [
-	PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
-	PrinterCommandWaiting.pipe(HttpApiSchema.status(409)),
-	PrinterCommandNotAllowed.pipe(HttpApiSchema.status(409)),
-]
-
 const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.get("getPrinterStatus", "/printer/status", {
 		success: LivePrinterStatus,
@@ -1225,24 +900,16 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 	HttpApiEndpoint.post("pausePrint", "/printer/control/pause", {
 		success: PrinterCommand,
-		error: commandErrors,
 	}),
 	HttpApiEndpoint.post("resumePrint", "/printer/control/resume", {
 		success: PrinterCommand,
-		error: commandErrors,
 	}),
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
 		success: PrinterCommand,
-		error: commandErrors,
 	}),
 	HttpApiEndpoint.post("startPrint", "/printer/start", {
 		payload: Schema.Struct({ queueEntryId: QueueEntryId }),
 		success: PrintStart,
-		error: [
-			PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
-			PrintStartRefused.pipe(HttpApiSchema.status(409)),
-			QueueEntryNotFound.pipe(HttpApiSchema.status(404)),
-		],
 	}),
 	HttpApiEndpoint.get("getPrintStart", "/printer/start", {
 		success: Schema.OptionFromNullOr(PrintStart),
@@ -1255,43 +922,29 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 	HttpApiEndpoint.post("undoPlateClear", "/printer/plate/not-cleared", {
 		success: PlateClearance,
-		error: PlateNotMarkedCleared.pipe(HttpApiSchema.status(409)),
 	}),
 )
-
-const studioJobErrors = [
-	PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
-	StudioJobWaiting.pipe(HttpApiSchema.status(409)),
-	StudioJobRefused.pipe(HttpApiSchema.status(409)),
-]
 
 // Changes to Bambu Studio's own setup, made through the Studio driver: its user filament presets and the filament each AMS slot holds.
 const StudioGroup = HttpApiGroup.make("studio").add(
 	HttpApiEndpoint.post("importStudioPresets", "/studio/presets/import", {
 		success: StudioJob,
-		error: studioJobErrors,
 	}),
 	HttpApiEndpoint.post("deleteStudioPresets", "/studio/presets/delete", {
 		payload: Schema.Struct({ names: Schema.NonEmptyArray(Schema.String) }),
 		success: StudioJob,
-		error: studioJobErrors,
 	}),
 	HttpApiEndpoint.post("setStudioSlot", "/studio/slots", {
 		payload: Schema.Struct({ slot: StudioSlot, preset: Schema.String }),
 		success: StudioJob,
-		error: studioJobErrors,
 	}),
 	HttpApiEndpoint.get("getStudioJob", "/studio/job", {
 		success: Schema.OptionFromNullOr(StudioJob),
 	}),
 	HttpApiEndpoint.get("listStudioPresets", "/studio/presets", {
 		success: StudioPresets,
-		error: [
-			PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
-			StudioPresetsUnreadable.pipe(HttpApiSchema.status(502)),
-		],
 	}),
-	HttpApiEndpoint.get("listDriverFailures", "/studio/failures", {
+	HttpApiEndpoint.get("listFailures", "/failures", {
 		query: {
 			limit: Schema.optional(
 				Schema.NumberFromString.check(
@@ -1300,7 +953,7 @@ const StudioGroup = HttpApiGroup.make("studio").add(
 				),
 			),
 		},
-		success: Schema.Array(DriverFailureRecord),
+		success: Schema.Array(FailureRecord),
 	}),
 )
 
@@ -1310,7 +963,6 @@ const PresetBundlesGroup = HttpApiGroup.make("presetBundles").add(
 		params: { id: Schema.String },
 		query: { expires: Schema.NumberFromString, signature: Schema.String },
 		success: SlicedFileBytes,
-		error: PresetBundleNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -1320,7 +972,6 @@ const PrintFilesGroup = HttpApiGroup.make("printFiles").add(
 		params: { id: SlicedFileId },
 		query: { expires: Schema.NumberFromString, signature: Schema.String },
 		success: SlicedFileBytes,
-		error: SlicedFileNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -1329,24 +980,13 @@ const CameraVideo = Schema.Uint8Array.pipe(
 	HttpApiSchema.asUint8Array({ contentType: "multipart/x-mixed-replace" }),
 )
 
-const cameraErrors = [
-	CameraOff.pipe(HttpApiSchema.status(503)),
-	CameraBusy.pipe(HttpApiSchema.status(503)),
-	CameraAccessRefused.pipe(HttpApiSchema.status(502)),
-	CameraLost.pipe(HttpApiSchema.status(502)),
-	CameraDecoderMissing.pipe(HttpApiSchema.status(500)),
-	CameraNotSetUp.pipe(HttpApiSchema.status(404)),
-]
-
 // The pictures are fetched with the caller's own key, so the printer's access code never leaves the server.
 const CameraGroup = HttpApiGroup.make("camera").add(
 	HttpApiEndpoint.get("takeCameraStill", "/camera/still", {
 		success: PictureBytes,
-		error: cameraErrors,
 	}),
 	HttpApiEndpoint.get("watchCamera", "/camera/live", {
 		success: CameraVideo,
-		error: cameraErrors,
 	}),
 )
 
@@ -1362,7 +1002,6 @@ const AlertsGroup = HttpApiGroup.make("alerts").add(
 	HttpApiEndpoint.post("registerAlertPhone", "/alerts/phones", {
 		payload: RegisterAlertPhoneInput,
 		success: AlertPhone,
-		error: AlertsNotSetUp.pipe(HttpApiSchema.status(409)),
 	}),
 	HttpApiEndpoint.delete("removeAlertPhone", "/alerts/phones/:id", {
 		params: { id: AlertPhoneId },
@@ -1371,10 +1010,6 @@ const AlertsGroup = HttpApiGroup.make("alerts").add(
 	HttpApiEndpoint.post("sendTestAlert", "/alerts/phones/:id/test", {
 		params: { id: AlertPhoneId },
 		success: HttpApiSchema.NoContent,
-		error: [
-			AlertPhoneNotFound.pipe(HttpApiSchema.status(404)),
-			AlertsNotSetUp.pipe(HttpApiSchema.status(409)),
-		],
 	}),
 )
 
@@ -1382,18 +1017,15 @@ const CompetitorsGroup = HttpApiGroup.make("competitors").add(
 	HttpApiEndpoint.get("listCompetitorSnapshots", "/listings/:listingId/competitors", {
 		params: ListCompetitorSnapshotsInput,
 		success: Schema.Array(CompetitorSnapshot),
-		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.post("saveCompetitorSnapshot", "/listings/:listingId/competitors", {
 		params: ListCompetitorSnapshotsInput,
 		payload: SaveCompetitorSnapshotDetails,
 		success: CompetitorSnapshot,
-		error: ListingNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 	HttpApiEndpoint.delete("deleteCompetitorSnapshot", "/competitors/:id", {
 		params: DeleteCompetitorSnapshotInput,
 		success: CompetitorSnapshot,
-		error: CompetitorSnapshotNotFound.pipe(HttpApiSchema.status(404)),
 	}),
 )
 
@@ -1444,4 +1076,5 @@ export class Api extends HttpApi.make("api")
 		AssistantsGroup,
 		UpkeepGroup,
 	)
+	.middleware(FailureResponses)
 	.prefix("/api") {}

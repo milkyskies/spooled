@@ -43,6 +43,9 @@ export class PlateNotMarkedCleared extends Schema.TaggedError<PlateNotMarkedClea
 	"PlateNotMarkedCleared",
 	{},
 ) {
+	readonly category = "conflict"
+	readonly retry = "after-fix"
+
 	override get message() {
 		return "The plate is not marked cleared, so there is nothing to undo"
 	}

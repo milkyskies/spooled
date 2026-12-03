@@ -26,6 +26,7 @@ import { SpoolsToolHandlersLive, SpoolsToolkit } from "./spool-tools"
 import { StockToolHandlersLive, StockToolkit } from "./stock-tools"
 import { StudioToolHandlersLive, StudioToolkit } from "./studio-tools"
 import { TasksToolHandlersLive, TasksToolkit } from "./task-tools"
+import { currentToolMiddleware } from "./tool-failure"
 import { UpkeepToolHandlersLive, UpkeepToolkit } from "./upkeep-tools"
 import { WorkshopItemsToolHandlersLive, WorkshopItemsToolkit } from "./workshop-item-tools"
 
@@ -69,6 +70,7 @@ export const readOnlyTools: ReadonlySet<string> = new Set(
 
 export const McpToolkitsLive = Layer.mergeAll(
 	agentWriteMiddleware(readOnlyTools),
+	currentToolMiddleware,
 	McpServer.toolkit(DesignsToolkit).pipe(Layer.provide(DesignsToolHandlersLive)),
 	McpServer.toolkit(TasksToolkit).pipe(Layer.provide(TasksToolHandlersLive)),
 	McpServer.toolkit(CatalogueToolkit).pipe(Layer.provide(CatalogueToolHandlersLive)),

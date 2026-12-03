@@ -13,48 +13,42 @@ import { setDesignSizes } from "../../application/use-case/set-design-sizes"
 import { updateDesign } from "../../application/use-case/update-design"
 import { maxPictureBytes } from "../../domain/models/design-picture"
 import { Api } from "./api"
+import { httpFailure } from "./http-failure"
 import { pictureResponse, readPicture } from "./picture-body"
 
 // DbError is infrastructure-only and absent from the API contract, so each handler turns it into a defect (500) here.
 export const DesignsHandlersLive = HttpApiBuilder.group(Api, "designs", (handlers) =>
 	handlers
-		.handle("listDesigns", () => listDesigns({}).pipe(Effect.orDie))
+		.handle("listDesigns", () => listDesigns({}).pipe(Effect.mapError(httpFailure)))
 		.handle("getDesignBySlug", ({ params }) =>
-			getDesignBySlug(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			getDesignBySlug(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("createDesign", ({ payload }) =>
-			createDesign(payload).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			createDesign(payload).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("updateDesign", ({ params, payload }) =>
-			updateDesign({ ...payload, ...params }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			updateDesign({ ...payload, ...params }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getDesignPicture", ({ params }) =>
-			getDesignPicture(params).pipe(
-				Effect.map(pictureResponse),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			getDesignPicture(params).pipe(Effect.map(pictureResponse), Effect.mapError(httpFailure)),
 		)
 		.handleRaw("putDesignPicture", ({ params, request }) =>
 			readPicture(request, maxPictureBytes).pipe(
 				Effect.flatMap((bytes) => putDesignPicture({ ...params, bytes })),
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
+				Effect.mapError(httpFailure),
 			),
 		)
 		.handle("deleteDesignPicture", ({ params }) =>
-			deleteDesignPicture(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			deleteDesignPicture(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("listDesignSizes", ({ params }) =>
-			listDesignSizes(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			listDesignSizes(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("setDesignSizes", ({ params, payload }) =>
-			setDesignSizes({ ...params, ...payload }).pipe(
-				Effect.catchTag("DbError", (error) => Effect.die(error)),
-			),
+			setDesignSizes({ ...params, ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("getDesignCosts", ({ params }) =>
-			getDesignCosts(params).pipe(Effect.catchTag("DbError", (error) => Effect.die(error))),
+			getDesignCosts(params).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("listDesignCosts", () => listDesignCosts({}).pipe(Effect.orDie)),
+		.handle("listDesignCosts", () => listDesignCosts({}).pipe(Effect.mapError(httpFailure))),
 )
