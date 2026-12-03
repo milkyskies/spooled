@@ -2,9 +2,7 @@ import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
-import {
-	sendPrinterCommand,
-} from "../../application/use-case/send-printer-command"
+import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import {
 	PrinterCommand,
