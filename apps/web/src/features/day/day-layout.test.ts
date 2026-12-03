@@ -5,7 +5,14 @@ import { dayWindow, layoutBlocks, layoutPins } from "./day-layout"
 const now = new Date(2026, 10, 30, 0, 30)
 
 const entry = (id: string, minutes: number, finish: Date, dueOn?: string, late = false) =>
-	exampleQueueEntry({ id, minutes, estimatedFinishAt: finish, dueOn, late })
+	exampleQueueEntry({
+		id,
+		minutes,
+		estimatedStartAt: new Date(finish.getTime() - minutes * 60_000),
+		estimatedFinishAt: finish,
+		dueOn,
+		late,
+	})
 
 describe("dayWindow", () => {
 	it("starts at the top of the current hour and spans 48 hours", () => {
@@ -20,10 +27,39 @@ describe("layoutBlocks", () => {
 	const window = dayWindow(now)
 
 	it("places a block from its start to its estimated finish", () => {
-		const [block] = layoutBlocks([entry("a", 6 * 60, new Date(2026, 10, 30, 18, 0))], window)
+		const [block] = layoutBlocks([entry("a", 6 * 60, new Date(2026, 10, 30, 18, 0))], window, now)
 
 		expect(block?.leftPercent).toBeCloseTo(25)
 		expect(block?.widthPercent).toBeCloseTo(12.5)
+		expect(block?.donePercent).toBe(0)
+	})
+
+	it("draws the printing plate from its real start, with the part before now done", () => {
+		const evening = new Date(2026, 11, 3, 23, 42)
+		const printing = exampleQueueEntry({
+			id: "rain-cover",
+			minutes: 169,
+			status: "printing",
+			estimatedStartAt: new Date(2026, 11, 3, 21, 32),
+			estimatedFinishAt: new Date(2026, 11, 4, 0, 32),
+		})
+		const next = exampleQueueEntry({
+			id: "bell-lever",
+			minutes: 60,
+			estimatedStartAt: new Date(2026, 11, 4, 0, 32),
+			estimatedFinishAt: new Date(2026, 11, 4, 1, 32),
+		})
+		const window = dayWindow(evening, [printing, next])
+		const [drawn, after] = layoutBlocks([printing, next], window, evening)
+
+		expect(window.start).toEqual(new Date(2026, 11, 3, 21, 0))
+		expect(window.end).toEqual(new Date(2026, 11, 5, 23, 0))
+		expect(drawn?.startsAt).toEqual(new Date(2026, 11, 3, 21, 32))
+		expect(drawn?.leftPercent).toBeCloseTo((32 / (50 * 60)) * 100)
+		// 130 of the 180 minutes are printed: 2 hours 10 minutes done, 50 minutes left.
+		expect(drawn?.donePercent).toBeCloseTo((130 / 180) * 100)
+		expect(after?.startsAt).toEqual(new Date(2026, 11, 4, 0, 32))
+		expect(after?.donePercent).toBe(0)
 	})
 
 	it("cuts a block at the end of the window and drops one that starts after it", () => {
@@ -33,6 +69,7 @@ describe("layoutBlocks", () => {
 				entry("b", 60, new Date(2026, 11, 2, 3, 0)),
 			],
 			window,
+			now,
 		)
 
 		expect(blocks.map((block) => block.entry.id)).toEqual(["a"])
@@ -46,6 +83,7 @@ describe("layoutBlocks", () => {
 				entry("b", 60, new Date(2026, 10, 30, 2, 30)),
 			],
 			window,
+			now,
 		)
 
 		expect(blocks.map((block) => block.number)).toEqual([1, 2])

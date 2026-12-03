@@ -1634,7 +1634,10 @@ export interface QueuedEntry {
   readyToStart: boolean;
   /** For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate. */
   slotLines: QueuedEntrySlotLinesItem[];
+  estimatedStartAt: string;
   estimatedFinishAt: string;
+  /** True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again. */
+  fromLastReport: boolean;
   late: boolean;
   minutesUnknown: boolean;
   /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known. */

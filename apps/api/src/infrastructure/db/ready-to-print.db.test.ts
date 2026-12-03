@@ -1,5 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest"
-import { Array as Arr, Effect, Option } from "effect"
+import { Array as Arr, Effect, Layer, Option } from "effect"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { completeTask } from "../../application/use-case/complete-task"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
@@ -35,6 +35,7 @@ import {
 import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { PlateId } from "../../domain/models/plate-id"
 import type { Readiness } from "../../domain/models/readiness"
+import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -161,7 +162,10 @@ const allTicked = {
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgres", () => {
 	// The tests share one database, so they run one at a time.
-	layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
+	layer(Layer.merge(TestLive, PrinterMonitorLive), {
+		excludeTestServices: true,
+		concurrent: false,
+	})((it) => {
 		it.effect(
 			"stores the report, temperatures and nozzle, and keeps the report when it is omitted",
 			() =>

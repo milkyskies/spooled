@@ -16745,8 +16745,15 @@
 						},
 						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate."
 					},
+					"estimatedStartAt": {
+						"type": "string"
+					},
 					"estimatedFinishAt": {
 						"type": "string"
+					},
+					"fromLastReport": {
+						"type": "boolean",
+						"description": "True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again."
 					},
 					"late": {
 						"type": "boolean"
@@ -16945,7 +16952,9 @@
 					"readiness",
 					"readyToStart",
 					"slotLines",
+					"estimatedStartAt",
 					"estimatedFinishAt",
+					"fromLastReport",
 					"late",
 					"minutesUnknown",
 					"setupChanges",
