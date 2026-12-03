@@ -15,8 +15,8 @@ const readBody = async (response: Response): Promise<unknown> => {
 	return JSON.parse(text)
 }
 
-// Orval calls this for every generated request and types the result as the union of the documented responses, so the shape returned here must stay { data, status, headers }.
-export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T> => {
+// Sends the stored key and refuses the key everywhere on a 401. Callers that stream the body use this directly.
+export const authorizedFetch = async (url: string, options: RequestInit): Promise<Response> => {
 	const stored = apiKeyStore.getSnapshot()
 
 	if (stored.kind !== "present") throw new ApiKeyRefused()
@@ -31,6 +31,12 @@ export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T>
 		throw new ApiKeyRefused()
 	}
 
+	return response
+}
+
+// Orval calls this for every generated request and types the result as the union of the documented responses, so the shape returned here must stay { data, status, headers }.
+export const apiFetch = async <T>(url: string, options: RequestInit): Promise<T> => {
+	const response = await authorizedFetch(url, options)
 	const data = await readBody(response)
 
 	// biome-ignore lint/plugin: trusted wire boundary; Orval generated T from the same OpenAPI document the API serves.

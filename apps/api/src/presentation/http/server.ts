@@ -11,6 +11,7 @@ import { Api } from "./api"
 import { apiKeyAuthLive } from "./api-key-auth"
 import { AssistantsHandlersLive } from "./assistant-handlers"
 import { BedsHandlersLive } from "./bed-handlers"
+import { CameraHandlersLive } from "./camera-handlers"
 import { CompetitorsHandlersLive } from "./competitor-handlers"
 import { DesignsHandlersLive } from "./design-handlers"
 import { ExpensesHandlersLive } from "./expense-handlers"
@@ -68,6 +69,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PlateVersionsHandlersLive,
 		QueueHandlersLive,
 		PrinterHandlersLive,
+		CameraHandlersLive,
 		AlertsHandlersLive,
 		UpkeepHandlersLive,
 	]),
@@ -98,7 +100,8 @@ export const HttpServerLive = HttpRouter.serve(
 			Effect.gen(function* () {
 				const config = yield* AppConfig
 
-				return BunHttpServer.layer({ port: config.port })
+				// A camera check waits up to 15 seconds for the first picture, longer than Bun's default of 10 seconds without a byte.
+				return BunHttpServer.layer({ port: config.port, idleTimeout: 30 })
 			}),
 		),
 	),
