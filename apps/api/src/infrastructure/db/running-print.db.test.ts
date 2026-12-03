@@ -594,32 +594,34 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				}),
 			)
 
-			it.effect("gives a print that finished while the server was down no minutes", () =>
-				Effect.gen(function* () {
-					yield* workshop
+			it.effect(
+				"times a print that finished while the server was down from the report that shows its end",
+				() =>
+					Effect.gen(function* () {
+						yield* workshop
 
-					yield* server(started())
-					yield* server([connected, full({ gcodeState: "FINISH", progress: 100 })], {
-						file: fromFile,
-						after: "1 day",
-					})
-					const state = yield* stored
+						yield* server(started())
+						yield* server([connected, full({ gcodeState: "FINISH", progress: 100 })], {
+							file: fromFile,
+							after: "1 day",
+						})
+						const state = yield* stored
 
-					expect(state).toMatchObject({
-						jobs: [
-							{
-								outcome: "success",
-								needsReview: true,
-								minutes: Option.none(),
-								finishedAt: Option.none(),
-								filaments: [{ grams: 50 }],
-							},
-						],
-						running: [],
-						queue: [],
-					})
-					expect(note(state.jobs[0])).toContain("its end time is unknown")
-				}),
+						expect(state).toMatchObject({
+							jobs: [
+								{
+									outcome: "success",
+									needsReview: false,
+									minutes: Option.some(24 * 60),
+									finishedAt: Option.some(expect.any(Date)),
+									filaments: [{ grams: 50 }],
+								},
+							],
+							running: [],
+							queue: [],
+						})
+						expect(note(state.jobs[0])).not.toContain("its end time is unknown")
+					}),
 			)
 
 			it.effect.each([
@@ -638,8 +640,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						jobs: [
 							{
 								outcome: down.outcome,
-								needsReview: true,
-								minutes: Option.none(),
+								needsReview: false,
+								minutes: Option.some(0),
 								gramsEstimate: Option.some("progress"),
 								filaments: [{ grams: 20 }],
 							},
@@ -1132,19 +1134,27 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 				}),
 			)
 
+			// Only an id the run holds as Confirmed lets the finish shown after the restart time the print.
 			const reprints = [
-				{ when: "a reprint with the same id", id: "6", namedBy: "print", early: [] },
+				{
+					when: "a reprint with the same id",
+					id: "6",
+					namedBy: "print",
+					early: [],
+					timedByFinish: false,
+				},
 				{
 					when: "an id sent just before it prepares",
 					id: "7",
 					namedBy: "7",
 					early: [report({ taskId: "7" })],
+					timedByFinish: true,
 				},
 			]
 
 			it.effect.each(reprints)(
 				"records $when once, from the finish shown after a restart",
-				({ id, namedBy, early }) =>
+				({ id, namedBy, early, timedByFinish }) =>
 					Effect.gen(function* () {
 						yield* workshop
 
@@ -1152,7 +1162,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						yield* server([connected, shows(id, "FINISH")], { file: fromFile })
 						yield* server([connected, shows(id, "FINISH")], { file: fromFile })
 
-						expect(yield* outcomes).toStrictEqual(settledOnce(success(namedBy, false)))
+						expect(yield* outcomes).toStrictEqual(settledOnce(success(namedBy, timedByFinish)))
 					}),
 			)
 
