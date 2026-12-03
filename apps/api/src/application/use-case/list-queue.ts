@@ -3,6 +3,7 @@ import type { QueuedEntry } from "../../domain/models/queue-entry"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { checkEntries } from "../../domain/services/check-queue-entry"
@@ -24,6 +25,7 @@ export const listQueue = (): Effect.Effect<
 	| ReadinessServices
 	| PrinterMonitor
 	| RunningPrintRepository
+	| PrintReportRepository
 > =>
 	Effect.gen(function* () {
 		const plateRepository = yield* PlateRepository
@@ -34,7 +36,7 @@ export const listQueue = (): Effect.Effect<
 		const setups = fittedSetups(books.fitted)
 		const monitor = yield* PrinterMonitor
 		const reading = yield* monitor.latest
-		const lastPrint = yield* monitor.lastPrint
+		const lastPrint = yield* (yield* PrintReportRepository).find()
 		const running = Arr.findLast(yield* (yield* RunningPrintRepository).findAll(), (print) =>
 			Option.isNone(print.ended),
 		)
