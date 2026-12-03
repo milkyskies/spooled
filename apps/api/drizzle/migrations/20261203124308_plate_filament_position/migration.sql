@@ -1,0 +1,2 @@
+ALTER TABLE "plate_filament" ADD COLUMN "position" text;--> statement-breakpoint
+ALTER TABLE "plate_filament" ADD CONSTRAINT "plate_filament_position_check" CHECK ("position" in ('left-nozzle', 'right-nozzle'));

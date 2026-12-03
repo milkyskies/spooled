@@ -17,7 +17,7 @@ export type NewPlate = Pick<
 
 export type NewPlateOutput = Pick<PlateOutput, "productId" | "quantity" | "way">
 
-export type NewPlateFilament = Pick<PlateFilament, "grams" | "temperatures"> & {
+export type NewPlateFilament = Pick<PlateFilament, "grams" | "temperatures" | "position"> & {
 	readonly filamentId: FilamentId
 }
 

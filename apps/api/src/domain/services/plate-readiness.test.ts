@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { Bed, BedId } from "../models/bed"
 import { DesignId } from "../models/design"
-import type { Filament } from "../models/filament"
+import { type Filament, FilamentId } from "../models/filament"
 import { FilamentTestId } from "../models/filament-test"
 import { Fitted, FittedBed, FittedNozzle } from "../models/fitted"
 import { Nozzle, NozzleId } from "../models/nozzle"
@@ -11,7 +11,7 @@ import { PlateId } from "../models/plate-id"
 import type { PrintTemperatures } from "../models/print-temperatures"
 import type { ReadinessCheckKind } from "../models/readiness"
 import { SpoolId } from "../models/spool"
-import { BedKey, Grams, NozzleKey, PositiveGrams, Slug } from "../models/values"
+import { BedKey, FilamentKey, Grams, NozzleKey, PositiveGrams, Slug } from "../models/values"
 import { exampleFilament } from "./example-filament"
 import { describeTests } from "./filament-tests"
 import { plateReadiness, type ReadinessBooks } from "./plate-readiness"
@@ -141,6 +141,7 @@ const uses = (fields: Partial<PlateFilament> = {}): PlateFilament => ({
 	filamentKey: tested.key,
 	grams: PositiveGrams.make(100),
 	temperatures: Option.some(temperatures),
+	position: Option.some("left-nozzle"),
 	...fields,
 })
 
@@ -401,31 +402,77 @@ describe("plateReadiness", () => {
 	})
 
 	describe("tested", () => {
-		it("fails naming each fitted side without a passed current test", () => {
-			const leftOnly = tests.filter(({ position }) => position === "left-nozzle")
-			const oneSide = exampleFilament({ ...tested, tests: leftOnly })
+		const onlyOn = (position: "left-nozzle" | "right-nozzle") =>
+			tests.filter((test) => test.position === position)
+		const testedOn = (position: "left-nozzle" | "right-nozzle", fields: Partial<Filament> = {}) =>
+			exampleFilament({ ...tested, tests: onlyOn(position), ...fields })
+		const pla = (position: "left-nozzle" | "right-nozzle") =>
+			testedOn(position, {
+				id: FilamentId.make(uuid("e1")),
+				key: FilamentKey.make("genesis-pla-white"),
+				name: "PLA white",
+			})
+		const leftAndRight = (petg: Filament, white: Filament) =>
+			[
+				plate({
+					filaments: [
+						uses({ filamentKey: petg.key, position: Option.some("left-nozzle") }),
+						uses({ filamentKey: white.key, position: Option.some("right-nozzle") }),
+					],
+				}),
+				books({
+					filaments: new Map([
+						[petg.key, petg],
+						[white.key, white],
+					]),
+				}),
+			] as const
+
+		it("passes when each filament is tested on the nozzle it prints from", () => {
+			expect(
+				checkOf("tested", ...leftAndRight(testedOn("left-nozzle"), pla("right-nozzle"))),
+			).toStrictEqual(passes)
+		})
+
+		it("fails naming the nozzle a filament prints from without a passed current test", () => {
 			const outdated = exampleFilament({
 				...tested,
 				tests: tests.map((test) => ({ ...test, current: false })),
 			})
 
-			expect(checkOf("tested", plate(), books({}, oneSide))).toStrictEqual(
-				fails("PETG white is not tested on the right nozzle with Textured."),
-			)
+			expect(
+				checkOf("tested", ...leftAndRight(testedOn("left-nozzle"), pla("left-nozzle"))),
+			).toStrictEqual(fails("PLA white is not tested on the right nozzle with Textured."))
 			expect(checkOf("tested", plate(), books({}, outdated))).toStrictEqual(
-				fails("PETG white is not tested on the left and right nozzles with Textured."),
+				fails("PETG white is not tested on the left nozzle with Textured."),
 			)
 		})
 
-		it("is unknown while the setup is not fully known", () => {
-			const unfitted = books({ fitted: fittedWith({ bed: Option.none() }) })
-			const oneSide = books({
+		it("neither passes nor fails a plate on a test of the nozzle it does not print from", () => {
+			expect(checkOf("tested", plate(), books({}, testedOn("right-nozzle")))).toStrictEqual(
+				fails("PETG white is not tested on the left nozzle with Textured."),
+			)
+			expect(checkOf("tested", plate(), books({}, testedOn("left-nozzle")))).toStrictEqual(passes)
+		})
+
+		it("is unknown when the slice did not say which nozzle a filament prints from", () => {
+			expect(
+				checkOf("tested", plate({ filaments: [uses({ position: Option.none() })] })),
+			).toStrictEqual(isUnknown("Which nozzle PETG white prints from is not known."))
+		})
+
+		it("is unknown only while what is fitted for the nozzle in use is not known", () => {
+			const noBed = books({ fitted: fittedWith({ bed: Option.none() }) })
+			const noRight = books({
 				fitted: fittedWith({ right: side("right-nozzle", Option.none()) }),
 			})
-			const detail = "What is fitted is not fully known, so not every test can be checked."
+			const noLeft = books({ fitted: fittedWith({ left: side("left-nozzle", Option.none()) }) })
+			const detail =
+				"What is fitted is not fully known, so the test of PETG white on the left nozzle cannot be checked."
 
-			expect(checkOf("tested", plate(), unfitted)).toStrictEqual(isUnknown(detail))
-			expect(checkOf("tested", plate(), oneSide)).toStrictEqual(isUnknown(detail))
+			expect(checkOf("tested", plate(), noBed)).toStrictEqual(isUnknown(detail))
+			expect(checkOf("tested", plate(), noLeft)).toStrictEqual(isUnknown(detail))
+			expect(checkOf("tested", plate(), noRight)).toStrictEqual(passes)
 		})
 
 		it("is unknown when no filament is listed", () => {

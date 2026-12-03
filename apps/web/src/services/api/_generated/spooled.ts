@@ -1800,6 +1800,14 @@ export type PlateRecordFilamentsItemTemperatures = {
   bedC: number | null;
 } | null;
 
+export type PlateRecordFilamentsItemPosition = typeof PlateRecordFilamentsItemPosition[keyof typeof PlateRecordFilamentsItemPosition] | null;
+
+
+export const PlateRecordFilamentsItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
 export type PlateRecordFilamentsItem = {
   /**
      * @maxLength 100
@@ -1812,6 +1820,7 @@ export type PlateRecordFilamentsItem = {
      */
   grams: number;
   temperatures: PlateRecordFilamentsItemTemperatures;
+  position: PlateRecordFilamentsItemPosition;
 };
 
 export interface PlateRecord {
@@ -2033,6 +2042,14 @@ export type ListedPlateFilamentsItemTemperatures = {
   bedC: number | null;
 } | null;
 
+export type ListedPlateFilamentsItemPosition = typeof ListedPlateFilamentsItemPosition[keyof typeof ListedPlateFilamentsItemPosition] | null;
+
+
+export const ListedPlateFilamentsItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
 export type ListedPlateFilamentsItem = {
   /**
      * @maxLength 100
@@ -2045,6 +2062,7 @@ export type ListedPlateFilamentsItem = {
      */
   grams: number;
   temperatures: ListedPlateFilamentsItemTemperatures;
+  position: ListedPlateFilamentsItemPosition;
 };
 
 /**
@@ -8140,6 +8158,14 @@ export type PlatesCreatePlateBodyFilamentsItemTemperatures = {
   bedC: number | null;
 } | null;
 
+export type PlatesCreatePlateBodyFilamentsItemPosition = typeof PlatesCreatePlateBodyFilamentsItemPosition[keyof typeof PlatesCreatePlateBodyFilamentsItemPosition] | null;
+
+
+export const PlatesCreatePlateBodyFilamentsItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
 export type PlatesCreatePlateBodyFilamentsItem = {
   /**
      * The key of a recorded filament.
@@ -8154,6 +8180,7 @@ export type PlatesCreatePlateBodyFilamentsItem = {
      */
   grams: number;
   temperatures?: PlatesCreatePlateBodyFilamentsItemTemperatures;
+  position?: PlatesCreatePlateBodyFilamentsItemPosition;
 };
 
 export type PlatesCreatePlateBodySlice = {
@@ -8249,6 +8276,14 @@ export type PlatesUpdatePlateBodyFilamentsItemTemperatures = {
   bedC: number | null;
 } | null;
 
+export type PlatesUpdatePlateBodyFilamentsItemPosition = typeof PlatesUpdatePlateBodyFilamentsItemPosition[keyof typeof PlatesUpdatePlateBodyFilamentsItemPosition] | null;
+
+
+export const PlatesUpdatePlateBodyFilamentsItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
 export type PlatesUpdatePlateBodyFilamentsItem = {
   /**
      * The key of a recorded filament.
@@ -8263,6 +8298,7 @@ export type PlatesUpdatePlateBodyFilamentsItem = {
      */
   grams: number;
   temperatures?: PlatesUpdatePlateBodyFilamentsItemTemperatures;
+  position?: PlatesUpdatePlateBodyFilamentsItemPosition;
 };
 
 export type PlatesUpdatePlateBodySlice = {

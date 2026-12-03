@@ -1,6 +1,7 @@
 import { Option } from "effect"
 import type { Filament } from "../models/filament"
 import type { Fitted } from "../models/fitted"
+import type { NozzlePosition } from "../models/fitted-position"
 import type { PlateFilament, PlateRecord } from "../models/plate"
 import type { PrintPurpose } from "../models/print-job"
 import type { SetupChange } from "../models/print-setup"
@@ -10,7 +11,7 @@ import type { Readiness, ReadinessCheck, ReadinessCheckKind } from "../models/re
 import type { ListedSpool } from "../models/spool"
 import type { Task } from "../models/task"
 import { currentSetup, fittedSetups, setupChanges } from "./current-setup"
-import { filamentWarnings } from "./filament-warnings"
+import { isTestedOn } from "./filament-tests"
 import { SliceState, sliceState } from "./slice-state"
 
 // Everything but the plate that decides whether it is ready.
@@ -75,14 +76,14 @@ const sliceFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray
 		Current: () => [],
 	})
 
+const sideOf = (position: NozzlePosition): string => (position === "left-nozzle" ? "left" : "right")
+
 const describeChange = (change: SetupChange): string => {
 	if (change.position === "bed") {
 		return `Change the build plate from ${change.fittedBedType} to ${change.neededBedType}.`
 	}
 
-	const side = change.position === "left-nozzle" ? "left" : "right"
-
-	return `Change the ${side} nozzle from ${change.fittedDiameterMm} mm to ${change.neededDiameterMm} mm.`
+	return `Change the ${sideOf(change.position)} nozzle from ${change.fittedDiameterMm} mm to ${change.neededDiameterMm} mm.`
 }
 
 const setupFindings = (plate: PlateRecord, { fitted }: ReadinessBooks): ReadonlyArray<Finding> => {
@@ -160,31 +161,30 @@ const spoolFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray
 		return [fail(`No spool of ${filament.name} holds the ${grams} g the plate uses. ${most}`)]
 	})
 
+// Only the nozzle a filament prints from on this plate needs its test, with the build plate that is on.
 const testFindings = (plate: PlateRecord, books: ReadinessBooks): ReadonlyArray<Finding> => {
-	if (plate.filaments.length === 0) return [noFilaments]
-
 	const setups = fittedSetups(books.fitted)
-	const untested = filamentWarnings(plate, books.filaments, setups).flatMap(
-		({ filamentName, untestedOn }) => {
-			const [first] = untestedOn
 
-			if (first === undefined) return []
+	return eachFilament(plate, books, ({ position }, filament) => {
+		if (Option.isNone(position)) {
+			return [unknown(`Which nozzle ${filament.name} prints from is not known.`)]
+		}
 
-			const sides = untestedOn
-				.map(({ position }) => (position === "left-nozzle" ? "left" : "right"))
-				.join(" and ")
-			const noun = untestedOn.length === 1 ? "nozzle" : "nozzles"
+		const side = sideOf(position.value)
+		const setup = setups.find((fitted) => fitted.position === position.value)
 
-			return [fail(`${filamentName} is not tested on the ${sides} ${noun} with ${first.bedName}.`)]
-		},
-	)
-	// A setup is listed for each side whose nozzle is known along with the build plate.
-	const unchecked =
-		setups.length < 2
-			? [unknown("What is fitted is not fully known, so not every test can be checked.")]
-			: []
+		if (setup === undefined) {
+			return [
+				unknown(
+					`What is fitted is not fully known, so the test of ${filament.name} on the ${side} nozzle cannot be checked.`,
+				),
+			]
+		}
 
-	return [...untested, ...unchecked]
+		if (isTestedOn(filament, setup)) return []
+
+		return [fail(`${filament.name} is not tested on the ${side} nozzle with ${setup.bedName}.`)]
+	})
 }
 
 const asSentence = (text: string): string => (/[.!?。！？]$/u.test(text) ? text : `${text}.`)

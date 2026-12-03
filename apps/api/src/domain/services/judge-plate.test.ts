@@ -24,6 +24,7 @@ const plate = (changes: Partial<PlateRecord> = {}) =>
 				filamentKey: FilamentKey.make("elegoo-petg-black"),
 				grams: PositiveGrams.make(53.22),
 				temperatures: Option.none(),
+				position: Option.none(),
 			},
 		],
 		slice: Option.some({ current: true, changed: [], checkedAt: at(0) }),
