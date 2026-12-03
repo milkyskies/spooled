@@ -1,5 +1,9 @@
 #!/bin/sh
 # Answers `cua-driver call <tool> <json> --raw --compact` with output saved from cua-driver 2026-12-03, so the CLI adapter's parsing is tested without macOS.
+# The daemon counts as running, so the adapter never starts CuaDriver.app.
+if [ "$1" = status ]; then
+	exit 0
+fi
 tool="$2"
 case "$tool" in
 list_apps)
@@ -13,6 +17,9 @@ get_window_state)
 	;;
 get_config)
 	printf '%s\n' '{"content":[{"text":"✅ {\n  \"capture_mode\" : \"ax\",\n  \"max_image_dimension\" : 1568\n}","type":"text"}]}'
+	;;
+check_permissions)
+	printf '%s\n' '{"content":[{"text":"✅ Accessibility: granted.\n✅ Screen Recording: granted.","type":"text"}]}'
 	;;
 click)
 	printf '%s\n' '{"content":[{"type":"text","text":"No cached AX state for pid 41756 window 30934. Call get_window_state first."}],"isError":true}'

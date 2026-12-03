@@ -31,11 +31,24 @@ The Studio driver presses buttons in a running, signed-in Bambu Studio on reques
 
 The agent runs in the logged-in session, because cua-driver needs the session's window server. The driver cannot answer while the Mac sleeps.
 
+### Permissions under launchd
+
+macOS checks Accessibility and Screen Recording against the program that started a process. From a terminal that is the terminal app, which usually holds both grants. Under the launchd agent it is `bun`, which holds neither, so a driver that works from a terminal can see no Studio windows at all under launchd.
+
+- cua-driver: the driver starts cua-driver's daemon with `open -n -g -a CuaDriver --args serve` before its first call, and again whenever `cua-driver status` says the daemon is gone. The daemon runs as `CuaDriver.app`, so the grants from step 1 of "Run it" apply and bun needs none for cua-driver.
+- System Events: the preset menus and the preset manager's checkboxes go through `osascript` and System Events, which macOS charges to `bun`. Grant `bun` Accessibility once:
+  1. Open System Settings → Privacy & Security → Accessibility.
+  2. Click +, press Command-Shift-G, and enter the path of `bun`, such as `~/.bun/bin/bun`. Click Open.
+  3. Switch `bun` on.
+  4. The first preset command may ask on the Mac's screen to let `bun` control System Events. Click Allow. If it was refused before, switch on System Events under System Settings → Privacy & Security → Automation → bun.
+
+A missing grant fails with `PermissionMissing`. Its `message` names the program and the permission, and its `fix` gives the click path above. `GET /health` reports it in `failure` and the log records it.
+
 ## HTTP
 
 Every request carries `Authorization: Bearer <STUDIO_DRIVER_TOKEN>`. A missing or wrong token gets 401.
 
-- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots }, camera: "stopped" | "playing" | "unknown" }`.
+- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots }, camera: "stopped" | "playing" | "unknown", failure }`. `failure` is null when every step of the check worked. Otherwise it is the failure below that stopped the check, such as `PermissionMissing` or a Device tab the driver could not open, and `signedIn: false` then means unknown, not signed out. The driver logs the same failure.
 - `POST /commands` with `{ kind: "pause" | "resume" | "stop" }` answers 202 `{ id }`. A second command while one runs gets 409 `{ reason }`. A missing Studio, or a Device tab the driver cannot open, gets 503 `{ reason }`.
 - `POST /commands` with `{ kind: "print-prepare", fileUrl, plate }` downloads the sliced `.3mf` from `fileUrl`, opens it in Studio, and opens the Send print job dialog for that plate on talos. It stops there. `plate` counts from 1.
 - `POST /commands` with `{ kind: "print-send", prepareId }` presses Send in that open dialog. `{ kind: "print-cancel", prepareId }` closes the dialog and sends nothing. Both get 503 when Studio is missing, and 409 like any other command.
@@ -69,6 +82,7 @@ Every failed command answers `{ state: "failed", error: { kind, message, retry, 
 | `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                                                                                         |
 | `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                                                                                                      |
 | `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.                                                                              |
+| `PermissionMissing` | after-fix | macOS refused CuaDriver or `bun` a privacy permission. `fix` names the app and the System Settings pane; "Permissions under launchd" has the clicks.             |
 
 spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
 
@@ -111,7 +125,7 @@ Only the printer's report proves the slot changed. spooled waits up to 20 second
 
 ## Self-check
 
-`pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when Studio or any control is missing or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
+`pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when the check fails, Studio or any control is missing, or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
 
 `presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
 

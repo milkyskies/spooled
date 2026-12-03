@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option } from "effect"
 import type { Command } from "../../domain/models/command"
+import { permissionMissing } from "../../domain/models/failure"
 import {
 	cameraPlayingShot,
 	cameraStoppedShot,
@@ -210,6 +211,7 @@ describe("the self-check", () => {
 					slots: "missing",
 				},
 				camera: "stopped",
+				failure: Option.none(),
 			})
 			expect(studio.presses).toEqual([])
 		}),
@@ -223,6 +225,43 @@ describe("the self-check", () => {
 
 			expect(health.studio).toBe("missing")
 			expect(health.camera).toBe("unknown")
+			expect(health.failure).toEqual(Option.none())
+		}),
+	)
+
+	it.live("reports a missing permission instead of a signed-out Studio", () =>
+		Effect.gen(function* () {
+			const denied = permissionMissing("macOS has not given CuaDriver Screen Recording", "Grant it")
+			const studio = makeFakeStudio({ accessDenied: Option.some(denied) })
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(studio)))
+
+			expect(health.studio).toBe("running")
+			expect(health.signedIn).toBe(false)
+			expect(health.failure).toEqual(
+				Option.some({
+					kind: "PermissionMissing",
+					message: "macOS has not given CuaDriver Screen Recording",
+					retry: "after-fix",
+					fix: "Grant it",
+				}),
+			)
+		}),
+	)
+
+	it.live("reports why it could not open the Device tab", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({ driverFails: Option.some("no windows") })
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(studio)))
+
+			expect(health.signedIn).toBe(false)
+			expect(health.failure).toEqual(
+				Option.some(
+					expect.objectContaining({
+						kind: "DriverCrashed",
+						detail: { cuaDriver: "no windows" },
+					}),
+				),
+			)
 		}),
 	)
 })

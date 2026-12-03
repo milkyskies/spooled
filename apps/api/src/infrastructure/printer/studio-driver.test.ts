@@ -142,6 +142,7 @@ describe("the Studio driver", () => {
 		"BadRequest",
 		"FileUnavailable",
 		"DriverCrashed",
+		"PermissionMissing",
 	] as const
 
 	for (const kind of driverKinds) {

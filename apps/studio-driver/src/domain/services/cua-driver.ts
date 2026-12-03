@@ -1,8 +1,12 @@
 import { Context, Data, type Effect, type Option } from "effect"
+import type { PermissionMissing } from "../models/failure"
 import type { StudioWindow } from "../models/studio-window"
 import type { TextLine } from "./screen-text"
 
 export class DriverError extends Data.TaggedError("DriverError")<{ readonly reason: string }> {}
+
+// What a call into macOS can fail with: cua-driver or a script broke, or macOS refused a privacy permission the owner has to grant.
+export type DriverFault = DriverError | PermissionMissing
 
 export type Screenshot = {
 	readonly png: Uint8Array
@@ -14,6 +18,8 @@ export type Screenshot = {
 export class CuaDriver extends Context.Service<
 	CuaDriver,
 	{
+		// Fails with PermissionMissing when cua-driver cannot read or drive other apps, which otherwise shows up only as empty windows.
+		readonly checkAccess: Effect.Effect<void, DriverFault>
 		readonly findRunningApp: (bundleId: string) => Effect.Effect<Option.Option<number>, DriverError>
 		readonly listWindows: (pid: number) => Effect.Effect<ReadonlyArray<StudioWindow>, DriverError>
 		readonly windowTree: (pid: number, windowId: number) => Effect.Effect<string, DriverError>
