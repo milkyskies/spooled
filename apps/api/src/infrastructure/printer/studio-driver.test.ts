@@ -230,4 +230,32 @@ describe("the Studio driver", () => {
 			)
 		}),
 	)
+	it.effect("reads the comparison of presets with Studio's user folder", () =>
+		Effect.gen(function* () {
+			const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+			const comparison = {
+				missing: ["ASA grey"],
+				differing: [{ name: "PETG black", keys: ["nozzle_temperature"] }],
+			}
+			const answer = yield* PrinterControl.use((control) =>
+				control.comparePresets([{ name: "PETG black", settings: {} }]),
+			).pipe(Effect.provide(driverWith(answering(seen, 200, comparison))))
+
+			expect(answer).toStrictEqual(comparison)
+			expect((yield* Ref.get(seen)).map(({ url }) => url)).toStrictEqual([
+				"http://studio-mac:4870/presets/compare",
+			])
+		}),
+	)
+
+	it.effect("says the Mac is not reachable when its health check cannot be made", () =>
+		Effect.gen(function* () {
+			const error = yield* PrinterControl.use((control) => control.reachable).pipe(
+				Effect.provide(driverWith(unreachable)),
+				Effect.flip,
+			)
+
+			expect(error.failure.kind).toBe("DriverUnreachable")
+		}),
+	)
 })

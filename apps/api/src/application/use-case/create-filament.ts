@@ -18,6 +18,7 @@ import { FilamentRepository } from "../../domain/repositories/filament-repositor
 import { Transactor } from "../../domain/repositories/transactor"
 import { temperatureOutsideLimits } from "../../domain/services/filament-limits"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { requestPresetSync } from "../../domain/services/preset-sync"
 import { studioIdOf } from "../../domain/services/studio-filament"
 import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
@@ -99,6 +100,8 @@ export const createFilament = (
 		if (Option.isNone(inserted)) {
 			return yield* new DuplicateFilamentKey({ key: input.key })
 		}
+
+		yield* requestPresetSync("filament-changed")
 
 		return inserted.value
 	}).pipe(Effect.withSpan("createFilament", { attributes: { "filament.key": input.key } }))

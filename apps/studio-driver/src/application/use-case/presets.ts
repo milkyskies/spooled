@@ -9,7 +9,11 @@ import {
 	notConfirmed,
 	selectionMismatch,
 } from "../../domain/models/failure"
-import { PresetNotFound } from "../../domain/models/preset"
+import {
+	type PresetComparison,
+	PresetNotFound,
+	type PresetsToCompare,
+} from "../../domain/models/preset"
 import { findOtherDialogs, type StudioWindow } from "../../domain/models/studio-window"
 import { AppControls, type Checkbox } from "../../domain/services/app-controls"
 import { DriverTiming } from "../../domain/services/driver-timing"
@@ -430,6 +434,18 @@ export const heldPresets = PresetFiles.use((files) => files.userPresets).pipe(
 		})),
 	})),
 )
+
+// Studio's user folder against the presets spooled would import, judged as an import is checked afterwards, so a preset Studio rewrote in its own way still matches.
+export const comparePresets = ({ presets }: PresetsToCompare) =>
+	PresetFiles.use((files) => files.userPresets).pipe(
+		Effect.map((saved): PresetComparison => {
+			const check = checkImport(presets, saved)
+
+			if (check.kind === "matches") return { missing: [], differing: [] }
+
+			return { missing: check.missing, differing: check.differing }
+		}),
+	)
 
 export const systemPreset = (name: string) =>
 	PresetFiles.use((files) => files.systemPreset(name)).pipe(

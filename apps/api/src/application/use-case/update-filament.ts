@@ -15,6 +15,7 @@ import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { temperatureOutsideLimits } from "../../domain/services/filament-limits"
+import { requestPresetSync } from "../../domain/services/preset-sync"
 import { FilamentBedSettingsInput, FilamentNozzleSettingsInput } from "./filament-inputs"
 
 export const UpdateFilamentChanges = Schema.Struct({
@@ -102,6 +103,9 @@ export const updateFilament = (
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
+		const updated = yield* transactor.run(store(input))
 
-		return yield* transactor.run(store(input))
+		yield* requestPresetSync("filament-changed")
+
+		return updated
 	}).pipe(Effect.withSpan("updateFilament", { attributes: { "filament.key": input.key } }))

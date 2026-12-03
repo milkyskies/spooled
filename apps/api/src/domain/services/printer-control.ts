@@ -35,6 +35,18 @@ export type SystemPreset = {
 	readonly settings: Readonly<Record<string, unknown>>
 }
 
+// A preset as spooled would import it, by the name Studio shows.
+export type PresetToCompare = {
+	readonly name: string
+	readonly settings: Readonly<Record<string, unknown>>
+}
+
+// What Studio's user folder lacks of the presets compared, or holds with other settings, by preset and key.
+export type PresetComparison = {
+	readonly missing: ReadonlyArray<string>
+	readonly differing: ReadonlyArray<{ readonly name: string; readonly keys: ReadonlyArray<string> }>
+}
+
 // The way a command reaches the printer. The Studio driver clicks Bambu Studio's own buttons, because the printer obeys only commands that Bambu's software signs.
 export class PrinterControl extends Context.Service<
 	PrinterControl,
@@ -44,6 +56,12 @@ export class PrinterControl extends Context.Service<
 		readonly send: (command: DriverCommand) => Effect.Effect<string, DriverFailed>
 		readonly progress: (id: string) => Effect.Effect<DriverProgress, DriverFailed>
 		readonly heldPresets: Effect.Effect<ReadonlyArray<HeldPreset>, DriverFailed>
+		// Reads Studio's user folder only, so it needs neither Studio's window nor the driver's command slot.
+		readonly comparePresets: (
+			presets: ReadonlyArray<PresetToCompare>,
+		) => Effect.Effect<PresetComparison, DriverFailed>
+		// Succeeds when the driver answers at all, whatever state Studio is in.
+		readonly reachable: Effect.Effect<void, DriverFailed>
 		// None when Studio has no system preset of that name.
 		readonly systemPreset: (
 			name: string,
@@ -67,5 +85,7 @@ export const PrinterControlOff = Layer.succeed(PrinterControl, {
 	send: () => notSetUp,
 	progress: () => notSetUp,
 	heldPresets: notSetUp,
+	comparePresets: () => notSetUp,
+	reachable: notSetUp,
 	systemPreset: () => notSetUp,
 })
