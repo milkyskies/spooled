@@ -28,6 +28,7 @@ import type { QueueRepository } from "../../domain/repositories/queue-repository
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import type { FileLinks } from "../../domain/services/file-links"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import type { PrintStarts } from "../../domain/services/print-starts"
@@ -49,7 +50,7 @@ const commandFailures = Schema.Union([
 ])
 
 const commandResult =
-	"Commands go through Bambu Studio on the owner's Mac. The result is the command, pending until a printer report shows the effect. Read GetPrinterCommand a few seconds later: confirmed means the printer's report shows it, failed carries the reason, and a command no report confirms fails after 20 seconds with \"Studio didn't get the command through\". One command waits at a time."
+	"Commands go through Bambu Studio on the owner's Mac. The result is the command, pending until a printer report shows the effect. Read GetPrinterCommand a few seconds later: confirmed means the printer's report shows it, and failed carries error: { kind, message, retry, fix, detail }. Send it again only when retry is safe; after-fix means do what fix says first, and never means do not repeat it. A command no report confirms fails after 20 seconds with kind NotConfirmed and \"Studio didn't get the command through\". One command waits at a time. ListDriverFailures shows every failure kept."
 
 const PausePrintTool = Tool.make("PausePrint", {
 	description: `Pause the running print. Refused unless the printer reports a print running. ${commandResult}`,
@@ -71,7 +72,7 @@ const StopPrintTool = Tool.make("StopPrint", {
 
 const StartPrintTool = Tool.make("StartPrint", {
 	description:
-		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries the reason, such as "The printer did not start" when no report shows it within 60 seconds of Send.',
+		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries error: { kind, message, retry, fix, detail }, such as kind NotConfirmed with "The printer did not start" when no report shows it within 60 seconds of Send. Start again only when retry is safe.',
 	parameters: Schema.Struct({ queueEntryId: QueueEntryId }),
 	success: PrintStart,
 	failure: Schema.Union([PrinterControlNotSetUp, PrintStartRefused, QueueEntryNotFound]),
@@ -79,7 +80,7 @@ const StartPrintTool = Tool.make("StartPrint", {
 
 const GetPrintStartTool = Tool.make("GetPrintStart", {
 	description:
-		"Read the latest print start since the server started: preparing, starting, started, or failed with a reason and, when Studio's slots differed from spooled's, each mismatch. Null when no start was asked for.",
+		"Read the latest print start since the server started: preparing, starting, started, or failed with error: { kind, message, retry, fix, detail } and, when Studio's slots differed from spooled's, each mismatch. Null when no start was asked for.",
 	success: Schema.OptionFromNullOr(PrintStart),
 }).annotate(Tool.Readonly, true)
 
@@ -91,7 +92,7 @@ const GetPlateClearanceTool = Tool.make("GetPlateClearance", {
 
 const GetPrinterCommandTool = Tool.make("GetPrinterCommand", {
 	description:
-		"Read whether printer control is set up and the latest command sent since the server started, with its state: pending, confirmed or failed with a reason.",
+		"Read whether printer control is set up and the latest command sent since the server started, with its state: pending, confirmed or failed with error: { kind, message, retry, fix, detail }.",
 	success: PrinterControlStatus,
 }).annotate(Tool.Readonly, true)
 
@@ -118,6 +119,7 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			| FilamentRepository
 			| PrinterErrorTexts
 			| PrinterControl
+			| DriverFailureLog
 			| PrinterCommands
 			| IdGenerator
 			| PrintStarts

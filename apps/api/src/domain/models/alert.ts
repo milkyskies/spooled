@@ -55,6 +55,8 @@ export const AlertSubject = Schema.TaggedUnion({
 		limit: Schema.Int,
 		minutes: Schema.Int,
 	},
+	// The Studio driver could not find a control by its label, which means a Studio update moved or renamed it.
+	StudioControlMissing: { message: Schema.String },
 	// Everything that was held through quiet hours.
 	Summary: { alerts: Schema.Array(AlertMessage) },
 	Test: { phoneId: AlertPhoneId },

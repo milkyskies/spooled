@@ -1,7 +1,14 @@
-import { DateTime, Effect, Option, Schedule } from "effect"
+import { DateTime, Effect, Option } from "effect"
+import {
+	DriverFailed,
+	type DriverFailure,
+	driverCrashed,
+	notConfirmed,
+} from "../../domain/models/driver-failure"
 import { PrintStart, PrintStartRefused } from "../../domain/models/print-start"
 import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
+import { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import {
@@ -11,8 +18,13 @@ import {
 	startRefusal,
 } from "../../domain/services/print-start-checks"
 import { PrintStarts } from "../../domain/services/print-starts"
-import { type DriverCommand, PrinterControl } from "../../domain/services/printer-control"
+import {
+	type DriverCommand,
+	DriverProgress,
+	PrinterControl,
+} from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
+import { runOnDriver } from "./run-on-driver"
 import { commandWindow, notThrough } from "./send-printer-command"
 
 // Studio downloads the file, opens it and slices nothing, which takes longer than a button press.
@@ -25,27 +37,24 @@ export const didNotStart = "The printer did not start"
 
 export const slotsDiffer = "Studio's slots differ from spooled's"
 
-const driverPoll = "1 second"
+// After Send the job may already be on the printer, so a start that no report confirmed must not be repeated blindly.
+const readPrinterFirst =
+	"The job may have reached the printer. Read the printer's state in spooled before starting the run again"
 
-// A check that cannot reach the driver is tried again until the caller's time runs out.
-const runOnDriver = (command: DriverCommand) =>
-	Effect.gen(function* () {
-		const control = yield* PrinterControl
-		const id = yield* control.send(command)
+const didNotStartFailure = notConfirmed(didNotStart, "never", readPrinterFirst).failure
 
-		return yield* control.progress(id).pipe(
-			Effect.retry(Schedule.spaced(driverPoll)),
-			Effect.repeat({
-				schedule: Schedule.spaced(driverPoll),
-				while: (reached) => reached._tag === "Running",
-			}),
-		)
-	})
-
-const fail = (id: string, reason: string, mismatches: ReadonlyArray<string> = []) =>
+const fail = (
+	id: string,
+	command: DriverCommand,
+	failure: DriverFailure,
+	mismatches: ReadonlyArray<string> = [],
+) =>
 	Effect.gen(function* () {
 		const starts = yield* PrintStarts
+		const log = yield* DriverFailureLog
 		const settledAt = yield* DateTime.nowAsDate
+
+		yield* log.record(command, failure)
 
 		yield* starts.update(
 			id,
@@ -53,7 +62,7 @@ const fail = (id: string, reason: string, mismatches: ReadonlyArray<string> = []
 				new PrintStart({
 					...current,
 					state: "failed",
-					reason: Option.some(reason),
+					error: Option.some(failure),
 					mismatches,
 					settledAt: Option.some(settledAt),
 				}),
@@ -78,49 +87,87 @@ const cancel = (prepareId: string) =>
 		Effect.ignore,
 	)
 
-const awaitPrinter = (id: string) =>
+const awaitPrinter = (id: string, send: DriverCommand) =>
 	Effect.gen(function* () {
 		const starts = yield* PrintStarts
 
 		yield* starts.update(id, (current) => new PrintStart({ ...current, state: "starting" }))
 		yield* Effect.sleep(startWindow)
-		yield* fail(id, didNotStart)
+		yield* fail(id, send, didNotStartFailure)
 	})
 
 // Opens the file in Studio, checks the Send dialog's slots against spooled's, and presses Send only when they agree.
 const carryOut = (start: PrintStart, run: RunToStart, file: FileToStart) =>
 	Effect.gen(function* () {
-		const prepared = yield* prepare(start, file)
+		const prepareCommand: DriverCommand = { kind: "print-prepare", fileUrl: "", plate: file.plate }
+		const prepared = yield* prepare(start, file).pipe(
+			Effect.catchTag("DriverFailed", ({ failure }) =>
+				fail(start.id, prepareCommand, failure).pipe(Effect.as(Option.none())),
+			),
+		)
 
 		if (Option.isNone(prepared))
-			return yield* fail(start.id, "Studio did not open the print in time")
+			return yield* fail(
+				start.id,
+				prepareCommand,
+				notConfirmed(
+					"Studio did not open the print in time",
+					"safe",
+					"Look at Studio's window, close any dialog it shows, and start the run again",
+				).failure,
+			)
 
 		const progress = prepared.value
 
-		if (progress._tag === "Failed") return yield* fail(start.id, progress.reason)
+		if (progress._tag === "Failed") return yield* fail(start.id, prepareCommand, progress.failure)
 
-		if (progress._tag !== "Prepared") {
-			return yield* fail(start.id, "The Studio driver did not say which slots Studio chose")
-		}
+		if (progress._tag !== "Prepared")
+			return yield* fail(
+				start.id,
+				prepareCommand,
+				driverCrashed("The Studio driver did not say which slots Studio chose", {
+					answer: progress._tag,
+				}).failure,
+			)
 
 		const mismatches = mappingMismatches(run.expected, progress.mapping)
 
 		if (mismatches.length > 0) {
 			yield* cancel(progress.prepareId)
 
-			return yield* fail(start.id, slotsDiffer, mismatches)
+			return yield* fail(
+				start.id,
+				prepareCommand,
+				{
+					kind: "SlotsDiffer",
+					message: slotsDiffer,
+					retry: "after-fix",
+					fix: "Load the spools spooled expects, or tell spooled which spool each slot holds, then start the run again",
+					detail: { mismatches: mismatches.join("; ") },
+				},
+				mismatches,
+			)
 		}
 
-		const sent = yield* runOnDriver({ kind: "print-send", prepareId: progress.prepareId }).pipe(
+		const sendCommand: DriverCommand = { kind: "print-send", prepareId: progress.prepareId }
+		const sent = yield* runOnDriver(sendCommand).pipe(
 			Effect.timeoutOption(commandWindow),
+			Effect.catchTag("DriverFailed", ({ failure }) =>
+				Effect.succeed(Option.some(DriverProgress.Failed({ failure }))),
+			),
 		)
 
-		if (Option.isNone(sent)) return yield* fail(start.id, notThrough)
+		if (Option.isNone(sent))
+			return yield* fail(
+				start.id,
+				sendCommand,
+				notConfirmed(notThrough, "never", readPrinterFirst).failure,
+			)
 
-		if (sent.value._tag === "Failed") return yield* fail(start.id, sent.value.reason)
+		if (sent.value._tag === "Failed") return yield* fail(start.id, sendCommand, sent.value.failure)
 
-		yield* awaitPrinter(start.id)
-	}).pipe(Effect.catchTag("ControlRefused", ({ reason }) => fail(start.id, reason)))
+		yield* awaitPrinter(start.id, sendCommand)
+	})
 
 // Starts a queued run through Bambu Studio. The owner's Start and the assistants' tool both come here, so both pass the same checks.
 export const startPrint = (run: RunToStart) =>
@@ -155,7 +202,7 @@ export const startPrint = (run: RunToStart) =>
 			queueEntryId: run.queueEntryId,
 			plateName: checked.value.plateName,
 			state: "preparing",
-			reason: Option.none(),
+			error: Option.none(),
 			mismatches: [],
 			requestedAt: yield* DateTime.nowAsDate,
 			settledAt: Option.none(),

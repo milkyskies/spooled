@@ -13,6 +13,7 @@ export const alertKeys = {
 	humidity: (unit: string, since: Date) => `humidity:${unit}:${since.toISOString()}`,
 	lost: (firstSeenAt: Date) => `lost:${firstSeenAt.toISOString()}`,
 	upkeep: (taskId: UpkeepTaskId, since: Date) => `upkeep:${taskId}:${since.toISOString()}`,
+	studioControl: (message: string) => `studio-control:${message}`,
 	summary: (id: AlertId) => `summary:${id}`,
 	test: (id: AlertId) => `test:${id}`,
 }

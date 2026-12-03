@@ -6,9 +6,14 @@ import {
 	type HttpClientResponse,
 	type HttpClientRequest as Request,
 } from "effect/http"
+import {
+	DriverFailed,
+	DriverFailure,
+	driverCrashed,
+	driverUnreachable,
+} from "../../domain/models/driver-failure"
 import { StudioMappingRow } from "../../domain/models/print-start"
 import {
-	ControlRefused,
 	type DriverCommand,
 	DriverProgress,
 	PrinterControl,
@@ -16,51 +21,81 @@ import {
 } from "../../domain/services/printer-control"
 import { StudioDriverConfig, type StudioDriverConnection } from "../config"
 
-const unreachable = "The Mac with Bambu Studio is not reachable"
-
 // A driver that clicks takes a few seconds, but one that does not answer in this time is treated as unreachable.
 const requestTimeout = "10 seconds"
 
 const Accepted = Schema.Struct({ id: Schema.String })
-const Refusal = Schema.Struct({ reason: Schema.String })
+const Refusal = Schema.Struct({ error: DriverFailure })
 const Progress = Schema.Struct({
 	state: Schema.Literals(["running", "sent", "failed"]),
-	reason: Schema.optional(Schema.String),
+	error: Schema.optional(DriverFailure),
 	prepareId: Schema.optional(Schema.String),
 	mapping: Schema.optional(Schema.Array(StudioMappingRow)),
 })
+const HeldPresets = Schema.Struct({
+	presets: Schema.Array(
+		Schema.Struct({ name: Schema.String, filamentId: Schema.OptionFromNullOr(Schema.String) }),
+	),
+})
+const SystemPresetBody = Schema.Struct({
+	version: Schema.String,
+	settings: Schema.Record(Schema.String, Schema.Unknown),
+})
 
-const refused = (reason: string) => new ControlRefused({ reason })
-
+// A body spooled cannot read is a driver fault, never a thrown exception. The raw body goes into the failure so someone can see what the driver said.
 const bodyOf = <A>(
 	schema: Schema.Codec<A, unknown>,
 	response: HttpClientResponse.HttpClientResponse,
 ) =>
-	response.json.pipe(
-		Effect.flatMap(Schema.decodeUnknownEffect(schema)),
-		Effect.mapError(() =>
-			refused(`The Studio driver answered ${response.status} with a body spooled cannot read`),
+	response.text.pipe(
+		Effect.orElseSucceed(() => ""),
+		Effect.flatMap((raw) =>
+			Effect.try({ try: (): unknown => JSON.parse(raw), catch: () => raw }).pipe(
+				Effect.flatMap(Schema.decodeUnknownEffect(schema)),
+				Effect.mapError(() =>
+					driverCrashed(
+						`The Studio driver answered ${response.status} with a body spooled cannot read`,
+						{
+							status: String(response.status),
+							body: raw.slice(0, 2000),
+						},
+					),
+				),
+			),
 		),
-	)
-
-const reasonOf = (response: HttpClientResponse.HttpClientResponse, otherwise: string) =>
-	bodyOf(Refusal, response).pipe(
-		Effect.map(({ reason }) => reason),
-		Effect.orElseSucceed(() => otherwise),
-		Effect.flatMap((reason) => Effect.fail(refused(reason))),
 	)
 
 // A wrong token and a driver that answers nothing sensible are faults of the setup, not of Studio.
 const refusedBy = (response: HttpClientResponse.HttpClientResponse) => {
 	switch (response.status) {
 		case 401:
-			return Effect.fail(refused("The Studio driver refused spooled's token"))
+			return Effect.fail(
+				new DriverFailed({
+					failure: {
+						kind: "DriverUnreachable",
+						message: "The Studio driver refused spooled's token",
+						retry: "after-fix",
+						fix: "Set the same STUDIO_DRIVER_TOKEN on the server and in the driver's .env on the Mac",
+					},
+				}),
+			)
 		case 409:
-			return reasonOf(response, "Studio is busy with another command")
 		case 503:
-			return reasonOf(response, "Bambu Studio is not running")
+			return bodyOf(Refusal, response).pipe(
+				Effect.flatMap(({ error }) => Effect.fail(new DriverFailed({ failure: error }))),
+			)
 		default:
-			return Effect.fail(refused(`The Studio driver answered ${response.status}`))
+			return response.text.pipe(
+				Effect.orElseSucceed(() => ""),
+				Effect.flatMap((raw) =>
+					Effect.fail(
+						driverCrashed(`The Studio driver answered ${response.status}`, {
+							status: String(response.status),
+							body: raw.slice(0, 2000),
+						}),
+					),
+				),
+			)
 	}
 }
 
@@ -78,7 +113,7 @@ export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 				)
 				.pipe(
 					Effect.timeout(requestTimeout),
-					Effect.mapError(() => refused(unreachable)),
+					Effect.mapError((error) => driverUnreachable(error.message)),
 				)
 
 		return PrinterControl.of({
@@ -98,23 +133,51 @@ export const studioDriver = ({ url, token }: StudioDriverConnection) =>
 					Effect.flatMap((response) =>
 						response.status === 200 ? bodyOf(Progress, response) : refusedBy(response),
 					),
-					Effect.map(({ state, reason, prepareId, mapping }) => {
-						switch (state) {
-							case "running":
-								return DriverProgress.Running()
-							case "sent":
-								return prepareId === undefined
-									? DriverProgress.Sent()
-									: DriverProgress.Prepared({ prepareId, mapping: mapping ?? [] })
-							case "failed":
-								return DriverProgress.Failed({
-									reason: reason ?? "Studio could not press the button",
-								})
-							default: {
-								const _exhaustive: never = state
-								return _exhaustive
+					Effect.flatMap(
+						({ state, error, prepareId, mapping }): Effect.Effect<DriverProgress, DriverFailed> => {
+							switch (state) {
+								case "running":
+									return Effect.succeed(DriverProgress.Running())
+								case "sent":
+									return Effect.succeed(
+										prepareId === undefined
+											? DriverProgress.Sent()
+											: DriverProgress.Prepared({ prepareId, mapping: mapping ?? [] }),
+									)
+								case "failed":
+									return error === undefined
+										? Effect.fail(
+												driverCrashed("The Studio driver reported a failure without saying what", {
+													command: id,
+												}),
+											)
+										: Effect.succeed(DriverProgress.Failed({ failure: error }))
+								default: {
+									const _exhaustive: never = state
+									return _exhaustive
+								}
 							}
-						}
+						},
+					),
+				),
+			heldPresets: call(HttpClientRequest.get("/presets/user")).pipe(
+				Effect.flatMap((response) =>
+					response.status === 200 ? bodyOf(HeldPresets, response) : refusedBy(response),
+				),
+				Effect.map(({ presets }) => presets),
+			),
+			systemPreset: (name) =>
+				call(
+					HttpClientRequest.get("/presets/system").pipe(
+						HttpClientRequest.setUrlParam("name", name),
+					),
+				).pipe(
+					Effect.flatMap((response) => {
+						if (response.status === 404) return Effect.succeed(Option.none())
+
+						return response.status === 200
+							? bodyOf(SystemPresetBody, response).pipe(Effect.map(Option.some))
+							: refusedBy(response)
 					}),
 				),
 		})

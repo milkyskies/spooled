@@ -132,6 +132,11 @@ export const alertMessage = (subject: AlertSubject): AlertMessage =>
 			body: `${percent}% humidity for ${duration(minutes)}, above the limit of ${limit}%`,
 			path: "/",
 		}),
+		StudioControlMissing: ({ message }) => ({
+			title: "Bambu Studio changed under the driver",
+			body: `${message}. The Studio driver needs a fix before it can press this again.`,
+			path: "/",
+		}),
 		Summary: ({ alerts }) => summary(alerts),
 		Test: () => ({
 			title: "spooled test alert",

@@ -1,28 +1,50 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
+import { DriverFailed, type DriverFailure } from "../../domain/models/driver-failure"
 import { blankReading, type PrinterState } from "../../domain/models/live-printer-status"
+import type { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
 import {
-	ControlRefused,
 	DriverProgress,
 	type PrinterControl,
 	PrinterControlOff,
 } from "../../domain/services/printer-control"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { confirmPrinterCommand } from "./confirm-printer-command"
+import {
+	DriverFailureLogDiscard,
+	type LoggedFailure,
+	memoryDriverFailureLog,
+} from "./fake-driver-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { getPrinterControl } from "./get-printer-control"
-import { notThrough, sendPrinterCommand } from "./send-printer-command"
+import { notThrough, notThroughFailure, sendPrinterCommand } from "./send-printer-command"
 
 const readingOf = (state: PrinterState) =>
 	blankReading({ connected: true, state, updatedAt: Option.none() })
 
 const ids = Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("command-1") })
 
-const testLive = (control: Layer.Layer<PrinterControl>) =>
-	Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids)
+const testLive = (
+	control: Layer.Layer<PrinterControl>,
+	log: Layer.Layer<DriverFailureLog> = DriverFailureLogDiscard,
+) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log)
+
+const busy: DriverFailure = {
+	kind: "Busy",
+	message: "Another command is still running in Studio",
+	retry: "safe",
+	fix: "Wait a few seconds and send the command again",
+}
+
+const missingPause: DriverFailure = {
+	kind: "ControlMissing",
+	message: "Studio's Device page shows no Pause button",
+	retry: "never",
+	fix: "A Studio update moved or renamed this control.",
+}
 
 const printing = Effect.gen(function* () {
 	const monitor = yield* PrinterMonitor
@@ -39,13 +61,21 @@ const latest = Effect.gen(function* () {
 const withDriver = <A, E>(
 	test: (
 		driver: FakeDriver,
-	) => Effect.Effect<A, E, PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl>,
-	refusal?: Effect.Effect<never, ControlRefused>,
+	) => Effect.Effect<
+		A,
+		E,
+		PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl | DriverFailureLog
+	>,
+	refusal?: Effect.Effect<never, DriverFailed>,
+	logged?: Ref.Ref<ReadonlyArray<LoggedFailure>>,
 ) =>
 	Effect.gen(function* () {
 		const driver = yield* makeFakeDriver
+		const log = logged === undefined ? DriverFailureLogDiscard : memoryDriverFailureLog(logged)
 
-		return yield* test(driver).pipe(Effect.provide(testLive(fakePrinterControl(driver, refusal))))
+		return yield* test(driver).pipe(
+			Effect.provide(testLive(fakePrinterControl(driver, refusal), log)),
+		)
 	})
 
 describe("sending a printer command", () => {
@@ -99,26 +129,44 @@ describe("sending a printer command", () => {
 				const command = yield* latest
 
 				expect(Option.map(command, ({ state }) => state)).toStrictEqual(Option.some("failed"))
-				expect(Option.flatMap(command, ({ reason }) => reason)).toStrictEqual(
-					Option.some(notThrough),
+				expect(Option.flatMap(command, ({ error }) => error)).toStrictEqual(
+					Option.some(notThroughFailure),
 				)
+				expect(notThroughFailure).toMatchObject({
+					kind: "NotConfirmed",
+					message: notThrough,
+					retry: "safe",
+				})
 			}),
 		),
 	)
 
-	it.effect("fails at once with the driver's reason when Studio could not press the button", () =>
-		withDriver((driver) =>
+	it.effect(
+		"fails at once with the driver's failure when Studio could not press the button, and logs it",
+		() =>
 			Effect.gen(function* () {
-				yield* printing
-				yield* sendPrinterCommand({ kind: "pause" })
-				yield* Ref.set(driver.progress, DriverProgress.Failed({ reason: "Pause was not found" }))
-				yield* TestClock.adjust("1 second")
+				const logged = yield* Ref.make<ReadonlyArray<LoggedFailure>>([])
 
-				expect(Option.flatMap(yield* latest, ({ reason }) => reason)).toStrictEqual(
-					Option.some("Pause was not found"),
+				yield* withDriver(
+					(driver) =>
+						Effect.gen(function* () {
+							yield* printing
+							yield* sendPrinterCommand({ kind: "pause" })
+							yield* Ref.set(driver.progress, DriverProgress.Failed({ failure: missingPause }))
+							yield* TestClock.adjust("1 second")
+
+							expect(Option.flatMap(yield* latest, ({ error }) => error)).toStrictEqual(
+								Option.some(missingPause),
+							)
+						}),
+					undefined,
+					logged,
 				)
+
+				expect(yield* Ref.get(logged)).toStrictEqual([
+					{ command: { kind: "pause" }, failure: missingPause },
+				])
 			}),
-		),
 	)
 
 	it.effect("fails with the driver's reason when the driver refuses the command", () =>
@@ -130,13 +178,13 @@ describe("sending a printer command", () => {
 					const sent = yield* sendPrinterCommand({ kind: "pause" })
 
 					expect(sent.state).toBe("failed")
-					expect(sent.reason).toStrictEqual(Option.some("Studio is busy with another command"))
+					expect(sent.error).toStrictEqual(Option.some(busy))
 
 					const retried = yield* sendPrinterCommand({ kind: "pause" })
 
 					expect(retried.state).toBe("failed")
 				}),
-			Effect.fail(new ControlRefused({ reason: "Studio is busy with another command" })),
+			Effect.fail(new DriverFailed({ failure: busy })),
 		),
 	)
 

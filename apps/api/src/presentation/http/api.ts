@@ -108,6 +108,7 @@ import { DesignCosts } from "../../domain/models/design-costs"
 import { DesignNotFound } from "../../domain/models/design-not-found"
 import { DesignPictureNotFound } from "../../domain/models/design-picture-not-found"
 import { DesignSize } from "../../domain/models/design-size"
+import { DriverFailureRecord } from "../../domain/models/driver-failure-record"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import { DuplicateBedKey } from "../../domain/models/duplicate-bed-key"
 import { DuplicateDesignSlug } from "../../domain/models/duplicate-design-slug"
@@ -221,6 +222,15 @@ import { SpoolPurchaseChanged } from "../../domain/models/spool-purchase-changed
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StockAlreadyGone } from "../../domain/models/stock-already-gone"
 import { StudioFilament } from "../../domain/models/studio-filament"
+import {
+	PresetBundleNotFound,
+	StudioJob,
+	StudioJobRefused,
+	StudioJobWaiting,
+	StudioPresets,
+	StudioPresetsUnreadable,
+	StudioSlot,
+} from "../../domain/models/studio-job"
 import { Task, TaskId } from "../../domain/models/task"
 import { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import { TaskNotFound } from "../../domain/models/task-not-found"
@@ -1249,6 +1259,61 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 )
 
+const studioJobErrors = [
+	PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
+	StudioJobWaiting.pipe(HttpApiSchema.status(409)),
+	StudioJobRefused.pipe(HttpApiSchema.status(409)),
+]
+
+// Changes to Bambu Studio's own setup, made through the Studio driver: its user filament presets and the filament each AMS slot holds.
+const StudioGroup = HttpApiGroup.make("studio").add(
+	HttpApiEndpoint.post("importStudioPresets", "/studio/presets/import", {
+		success: StudioJob,
+		error: studioJobErrors,
+	}),
+	HttpApiEndpoint.post("deleteStudioPresets", "/studio/presets/delete", {
+		payload: Schema.Struct({ names: Schema.NonEmptyArray(Schema.String) }),
+		success: StudioJob,
+		error: studioJobErrors,
+	}),
+	HttpApiEndpoint.post("setStudioSlot", "/studio/slots", {
+		payload: Schema.Struct({ slot: StudioSlot, preset: Schema.String }),
+		success: StudioJob,
+		error: studioJobErrors,
+	}),
+	HttpApiEndpoint.get("getStudioJob", "/studio/job", {
+		success: Schema.OptionFromNullOr(StudioJob),
+	}),
+	HttpApiEndpoint.get("listStudioPresets", "/studio/presets", {
+		success: StudioPresets,
+		error: [
+			PrinterControlNotSetUp.pipe(HttpApiSchema.status(503)),
+			StudioPresetsUnreadable.pipe(HttpApiSchema.status(502)),
+		],
+	}),
+	HttpApiEndpoint.get("listDriverFailures", "/studio/failures", {
+		query: {
+			limit: Schema.optional(
+				Schema.NumberFromString.check(
+					Schema.isInt(),
+					Schema.isBetween({ minimum: 1, maximum: 200 }),
+				),
+			),
+		},
+		success: Schema.Array(DriverFailureRecord),
+	}),
+)
+
+// The Studio driver fetches the preset bundle spooled built for an import with a signed link and no key.
+const PresetBundlesGroup = HttpApiGroup.make("presetBundles").add(
+	HttpApiEndpoint.get("getPresetBundle", "/preset-bundles/:id/spooled.bbsflmt", {
+		params: { id: Schema.String },
+		query: { expires: Schema.NumberFromString, signature: Schema.String },
+		success: SlicedFileBytes,
+		error: PresetBundleNotFound.pipe(HttpApiSchema.status(404)),
+	}),
+)
+
 // The Studio driver fetches a file to print with a signed link and no key. A wrong or old signature answers as a missing file.
 const PrintFilesGroup = HttpApiGroup.make("printFiles").add(
 	HttpApiEndpoint.get("getPrintFile", "/print-files/:id", {
@@ -1371,6 +1436,8 @@ export class Api extends HttpApi.make("api")
 		QueueGroup,
 		PrinterGroup,
 		PrintFilesGroup,
+		StudioGroup,
+		PresetBundlesGroup,
 		CameraGroup,
 		AlertsGroup,
 		CompetitorsGroup,

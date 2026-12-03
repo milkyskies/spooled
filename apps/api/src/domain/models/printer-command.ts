@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { DriverFailure } from "./driver-failure"
 
 export const PrinterCommandKind = Schema.Literals(["pause", "resume", "stop"])
 export type PrinterCommandKind = typeof PrinterCommandKind.Type
@@ -14,8 +15,9 @@ export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand
 	id: Schema.String,
 	kind: PrinterCommandKind,
 	state: PrinterCommandState,
-	reason: Schema.OptionFromNullOr(Schema.String).annotate({
-		description: "Why the command failed, in words for the owner. Null unless failed.",
+	error: Schema.OptionFromNullOr(DriverFailure).annotate({
+		description:
+			"Why the command failed, whether to send it again, and what to fix first. Null unless failed.",
 	}),
 	requestedAt: Schema.Date,
 	settledAt: Schema.OptionFromNullOr(Schema.Date),

@@ -6,6 +6,7 @@ import {
 	type HttpClientRequest,
 	HttpClientResponse,
 } from "effect/http"
+import type { DriverFailure } from "../../domain/models/driver-failure"
 import { DriverProgress, PrinterControl } from "../../domain/services/printer-control"
 import { studioDriver } from "./studio-driver"
 
@@ -63,29 +64,42 @@ describe("the Studio driver", () => {
 		}),
 	)
 
-	it.effect("refuses with the driver's reason on a 409", () =>
+	it.effect("refuses with the driver's failure on a 409", () =>
 		Effect.gen(function* () {
 			const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+			const busy = {
+				kind: "Busy",
+				message: "Another command is still running in Studio",
+				retry: "safe",
+				fix: "Wait a few seconds and send the command again",
+			}
 			const error = yield* send.pipe(
 				Effect.flip,
-				Effect.provide(driverWith(answering(seen, 409, { reason: "Pause is still running" }))),
+				Effect.provide(driverWith(answering(seen, 409, { _tag: "CommandBusy", error: busy }))),
 			)
 
-			expect(error.reason).toBe("Pause is still running")
+			expect(error.failure).toStrictEqual(busy)
 		}),
 	)
 
-	it.effect("refuses with the driver's reason on a 503", () =>
+	it.effect("refuses with the driver's failure on a 503, keeping its detail", () =>
 		Effect.gen(function* () {
 			const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+			const missing = {
+				kind: "StudioMissing",
+				message: "Bambu Studio is not running",
+				retry: "after-fix",
+				fix: "Start Bambu Studio on the Mac",
+				detail: { evidence: "Studio was not running, so nothing was saved" },
+			}
 			const error = yield* send.pipe(
 				Effect.flip,
 				Effect.provide(
-					driverWith(answering(seen, 503, { reason: "The Device tab could not be opened" })),
+					driverWith(answering(seen, 503, { _tag: "StudioUnavailable", error: missing })),
 				),
 			)
 
-			expect(error.reason).toBe("The Device tab could not be opened")
+			expect(error.failure).toStrictEqual(missing)
 		}),
 	)
 
@@ -97,7 +111,11 @@ describe("the Studio driver", () => {
 				Effect.provide(driverWith(answering(seen, 401, {}))),
 			)
 
-			expect(error.reason).toBe("The Studio driver refused spooled's token")
+			expect(error.failure).toMatchObject({
+				kind: "DriverUnreachable",
+				message: "The Studio driver refused spooled's token",
+				retry: "after-fix",
+			})
 		}),
 	)
 
@@ -105,21 +123,80 @@ describe("the Studio driver", () => {
 		Effect.gen(function* () {
 			const error = yield* send.pipe(Effect.flip, Effect.provide(driverWith(unreachable)))
 
-			expect(error.reason).toBe("The Mac with Bambu Studio is not reachable")
+			expect(error.failure).toMatchObject({
+				kind: "DriverUnreachable",
+				message: "The Mac with Bambu Studio is not reachable",
+				retry: "safe",
+			})
 		}),
 	)
 
-	it.effect("reads a failed command with its reason", () =>
+	const driverKinds = [
+		"StudioMissing",
+		"Busy",
+		"DialogOpen",
+		"ControlMissing",
+		"SelectionMismatch",
+		"NotConfirmed",
+		"PrinterRefused",
+		"BadRequest",
+		"FileUnavailable",
+		"DriverCrashed",
+	] as const
+
+	for (const kind of driverKinds) {
+		it.effect(`reads a failed command of kind ${kind} unchanged`, () =>
+			Effect.gen(function* () {
+				const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+				const failure: DriverFailure = {
+					kind,
+					message: `a ${kind} failure`,
+					retry: "after-fix",
+					fix: "do the thing",
+					detail: { dialog: "the dialog's words", screenshot: "/evidence/main.png" },
+				}
+				const progress = yield* PrinterControl.use((control) => control.progress("c-7")).pipe(
+					Effect.provide(driverWith(answering(seen, 200, { state: "failed", error: failure }))),
+				)
+
+				expect(progress).toStrictEqual(DriverProgress.Failed({ failure }))
+				expect((yield* Ref.get(seen))[0]?.url).toBe("http://studio-mac:4870/commands/c-7")
+			}),
+		)
+	}
+
+	it.effect(
+		"turns a failure of a kind spooled does not know into DriverCrashed with the raw body",
+		() =>
+			Effect.gen(function* () {
+				const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
+				const body = {
+					state: "failed",
+					error: { kind: "Exploded", message: "boom", retry: "maybe" },
+				}
+				const error = yield* PrinterControl.use((control) => control.progress("c-7")).pipe(
+					Effect.flip,
+					Effect.provide(driverWith(answering(seen, 200, body))),
+				)
+
+				expect(error.failure.kind).toBe("DriverCrashed")
+				expect(error.failure.retry).toBe("never")
+				expect(error.failure.detail?.body).toBe(JSON.stringify(body))
+			}),
+	)
+
+	it.effect("turns the old reason-only shape into DriverCrashed instead of throwing", () =>
 		Effect.gen(function* () {
 			const seen = yield* Ref.make<ReadonlyArray<Seen>>([])
-			const progress = yield* PrinterControl.use((control) => control.progress("c-7")).pipe(
-				Effect.provide(
-					driverWith(answering(seen, 200, { state: "failed", reason: "Lamp was not found" })),
-				),
+			const error = yield* send.pipe(
+				Effect.flip,
+				Effect.provide(driverWith(answering(seen, 409, { reason: "Pause is still running" }))),
 			)
 
-			expect(progress).toStrictEqual(DriverProgress.Failed({ reason: "Lamp was not found" }))
-			expect((yield* Ref.get(seen))[0]?.url).toBe("http://studio-mac:4870/commands/c-7")
+			expect(error.failure).toMatchObject({
+				kind: "DriverCrashed",
+				detail: { status: "409", body: JSON.stringify({ reason: "Pause is still running" }) },
+			})
 		}),
 	)
 

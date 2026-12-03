@@ -7,6 +7,16 @@ import {
 	pickMainWindow,
 	type StudioWindow,
 } from "../../domain/models/studio-window"
+import {
+	badRequest,
+	type CommandError,
+	controlMissing,
+	dialogOpen,
+	fileUnavailable,
+	notConfirmed,
+	printerRefused,
+	studioMissing,
+} from "../../domain/models/failure"
 import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
 import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
@@ -23,7 +33,7 @@ import {
 	showsPrinter,
 } from "../../domain/services/send-dialog"
 import { readElements, studioBundleId } from "./open-device-page"
-import { clickLine, fail, listWindows, readWindow, waitFor } from "./studio-steps"
+import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
 export type PrintResult = {
 	readonly mapping: Option.Option<ReadonlyArray<SlotMapping>>
@@ -58,12 +68,12 @@ export const studioWindows = Effect.gen(function* () {
 	const driver = yield* CuaDriver
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
-	if (Option.isNone(pid)) return yield* fail("Bambu Studio is not running")
+	if (Option.isNone(pid)) return yield* studioMissing("Bambu Studio is not running")
 
 	const windows = yield* driver.listWindows(pid.value)
 	const main = pickMainWindow(windows)
 
-	if (Option.isNone(main)) return yield* fail("Bambu Studio has no main window open")
+	if (Option.isNone(main)) return yield* studioMissing("Bambu Studio has no main window open")
 
 	return { pid: pid.value, main: main.value, windows }
 })
@@ -74,8 +84,10 @@ const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWin
 		const sendDialog = findSendDialog(windows)
 
 		if (Option.isSome(sendDialog))
-			return yield* fail(
-				"Studio already shows the Send print job dialog. Send or cancel that print first",
+			return yield* dialogOpen(
+				"Studio already shows the Send print job dialog",
+				"",
+				"Send or cancel that print first",
 			)
 
 		const other = findOtherDialogs(windows, main.window_id)[0]
@@ -84,7 +96,10 @@ const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWin
 
 		const { lines } = yield* readWindow(other)
 
-		return yield* fail(`Studio already shows a dialog: ${other.title} ${dialogText(lines)}`.trim())
+		return yield* dialogOpen(
+			`Studio already shows a dialog: ${other.title}`,
+			`${other.title} ${dialogText(lines)}`.trim(),
+		)
 	})
 
 // The print button lives on Studio's Prepare and Preview tabs and is absent from the accessibility tree on the Device tab. Starting from the Device tab makes the button's appearance the sign that Studio loaded the new file and switched to Preview, and not a leftover from the project that was open before.
@@ -93,8 +108,9 @@ const leavePlater = (pid: number, main: StudioWindow) =>
 		if (Option.isNone(findPrintButton(yield* readElements(pid, main.window_id)))) return
 
 		if (!main.is_on_screen)
-			return yield* fail(
+			return yield* studioMissing(
 				"Studio's window is minimised or hidden, so the driver cannot switch it to the Device tab before loading the file",
+				"Show Studio's main window on the Mac's screen",
 			)
 
 		const driver = yield* CuaDriver
@@ -103,13 +119,14 @@ const leavePlater = (pid: number, main: StudioWindow) =>
 		const screenshot = yield* driver.screenshot(main.window_id)
 		const tab = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
 
-		if (Option.isNone(tab)) return yield* fail("The Device tab cannot be found in Studio's window")
+		if (Option.isNone(tab))
+			return yield* controlMissing("The Device tab cannot be found in Studio's window")
 
 		yield* clickLine(pid, main, tab.value, screenshot)
 		yield* Effect.sleep(timing.settle)
 
 		if (Option.isSome(findPrintButton(yield* readElements(pid, main.window_id))))
-			return yield* fail("Studio did not switch to the Device tab before loading the file")
+			return yield* notConfirmed("Studio did not switch to the Device tab before loading the file")
 	})
 
 // Answers one dialog Studio raises while it loads a file. Unsaved work is never thrown away: the unsaved project prompt is cancelled and the print fails.
@@ -126,8 +143,10 @@ const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {
 			yield* press(/^cancel$/u)
 
-			return yield* fail(
-				"Studio's open project has unsaved changes. Save or close it in Studio first; the driver does not throw work away",
+			return yield* dialogOpen(
+				"Studio's open project has unsaved changes, and the driver does not throw work away",
+				text,
+				"Save or close the open project in Studio, then start the print again",
 			)
 		}
 
@@ -139,7 +158,10 @@ const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 
 		yield* press(/^(ok|cancel|close|no)$/u)
 
-		return yield* fail(`Studio answered: ${`${dialog.title} ${text}`.trim()}`)
+		return yield* dialogOpen(
+			`Studio answered while loading the file: ${dialog.title}`,
+			`${dialog.title} ${text}`.trim(),
+		)
 	})
 
 const loadStep = (pid: number, main: StudioWindow) =>
@@ -163,15 +185,21 @@ const pressPrintPlate = (pid: number, main: StudioWindow, button: AxElement) =>
 		)
 
 		if (label.trim().toLowerCase() !== "print plate")
-			return yield* fail(
-				`Studio's print button is set to "${label.trim()}". Switch it back to Print plate in Studio`,
+			return yield* badRequest(
+				`Studio's print button is set to "${label.trim()}"`,
+				"Switch Studio's print button back to Print plate",
 			)
 
-		if (button.disabled) return yield* fail("Studio shows Print plate greyed out")
+		if (button.disabled)
+			return yield* printerRefused(
+				"Studio shows Print plate greyed out",
+				"Look at Studio's Preview tab for why it cannot print the plate",
+			)
 
 		const index = button.index
 
-		if (Option.isNone(index)) return yield* fail("Studio's Print plate button cannot be pressed")
+		if (Option.isNone(index))
+			return yield* controlMissing("Studio's Print plate button cannot be pressed")
 
 		yield* CuaDriver.use((driver) => driver.pressElement(pid, main.window_id, index.value))
 	})
@@ -215,14 +243,21 @@ const readyMapping = (view: DialogView) =>
 		? readMapping(view.lines, view.screenshot.png)
 		: Option.none()
 
-const notReadyReason = (view: DialogView, wait: Duration.Duration) => {
+const notReady = (view: DialogView, wait: Duration.Duration): Effect.Effect<never, CommandError> => {
 	if (!showsPrinter(view.lines))
-		return `Studio's Send print job dialog does not show the printer ${printerName}`
+		return printerRefused(
+			`Studio's Send print job dialog does not show the printer ${printerName}`,
+			`Pick ${printerName} in Studio, then prepare the print again`,
+		)
 
 	if (isSyncing(view.lines))
-		return `Studio was still synchronizing with the printer after ${seconds(wait)} seconds`
+		return notConfirmed(
+			`Studio was still synchronizing with the printer after ${seconds(wait)} seconds`,
+		)
 
-	return `Studio's Send print job dialog shows no filament mapping: ${dialogText(view.lines)}`
+	return notConfirmed("Studio's Send print job dialog shows no filament mapping", {
+		dialog: dialogText(view.lines),
+	})
 }
 
 // Downloads the sliced file, loads it into Studio, and opens the Send print job dialog for the plate on talos. It stops there: nothing is sent until print-send.
@@ -239,14 +274,16 @@ export const preparePrint = (command: PrintPrepare) =>
 		const firstSliced = download.slicedPlates[0]
 
 		if (!download.slicedPlates.includes(command.plate))
-			return yield* fail(
+			return yield* badRequest(
 				`The file has no sliced plate ${command.plate}. Its sliced plates are: ${download.slicedPlates.join(", ") || "none"}`,
+				"Slice the plate and store the sliced file again",
 			)
 
 		// Studio selects the first sliced plate when it loads a file, and the dialog always prints the selected plate. Its plate picker is drawn on the 3D canvas, out of the driver's reach.
 		if (firstSliced !== command.plate)
-			return yield* fail(
-				`Studio opens a file on its first sliced plate, ${firstSliced}, and the driver cannot pick plate ${command.plate}. Export plate ${command.plate} on its own`,
+			return yield* badRequest(
+				`Studio opens a file on its first sliced plate, ${firstSliced}, and the driver cannot pick plate ${command.plate}`,
+				`Export plate ${command.plate} on its own with "Export plate sliced file"`,
 			)
 
 		yield* leavePlater(pid, main)
@@ -256,7 +293,9 @@ export const preparePrint = (command: PrintPrepare) =>
 		const loaded = yield* waitFor(loadStep(pid, main), timing.loadWait)
 
 		if (Option.isNone(loaded))
-			return yield* fail(`Studio did not load the file within ${seconds(timing.loadWait)} seconds`)
+			return yield* notConfirmed(
+				`Studio did not load the file within ${seconds(timing.loadWait)} seconds`,
+			)
 
 		yield* pressPrintPlate(pid, main, loaded.value)
 
@@ -275,11 +314,11 @@ export const preparePrint = (command: PrintPrepare) =>
 			const last = yield* viewSendDialog(pid)
 
 			if (Option.isNone(last))
-				return yield* fail("Studio did not open the Send print job dialog after Print plate")
+				return yield* notConfirmed("Studio did not open the Send print job dialog after Print plate")
 
 			yield* closeSendDialog(pid)
 
-			return yield* fail(notReadyReason(last.value, timing.loadWait))
+			return yield* notReady(last.value, timing.loadWait)
 		}
 
 		const prepareId = yield* IdGenerator.use((ids) => ids.next)
@@ -297,8 +336,9 @@ const openPrepared = (prepareId: string) =>
 		const { pid } = yield* studioWindows
 
 		if (Option.isNone(current) || current.value.prepareId !== prepareId)
-			return yield* fail(
+			return yield* badRequest(
 				`No prepared print ${prepareId}: it was sent, cancelled, or replaced by a newer print-prepare`,
+				"Prepare the print again",
 			)
 
 		const view = yield* viewSendDialog(pid)
@@ -306,13 +346,16 @@ const openPrepared = (prepareId: string) =>
 		if (Option.isNone(view) || view.value.window.window_id !== current.value.dialogWindowId) {
 			yield* prepared.clear
 
-			return yield* fail("Studio's Send print job dialog is no longer open")
+			return yield* badRequest(
+				"Studio's Send print job dialog is no longer open",
+				"Prepare the print again",
+			)
 		}
 
 		return { pid, view: view.value }
 	})
 
-type SendStep = { readonly kind: "sent" } | { readonly kind: "failed"; readonly reason: string }
+type SendStep = { readonly kind: "sent" } | { readonly kind: "failed"; readonly error: CommandError }
 
 const preprintTitle = /^pre-print check$/iu
 
@@ -334,7 +377,11 @@ const sendStep = (pid: number, dialogWindowId: number) =>
 
 			return Option.some<SendStep>({
 				kind: "failed",
-				reason: `Studio's pre-print check warned, so nothing was sent: ${dialogText(lines)}`,
+				error: printerRefused(
+					"Studio's pre-print check warned, so nothing was sent",
+					"Read the warning in Studio and fix it, then send again",
+					{ dialog: dialogText(lines) },
+				),
 			})
 		}
 
@@ -347,7 +394,13 @@ const sendStep = (pid: number, dialogWindowId: number) =>
 
 		return Option.map(
 			sendFailed(lines),
-			(reason): SendStep => ({ kind: "failed", reason: `Studio answered: ${reason}` }),
+			(reason): SendStep => ({
+				kind: "failed",
+				error: printerRefused(
+					`Studio answered: ${reason}`,
+					"Look at the printer and Studio, then prepare the print again",
+				),
+			}),
 		)
 	})
 
@@ -359,28 +412,42 @@ export const sendPrint = (command: PrintSend) =>
 		const { pid, view } = yield* openPrepared(command.prepareId)
 
 		if (!showsPrinter(view.lines))
-			return yield* fail(`Studio's Send print job dialog does not show the printer ${printerName}`)
+			return yield* printerRefused(
+				`Studio's Send print job dialog does not show the printer ${printerName}`,
+				`Pick ${printerName} in Studio, then prepare the print again`,
+			)
 
 		const blocked = blockingStatus(view.lines)
 
-		if (Option.isSome(blocked)) return yield* fail(`Studio cannot send: ${blocked.value}`)
+		if (Option.isSome(blocked))
+			return yield* printerRefused(
+				`Studio cannot send: ${blocked.value}`,
+				"Deal with what Studio says, then prepare the print again",
+				{ dialog: dialogText(view.lines) },
+			)
 
 		const button = findSendButton(view.lines)
 
 		if (Option.isNone(button))
-			return yield* fail("The Send button cannot be found in Studio's Send print job dialog")
+			return yield* controlMissing("The Send button cannot be found in Studio's Send print job dialog")
 
 		if (!sendEnabled(view.screenshot.png, button.value))
-			return yield* fail(`Studio shows Send greyed out: ${dialogText(view.lines)}`)
+			return yield* printerRefused(
+				"Studio shows Send greyed out",
+				"Read the Send print job dialog in Studio for what it is missing",
+				{ dialog: dialogText(view.lines) },
+			)
 
 		yield* clickLine(pid, view.window, button.value, view.screenshot)
 
 		const outcome = yield* waitFor(sendStep(pid, view.window.window_id), timing.sendWait)
 
 		if (Option.isNone(outcome))
-			return yield* fail(`Studio did not finish sending within ${seconds(timing.sendWait)} seconds`)
+			return yield* notConfirmed(
+				`Studio did not finish sending within ${seconds(timing.sendWait)} seconds`,
+			)
 
-		if (outcome.value.kind === "failed") return yield* fail(outcome.value.reason)
+		if (outcome.value.kind === "failed") return yield* outcome.value.error
 
 		yield* prepared.clear
 
@@ -394,7 +461,8 @@ export const cancelPrint = (command: PrintCancel) =>
 		const { pid } = yield* openPrepared(command.prepareId)
 		const closed = yield* closeSendDialog(pid)
 
-		if (Option.isNone(closed)) return yield* fail("Studio's Send print job dialog stayed open")
+		if (Option.isNone(closed))
+			return yield* notConfirmed("Studio's Send print job dialog stayed open")
 
 		yield* prepared.clear
 

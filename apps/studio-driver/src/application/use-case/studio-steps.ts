@@ -1,12 +1,8 @@
-import { Data, Duration, Effect, Option } from "effect"
+import { Duration, Effect, Option } from "effect"
 import type { StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { clickPoint, type TextLine } from "../../domain/services/screen-text"
-
-export class CommandFailed extends Data.TaggedError("CommandFailed")<{ readonly reason: string }> {}
-
-export const fail = (reason: string) => Effect.fail(new CommandFailed({ reason }))
 
 // Polls until found returns a value or the wait runs out.
 export const waitFor = <A, E, R>(

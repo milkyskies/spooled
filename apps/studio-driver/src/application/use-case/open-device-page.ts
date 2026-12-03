@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { type AxElement, findButton, parseAxTree } from "../../domain/models/ax-element"
-import { StudioUnavailable } from "../../domain/models/command"
+import { controlMissing, studioMissing } from "../../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
@@ -19,8 +19,6 @@ const deviceLabels = ["Pause", "Resume", "Stop"]
 const showsDevicePage = (elements: ReadonlyArray<AxElement>) =>
 	deviceLabels.some((label) => Option.isSome(findButton(elements, label)))
 
-const unavailable = (reason: string) => Effect.fail(new StudioUnavailable({ reason }))
-
 export const readElements = (pid: number, windowId: number) =>
 	CuaDriver.use((driver) => driver.windowTree(pid, windowId)).pipe(Effect.map(parseAxTree))
 
@@ -31,11 +29,11 @@ export const openDevicePage = Effect.gen(function* () {
 	const timing = yield* DriverTiming
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
-	if (Option.isNone(pid)) return yield* unavailable("Bambu Studio is not running")
+	if (Option.isNone(pid)) return yield* studioMissing("Bambu Studio is not running")
 
 	const window = pickMainWindow(yield* driver.listWindows(pid.value))
 
-	if (Option.isNone(window)) return yield* unavailable("Bambu Studio has no main window open")
+	if (Option.isNone(window)) return yield* studioMissing("Bambu Studio has no main window open")
 
 	const page = { pid: pid.value, window: window.value }
 	const elements = yield* readElements(page.pid, page.window.window_id)
@@ -43,15 +41,16 @@ export const openDevicePage = Effect.gen(function* () {
 	if (showsDevicePage(elements)) return { ...page, elements }
 
 	if (!page.window.is_on_screen)
-		return yield* unavailable(
+		return yield* studioMissing(
 			"Studio's window is minimised or hidden, so the Device tab cannot be opened",
+			"Show Studio's main window on the Mac's screen",
 		)
 
 	const screenshot = yield* driver.screenshot(page.window.window_id)
 	const tab = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
 
 	if (Option.isNone(tab))
-		return yield* unavailable("The Device tab cannot be found in Studio's window")
+		return yield* controlMissing("The Device tab cannot be found in Studio's window")
 
 	const point = clickPoint(tab.value, screenshot, yield* driver.maxImageDimension)
 
@@ -61,7 +60,10 @@ export const openDevicePage = Effect.gen(function* () {
 	const opened = yield* readElements(page.pid, page.window.window_id)
 
 	if (!showsDevicePage(opened))
-		return yield* unavailable("Studio did not open the Device tab, or it shows no printer")
+		return yield* studioMissing(
+			"Studio did not open the Device tab, or it shows no printer",
+			"Open Studio's Device tab and select the printer talos",
+		)
 
 	return { ...page, elements: opened }
 })

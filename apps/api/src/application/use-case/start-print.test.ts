@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
+import type { DriverFailure } from "../../domain/models/driver-failure"
 import {
 	blankReading,
 	PrinterReading,
@@ -11,6 +12,7 @@ import { QueueEntryId } from "../../domain/models/queue-entry"
 import { SlotLine } from "../../domain/models/slot-line"
 import { FilamentKey, Grams, Name, PositiveGrams } from "../../domain/models/values"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
+import type { DriverFailureLog } from "../../domain/services/driver-failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import type { RunToStart } from "../../domain/services/print-start-checks"
@@ -19,6 +21,7 @@ import { DriverProgress, type PrinterControl } from "../../domain/services/print
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
 import { confirmPrintStart } from "./confirm-print-start"
+import { DriverFailureLogDiscard } from "./fake-driver-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { makePlateClearance } from "./in-memory-plate-clearance"
 import { didNotStart, slotsDiffer, startPrint } from "./start-print"
@@ -64,7 +67,13 @@ const links = Layer.succeed(
 	signedFileLinks(Option.some("http://ceres:3000"), new Uint8Array(32)),
 )
 
-type Services = PrinterControl | PrintStarts | PrinterMonitor | IdGenerator | FileLinks
+type Services =
+	| PrinterControl
+	| PrintStarts
+	| PrinterMonitor
+	| IdGenerator
+	| FileLinks
+	| DriverFailureLog
 
 const withDriver = <A, E>(
 	test: (driver: FakeDriver) => Effect.Effect<A, E, Services | PlateClearanceRepository>,
@@ -82,6 +91,7 @@ const withDriver = <A, E>(
 					ids,
 					links,
 					clearance.live,
+					DriverFailureLogDiscard,
 				),
 			),
 		)
@@ -119,6 +129,13 @@ const prepared = (mapping: ReadonlyArray<{ filament: string; colourHex: string; 
 		prepareId: "prep-1",
 		mapping: mapping.map((row) => ({ ...row, colourHex: Option.some(row.colourHex) })),
 	})
+
+const notOnTalos: DriverFailure = {
+	kind: "PrinterRefused",
+	message: "Studio's Send print job dialog does not show the printer talos",
+	retry: "after-fix",
+	fix: "Pick talos in Studio, then prepare the print again",
+}
 
 const kinds = (driver: FakeDriver) =>
 	Ref.get(driver.sent).pipe(Effect.map((sent) => sent.map(({ kind }) => kind)))
@@ -232,8 +249,8 @@ describe("starting a print", () => {
 				const start = yield* latest
 
 				expect(Option.map(start, ({ state }) => state)).toStrictEqual(Option.some("failed"))
-				expect(Option.flatMap(start, ({ reason }) => reason)).toStrictEqual(
-					Option.some(slotsDiffer),
+				expect(Option.flatMap(start, ({ error }) => error)).toMatchObject(
+					Option.some({ kind: "SlotsDiffer", message: slotsDiffer, retry: "after-fix" }),
 				)
 				expect(Option.map(start, ({ mismatches }) => mismatches)).toStrictEqual(
 					Option.some(["White PETG comes from A3 in Studio, but spooled expects A2"]),
@@ -309,8 +326,13 @@ describe("starting a print", () => {
 					const start = yield* latest
 
 					expect(Option.map(start, ({ state }) => state)).toStrictEqual(Option.some("failed"))
-					expect(Option.flatMap(start, ({ reason }) => reason)).toStrictEqual(
-						Option.some(didNotStart),
+					expect(Option.flatMap(start, ({ error }) => error)).toStrictEqual(
+						Option.some({
+							kind: "NotConfirmed",
+							message: didNotStart,
+							retry: "never",
+							fix: "The job may have reached the printer. Read the printer's state in spooled before starting the run again",
+						}),
 					)
 				}),
 			),
@@ -320,15 +342,12 @@ describe("starting a print", () => {
 		withDriver((driver) =>
 			Effect.gen(function* () {
 				yield* ready
-				yield* Ref.set(
-					driver.prepared,
-					DriverProgress.Failed({ reason: "printer talos is not in Studio's list" }),
-				)
+				yield* Ref.set(driver.prepared, DriverProgress.Failed({ failure: notOnTalos }))
 				yield* startPrint(run)
 				yield* TestClock.adjust("2 seconds")
 
-				expect(Option.flatMap(yield* latest, ({ reason }) => reason)).toStrictEqual(
-					Option.some("printer talos is not in Studio's list"),
+				expect(Option.flatMap(yield* latest, ({ error }) => error)).toStrictEqual(
+					Option.some(notOnTalos),
 				)
 				expect(yield* kinds(driver)).toStrictEqual(["print-prepare"])
 			}),
