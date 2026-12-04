@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Schedule } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { type PermissionMissing, permissionMissing } from "../domain/models/failure"
-import { AppControls, type Checkbox } from "../domain/services/app-controls"
+import { AppControls, type Checkbox, type Frame } from "../domain/services/app-controls"
 import { DriverError, type DriverFault } from "../domain/services/cua-driver"
 import { runProcess } from "./run-process"
 
@@ -55,6 +55,29 @@ tell application "System Events"
 			end if
 			set out to out & ((item i of theValues) as text) & tab & label & linefeed
 		end if
+	end repeat
+	return out
+end tell
+end run`
+
+// entire contents walks every element of the window, a web area's included, which takes a few seconds on the Device tab. A repeat straight over entire contents runs no times, so the list is stored first. Reading each button's title as well made the walk four times slower, and Studio's slot buttons carry their label in the description, so the title is not read. An element without a description fails its comparison, so each one is read inside try.
+const buttonFramesScript = `on run argv
+tell application "System Events"
+	set proc to ${processOf}
+	set theWindow to window (item 2 of argv) of proc
+	set origin to position of theWindow
+	set out to ""
+	set everything to entire contents of theWindow
+	repeat with e in everything
+		try
+			if role of e is "AXButton" then
+				if (description of e) is (item 3 of argv) then
+					set p to position of e
+					set s to size of e
+					set out to out & ((item 1 of p) - (item 1 of origin)) & tab & ((item 2 of p) - (item 2 of origin)) & tab & (item 1 of s) & tab & (item 2 of s) & linefeed
+				end if
+			end if
+		end try
 	end repeat
 	return out
 end tell
@@ -129,6 +152,15 @@ export const parseCheckboxes = (output: string): ReadonlyArray<Checkbox> =>
 		return { label: label.trim(), ticked: value.trim() === "1" }
 	})
 
+export const parseFrames = (output: string): ReadonlyArray<Frame> =>
+	lines(output).flatMap((line) => {
+		const [x = Number.NaN, y = Number.NaN, width = Number.NaN, height = Number.NaN] = line
+			.split("\t")
+			.map(Number)
+
+		return [x, y, width, height].every(Number.isFinite) ? [{ x, y, width, height }] : []
+	})
+
 // macOS checks the program that started the driver, not osascript: bun under the launchd agent, or the terminal app when the driver runs from a terminal.
 const launcher = (program: string) =>
 	`It checks the program that started the driver: ${program} under its launchd agent, or the terminal app when it runs from a terminal`
@@ -201,6 +233,12 @@ export const SystemEventsLive = Layer.effect(
 					windowTitle,
 					position + 1,
 				]).pipe(Effect.asVoid),
+			buttonFrames: (pid, windowTitle, label) =>
+				run(`Finding the button ${label} in ${windowTitle}`, buttonFramesScript, [
+					pid,
+					windowTitle,
+					label,
+				]).pipe(Effect.map(parseFrames)),
 			closeWindow: (pid, windowTitle) =>
 				run(`Closing ${windowTitle}`, closeScript, [pid, windowTitle]).pipe(Effect.asVoid),
 			openPanel: (pid) =>

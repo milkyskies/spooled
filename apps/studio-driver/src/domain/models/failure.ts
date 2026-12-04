@@ -49,7 +49,7 @@ export class Busy extends Data.TaggedError("Busy")<Fields> {}
 // Studio shows a dialog the driver did not open, or one it cannot answer. detail carries the dialog's text.
 export class DialogOpen extends Data.TaggedError("DialogOpen")<Fields> {}
 
-// A control the driver looks for by its label is gone. A Studio update moved or renamed it, and the driver's code needs a fix.
+// A control the driver looks for is not where the driver expects it. Studio may have changed, or the driver's way of finding the control is wrong, and only the evidence of the failed command tells which.
 export class ControlMissing extends Data.TaggedError("ControlMissing")<Fields> {}
 
 // Studio's preset manager ticked other presets than the command named.
@@ -142,7 +142,7 @@ export const controlMissing = (message: string, detail: FailureDetail = {}) =>
 	new ControlMissing({
 		message,
 		retry: "never",
-		fix: "A Studio update moved or renamed this control. The Studio driver's code needs a fix; run its self-check",
+		fix: "Send the evidence folder named in this failure to the Studio driver's maintainer, and run the driver's self-check with pnpm self-check",
 		detail,
 	})
 

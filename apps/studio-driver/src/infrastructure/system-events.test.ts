@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { permissionFailure } from "./system-events"
+import { parseFrames, permissionFailure } from "./system-events"
 
 const bun = "/Users/owner/.bun/bin/bun"
 
@@ -32,5 +32,14 @@ describe("osascript's refusals", () => {
 		expect(
 			permissionFailure('System Events got an error: Can’t get menu bar item "File". (-1728)', bun),
 		).toEqual(Option.none())
+	})
+})
+
+describe("the button frames osascript prints", () => {
+	it("reads one frame a line and skips a line that is not four numbers", () => {
+		expect(parseFrames("981\t547\t52\t80\n1044.5\t547\t52\t80\nmissing value\n")).toEqual([
+			{ x: 981, y: 547, width: 52, height: 80 },
+			{ x: 1044.5, y: 547, width: 52, height: 80 },
+		])
 	})
 })

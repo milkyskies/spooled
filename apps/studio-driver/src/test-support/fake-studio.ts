@@ -2,16 +2,17 @@ import { readFileSync } from "node:fs"
 import { Duration, Effect, Layer, Option, Schema } from "effect"
 import { PNG } from "pngjs"
 import { importMenu, managerMenu, managerTitle } from "../application/use-case/presets"
-import {
-	belowName,
-	pencilBelowName,
-	selectTitle,
-	settingTitle,
-	slotBodyBelowName,
-} from "../application/use-case/slot-set"
+import { findSlotButton } from "../application/use-case/slot-feed"
+import { pencilPoint, selectTitle, settingTitle } from "../application/use-case/slot-set"
+import { parseAxTree } from "../domain/models/ax-element"
 import { fileUnavailable, type PermissionMissing } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
-import { AppControls, type Checkbox, type OpenPanel } from "../domain/services/app-controls"
+import {
+	AppControls,
+	type Checkbox,
+	type Frame,
+	type OpenPanel,
+} from "../domain/services/app-controls"
 import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
 import { Evidence } from "../domain/services/evidence"
@@ -43,6 +44,8 @@ export const devicePrintingTree = fixture("device-printing.tree.md").toString("u
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
 // The Device page of 2026-12-04 with the printer idle after a print and no slot selected, so Load and Unload are greyed out.
 export const deviceIdleTree = fixture("device-idle.tree.md").toString("utf8")
+// The idle Device page of the first real slot-set, which failed because Vision did not read the slot names drawn inside their round icons.
+export const deviceSlotSetTree = fixture("device-slot-set.tree.md").toString("utf8")
 
 // The printing Device page of 2026-12-04 as Studio really listed it: WebKit filled in the Control panel only down to the right nozzle, so the bed, chamber, fan and speed are missing from the tree.
 export const devicePartialTree = fixture("device-printing-partial.tree.md").toString("utf8")
@@ -153,15 +156,20 @@ const drawnShot = (lines: ReadonlyArray<TextLine>): Shot => ({
 
 export const slotNames = ["A1", "A2", "A3", "A4", "Ext"] as const
 
-// The Device page with the AMS slot names drawn under the camera, where AMSControl puts them. Their places are made up: the real Device tab has not been seen with the AMS since the driver learned slots.
-export const deviceSlotsShot: Shot = {
-	...cameraStoppedShot,
-	png: new Uint8Array(cameraStoppedShot.png),
-	lines: [
-		...cameraStoppedShot.lines,
-		...slotNames.map((name, index) => textLine(name, 1880 - 400 + index * 70, 700, 30, 24)),
+// Where System Events placed each slot's button on the real Device tab on 2026-12-04, in points from the window's corner. The empty slot A1 reported the frame of its name above it.
+export const realSlotFrames: ReadonlyMap<string, ReadonlyArray<Frame>> = new Map([
+	[
+		"A1",
+		[
+			{ x: 930, y: 507, width: 28, height: 28 },
+			{ x: 930, y: 507, width: 28, height: 28 },
+		],
 	],
-}
+	["A2", [{ x: 993, y: 507, width: 28, height: 28 }]],
+	["A2 PETG", [{ x: 981, y: 547, width: 52, height: 80 }]],
+	["A3 PETG", [{ x: 1044, y: 547, width: 52, height: 80 }]],
+	["Ext PLA", [{ x: 1299, y: 547, width: 52, height: 80 }]],
+])
 
 // Vision misreads Japanese in Studio's small text, and keeps the Latin words.
 const garbled = (text: string) => text.replace(/[^ -~]+/gu, "#")
@@ -267,23 +275,27 @@ export type FakeStudio = {
 	driverFails: Option.Option<string>
 	// What checkAccess fails with, as when macOS has not given CuaDriver its grants.
 	accessDenied: Option.Option<PermissionMissing>
-	// Each slot's filament as AMS Materials Setting shows it, by alias.
+	// Each slot's filament as Materials Setting shows it, by alias.
 	slotFilaments: Map<string, string>
-	// The slot whose AMS Materials Setting is open, and the filament its field shows.
+	// The slot whose Materials Setting is open, and the filament its field shows.
 	setting: Option.Option<{ slot: string; chosen: string }>
 	picker: Option.Option<{
 		tab: "manager" | "system"
 		brand: string | undefined
 		picked: string | undefined
 	}>
+	// Each button's frames as System Events reports them, by the button's title.
+	slotFrames: ReadonlyMap<string, ReadonlyArray<Frame>>
 	selectedSlot: string | undefined
-	// Slot names clicked, which on the real Device tab re-reads the spool's RFID.
+	// Slot names pressed, which on the real Device tab re-reads the spool's RFID.
 	refreshedSlots: Array<string>
 	// False when the pencil sits somewhere other than the driver computes.
 	pencilOpens: boolean
+	// True when pressing a filled slot's button opens Materials Setting, as it did on the real Device tab.
+	pressOpensSetting: boolean
 	// Shows Studio's tip that a slot cannot change while printing.
 	settingRefuses: boolean
-	// Keeps AMS Materials Setting open after Confirm.
+	// Keeps Materials Setting open after Confirm.
 	confirmKeepsOpen: boolean
 	slotsSent: Array<{ slot: string; filament: string }>
 	// The speed level Studio's speed popup starts on, 0 for Silent to 3 for Ludicrous, and each level a click on its bar sent.
@@ -364,9 +376,11 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	slotFilaments: new Map([["A2", "GENESIS PLA+ 白"]]),
 	setting: Option.none(),
 	picker: Option.none(),
+	slotFrames: realSlotFrames,
 	selectedSlot: undefined,
 	refreshedSlots: [],
 	pencilOpens: true,
+	pressOpensSetting: true,
 	settingRefuses: false,
 	confirmKeepsOpen: false,
 	slotsSent: [],
@@ -793,35 +807,39 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			return point.x === x && point.y === y
 		})
 
+	const pressSlot = (index: number) => {
+		const elements = parseAxTree(studio.tree)
+		const pressed = elements.find((element) => Option.contains(element.index, index))
+
+		for (const slot of slotNames) {
+			const button = findSlotButton(elements, slot)
+
+			if (Option.exists(button, (found) => found.index === index)) {
+				studio.selectedSlot = slot
+
+				if (studio.pressOpensSetting && Option.exists(button, (found) => found.title !== slot))
+					studio.setting = Option.some({ slot, chosen: studio.slotFilaments.get(slot) ?? "" })
+			} else if (pressed !== undefined && Option.contains(pressed.title, slot))
+				studio.refreshedSlots.push(slot)
+		}
+	}
+
 	const clickSlots = (windowId: number, x: number, y: number) => {
 		if (windowId === mainWindowId) {
-			for (const name of studio.mainShot.lines) {
-				const at = (points: number) => belowName(name, studio.mainShot, mainBounds().width, points)
-				const body = at(slotBodyBelowName)
-				const pencil = at(pencilBelowName)
-
-				if (body.x === x && body.y === y) studio.selectedSlot = name.text
-
-				if (
-					pencil.x === x &&
-					pencil.y === y &&
-					studio.pencilOpens &&
-					studio.selectedSlot === name.text
+			for (const [title, frames] of studio.slotFrames) {
+				const slot = title.split(" ")[0] ?? title
+				const pencil = Option.fromNullishOr(frames.at(-1)).pipe(
+					Option.flatMap((frame) => pencilPoint(frame, studio.mainShot, mainBounds().width)),
 				)
-					studio.setting = Option.some({
-						slot: name.text,
-						chosen: studio.slotFilaments.get(name.text) ?? "",
-					})
+				const hit = Option.exists(pencil, (point) => point.x === x && point.y === y)
 
-				if (
-					slotNames.some((slot) => slot === name.text) &&
-					clickPoint(name).x === x &&
-					clickPoint(name).y === y
-				)
-					studio.refreshedSlots.push(name.text)
+				if (hit && studio.pencilOpens && studio.selectedSlot === slot)
+					studio.setting = Option.some({ slot, chosen: studio.slotFilaments.get(slot) ?? "" })
+
+				if (hit) return true
 			}
 
-			return studio.mainShot === deviceSlotsShot
+			return false
 		}
 
 		if (windowId === settingWindowId && Option.isSome(studio.setting)) {
@@ -1075,6 +1093,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					return
 				}
 
+				pressSlot(index)
 				studio.tree = studio.treeOnPress.get(index) ?? studio.tree
 				studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
 			}),
@@ -1212,6 +1231,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				followGroups(rows)
 			}),
+		buttonFrames: (_pid, _windowTitle, label) => Effect.succeed(studio.slotFrames.get(label) ?? []),
 		closeWindow: () =>
 			Effect.sync(() => {
 				studio.manager = Option.none()

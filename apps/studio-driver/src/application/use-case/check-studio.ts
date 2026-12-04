@@ -16,7 +16,7 @@ import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
 import { importMenu, managerMenu } from "./presets"
-import { findSlotLabel } from "./slot-set"
+import { findSlotButton } from "./slot-feed"
 
 const presence = (control: Option.Option<unknown>): ControlPresence =>
 	Option.isSome(control) ? "found" : "missing"
@@ -51,10 +51,9 @@ export const findControls = (
 		stop: presence(findButton(elements, "Stop")),
 		print: studioInstalled ? "found" : "missing",
 		presets: presetMenus ? "found" : "missing",
-		slots:
-			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
-				? "found"
-				: "missing",
+		slots: presence(
+			findSlotButton(elements, "A1").pipe(Option.orElse(() => findSlotButton(elements, "Ext"))),
+		),
 		speed: presence(findSpeedButton(elements).pipe(Option.orElse(() => findSpeedLine(lines)))),
 		temperatures:
 			findTemperatureFields(elements).size === 4 || findHeaterRows(lines).size === 4
