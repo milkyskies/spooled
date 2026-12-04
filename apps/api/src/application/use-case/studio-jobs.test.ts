@@ -54,7 +54,10 @@ const filament = exampleFilament({
 	}),
 })
 
-const slotRow = (reportedPresetId: Option.Option<string>) =>
+const slotRow = (
+	reportedPresetId: Option.Option<string>,
+	emptySince: Option.Option<Date> = Option.none(),
+) =>
 	new ListedPrinterSlot({
 		slot: SlotName.make("ams1-2"),
 		spoolId: Option.none(),
@@ -62,7 +65,7 @@ const slotRow = (reportedPresetId: Option.Option<string>) =>
 		reportedColourHex: Option.none(),
 		reportedPresetId,
 		reportedAt: Option.some(new Date(0)),
-		emptySince: Option.none(),
+		emptySince,
 		assignment: "auto",
 		candidateSpoolIds: [],
 		createdAt: new Date(0),
@@ -75,6 +78,7 @@ const spool = exampleSpool({ filamentId: filament.id })
 type World = {
 	readonly driver: FakeDriver
 	readonly reported: Ref.Ref<Option.Option<string>>
+	readonly emptySince: Ref.Ref<Option.Option<Date>>
 	readonly logged: Ref.Ref<ReadonlyArray<FailureEntry>>
 	readonly chosen: Ref.Ref<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>
 }
@@ -83,11 +87,12 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 	Effect.gen(function* () {
 		const driver = yield* makeFakeDriver
 		const reported = yield* Ref.make(Option.none<string>())
+		const emptySince = yield* Ref.make(Option.none<Date>())
 		const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
 		const chosen = yield* Ref.make<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>([])
 		let next = 0
 
-		return yield* test({ driver, reported, logged, chosen }).pipe(
+		return yield* test({ driver, reported, emptySince, logged, chosen }).pipe(
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
@@ -140,7 +145,10 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 						update: unused,
 					}),
 					Layer.succeed(PrinterSlotRepository, {
-						findAll: () => Ref.get(reported).pipe(Effect.map((id) => [slotRow(id)])),
+						findAll: () =>
+							Effect.all([Ref.get(reported), Ref.get(emptySince)]).pipe(
+								Effect.map(([id, since]) => [slotRow(id, since)]),
+							),
 						unload: () => Effect.void,
 						put: (slot, spoolId) =>
 							Ref.update(chosen, (all) => [...all, [slot, spoolId] as const]).pipe(
@@ -444,6 +452,39 @@ describe("setting a slot and reading it back", () => {
 					_tag: "StudioJobRefused",
 					reason: "A2 holds no spool, so there is nothing to name on the printer",
 				})
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+			}),
+		),
+	)
+
+	it.effect("refuses a spool for a slot that is waiting to release its spool after a restart", () =>
+		withStudio(({ driver, emptySince, chosen }) =>
+			Effect.gen(function* () {
+				yield* Ref.set(emptySince, Option.some(new Date(0)))
+
+				const error = yield* setStudioSlotFrom({ slot: "A2", spoolId: spool.id }).pipe(Effect.flip)
+
+				expect(error).toMatchObject({
+					_tag: "StudioJobRefused",
+					reason: "A2 holds no spool, so there is nothing to name on the printer",
+				})
+				expect(yield* Ref.get(chosen)).toStrictEqual([])
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+			}),
+		),
+	)
+
+	it.effect("refuses a spool for a slot the printer last reported empty", () =>
+		withStudio(({ driver, chosen }) =>
+			Effect.gen(function* () {
+				yield* TrayReadings.use((readings) =>
+					readings.record({ trays: [], vacated: [slotA2] }, new Date(0)),
+				)
+
+				const error = yield* setStudioSlotFrom({ slot: "A2", spoolId: spool.id }).pipe(Effect.flip)
+
+				expect(error._tag).toBe("StudioJobRefused")
+				expect(yield* Ref.get(chosen)).toStrictEqual([])
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
 			}),
 		),
