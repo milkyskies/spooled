@@ -2,7 +2,7 @@
 
 Loading pulls filament from a spool through the AMS to the nozzle. Unloading pulls it back out. Both heat the nozzle. A slot holding a spool is not the same as a slot being loaded: only one slot feeds each nozzle at a time, and the X2D has two nozzles.
 
-With this feature, the owner loads a slot or unloads the loaded one from the phone. An example from the shop. The owner changes from white PETG in A1 to black PETG in A2. The slot list on the printer card says "A1 · Loaded on the left nozzle". The owner taps Unload A1, reads the question and taps Unload A1 again. The button turns to "Unloading A1…". Two minutes later the printer reports the left nozzle empty, and A1 says "Not loaded". The owner taps Load A2 the same way, and A2 says "Loaded on the left nozzle" when the printer says so.
+With this feature, the owner loads a slot or unloads the loaded one from the phone. An example from the shop. The owner changes from white PETG in A1 to black PETG in A2. The A1 tile on the Printer tab says "Left nozzle". The owner taps Unload A1, reads the question and taps Unload A1 again. The button turns to "Unloading A1…". Two minutes later the printer reports the left nozzle empty, and A1 says "Not loaded". The owner taps Load A2 the same way, and A2 says "Loaded on the left nozzle" when the printer says so.
 
 Bambu Studio's Device tab has Load and Unload buttons, and Studio signs what it sends, so the printer obeys without Developer Mode. The [Studio driver](../control/through-studio.md) selects the slot and presses the button. The printer's own report of which slot each nozzle holds decides whether the command worked.
 
@@ -26,10 +26,10 @@ One command waits at a time, shared with pause, resume and stop. Both buttons as
 
 ## Behaviour
 
-1. **Which slot is loaded.** The printer card lists A1 to A4 and the external spool. Under each one it says "Loaded on the left nozzle", "Loaded on the right nozzle" or "Not loaded", from the printer's latest report. Before the printer has reported its nozzles, it says "The printer has not said what is loaded".
+1. **Which slot is loaded.** The Printer tab draws A1 to A4 and the external spool as tiles. A tile names the nozzle the slot is loaded on, from the printer's latest report, and the tile's sheet holds Load or Unload. Before the printer has reported its nozzles, it says "The printer has not said what is loaded".
 2. **Which button.** A loaded slot shows Unload. Any other slot shows Load. While a print runs or is paused, while the printer is not reporting, or without printer control set up, every button is off and the reason shows under the list.
-3. **The question.** A tap opens the question under the slot. For a load: "Load A2? The printer heats the nozzle and feeds the filament in. It takes a few minutes and only the printer's screen can stop it. Stay at the printer." Unload says it cuts the filament and pulls it back. Cancel sits first. Only the second tap of Load A2 or Unload A2 sends it.
-4. **Pending.** The button reads "Loading A2…" or "Unloading A2…", and every control on the card is off until the command settles.
+3. **The question.** A tap on Load or Unload in the tile's sheet opens the question. For a load: "Load A2? The printer heats the nozzle and feeds the filament in. It takes a few minutes and only the printer's screen can stop it. Stay at the printer." Unload says it cuts the filament and pulls it back. Cancel sits first. Only the second tap of Load A2 or Unload A2 sends it.
+4. **Pending.** The button reads "Loading A2…" or "Unloading A2…", and every printer control is off until the command settles.
 5. **Confirmed.** The command ends when the printer's report shows the change. The slot line changes with it.
 6. **Failed.** The message and its fix show under the slot. Retry shows only for a failure that is safe to repeat.
 7. **Assistants.** The MCP tools LoadSlot and UnloadSlot take a slot and return the same command record as PausePrint. Their descriptions say to load or unload only when the owner asked for it in the conversation. GetPrinterCommand reads how it ended, and GetPrinterStatus carries `feeds`, the slot each nozzle holds.

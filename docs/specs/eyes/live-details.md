@@ -6,7 +6,19 @@ With this feature, the printer card gains three things. A stage name says what t
 
 Bambuddy has a table of 69 stage names copied from Bambu Studio's source. Bambuddy records the heater temperatures once a minute into a database and keeps them 30 days. It reads the door from one bit of a status number, and the fans from a list the printer sends. spooled today shows none of it. Its reading of the printer says "nothing of it is stored" and carries no stage, no temperature, no door and no fan.
 
-**Status.** built (task 3) · **Owns.** which live facts the printer card shows and which of them are kept · **Needs.** the printer connection. Showing needs nothing more, and no command is sent · **Size.** medium
+**Status.** built (task 3); split into the print card and the Printer tab on 2026-12-04 · **Owns.** which live facts the print card and the Printer tab show, which of them are kept, and which screen holds each control · **Needs.** the printer connection. Showing needs nothing more, and no command is sent · **Size.** medium
+
+## Two screens
+
+The owner decided on 2026-12-04 that the Now page's card shows the print and nothing else. Slot and device controls squeezed into it mixed "what is printing now" with "what is in the machine", and the card grew too long for a phone held in one hand.
+
+**The print card**, on Now, shows the state, the plate, the stage, progress, time left, layer and start time, and Pause, Resume, Stop and Skip objects. It keeps the camera, the plate clearance, the faults, the readiness warning, and the Filament may run out lines of the plate that prints, because those belong to the print. A link under it opens the Printer tab.
+
+**The Printer tab** (`/printer`) is drawn like Bambu Studio's Device tab. The AMS comes first: tiles A1 to A4 in a two-by-two grid on a phone, and Ext below, with Ext 2 once the printer reports the second holder. Each tile shows the spool's name, a colour swatch, grams left (red under 150 g), the nozzle the slot is loaded on, and the slot's printer state from [slot write-back](../spools/slot-write-back.md): a tick and "On printer" when the report matches the spool, "Setting…" while a write runs, "Not set" after a failed write, or what the printer shows instead. An empty slot says Empty. A failed write also stands full width under the AMS with its fix, and Retry when retrying is safe. Each AMS unit's humidity and drying state follow.
+
+A tap on a tile opens a sheet from the bottom of the screen. The sheet holds the slot's state, Load or Unload ([load and unload](../spools/load-unload.md)), and Change spool, which lists every spool with filament left and the slot each sits in. Load and Unload heat the nozzle, so each asks once, and both are off while a print runs. Picking a spool records it and sets the slot on the printer by itself.
+
+Under the AMS the Device panel shows nozzle, bed and chamber temperatures, the door and the temperature chart, the fans as plain percent readings, the heater controls outside a print and the speed buttons during one ([speed and temperatures](../control/speed-and-temperatures.md)). Every control on the tab is at least 48 pixels tall, for one thumb.
 
 ## Decision
 
@@ -64,6 +76,7 @@ All four only read. spooled never sets a fan, by the owner's choice on 2026-12-0
 
 ## Consequences
 
+- The print card stays short, and the Printer tab holds everything about the machine.
 - The printer card gets denser. On a phone, the stage and one line of temperatures show, and the rest sits behind a tap.
 - spooled stores something new from the printer. It stores only numbers, and a few thousand rows a day.
 - The stage table has to be looked after when firmware adds stages.
@@ -87,7 +100,8 @@ All four only read. spooled never sets a fan, by the owner's choice on 2026-12-0
 - The reading of the printer carries the stage, nozzle, bed and chamber temperatures with their targets, the door and four fans (part cooling, left and right auxiliary, exhaust). The stage table has Bambu Studio's numbers 0 to 35. A number outside it reads "Working (stage n)", and 255 and -1 give no stage. The stage hides when the printer is idle or finished. A nozzle reading outside -50 to 500 is ignored. The door is bit 23 of `home_flag`, read with a bit operation because the X2D sends it negative. The chamber is `device.ctc.info.temp`, and the four fans (part cooling, left and right auxiliary, exhaust) are the percent in `device.airduct.parts`. All of this is checked against a real X2D capture, see [what the real X2D sends](../../data-model-phase-2.md#what-the-real-x2d-sends).
 - After a connection loss the card keeps the last values greyed out and says "Not live. Last report at HH:mm".
 - `printer_sample` holds one row a minute while the printer is connected and printing, paused or has a heater target above 0. It is pruned hourly to 30 days. `GET /api/printer/history?hours=` (1 to 168, default 24) answers with at most 300 averaged points, and a gap stays a gap.
-- The card opens "Door, fans and temperature chart" with 1, 6, 24 and 168 hour buttons. The chart is hand-drawn SVG.
+- The Printer tab's Device panel opens "Door and temperature chart" with 1, 6, 24 and 168 hour buttons. The chart is hand-drawn SVG. The fans stand as their own lines above the heater controls.
+- The print card shows the stage under the plate, unless the stage repeats the state.
 - Not built: pause or error stages marked on the time axis.
 
 ## Open
@@ -99,5 +113,5 @@ All four only read. spooled never sets a fan, by the owner's choice on 2026-12-0
 ## Sources
 
 - Bambuddy: backend/app/services/bambu_mqtt.py (stage table, temperature, fan and door parsing), backend/app/api/routes/printer_sensor_history.py, backend/app/main.py (the history recorder), CHANGELOG entries for #1866, #3373, #3521, the history retention fix and the leftover layer fix
-- spooled: apps/api/src/domain/models/live-printer-status.ts, apps/api/src/domain/models/printer-report.ts, apps/api/src/infrastructure/printer/report.ts, docs/frontend.md
+- spooled: apps/web/src/features/printer/components/ams-panel.tsx, apps/web/src/features/printer/components/device-panel.tsx, apps/web/src/features/now/components/printer-card.tsx, apps/api/src/domain/models/live-printer-status.ts, apps/api/src/domain/models/printer-report.ts, apps/api/src/infrastructure/printer/report.ts, docs/frontend.md
 - Printer facts: docs/making/research/2026-12-01-bambuddy-port-list.md in the fab repository
