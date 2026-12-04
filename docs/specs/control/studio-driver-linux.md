@@ -29,7 +29,7 @@ The Studio driver runs on ceres beside its own signed-in Bambu Studio under a vi
 ## Acceptance criteria
 
 1. When ceres boots, the session unit shall start Xvfb, openbox, the AT-SPI bus and Studio, and the driver unit shall answer `/health` within 2 minutes, with no one logged in.
-2. When Studio or Xvfb exits, the session unit shall restart them, and the driver shall answer 503 with a reason until Studio is back.
+2. When Studio or Xvfb exits, the session unit shall restart them. Until Studio is back, `GET /health` shall answer 200 with `studio: "missing"`, and `POST /commands` shall answer 503 with a reason, as the README's HTTP contract says. (Corrected 2026-12-04 in `studio-driver-linux-gaps.md`: the README wins.)
 3. The driver shall answer the three endpoints with the bodies, status codes and bearer token rules in the README, so spooled's existing tests and code need no change.
 4. When `/health` runs, the driver shall find Pause/Resume and Stop by name or description in AT-SPI and the Device tab by its description, never by position.
 5. When a command presses a control, the driver shall wait up to 3 seconds for a "Bambu Studio info" window, read it from a per-window screenshot with RapidOCR, and answer it by the README rules. Labels match with spaces ignored and case ignored.
