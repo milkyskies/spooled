@@ -174,10 +174,16 @@ export const DesktopHelperLive = Layer.effect(
 				)
 			}).pipe(Effect.tapError(() => stop))
 
+		// When the session unit restarts, it starts a new D-Bus and AT-SPI bus, and a helper started before keeps the old connection and never finds Studio again. So a helper that finds no Studio is replaced for the next request.
+		const replaceWhenNoStudio = (request: HelperRequest, answer: typeof Answer.Type) =>
+			request.op === "app" && answer.ok && answer.result === null ? stop : Effect.void
+
 		return DesktopHelper.of({
 			call: (request) =>
 				lock
-					.withPermit(exchange(request))
+					.withPermit(
+						exchange(request).pipe(Effect.tap((answer) => replaceWhenNoStudio(request, answer))),
+					)
 					.pipe(
 						Effect.flatMap((answer) =>
 							answer.ok

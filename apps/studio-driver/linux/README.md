@@ -79,4 +79,12 @@ then a VNC viewer on `localhost:5977`. `-localhost` keeps x11vnc off the LAN and
 - `xdotool windowraise` does not restack a client window under openbox, so the helper activates a window before its screenshot. The Login window is a modal transient of the main window (`_NET_WM_STATE_MODAL`), and openbox keeps it on top and focused while it is open.
 - RapidOCR reads the Linux windows at scale 1 in about half a second, and the first read takes about 1.5 seconds more to load the models. On the signed-out Device page it reads "> No printer" above "Status", and a one-letter icon ("L") between them, so the printer reader skips single characters and "No printer".
 - "Open Project" on the Home page is drawn text at window point (852, 124) when the window is 1198 by 773, where the 2026-12-03 probe clicked. `fixtures/linux/home-signed-in.png` is the Home page after onesc signed in, taken read-only.
-- The signed-in Device page with talos is still to be saved as a fixture. It needs a press of the Device tab, which handoff 2 was not allowed to make; the driver makes it on its first `/health` in handoff 3.
+
+## Found in the live checks, 2026-12-04 (handoff 3)
+
+- The driver unit runs from this checkout and listens on 172.18.0.1:4630 only; 127.0.0.1 and the tailnet address refuse. A container on `dokploy-network` reaches it, so the ufw rule is in place.
+- On a signed-in idle Device page Pause and Stop carry their descriptions; the AMS slots, Load and Unload are painted and not in AT-SPI. `fixtures/linux/device-idle.*`.
+- The Camera panel on Linux shows a still with a play button ("Non-live image. Captured at ...") and does not play by itself, so `/health` reads `camera: unknown` and presses nothing there.
+- Studio killed by hand: the session unit started a new bus, Xvfb and Studio 12 seconds later, and Studio stayed signed in. The driver's helper, started before, kept the old AT-SPI bus and answered "no Studio" for good. The driver now replaces a helper that finds no Studio; with that, `/health` was healthy again 15 seconds after the kill. One `/health` in between answered `DriverCrashed` ("the desktop helper exited before it answered") while the new bus came up.
+- The first `/health` after Studio came back read the printer as "tos": the page was still painting. The reads after it gave "talos".
+- With Studio gone `/health` answers 200 with `studio: "missing"` and `failure: null`, as the README's HTTP contract says; it is the commands that answer 503.
