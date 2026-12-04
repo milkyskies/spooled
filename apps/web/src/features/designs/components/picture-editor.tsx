@@ -5,6 +5,7 @@ import { problemText } from "@/features/shared/problem-text"
 import { shrinkPicture } from "@/features/shared/shrink-picture"
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
+import { cn } from "@/lib/utils"
 import type { Design } from "@/models/design"
 import { useDeleteDesignPicture } from "@/services/api/design/use-delete-design-picture"
 import { usePutDesignPicture } from "@/services/api/design/use-put-design-picture"
@@ -13,6 +14,7 @@ const limits = { untouchedBytes: 600 * 1024, longestEdge: 1600 }
 
 interface PictureEditorProps {
 	design: Design
+	pictureClassName?: string
 }
 
 export function PictureEditor(props: PictureEditorProps) {
@@ -56,7 +58,11 @@ export function PictureEditor(props: PictureEditorProps) {
 
 	return (
 		<div className="flex flex-col">
-			<PictureBoard design={props.design} fit="contain" className="aspect-[4/3] border-b" />
+			<PictureBoard
+				design={props.design}
+				fit="contain"
+				className={cn("border-b", props.pictureClassName ?? "aspect-[4/3]")}
+			/>
 			<div className="flex flex-col gap-2 p-3">
 				<Input
 					ref={fileInput}

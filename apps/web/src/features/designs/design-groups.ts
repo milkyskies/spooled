@@ -11,7 +11,7 @@ export const statusLabels: Record<DesignStatus, string> = {
 
 export const lifecycle = ["idea", "drafting", "modelled", "printed", "selling", "retired"] as const
 
-const boardOrder: ReadonlyArray<DesignStatus> = [
+export const boardOrder: ReadonlyArray<DesignStatus> = [
 	"drafting",
 	"modelled",
 	"printed",
