@@ -53,7 +53,7 @@ A start is judged by the printer's report alone. The driver pressing Send proves
 | The driver cannot close the dialog after a mismatch | The start fails with the mismatches anyway. The dialog stays open with nothing sent, and the owner closes it in Studio. The log keeps the warning |
 | Send goes through but no report shows the plate | "The printer did not start" after 60 seconds, with Retry |
 | A report shows another plate running | The start keeps waiting and then fails |
-| spooled restarts during a start | The start is forgotten. The printer's next report shows whether the print runs, and the tracker follows it |
+| spooled restarts during a start | The start is settled as failed with kind ServerRestarted and retry never. The printer's next report shows whether the print runs, and the tracker follows it |
 | A file holds several plates | The first plate with G-code inside starts |
 | The owner starts a print in Studio instead | Works as today. spooled records it and sets the plate in use |
 | An assistant starts while the plate is not cleared | Refused with "The plate is not cleared" |

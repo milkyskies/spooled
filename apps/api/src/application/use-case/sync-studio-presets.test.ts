@@ -10,10 +10,14 @@ import type { FailureEntry } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PresetSync, PresetSyncLive } from "../../domain/services/preset-sync"
-import { PrintStartsLive } from "../../domain/services/print-starts"
-import { PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { DriverProgress } from "../../domain/services/printer-control"
-import { PresetBundlesLive, StudioJobs, StudioJobsLive } from "../../domain/services/studio-jobs"
+import {
+	PresetBundlesLive,
+	StudioJobs,
+	StudioJobsInMemory,
+} from "../../domain/services/studio-jobs"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
 import { memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
@@ -78,10 +82,10 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
-					StudioJobsLive,
+					StudioJobsInMemory,
 					PresetBundlesLive,
-					PrinterCommandsLive,
-					PrintStartsLive,
+					PrinterCommandsInMemory,
+					PrintStartsInMemory,
 					PresetSyncLive,
 					memoryFailureLog(logged),
 					Layer.succeed(IdGenerator, {

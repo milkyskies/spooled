@@ -76,7 +76,7 @@ export class PrinterControlStatus extends Schema.Class<PrinterControlStatus>(
 		description: "False when the server has no Studio driver to send commands through.",
 	}),
 	command: Schema.OptionFromNullOr(PrinterCommand).annotate({
-		description: "The latest command since the server started, pending or settled.",
+		description: "The latest command, pending or settled. A command a restart of spooled left pending is failed with kind ServerRestarted.",
 	}),
 }) {}
 

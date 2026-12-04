@@ -22,7 +22,7 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("getPrinterHistory", ({ query }) =>
 			getPrinterHistory(query).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("getPrinterControl", () => getPrinterControl)
+		.handle("getPrinterControl", () => getPrinterControl.pipe(Effect.mapError(httpFailure)))
 		.handle("pausePrint", () =>
 			sendPrinterCommand({ kind: "pause" }).pipe(Effect.mapError(httpFailure)),
 		)
@@ -53,7 +53,7 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("startPrint", ({ payload }) =>
 			startQueuedRun(payload.queueEntryId).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("getPrintStart", () => getPrintStart)
+		.handle("getPrintStart", () => getPrintStart.pipe(Effect.mapError(httpFailure)))
 		.handle("getPlateClearance", () => getPlateClearance.pipe(Effect.mapError(httpFailure)))
 		.handle("clearPlate", () => clearPlate.pipe(Effect.mapError(httpFailure)))
 		.handle("undoPlateClear", () => undoPlateClear.pipe(Effect.mapError(httpFailure))),

@@ -22,7 +22,7 @@ export const PrintStartState = Schema.Literals([
 })
 export type PrintStartState = typeof PrintStartState.Type
 
-// A start of a queued run through Bambu Studio. It lives in memory, so a restart forgets it, and the printer's next report shows whether the print runs.
+// A start of a queued run through Bambu Studio.
 export class PrintStart extends Schema.Class<PrintStart>("PrintStart")({
 	id: Schema.String,
 	queueEntryId: QueueEntryId,

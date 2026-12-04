@@ -130,7 +130,7 @@ const StartPrintTool = Tool.make("StartPrint", {
 
 const GetPrintStartTool = Tool.make("GetPrintStart", {
 	description:
-		"Read the latest print start since the server started: preparing, starting, started, or failed with error: { kind, message, retry, fix, detail } and, when Studio's slots differed from spooled's, each mismatch. Null when no start was asked for.",
+		"Read the latest print start: preparing, starting, started, or failed with error: { kind, message, retry, fix, detail } and, when Studio's slots differed from spooled's, each mismatch. Null when no start was asked for.",
 	success: Schema.OptionFromNullOr(PrintStart),
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
@@ -144,7 +144,7 @@ const GetPlateClearanceTool = Tool.make("GetPlateClearance", {
 
 const GetPrinterCommandTool = Tool.make("GetPrinterCommand", {
 	description:
-		"Read whether printer control is set up and the latest command sent since the server started, with its kind (pause, resume, stop, slot-load or slot-unload), its slot for a load or unload, and its state: pending, confirmed or failed with error: { kind, message, retry, fix, detail }.",
+		"Read whether printer control is set up and the latest command sent, with its kind (pause, resume, stop, slot-load or slot-unload), its slot for a load or unload, and its state: pending, confirmed or failed with error: { kind, message, retry, fix, detail }.",
 	success: PrinterControlStatus,
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
