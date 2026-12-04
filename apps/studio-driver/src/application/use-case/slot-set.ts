@@ -7,7 +7,12 @@ import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import type { FilamentPreset } from "../../domain/services/preset-files"
 import { PresetFiles } from "../../domain/services/preset-files"
-import { dialogText, type TextLine, toClickSpace } from "../../domain/services/screen-text"
+import {
+	dialogText,
+	isEmptySlot,
+	type TextLine,
+	toClickSpace,
+} from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage } from "./open-device-page"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
@@ -227,6 +232,13 @@ export const setSlot = (command: SlotSet) =>
 
 		if (Option.isNone(slot))
 			return yield* controlMissing(`Studio's Device tab shows no slot named ${command.slot}`)
+
+		// An empty slot has no spool to describe, so the driver refuses before it selects the slot.
+		if (Option.exists(slot.value.material, isEmptySlot))
+			return yield* printerRefused(
+				`Studio shows ${command.slot} empty, so its filament cannot be set`,
+				`Put a spool in ${command.slot} first, then set its filament again`,
+			)
 
 		const opened = yield* pressSlot(pid, slot.value)
 
