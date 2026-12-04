@@ -11,15 +11,15 @@ import { StudioLock } from "../../domain/repositories/command-store"
 import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { PrintFiles } from "../../domain/services/print-file"
-import { readPrinterName, type TextLine } from "../../domain/services/screen-text"
-import { findSpeedButton, findTemperatureFields } from "./device-settings"
+import { findSpeedLine, readPrinterName, type TextLine } from "../../domain/services/screen-text"
+import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
 import { importMenu, managerMenu } from "./presets"
 import { findSlotLabel } from "./slot-set"
 
-const presence = (button: Option.Option<AxElement>): ControlPresence =>
-	Option.isSome(button) ? "found" : "missing"
+const presence = (control: Option.Option<unknown>): ControlPresence =>
+	Option.isSome(control) ? "found" : "missing"
 
 const noControls: Controls = {
 	pause: "missing",
@@ -55,8 +55,11 @@ export const findControls = (
 			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
 				? "found"
 				: "missing",
-		speed: presence(findSpeedButton(elements)),
-		temperatures: findTemperatureFields(elements).size === 4 ? "found" : "missing",
+		speed: presence(findSpeedButton(elements).pipe(Option.orElse(() => findSpeedLine(lines)))),
+		temperatures:
+			findTemperatureFields(elements).size === 4 || findHeaterRows(lines).size === 4
+				? "found"
+				: "missing",
 		load: presence(findButton(elements, "Load")),
 		unload: presence(findButton(elements, "Unload")),
 	}

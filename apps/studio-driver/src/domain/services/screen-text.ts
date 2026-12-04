@@ -116,3 +116,89 @@ export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): 
 		dismiss: Option.fromNullishOr(body.find((line) => dismissal.test(normalise(line.text)))),
 	})
 }
+
+const middleY = (line: TextLine) => line.y + line.height / 2
+
+const findText = (lines: ReadonlyArray<TextLine>, text: string) =>
+	Option.fromNullishOr(lines.find((line) => normalise(line.text) === text))
+
+const sameRow = (a: TextLine, b: TextLine) =>
+	Math.abs(middleY(a) - middleY(b)) < Math.max(a.height, b.height) / 2
+
+// Studio's Control panel is a web page whose accessibility tree WebKit fills in only partly while Studio sits behind other windows, so the speed and the heaters are also read from the screenshot. The speed button sits on the Lamp button's row, left of it.
+export const findSpeedLine = (lines: ReadonlyArray<TextLine>) =>
+	findText(lines, "lamp").pipe(
+		Option.flatMap((lamp) =>
+			Option.fromNullishOr(
+				lines.find(
+					(line) =>
+						/^\d{1,3}\s?%$/u.test(line.text.trim()) && line.x < lamp.x && sameRow(line, lamp),
+				),
+			),
+		),
+	)
+
+// One heater's row of the Control panel: what it is at, and the target the field holds.
+export type HeaterRow = {
+	readonly current: number
+	readonly target: number
+	readonly targetAt: Point
+}
+
+const heaterNumbers = /(\d{1,3})\s*(?:[/|Il]\s*|\s1(?=\d{3}\b))(\d{1,3})/u
+
+const readHeaterRow = (row: ReadonlyArray<TextLine>): Option.Option<HeaterRow> => {
+	const pieces = row.toSorted((a, b) => a.x - b.x)
+	const text = pieces.map((line) => line.text).join(" ")
+	const match = heaterNumbers.exec(text)
+
+	if (match === null) return Option.none()
+
+	const [whole, current = "", target = ""] = match
+	const targetMiddle = match.index + whole.length - target.length / 2
+	let start = 0
+
+	for (const line of pieces) {
+		const end = start + line.text.length
+
+		if (targetMiddle <= end) {
+			const share = (targetMiddle - start) / Math.max(1, line.text.length)
+
+			return Option.some({
+				current: Number(current),
+				target: Number(target),
+				targetAt: toClickSpace({ x: line.x + line.width * share, y: middleY(line) }),
+			})
+		}
+
+		start = end + 1
+	}
+
+	return Option.none()
+}
+
+// The heater rows run from the Control title down to the Fan button, one row per heater, top to bottom. Vision reads a row as one line or as several, and reads its slash as a bar, an I or a 1.
+export const readHeaterRows = (lines: ReadonlyArray<TextLine>): ReadonlyArray<HeaterRow> =>
+	Option.match(Option.all([findText(lines, "control"), findText(lines, "fan")]), {
+		onNone: () => [],
+		onSome: ([control, fan]) => {
+			const inPanel = lines
+				.filter(
+					(line) =>
+						line.x >= control.x - control.width &&
+						line.y > control.y + control.height &&
+						middleY(line) < fan.y,
+				)
+				.toSorted((a, b) => middleY(a) - middleY(b))
+			const rows: Array<Array<TextLine>> = []
+
+			for (const line of inPanel) {
+				const row = rows.at(-1)
+
+				if (row?.some((other) => sameRow(other, line))) row.push(line)
+				else rows.push([line])
+			}
+
+			return rows.flatMap((row) => Option.toArray(readHeaterRow(row)))
+		},
+	})
