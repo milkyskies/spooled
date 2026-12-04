@@ -4,9 +4,11 @@ The AMS 2 Pro measures the humidity inside it and can dry the spools it holds by
 
 With this feature, spooled does five things. It shows each AMS's humidity. It shows whether the AMS is drying, with the time left. It starts and stops a drying cycle from the phone. It records the date each spool was last dried. It holds a humidity limit per filament, and marks a slot whose AMS has been wetter than that for a while. Example: the owner opens the shelf, sees slot 3's nylon marked "AMS at 41 percent, limit 20", taps Dry, confirms 70 degrees for 8 hours, and a week later the spool's card still says "dried 2 December".
 
+**The Studio route.** Read and Remember send nothing: the numbers come from the printer's reports. Control goes through Bambu Studio by way of the Studio driver ([commands through Bambu Studio](../control/through-studio.md)). Studio's Device tab has a "Humidity" button on each AMS, in the recorded tree `apps/studio-driver/fixtures/device-printing.tree.md`. Studio's drying controls for the AMS 2 Pro sit behind it, but no recorded tree holds the popup it opens, so whether Studio there offers Start, Stop, a temperature and hours is an open question below. Developer Mode stays off.
+
 Today spooled reads none of this. The printer's reports carry the numbers, and spooled drops them. The shelf holds no drying or humidity fact for a spool or filament.
 
-**Status.** Read and Remember are built in part: the printer card on the Now page shows each AMS's humidity and drying state with the time left, the spool carries the date it was last dried when a cycle is seen to end, and one humidity limit for all filaments drives an alert that is off by default. Not built: the limit per filament, the mark on a slot, the stamp's temperature and hours, stamping by hand, and all of Control. Control stays proposed because it needs Developer Mode. See [Drying and the last-dried date](../../data-model-phase-2.md#drying-and-the-last-dried-date) · **Owns.** humidity readings, drying status and control, the last-dried date, and the humidity limit and drying settings per filament · **Needs.** the printer connection to read, Developer Mode to start and stop · **Size.** large
+**Status.** Read and Remember are built in part: the printer card on the Now page shows each AMS's humidity and drying state with the time left, the spool carries the date it was last dried when a cycle is seen to end, and one humidity limit for all filaments drives an alert that is off by default. Not built: the limit per filament, the mark on a slot, the stamp's temperature and hours, stamping by hand, and all of Control. Control stays proposed until the Studio drying popup is recorded. See [Drying and the last-dried date](../../data-model-phase-2.md#drying-and-the-last-dried-date) · **Owns.** humidity readings, drying status and control, the last-dried date, and the humidity limit and drying settings per filament · **Needs.** the printer connection to read, the Studio driver on the owner's Mac to start and stop · **Size.** large
 
 ## Decision
 
@@ -58,7 +60,7 @@ Drying temperature and hours per filament come from the filament's maker, kept o
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| Developer Mode off | "The printer takes no commands" | Read features keep working |
+| Printer control not set up, Studio not running, or the drying control not found | "Printer control is not set up", or the driver's reason | Read features keep working |
 | The command is refused | The printer's reason | Nothing |
 | No report follows the command | "Not confirmed" | The old state |
 | The filament has no drying settings | "Set this filament's drying temperature and hours first" | Nothing is sent |
@@ -91,6 +93,7 @@ Drying temperature and hours per filament come from the filament's maker, kept o
 
 ## Open
 
+- Does Studio's Humidity popup on the Device tab start and stop drying, and does it take a temperature and hours? Nobody has opened it on the real Studio. If it has no such control, Control is not built and the owner decides what replaces it.
 - Do the X2D's reports carry the percentage? Not seen on our X2D.
 - Which temperature and hours does each maker give for the owner's filaments, and which limit? The owner decides once a source is read.
 - Is a humidity history worth storing? The owner decides.

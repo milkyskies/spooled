@@ -76,7 +76,7 @@ The driver fetches the file from `GET /api/print-files/:id?expires=…&signature
 
 ## Alternatives
 
-- **A USB stick and Developer Mode.** The earlier proposal. Developer Mode needs LAN Only Mode, which cuts off Bambu Handy and the cloud, and our X2D reported no external storage on 2026-12-01.
+- **A USB stick and an unsigned start.** The earlier proposal. It needed Developer Mode, which the owner keeps off. Developer Mode needs LAN Only Mode, which cuts off Bambu Handy and the cloud, and our X2D reported no external storage on 2026-12-01.
 - **Trust Studio's slot choice.** Studio maps by its own rules, and a wrong slot prints with the wrong spool. The comparison costs one look at the dialog.
 - **Press Send at once and compare afterwards.** A wrong mapping would already be printing.
 - **Start on a timer without a tap.** Moved to [queue times](queue-times.md) with its own switch.
