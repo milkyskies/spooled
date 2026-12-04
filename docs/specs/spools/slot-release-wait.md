@@ -62,6 +62,8 @@ The owner can release the spool at once by emptying the slot in spooled.
 - The wait is 2 minutes of reports. A silence of more than 30 s restarts it, which covers a dropped connection and a restart. This is stricter than the table above, where a restart starts the wait again at the next report: a restart now does the same.
 - The slot stores `emptySince`. It keeps the last reported values, so the same filament coming back is not a change.
 - It applies to automatic as well as manual spools.
+- A report that every tray of an AMS is gone gets the same wait. The X2D sends `power_on_flag` false while it runs, so that flag cannot tell a printer shutting down from an emptied AMS. On 2026-12-04 the old rule ignored every report once all four spools were out, and slot A2 kept its spool.
+- Bambu Studio refuses to name a spool on a slot that is waiting to release, because the tray is empty.
 - The strip shows "Checking" while a slot waits.
 - Tests prove that a gap before a print, a gap during one, a restart in a gap, a swap, and a spool taken out for good all charge the right spool once.
 

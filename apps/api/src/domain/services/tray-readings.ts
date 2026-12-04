@@ -12,7 +12,7 @@ export class TrayReadings extends Context.Service<
 	}
 >()("TrayReadings") {}
 
-const emptyAt = (at: Date) =>
+export const emptyAt = (at: Date) =>
 	new SlotReading({
 		material: Option.none(),
 		colourHex: Option.none(),

@@ -39,7 +39,7 @@ import {
 import { studioFilamentsOf } from "../../domain/services/studio-filament"
 import { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
 import { buildPreset, presetFileName } from "../../domain/services/studio-preset-bundle"
-import { TrayReadings } from "../../domain/services/tray-readings"
+import { emptyAt, TrayReadings } from "../../domain/services/tray-readings"
 import type { WrittenSlot } from "./apply-tray-report"
 import { recordDriverFailure } from "./failure-log"
 import { recordSpoolChoice } from "./load-spool"
@@ -345,18 +345,21 @@ const readingBefore = (slot: StudioSlot) =>
 		)
 
 		return Option.flatMap(Option.fromNullishOr(stored), (found) =>
-			Option.map(
-				found.reportedAt,
-				(at) =>
-					new SlotReading({
-						material: found.reportedMaterial,
-						colourHex: found.reportedColourHex,
-						filamentId: found.reportedPresetId,
-						nozzleMinC: Option.none(),
-						nozzleMaxC: Option.none(),
-						at,
-					}),
-			),
+			// A slot waiting to release its spool keeps the values reported before the tray went empty, but the tray is empty.
+			Option.isSome(found.emptySince)
+				? Option.some(emptyAt(found.emptySince.value))
+				: Option.map(
+						found.reportedAt,
+						(at) =>
+							new SlotReading({
+								material: found.reportedMaterial,
+								colourHex: found.reportedColourHex,
+								filamentId: found.reportedPresetId,
+								nozzleMinC: Option.none(),
+								nozzleMaxC: Option.none(),
+								at,
+							}),
+					),
 		)
 	})
 

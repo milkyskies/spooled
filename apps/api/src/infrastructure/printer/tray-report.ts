@@ -133,12 +133,7 @@ const amsReport = (value: unknown, isFull: boolean): AmsReport => {
 	const ams = Option.getOrElse(decodeRaw(value), (): Raw => ({}))
 	const trayBits = bits(ams.tray_exist_bits)
 	const unitBits = bits(ams.ams_exist_bits)
-
-	// A printer shutting down can report every tray as gone, which would undo every choice.
-	if (Option.contains(trayBits, 0) && ams.power_on_flag === false) {
-		return { trays: [], vacated: [] }
-	}
-
+	// The X2D sends power_on_flag false while it runs, so a report of every tray gone is believed, and the slot's wait guards the choices against a false one.
 	const trays = objects(ams.ams).flatMap((unit) =>
 		objects(unit.tray).flatMap((tray) =>
 			Option.all({ unitId: decodeNumber(unit.id), trayId: decodeNumber(tray.id) }).pipe(
