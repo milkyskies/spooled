@@ -10,7 +10,7 @@ import { SlicedFile, SlicedFileId } from "../../domain/models/sliced-file"
 import { Slug } from "../../domain/models/values"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrinterCommands, PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { DriverProgress } from "../../domain/services/printer-control"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { confirmPrinterCommand } from "./confirm-printer-command"
@@ -122,7 +122,7 @@ const run = <A, E>(
 const live = (driver: Effect.Success<typeof makeFakeDriver>, file: Option.Option<SlicedFile>) =>
 	Layer.mergeAll(
 		fakePrinterControl(driver),
-		PrinterCommandsLive,
+		PrinterCommandsInMemory,
 		PrinterMonitorLive,
 		ids,
 		FailureLogDiscard,

@@ -18,7 +18,7 @@ import {
 	PrinterControl,
 } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
-import { recordDriverFailure } from "./failure-log"
+import { forkNoted, recordDriverFailure } from "./failure-log"
 import { runOnDriver } from "./run-on-driver"
 import { commandWindow, notThrough } from "./send-printer-command"
 
@@ -33,7 +33,7 @@ export const didNotStart = "The printer did not start"
 export const slotsDiffer = "Studio's slots differ from spooled's"
 
 // After Send the job may already be on the printer, so a start that no report confirmed must not be repeated blindly.
-const readPrinterFirst =
+export const readPrinterFirst =
 	"The job may have reached the printer. Read the printer's state in spooled before starting the run again"
 
 const didNotStartFailure = notConfirmed(didNotStart, "never", readPrinterFirst).failure
@@ -206,7 +206,9 @@ export const startPrint = (run: RunToStart) =>
 			return yield* new PrintStartRefused({ reason: "A start is already in progress" })
 		}
 
-		yield* Effect.forkDetach(carryOut(start, run, checked.value.file))
+		yield* carryOut(start, run, checked.value.file).pipe(
+			forkNoted("driver", "carry out a print start"),
+		)
 
 		return start
 	}).pipe(Effect.withSpan("startPrint", { attributes: { "queue_entry.id": run.queueEntryId } }))

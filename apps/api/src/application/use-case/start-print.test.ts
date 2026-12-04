@@ -15,7 +15,7 @@ import { PlateClearanceRepository } from "../../domain/repositories/plate-cleara
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import type { RunToStart } from "../../domain/services/print-start-checks"
-import { PrintStarts, PrintStartsLive } from "../../domain/services/print-starts"
+import { PrintStarts, PrintStartsInMemory } from "../../domain/services/print-starts"
 import { DriverProgress, type PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
@@ -79,7 +79,7 @@ const withDriver = <A, E>(
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
-					PrintStartsLive,
+					PrintStartsInMemory,
 					PrinterMonitorLive,
 					ids,
 					links,

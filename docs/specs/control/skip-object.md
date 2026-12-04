@@ -54,7 +54,7 @@ The element names above come from Studio's source (`StatusPanel.cpp` and `PartSk
 | The plate was sliced without object labels | The list is not available, because the printer cannot skip its objects |
 | The printer does not offer skipping, or the print is still preparing | Studio hides or greys Parts Skip, and the skip fails with the driver's reason |
 | Another command is pending | Refused with "Another command is still waiting for the printer" |
-| The server restarts during a skip | The pending skip is forgotten. The printer's own skipped list still shows what happened |
+| The server restarts during a skip | The pending skip is settled as failed with kind ServerRestarted. The printer's own skipped list still shows what happened |
 
 ## Errors
 

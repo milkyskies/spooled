@@ -24,8 +24,8 @@ export const StudioHandlersLive = HttpApiBuilder.group(Api, "studio", (handlers)
 		.handle("setStudioSlot", ({ payload }) =>
 			setStudioSlotFrom(payload).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("listStudioSlotWrites", () => getStudioSlotWrites)
-		.handle("getStudioJob", () => getStudioJob)
+		.handle("listStudioSlotWrites", () => getStudioSlotWrites.pipe(Effect.mapError(httpFailure)))
+		.handle("getStudioJob", () => getStudioJob.pipe(Effect.mapError(httpFailure)))
 		.handle("listStudioPresets", () => listStudioPresets.pipe(Effect.mapError(httpFailure)))
 		.handle("getPresetSyncStatus", () => getPresetSyncStatus)
 		.handle("syncPresetsNow", () => syncPresetsNow)

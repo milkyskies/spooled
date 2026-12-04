@@ -672,6 +672,7 @@ export const DriverFailureKind = {
   SlotWrongFilament: 'SlotWrongFilament',
   SlotColourLost: 'SlotColourLost',
   SlotTemperaturesDiffer: 'SlotTemperaturesDiffer',
+  ServerRestarted: 'ServerRestarted',
 } as const;
 
 /**

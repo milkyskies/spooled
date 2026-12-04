@@ -39,13 +39,13 @@ import { RunningPrintRepository } from "../../domain/repositories/running-print-
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { AlertChannel } from "../../domain/services/alert-channel"
-import { PrintStartsLive } from "../../domain/services/print-starts"
-import { PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { printerErrorTextsOf } from "../../domain/services/printer-error-texts"
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
-import { StudioJobsLive } from "../../domain/services/studio-jobs"
+import { StudioJobsInMemory } from "../../domain/services/studio-jobs"
 import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
@@ -290,10 +290,10 @@ const server = (
 					Layer.succeed(PrinterFeed, { events: feed }),
 					printerFiles(file, texts),
 					PrinterMonitorLive,
-					PrinterCommandsLive,
-					StudioJobsLive,
+					PrinterCommandsInMemory,
+					StudioJobsInMemory,
 					TrayReadingsLive,
-					PrintStartsLive,
+					PrintStartsInMemory,
 					TestClock.layer(),
 				),
 			),
