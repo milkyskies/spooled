@@ -29,7 +29,7 @@ export function SpoolsPanel(props: SpoolsPanelProps) {
 							>
 								<span
 									aria-hidden
-									className="h-6 rounded-sm border border-foreground/20"
+									className="h-6 rounded-sm border border-swatch-edge"
 									style={{
 										background: swatchBackground(filament?.colourHex, filament?.speckleColourHex),
 									}}

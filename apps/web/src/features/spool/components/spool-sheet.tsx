@@ -120,7 +120,7 @@ export function SpoolSheet(props: SpoolSheetProps) {
 			<BackToShelf />
 			<div className="flex flex-col gap-3">
 				<span
-					className="block h-16 w-full border"
+					className="block h-16 w-full border border-swatch-edge"
 					style={{ background: swatchBackground(filament?.colourHex, filament?.speckleColourHex) }}
 				/>
 				<div>

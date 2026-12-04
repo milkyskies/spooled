@@ -54,7 +54,7 @@ function TileButton(props: TileButtonProps) {
 			<span
 				aria-hidden
 				className={cn(
-					"h-10 w-full rounded-md border border-foreground/20",
+					"h-10 w-full rounded-md border border-swatch-edge",
 					empty && "border-dashed bg-transparent",
 				)}
 				style={

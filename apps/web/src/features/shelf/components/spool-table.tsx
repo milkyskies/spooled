@@ -39,7 +39,7 @@ export function Swatch(props: SwatchProps) {
 	return (
 		<span
 			aria-hidden
-			className={cn("block shrink-0 rounded-sm border border-foreground/20", props.className)}
+			className={cn("block shrink-0 rounded-sm border border-swatch-edge", props.className)}
 			style={{ background: swatchBackground(filament?.colourHex, filament?.speckleColourHex) }}
 		/>
 	)

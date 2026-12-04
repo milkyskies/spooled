@@ -215,7 +215,7 @@ function SpoolPicker(props: SpoolPickerProps) {
 							>
 								<span
 									aria-hidden
-									className="size-8 shrink-0 rounded-md lg:size-6 border border-foreground/20"
+									className="size-8 shrink-0 rounded-md lg:size-6 border border-swatch-edge"
 									style={{
 										background: swatchBackground(filament?.colourHex, filament?.speckleColourHex),
 									}}

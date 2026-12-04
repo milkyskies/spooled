@@ -117,7 +117,7 @@ export function FilamentRow(props: FilamentRowProps) {
 				<div className="flex min-w-0 gap-3">
 					<div
 						aria-hidden
-						className="size-11 shrink-0 rounded-sm border border-foreground/20"
+						className="size-11 shrink-0 rounded-sm border border-swatch-edge"
 						style={{
 							background: swatchBackground(filament.colourHex, filament.speckleColourHex),
 						}}

@@ -36,7 +36,7 @@ function FilamentLine(props: FilamentLineProps) {
 		<li className="grid grid-cols-[2rem_minmax(0,1fr)_auto] items-center gap-2">
 			<span
 				aria-hidden
-				className="h-6 rounded-sm border border-foreground/20"
+				className="h-6 rounded-sm border border-swatch-edge"
 				style={{
 					background: swatchBackground(props.filament?.colourHex, props.filament?.speckleColourHex),
 				}}

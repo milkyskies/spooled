@@ -90,7 +90,7 @@ function SlotChip(props: SlotChipProps) {
 			<span
 				aria-hidden
 				className={cn(
-					"relative h-7 w-full rounded-sm border border-foreground/20",
+					"relative h-7 w-full rounded-sm border border-swatch-edge",
 					empty && "border-dashed",
 				)}
 				style={

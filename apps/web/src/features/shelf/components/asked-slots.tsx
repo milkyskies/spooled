@@ -25,7 +25,7 @@ export function AskedSlots(props: AskedSlotsProps) {
 					<li key={slot.slot} className="flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-4">
 						<div className="flex items-center gap-3 sm:w-56">
 							<div
-								className="size-11 shrink-0 rounded-sm border border-foreground/20"
+								className="size-11 shrink-0 rounded-sm border border-swatch-edge"
 								style={{ background: slot.reportedColourHex ?? "var(--muted)" }}
 							/>
 							<div>
@@ -51,7 +51,7 @@ export function AskedSlots(props: AskedSlotsProps) {
 										onClick={() => loadSpool.mutate({ slot: slot.slot, spoolId })}
 									>
 										<span
-											className="size-3 rounded-full border border-foreground/30"
+											className="size-3 rounded-full border border-swatch-edge"
 											style={{
 												background: swatchBackground(
 													filament?.colourHex,
