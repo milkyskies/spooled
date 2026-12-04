@@ -4,11 +4,9 @@ A print sometimes needs a hand while the owner is not at the printer: a spool is
 
 An example from the shop. The hook coupon plate is at layer 40 and the owner sees from the phone that a hook has lifted at one corner. The owner taps Pause. The printer stops after its current move. The owner walks to the printer, presses the hook down and taps Resume. If the hook has come off, the owner taps Stop instead, and the run goes back to the queue.
 
-spooled shows the printer's state today and follows a print from start to end, including a print cancelled on the printer. It sends no command. Every command here goes through [sending commands to the printer](printer-commands.md), which owns Developer Mode, refusals, repeated taps, lost connections and who may send.
+The three commands go through Bambu Studio. The Studio driver presses Pause, Resume and Stop on Studio's Device tab, and the printer's next status report decides whether the command worked. [Commands through Bambu Studio](through-studio.md) owns how they are sent, judged and shown. [Sending commands to the printer](printer-commands.md) owns refusals, repeated taps, lost connections and who may send. Developer Mode stays off.
 
-**Through Bambu Studio.** The owner chose to send pause, resume and stop through Bambu Studio instead of Developer Mode. [Commands through Bambu Studio](through-studio.md) owns how they are sent, judged and shown, and replaces the Developer Mode route below for these three.
-
-**Status.** proposed, not built · **Owns.** the three commands, their confirmations, and what they do to the print's record and the queue · **Needs.** the printer connection, Developer Mode · **Size.** medium
+**Status.** built through the Studio driver in PR #133 (pause, resume and stop on the Now screen's printer card, and as assistant tools); the confirmation on Resume, the grams in the Stop sheet and the queue entry after a stop are proposed, not built · **Owns.** the three commands, their confirmations, and what they do to the print's record and the queue · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
 
 ## Decision
 
@@ -45,7 +43,7 @@ After a stop, the printer runs its own cancel routine and reports the print as e
 | Stop is tapped before the first layer | The record is cancelled. The grams count is for [grams by layer](../records/grams-by-layer.md) to decide, and Bambuddy charges no filament for a print that stopped before its first layer |
 | Stop is tapped on a print with a cooling bed and the owner wants the part | The printer's own cancel routine decides what the head does. The card says "Stopped. The part may still be on the plate" and the plate stays unticked ([plate clear](plate-clear.md)) |
 | A pause lasts for hours | The nozzle and bed stay warm, and the printer may end the print by itself after a long pause. Not checked on our X2D. [Phone alerts](../eyes/phone-alerts.md) can warn after a set time |
-| An assistant asks for a pause or stop | Refused. The assistant reads the state. Only the owner's web key sends these ([sending commands](printer-commands.md)) |
+| An assistant asks for a pause or stop | Sent like the owner's tap. The tool descriptions say to stop only when the owner asked ([commands through Bambu Studio](through-studio.md)) |
 | The first report after a connection is not in yet | Buttons are hidden until the state is known, so no tap can act on a guessed state |
 | The nozzle sides differ | Pause, resume and stop act on the whole print. Which nozzle was printing at the pause is not shown |
 
@@ -53,7 +51,8 @@ After a stop, the printer runs its own cancel routine and reports the print as e
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| Developer Mode off | "Developer Mode is off on the printer" and the buttons are greyed | A log row |
+| Printer control not set up | "Printer control is not set up" and the buttons are greyed | Nothing |
+| Bambu Studio is not running, or the Mac is unreachable | The driver's reason, or "The Mac with Bambu Studio is not reachable" | The failed command, with Retry |
 | The printer refuses | "The printer refused the command", with its reason when it gives one | A log row. The state stays as reported |
 | No effect seen after the wait | "The printer has not changed state. Check the printer" with the state as last reported | A log row. Nothing is sent again by itself |
 | The connection is lost | "The printer is not reachable" | A log row |
@@ -87,7 +86,7 @@ After a stop, the printer runs its own cancel routine and reports the print as e
 - Stop records a cancelled print, returns its queue entry to queued, and clears the entry's ticks.
 - Two phones tapping Stop send one command.
 - A stop with the connection cut shows "not known" and then the right record after the reconnect.
-- On the real X2D with Developer Mode on: how long pause, resume and stop take to show, whether a pause before the first layer is accepted, and what the head does after a stop. None of these has been seen.
+- On the real X2D through Studio: how long pause, resume and stop take to show, whether a pause before the first layer is accepted, and what the head does after a stop. None of these has been seen.
 
 ## Open
 

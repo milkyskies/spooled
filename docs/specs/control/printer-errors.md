@@ -6,7 +6,9 @@ An example from the shop. A print pauses at layer 30 while the owner is out. The
 
 spooled reads two fields of the printer's report today, the error number and the failure reason, and uses them only to tell a cancelled print from a failed one. It shows no error to the owner and has no text for any code. The failure reason of a finished print belongs to [failure reasons](../records/failure-reasons.md). This file owns what the owner sees and presses while the error is on the printer. Commands go through [sending commands to the printer](printer-commands.md).
 
-**Status.** the words are built, the answers are not · **Built.** the strip with no buttons, and the sentence in the phone alert · **Not built.** Resume, Stop, Retry and Clear, which need the printer's commands · **Owns.** the error strip on the printer card, the text of codes, and the four answers: Resume, Stop, Retry and Clear · **Needs.** the printer connection, Developer Mode for the answers · **Size.** large
+**The Studio route.** Every answer goes through Bambu Studio by way of the Studio driver ([commands through Bambu Studio](through-studio.md)). Resume and Stop are the Device tab's own Pause/Resume and Stop buttons, which the driver already presses. When the printer raises a fault, Studio's Device tab shows its own error dialog with the buttons Bambu chose for that code. Retry and Clear would be presses on that dialog. No recorded accessibility tree holds that dialog yet, so whether the driver can find its buttons is an open question below. Developer Mode stays off.
+
+**Status.** the words are built, the answers are not · **Built.** the strip with no buttons, and the sentence in the phone alert · **Not built.** Resume, Stop, Retry and Clear, which need the Studio driver · **Owns.** the error strip on the printer card, the text of codes, and the four answers: Resume, Stop, Retry and Clear · **Needs.** the printer connection, the Studio driver on the owner's Mac for the answers · **Size.** large
 
 ## Decision
 
@@ -22,7 +24,7 @@ Proposal: a code with no text still shows. The strip says "The printer reported 
 
 **What shows.** A fault has a level: 1 stops the print, 2 pauses it, 3 is a notice. Level 1 and 2 always show. A level 3 notice shows only when it waits for an answer. Notices such as "the top cover is open" can stand for a whole print and are hidden. Low-numbered codes that Bambuddy treats as status messages are not faults and are never shown, and neither are the two codes the printer sends when the owner cancels, which are the cancel echoes that spooled's recorder already knows.
 
-**Built so far.** The strip shows the printer's error number and every health message whose level is 1 or 2, because the report does not say which notices wait for an answer. Level 3 and 4 are hidden. The Developer Mode refusal has no special case yet. The phone alert for a stopped print carries the sentence of the error number, and health messages raise no alert.
+**Built so far.** The strip shows the printer's error number and every health message whose level is 1 or 2, because the report does not say which notices wait for an answer. Level 3 and 4 are hidden. The "command verification failed" refusal has no special case yet. The phone alert for a stopped print carries the sentence of the error number, and health messages raise no alert.
 
 **What the buttons do.**
 
@@ -37,7 +39,7 @@ Retry is the least sure of the four. Bambuddy chooses its buttons from a table k
 
 **Faults that must not be answered from the phone.** Some catalogue texts say to power the printer off, for example a heatbed that may have a short circuit. For a code whose text contains a power-off instruction, spooled hides Resume and Clear, shows the text in the strip's first line, and leaves only Stop. The list of such codes is checked by hand when the catalogue is imported.
 
-**The Developer Mode fault.** When the printer reports that it refused a command because its check failed, the strip does not show it as a print fault. The Now screen shows the Developer Mode banner instead ([sending commands](printer-commands.md)). This was seen on our X2D on 2026-12-01 as the printer's response to an unsigned command with Developer Mode off. The catalogue's own text for it tells the owner to update Studio, which is wrong for spooled, so spooled replaces it.
+**The unsigned command fault.** When the printer reports that it refused a command because its check failed, something sent it an unsigned command. spooled never does. The strip shows it as "The printer refused an unsigned command from another program", not as a print fault. This was seen on our X2D on 2026-12-01. The catalogue's own text for it tells the owner to update Studio, which is wrong here, so spooled replaces it.
 
 **Several faults at once.** The strip shows the worst first and a count: "2 faults". Resume sends one command, and it answers all pauses.
 
@@ -69,7 +71,7 @@ Retry is the least sure of the four. Bambuddy chooses its buttons from a table k
 | The catalogue file is missing or unreadable | The strip shows codes without text, and the log says the catalogue is missing | The codes |
 | The answer is refused | The printer's reason, and the strip stays | A log row |
 | The answer is not seen to work | "The printer still shows the fault. Check the printer" | A log row |
-| Developer Mode off | The Developer Mode banner. The buttons are greyed. The strip still shows text | Nothing |
+| Printer control not set up, or Studio not running | "Printer control is not set up", or the driver's reason. The buttons are greyed. The strip still shows text | Nothing |
 
 ## Alternatives
 
@@ -98,11 +100,12 @@ Retry is the least sure of the four. Bambuddy chooses its buttons from a table k
 - A code with no text shows with the code.
 - A fault whose text says to power off shows only Stop.
 - A cancel echo shows nothing.
-- The Developer Mode refusal shows the banner, not the strip.
-- On the real X2D with Developer Mode on: which codes the printer sends for a run-out, a wrong plate and a clog, what its own screen offers for each, and whether Retry exists. None of this has been seen.
+- The unsigned command refusal shows its own sentence, not a print fault.
+- On the real X2D through Studio: which codes the printer sends for a run-out, a wrong plate and a clog, what Studio's error dialog offers for each, and whether Retry exists. None of this has been seen.
 
 ## Open
 
+- Whether Studio's error dialog exposes Retry and Clear as buttons the driver can find. No recorded tree shows the dialog. Until a fault is captured, Retry and Clear are not built. The owner decides whether to capture one on purpose.
 - Whether Japanese texts are wanted. The owner decides. Bambu Studio has more languages, and Bambuddy ships English only.
 - Whether a Resume without confirmation is acceptable for notices. The owner decides.
 - Which codes to put on the power-off list. Checked by hand at import.

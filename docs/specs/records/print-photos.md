@@ -54,7 +54,7 @@ A print with photos shows a small count on its row in the print list, so the own
 ## Alternatives
 
 - **One photo per print, like a design.** Simple, but a failed print often needs a photo of each side.
-- **Photos only from the printer's camera.** Needs LAN live view and Developer Mode work that nobody has tested on this printer.
+- **Photos only from the printer's camera.** Needs a camera route that nobody has tested on this printer ([camera](../eyes/camera.md)). Developer Mode stays off, so the route is LAN Only Liveview or Studio's Camera panel.
 - **Store files on disk.** Then a database backup no longer holds the photos. A design picture already lives in the database, and ten shrunk photos per print is small for one owner.
 - **Attach photos to the plate instead of the run.** Then a failed run and a good run of the same plate would share pictures.
 
