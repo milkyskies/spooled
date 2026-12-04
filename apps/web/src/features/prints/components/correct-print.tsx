@@ -151,7 +151,7 @@ export function CorrectPrintForm(props: CorrectPrintFormProps) {
 
 	return (
 		<form onSubmit={save} aria-label="Correct this print" className="flex max-w-5xl flex-col gap-6">
-			<div className="grid items-start gap-x-8 gap-y-6 md:grid-cols-2">
+			<div className="grid items-start gap-x-8 gap-y-6 @3xl:grid-cols-2">
 				<div className="flex min-w-0 flex-col gap-6">
 					<Panel title="Result">
 						<fieldset className="grid grid-cols-3">

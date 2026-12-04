@@ -38,7 +38,7 @@ interface PrintDetailsProps {
 	job: PrintJob
 }
 
-function PrintDetails(props: PrintDetailsProps) {
+export function PrintDetails(props: PrintDetailsProps) {
 	const job = props.job
 	const correct = useCorrectPrint()
 	const [editing, setEditing] = useState(false)
@@ -108,7 +108,7 @@ function PrintDetails(props: PrintDetailsProps) {
 							<PrintPhotos id={job.id} />
 						</PanelBoundary>
 					</div>
-					<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 md:grid-cols-2">
+					<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 @3xl:grid-cols-2">
 						<div className="flex min-w-0 flex-col gap-6">
 							<Panel title="Time">
 								<dl className="tile px-3 py-1">
@@ -164,7 +164,7 @@ export function PrintSheet(props: PrintSheetProps) {
 	const { data: found } = useSuspenseQuery(getPrintJobQueryOptions(props.id))
 
 	return (
-		<div className="flex flex-col gap-4">
+		<div className="@container flex flex-col gap-4">
 			<BackToPrints />
 			{Option.match(found, {
 				onNone: () => <p className="text-sm">No such print</p>,

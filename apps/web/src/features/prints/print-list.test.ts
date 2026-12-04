@@ -5,6 +5,7 @@ import {
 	designChoices,
 	filterPrints,
 	groupByStartDay,
+	sortPrints,
 } from "@/features/prints/print-list"
 import { noDesign } from "@/features/prints/prints-search"
 
@@ -59,6 +60,41 @@ describe("designChoices", () => {
 		expect(designChoices(jobs, designs, "gone")).toEqual([
 			{ slug: "gone", name: "gone" },
 			{ slug: "hook", name: "Wall hook" },
+		])
+	})
+})
+
+describe("purpose filter", () => {
+	it("keeps only prints made for that purpose", () => {
+		const gift = examplePrintJob({ id: "gift", purpose: "gift" })
+
+		expect(idsOf(filterPrints([benchy, gift], { purpose: "gift" }))).toEqual(["gift"])
+	})
+})
+
+describe("sortPrints", () => {
+	const short = examplePrintJob({ id: "short", plate: "b", minutes: 10 })
+	const long = examplePrintJob({ id: "long", plate: "a", minutes: 300 })
+	const untimed = examplePrintJob({ id: "untimed", plate: "c", minutes: null })
+
+	it("sorts by time either way and keeps an unknown time last", () => {
+		expect(idsOf(sortPrints([short, untimed, long], "minutes", "desc"))).toEqual([
+			"long",
+			"short",
+			"untimed",
+		])
+		expect(idsOf(sortPrints([short, untimed, long], "minutes", "asc"))).toEqual([
+			"short",
+			"long",
+			"untimed",
+		])
+	})
+
+	it("sorts by name in reading order", () => {
+		expect(idsOf(sortPrints([untimed, short, long], "name", "asc"))).toEqual([
+			"long",
+			"short",
+			"untimed",
 		])
 	})
 })
