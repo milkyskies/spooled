@@ -50,9 +50,6 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("setPrinterTemperature", ({ payload }) =>
 			sendPrinterCommand({ kind: "temperature", ...payload }).pipe(Effect.mapError(httpFailure)),
 		)
-		.handle("setPrinterFan", ({ payload }) =>
-			sendPrinterCommand({ kind: "fan", ...payload }).pipe(Effect.mapError(httpFailure)),
-		)
 		.handle("startPrint", ({ payload }) =>
 			startQueuedRun(payload.queueEntryId).pipe(Effect.mapError(httpFailure)),
 		)

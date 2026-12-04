@@ -123,13 +123,7 @@ import { PrintStart } from "../../domain/models/print-start"
 import { PrintStatistics } from "../../domain/models/print-statistics"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
 import { PrinterHistory } from "../../domain/models/printer-sample"
-import {
-	FanName,
-	FanPercent,
-	HeaterName,
-	SpeedLevel,
-	TargetC,
-} from "../../domain/models/printer-setting"
+import { HeaterName, SpeedLevel, TargetC } from "../../domain/models/printer-setting"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCostBreakdown } from "../../domain/models/product-cost"
@@ -832,10 +826,6 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	}),
 	HttpApiEndpoint.post("setPrinterTemperature", "/printer/control/temperature", {
 		payload: Schema.Struct({ heater: HeaterName, targetC: TargetC }),
-		success: PrinterCommand,
-	}),
-	HttpApiEndpoint.post("setPrinterFan", "/printer/control/fan", {
-		payload: Schema.Struct({ fan: FanName, percent: FanPercent }),
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("startPrint", "/printer/start", {

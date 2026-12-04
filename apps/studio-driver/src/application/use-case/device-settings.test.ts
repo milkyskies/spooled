@@ -9,7 +9,6 @@ import {
 	dialogWindowId,
 	type FakeStudio,
 	fakeStudioLayer,
-	fanWindowId,
 	makeFakeStudio,
 	type Shot,
 	speedWindowId,
@@ -145,47 +144,6 @@ describe("the speed", () => {
 
 			expect(failureOf(status)).toMatchObject({ kind: "BadRequest" })
 			expect(studio.presses).toEqual([])
-		}),
-	)
-})
-
-describe("the fans", () => {
-	it.live("clicks the fan's plus once per ten percent and reads the new speed back", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio()
-			const status = yield* run(studio, { kind: "fan", fan: "left-aux", percent: 40 })
-
-			expect(status.state).toBe("sent")
-			expect(studio.fansSent).toEqual([
-				{ name: "Left(Aux)", percent: 20 },
-				{ name: "Left(Aux)", percent: 30 },
-				{ name: "Left(Aux)", percent: 40 },
-			])
-			expect(studio.clicks.every((click) => click.windowId === fanWindowId)).toBe(true)
-			expect(studio.fanPopup).toBe(false)
-		}),
-	)
-
-	it.live("answers the warning of a fan change during a print with Change Anyway", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio({ fanWarns: true })
-			const status = yield* run(studio, { kind: "fan", fan: "exhaust", percent: 60 })
-
-			expect(status.state).toBe("sent")
-			expect(studio.fanCards.get("Exhaust")).toBe(60)
-		}),
-	)
-
-	it.live("fails without a click when the popup shows no such fan", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio({ fanCards: new Map([["Parts", 50]]) })
-			const status = yield* run(studio, { kind: "fan", fan: "exhaust", percent: 60 })
-
-			expect(failureOf(status)).toMatchObject({
-				kind: "PrinterRefused",
-				message: "Studio's fan control shows no exhaust fan",
-			})
-			expect(studio.fansSent).toEqual([])
 		}),
 	)
 })

@@ -59,14 +59,6 @@ describe("the driver's HTTP contract", () => {
 		}),
 	)
 
-	it.live("refuses a fan speed off Studio's ten percent steps as a bad request", () =>
-		withServer(makeFakeStudio(), async (send) => {
-			const response = await send("/commands", post({ kind: "fan", fan: "part", percent: 45 }))
-
-			expect(response.status).toBe(400)
-		}),
-	)
-
 	it.live("answers 401 without the right token", () =>
 		withServer(makeFakeStudio(), async (send) => {
 			const missing = await send("/health", { headers: { authorization: "" } })
@@ -94,7 +86,6 @@ describe("the driver's HTTP contract", () => {
 					print: "missing",
 					presets: "missing",
 					slots: "missing",
-					fan: "missing",
 					speed: "missing",
 					temperatures: "missing",
 					load: "missing",

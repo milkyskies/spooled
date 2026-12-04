@@ -857,7 +857,7 @@ export interface PrintStartEncoded {
 }
 
 /**
- * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
+ * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level } or { kind: "temperature", heater, targetC }.
  */
 export type PrinterCommandEncodedOrder = {
   kind: 'pause' | 'resume' | 'stop';
@@ -886,16 +886,6 @@ export type PrinterCommandEncodedOrder = {
      * @maximum 300
      */
   targetC: number;
-} | {
-  kind: 'fan';
-  /** part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan. */
-  fan: 'part' | 'left-aux' | 'right-aux' | 'exhaust';
-  /**
-     * A fan speed in percent: 0, 10, 20 and so on up to 100.
-     * @minimum 0
-     * @maximum 100
-     */
-  percent: number;
 };
 
 export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
@@ -909,7 +899,7 @@ export const PrinterCommandEncodedState = {
 
 export interface PrinterCommandEncoded {
   id: string;
-  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
+  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level } or { kind: "temperature", heater, targetC }. */
   order: PrinterCommandEncodedOrder;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
@@ -7609,30 +7599,6 @@ export type PrinterSetPrinterTemperatureBody = {
   targetC: number;
 };
 
-/**
- * part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan.
- */
-export type PrinterSetPrinterFanBodyFan = typeof PrinterSetPrinterFanBodyFan[keyof typeof PrinterSetPrinterFanBodyFan];
-
-
-export const PrinterSetPrinterFanBodyFan = {
-  part: 'part',
-  'left-aux': 'left-aux',
-  'right-aux': 'right-aux',
-  exhaust: 'exhaust',
-} as const;
-
-export type PrinterSetPrinterFanBody = {
-  /** part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan. */
-  fan: PrinterSetPrinterFanBodyFan;
-  /**
-     * A fan speed in percent: 0, 10, 20 and so on up to 100.
-     * @minimum 0
-     * @maximum 100
-     */
-  percent: number;
-};
-
 export type PrinterStartPrintBody = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   queueEntryId: string;
@@ -10943,27 +10909,6 @@ export const printerSetPrinterTemperature = async (printerSetPrinterTemperatureB
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSetPrinterTemperatureBody)
-  }
-);}
-
-
-
-export const getPrinterSetPrinterFanUrl = () => {
-
-
-
-
-  return `/api/printer/control/fan`
-}
-
-export const printerSetPrinterFan = async (printerSetPrinterFanBody: PrinterSetPrinterFanBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
-
-  return apiFetch<PrinterCommandEncoded>(getPrinterSetPrinterFanUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(printerSetPrinterFanBody)
   }
 );}
 

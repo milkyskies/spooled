@@ -18,13 +18,7 @@ import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateObjects } from "../../domain/models/plate-objects"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
-import {
-	FanName,
-	FanPercent,
-	HeaterName,
-	SpeedLevel,
-	TargetC,
-} from "../../domain/models/printer-setting"
+import { HeaterName, SpeedLevel, TargetC } from "../../domain/models/printer-setting"
 import { QueueEntryId } from "../../domain/models/queue-entry"
 import { StudioSlot } from "../../domain/models/studio-slot"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -126,13 +120,6 @@ const SetPrinterTemperatureTool = Tool.make("SetPrinterTemperature", {
 	failure: Failure,
 })
 
-const SetPrinterFanTool = Tool.make("SetPrinterFan", {
-	description: `Set a fan's speed in steps of ten percent: part, left-aux, right-aux or exhaust. During a print the print's own instructions may set the fan again at the next layer. Refused for a fan the printer does not list in GetPrinterStatus. A report within 7 percent of the asked speed confirms it, because the printer rounds to its own fan levels. ${commandResult}`,
-	parameters: Schema.Struct({ fan: FanName, percent: FanPercent }),
-	success: PrinterCommand,
-	failure: Failure,
-})
-
 const StartPrintTool = Tool.make("StartPrint", {
 	description:
 		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries error: { kind, message, retry, fix, detail }, such as kind NotConfirmed with "The printer did not start" when no report shows it within 60 seconds of Send. Start again only when retry is safe.',
@@ -173,7 +160,6 @@ export const PrinterToolkit = Toolkit.make(
 	UnloadSlotTool,
 	SetPrintSpeedTool,
 	SetPrinterTemperatureTool,
-	SetPrinterFanTool,
 	GetPrinterCommandTool,
 	StartPrintTool,
 	GetPrintStartTool,
@@ -221,8 +207,6 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 				sendPrinterCommand({ kind: "speed", level }).pipe(answerTool(services)),
 			SetPrinterTemperature: ({ heater, targetC }) =>
 				sendPrinterCommand({ kind: "temperature", heater, targetC }).pipe(answerTool(services)),
-			SetPrinterFan: ({ fan, percent }) =>
-				sendPrinterCommand({ kind: "fan", fan, percent }).pipe(answerTool(services)),
 			GetPrinterCommand: () => getPrinterControl.pipe(answerTool(services)),
 			StartPrint: ({ queueEntryId }) => startQueuedRun(queueEntryId).pipe(answerTool(services)),
 			GetPrintStart: () => getPrintStart.pipe(answerTool(services)),

@@ -2,17 +2,12 @@ import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
 import type { PrinterOrder } from "../models/printer-command"
 import {
-	type FanName,
-	fanWords,
 	type HeaterName,
 	heaterWords,
 	printerMaximumC,
 	speedWords,
 } from "../models/printer-setting"
 import { type StudioSlot, slotNameOf } from "../models/studio-slot"
-
-// The air duct reports a fan's percent exactly, but the printer may round a step to its own sixteen fan levels.
-const fanTolerancePercent = 7
 
 const heaterOf = (reading: PrinterReading, heater: HeaterName) => {
 	switch (heater) {
@@ -30,9 +25,6 @@ const heaterOf = (reading: PrinterReading, heater: HeaterName) => {
 		}
 	}
 }
-
-const fanOf = (reading: PrinterReading, fan: FanName) =>
-	Option.fromNullishOr(reading.fans.find((candidate) => candidate.id === fan))
 
 const isPrinting = ({ state }: PrinterReading) => state === "printing" || state === "paused"
 
@@ -62,11 +54,6 @@ export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
 		case "temperature":
 			return Option.exists(heaterOf(reading, order.heater), ({ target }) =>
 				Option.contains(target, order.targetC),
-			)
-		case "fan":
-			return Option.exists(
-				fanOf(reading, order.fan),
-				({ percent }) => Math.abs(percent - order.percent) <= fanTolerancePercent,
 			)
 		default: {
 			const _exhaustive: never = order
@@ -105,10 +92,6 @@ export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.
 				? Option.some(`The ${heaterWords[order.heater]} goes up to ${maximum} °C on this printer`)
 				: Option.none()
 		}
-		case "fan":
-			return Option.isNone(fanOf(reading, order.fan))
-				? Option.some(`The printer does not list its ${fanWords[order.fan]}`)
-				: Option.none()
 		case "skip-objects":
 			if (!isPrinting(reading)) return Option.some("No print is running")
 

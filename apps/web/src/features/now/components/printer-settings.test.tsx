@@ -35,7 +35,7 @@ const statusOf = (state: PrinterState) =>
 	})
 
 describe("the printer card's settings", () => {
-	it("asks before Sport, and moves a fan by one ten percent step", async () => {
+	it("asks before Sport", async () => {
 		const send = vi.fn()
 		render(<PrinterSettings status={statusOf("printing")} disabled={false} send={send} />)
 
@@ -44,12 +44,15 @@ describe("the printer card's settings", () => {
 		expect(send).not.toHaveBeenCalled()
 
 		await userEvent.click(screen.getByRole("button", { name: "Print at Sport" }))
-		await userEvent.click(screen.getByRole("button", { name: "Speed up the part cooling fan" }))
 
-		expect(send.mock.calls).toEqual([
-			[{ kind: "speed", level: "sport" }],
-			[{ kind: "fan", fan: "part", percent: 60 }],
-		])
+		expect(send.mock.calls).toEqual([[{ kind: "speed", level: "sport" }]])
+	})
+
+	it("shows each fan's speed without a control", () => {
+		render(<PrinterSettings status={statusOf("printing")} disabled={false} send={vi.fn()} />)
+
+		expect(screen.getByRole("list", { name: "Fans" }).textContent).toBe("Part cooling fan 47%")
+		expect(screen.queryByRole("button", { name: /fan/u })).toBeNull()
 	})
 
 	it("offers the heaters only outside a print, and refuses a bed above the printer's limit", async () => {

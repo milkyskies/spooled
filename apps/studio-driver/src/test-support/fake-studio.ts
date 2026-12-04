@@ -98,12 +98,9 @@ export const overwriteShot = shotFixture("presets/overwrite-config")
 export const importResultShot = shotFixture("presets/import-result")
 
 export const speedWindowId = 32100
-export const fanWindowId = 32200
 export const speedPopupSize = { width: 720, height: 160 }
-export const fanPopupSize = { width: 800, height: 400 }
-// The element indexes of the recorded Device page: the Fan and speed buttons and the four temperature fields.
+// The element indexes of the recorded Device page: the speed button and the four temperature fields.
 export const deviceIndex = {
-	fan: 24,
 	speed: 25,
 	leftNozzle: 8,
 	rightNozzle: 14,
@@ -123,23 +120,6 @@ const textLine = (text: string, x: number, y: number, width: number, height = 28
 	width,
 	height,
 })
-
-// The warning Studio shows on the first fan change during a print.
-export const fanWarningShot: Shot = {
-	png: new Uint8Array([1, 2, 3]),
-	width: 700,
-	height: 300,
-	lines: [
-		textLine(
-			"Changing fan speed during printing may affect print quality, please choose carefully.",
-			40,
-			60,
-			600,
-		),
-		textLine("Change Anyway", 380, 220, 140),
-		textLine("Cancel", 540, 220, 90),
-	],
-}
 
 const blankPng = (() => {
 	const image = new PNG({ width: 700, height: 500 })
@@ -296,12 +276,6 @@ export type FakeStudio = {
 	speedStep: number
 	speedPopup: boolean
 	speedsSent: Array<number>
-	// Each fan card of Studio's fan popup by its name, with its speed in percent.
-	fanCards: Map<string, number>
-	fanPopup: boolean
-	// Shows the Change Anyway warning on the first fan click, as Studio does during a print.
-	fanWarns: boolean
-	fansSent: Array<{ name: string; percent: number }>
 	// What each temperature field holds, by element index, once typed into.
 	fieldText: Map<number, string>
 	focusedField: number | undefined
@@ -381,15 +355,6 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	speedStep: 1,
 	speedPopup: false,
 	speedsSent: [],
-	fanCards: new Map([
-		["Parts", 60],
-		["Left(Aux)", 10],
-		["Right(Aux)", 10],
-		["Exhaust", 80],
-	]),
-	fanPopup: false,
-	fanWarns: false,
-	fansSent: [],
 	fieldText: new Map(),
 	focusedField: undefined,
 	selectedAll: false,
@@ -455,24 +420,11 @@ const speedWindow: StudioWindow = {
 	bounds: { width: speedPopupSize.width / 2, height: speedPopupSize.height / 2 },
 }
 
-const fanWindow: StudioWindow = {
-	window_id: fanWindowId,
-	title: "",
-	layer: 0,
-	is_on_screen: true,
-	bounds: { width: fanPopupSize.width / 2, height: fanPopupSize.height / 2 },
-}
-
 const speedNames = ["Silent", "Standard", "Sport", "Ludicrous"]
 
 // Studio's StepCtrl spreads the levels evenly and draws each name 20 pixels below the bar's middle.
 const speedItemWidth = speedPopupSize.width / speedNames.length
 const speedCircleX = (step: number) => speedItemWidth / 2 + speedItemWidth * step
-
-// Each fan card's name sits above its speed, and the minus and plus sit 65 points either side of the speed, which is 130 pixels in a screenshot at twice the points.
-const fanNameAt = (index: number) => ({ x: 40 + index * 190, y: 40 })
-const fanSpeedAt = (index: number) => ({ x: 60 + index * 190, y: 120, width: 60, height: 28 })
-const fanButtonPixels = 130
 
 const skipWindow: StudioWindow = {
 	window_id: skipWindowId,
@@ -586,13 +538,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === speedWindowId) return speedShot()
 
-		if (windowId === fanWindowId) return fanShot()
-
 		return studio.mainShot
 	}
 	const shots = () => [
 		studio.mainShot,
-		fanWarningShot,
 		managerShot(),
 		...drawn,
 		...Option.toArray(studio.dialog),
@@ -668,40 +617,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			speedPopupSize,
 		)
 
-	const fanShot = () =>
-		drawSized(
-			[...studio.fanCards].flatMap(([name, percent], index) => {
-				const at = fanSpeedAt(index)
-
-				return [
-					textLine(name, fanNameAt(index).x, fanNameAt(index).y, 100),
-					textLine(`${percent}%`, at.x, at.y, at.width, at.height),
-				]
-			}),
-			fanPopupSize,
-		)
-
-	let pendingFanClick: Option.Option<{ x: number; y: number }> = Option.none()
-
-	const applyFanClick = (x: number, y: number) => {
-		;[...studio.fanCards].forEach(([name, percent], index) => {
-			const at = fanSpeedAt(index)
-			const centre = { x: at.x + at.width / 2, y: at.y + at.height / 2 }
-
-			if (y !== centre.y) return
-
-			const change =
-				x === centre.x + fanButtonPixels ? 10 : x === centre.x - fanButtonPixels ? -10 : 0
-
-			if (change === 0) return
-
-			const next = Math.min(100, Math.max(0, percent + change))
-
-			studio.fanCards.set(name, next)
-			studio.fansSent.push({ name, percent: next })
-		})
-	}
-
 	const clickPopups = (windowId: number, x: number, y: number) => {
 		if (windowId === speedWindowId && studio.speedPopup) {
 			const band = Math.abs(y - speedPopupSize.height / 2) <= 30
@@ -714,31 +629,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				studio.speedStep = next
 				studio.speedsSent.push(next)
 			}
-
-			return true
-		}
-
-		if (windowId === fanWindowId && studio.fanPopup) {
-			if (studio.fanWarns) {
-				pendingFanClick = Option.some({ x, y })
-				showDialog(infoDialogTitle, fanWarningShot)
-
-				return true
-			}
-
-			applyFanClick(x, y)
-
-			return true
-		}
-
-		if (windowId === dialogWindowId && Option.isSome(pendingFanClick)) {
-			if (hits(fanWarningShot, "Change Anyway", x, y)) {
-				studio.fanWarns = false
-				applyFanClick(pendingFanClick.value.x, pendingFanClick.value.y)
-			}
-
-			pendingFanClick = Option.none()
-			closeDialog()
 
 			return true
 		}
@@ -1058,7 +948,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...Option.toArray(Option.as(studio.setting, settingWindow)),
 				...Option.toArray(Option.as(studio.picker, pickerWindow)),
 				...(studio.speedPopup ? [speedWindow] : []),
-				...(studio.fanPopup ? [fanWindow] : []),
 				...Option.toArray(Option.as(studio.skip, skipWindow)),
 				...Option.toArray(
 					Option.as(
@@ -1105,12 +994,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (studio.tree === studio.deviceTree && index === deviceIndex.speed) {
 					studio.speedPopup = true
-
-					return
-				}
-
-				if (studio.tree === studio.deviceTree && index === deviceIndex.fan) {
-					studio.fanPopup = true
 
 					return
 				}
@@ -1166,7 +1049,6 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				if (key === "escape") {
 					studio.sendDialog = Option.none()
 					studio.speedPopup = false
-					studio.fanPopup = false
 
 					if (Option.isSome(studio.skip) && studio.skip.value.confirming)
 						studio.skip.value.confirming = false

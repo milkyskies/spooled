@@ -515,7 +515,7 @@ const idleNozzles = {
 	],
 }
 
-describe("speed, temperatures and fans", () => {
+describe("speed and temperatures", () => {
 	it.effect("confirms a speed once the report shows that level, and only during a print", () =>
 		withDriver((driver) =>
 			Effect.gen(function* () {
@@ -591,30 +591,5 @@ describe("speed, temperatures and fans", () => {
 				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
 			}),
 		),
-	)
-
-	it.effect(
-		"confirms a fan within one of the printer's fan levels, and refuses a fan it does not list",
-		() =>
-			withDriver(() =>
-				Effect.gen(function* () {
-					const fans = (percent: number) => [{ id: "part" as const, name: "Part cooling", percent }]
-
-					yield* publish(readingOf("printing", { fans: fans(20) }))
-
-					expect(
-						yield* reasonOf(sendPrinterCommand({ kind: "fan", fan: "exhaust", percent: 50 })),
-					).toBe("The printer does not list its exhaust fan")
-
-					yield* sendPrinterCommand({ kind: "fan", fan: "part", percent: 50 })
-					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(40) }))
-
-					expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
-
-					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(47) }))
-
-					expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
-				}),
-			),
 	)
 })

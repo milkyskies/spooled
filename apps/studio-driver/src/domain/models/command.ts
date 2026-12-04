@@ -24,20 +24,6 @@ export const TemperatureSet = Schema.Struct({
 })
 export type TemperatureSet = typeof TemperatureSet.Type
 
-export const FanName = Schema.Literals(["part", "left-aux", "right-aux", "exhaust"])
-export type FanName = typeof FanName.Type
-
-// Studio's fan control moves in steps of ten percent.
-export const FanSet = Schema.Struct({
-	kind: Schema.Literal("fan"),
-	fan: FanName,
-	percent: Schema.Int.check(
-		Schema.isBetween({ minimum: 0, maximum: 100 }),
-		Schema.isMultipleOf(10),
-	),
-})
-export type FanSet = typeof FanSet.Type
-
 // plate counts from 1, as Studio's plates and the sliced file's Metadata/plate_<n>.gcode do.
 export const PrintPrepare = Schema.Struct({
 	kind: Schema.Literal("print-prepare"),
@@ -107,13 +93,7 @@ export type SlotUnload = typeof SlotUnload.Type
 export type FeedCommand = SlotLoad | SlotUnload
 
 // The commands carried out on the Device tab, which the driver opens before it answers, and the word a Device tab button and its confirmation carry.
-export type DeviceCommand =
-	| ButtonCommand
-	| FeedCommand
-	| SkipObjects
-	| SpeedSet
-	| TemperatureSet
-	| FanSet
+export type DeviceCommand = ButtonCommand | FeedCommand | SkipObjects | SpeedSet | TemperatureSet
 export type DeviceVerb = ButtonKind | "load" | "unload"
 
 export const Command = Schema.Union([
@@ -122,7 +102,6 @@ export const Command = Schema.Union([
 	SlotUnload,
 	SpeedSet,
 	TemperatureSet,
-	FanSet,
 	PrintPrepare,
 	PrintSend,
 	PrintCancel,

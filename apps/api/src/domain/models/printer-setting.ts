@@ -33,25 +33,12 @@ export const heaterWords: Readonly<Record<HeaterName, string>> = {
 	chamber: "chamber",
 }
 
-export const fanWords: Readonly<Record<FanName, string>> = {
-	part: "part cooling fan",
-	"left-aux": "left auxiliary fan",
-	"right-aux": "right auxiliary fan",
-	exhaust: "exhaust fan",
-}
-
 export const speedWords: Readonly<Record<SpeedLevel, string>> = {
 	silent: "Silent",
 	standard: "Standard",
 	sport: "Sport",
 	ludicrous: "Ludicrous",
 }
-
-// Studio's fan control moves in steps of ten percent.
-export const FanPercent = Schema.Int.check(
-	Schema.isBetween({ minimum: 0, maximum: 100 }),
-	Schema.isMultipleOf(10),
-).annotate({ description: "A fan speed in percent: 0, 10, 20 and so on up to 100." })
 
 export const TargetC = Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 300 })).annotate({
 	description:
