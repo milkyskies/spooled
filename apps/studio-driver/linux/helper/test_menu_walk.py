@@ -43,6 +43,7 @@ class FakeStudio:
     def __init__(self, title_read=True):
         self.title_read = title_read
         self.open = False
+        self.opened_at = 0.0
         self.pointer = (0, 0)
         self.events = []
         self.clock = 0.0
@@ -71,6 +72,10 @@ class FakeStudio:
         self.events.append(("click", round(x), round(y)))
         if (round(x), round(y)) == (38, 14):
             self.open = not self.open
+            self.opened_at = self.clock
+        elif self.open and self.clock - self.opened_at < 0.5:
+            # GTK 3 ignores a release this soon after the click that opened the menu.
+            self.events.append(("ignored",))
         elif self.open:
             hit = next((node for node in self.menu_nodes() if node["x"] <= x < node["x"] + 200 and node["y"] <= y < node["y"] + 24), None)
             if hit is not None:
@@ -90,7 +95,7 @@ def check(condition, message):
 def test_clicks_import_configs_with_the_pointer():
     studio = FakeStudio()
     walk_menu(studio, ["File", "Import", "Import Configs..."], True)
-    check(studio.events == [("click", 38, 14), ("move", 110, 66), ("click", 312, 90), ("activated", "Import Configs...")], studio.events)
+    check(studio.events == [("click", 38, 14), ("move", 110, 66), ("move", 312, 90), ("click", 312, 90), ("activated", "Import Configs...")], studio.events)
 
 
 def test_clicks_batch_preset_management():

@@ -18,6 +18,11 @@ MENU_WAIT = 3.0
 POLL = 0.1
 # Escape closes one level of a GTK menu at a time.
 MAX_ESCAPES = 4
+# GTK 3 takes a button release within 500 ms of the click that opened the menu as the end of that click, and
+# ignores it. On 2026-12-04 a click on "Import Configs..." about 0.4 s after File opened did nothing.
+OPEN_SETTLE = 0.8
+# A submenu item gets the pointer a moment before the click, as a hand would give it.
+HOVER_SETTLE = 0.2
 
 
 class MenuError(Exception):
@@ -70,6 +75,7 @@ def walk_menus(ui, paths, click):
     if point is None:
         raise MenuError(f"Studio's painted {paths[0][0]} menu title cannot be read")
     ui.click(*point)
+    opened = ui.now()
     found = {}
     clicked = False
     # Items of the top level show as soon as the menu opens, and stay shown while a submenu opens beside them, so they are looked at first.
@@ -88,6 +94,8 @@ def walk_menus(ui, paths, click):
                 if depth < len(items) - 1:
                     ui.move(x, y)
                 elif click:
+                    ui.move(x, y)
+                    ui.sleep(max(HOVER_SETTLE, opened + OPEN_SETTLE - ui.now()))
                     ui.click(x, y)
                     clicked = True
             if click and not shown:

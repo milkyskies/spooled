@@ -408,11 +408,13 @@ class StudioMenus(Clock):
                 nodes.append({"role": role, "name": clean(accessible.get_name()), "x": extents.x, "y": extents.y, "width": extents.width, "height": extents.height})
         return nodes
 
+    # No --sync: xdotool then waits for the pointer to move, and never returns when it is already there.
     def move(self, x, y):
-        xdotool("mousemove", "--sync", round(x), round(y))
+        xdotool("mousemove", round(x), round(y))
+        self.sleep(0.05)
 
     def click(self, x, y):
-        xdotool("mousemove", "--sync", round(x), round(y))
+        self.move(x, y)
         xdotool("click", "1")
 
     def escape(self):
