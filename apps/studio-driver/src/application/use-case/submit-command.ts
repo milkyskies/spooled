@@ -5,6 +5,7 @@ import {
 	CommandBusy,
 	CommandNotFound,
 	type CommandStatus,
+	type SkipObjects,
 	StudioUnavailable,
 } from "../../domain/models/command"
 import {
@@ -32,6 +33,7 @@ import { type DevicePage, openDevicePage } from "./open-device-page"
 import { deletePresets, importPresets } from "./presets"
 import { pressControl } from "./press-control"
 import { cancelPrint, type PrintResult, preparePrint, sendPrint, studioWindows } from "./print-job"
+import { skipObjects } from "./skip-objects"
 import { setSlot } from "./slot-set"
 
 // A command leaves the Device tab open, so it also stops the Camera panel. A camera that cannot be stopped does not fail the command; the self-check reports it.
@@ -62,8 +64,13 @@ type Work = Effect.Effect<
 	| IdGenerator
 >
 
-const pressInBackground = (command: ButtonCommand, page: DevicePage): Work =>
-	pressControl(command, page).pipe(
+type DeviceCommand = ButtonCommand | SkipObjects
+
+const deviceWork = (command: DeviceCommand, page: DevicePage) =>
+	command.kind === "skip-objects" ? skipObjects(command, page) : pressControl(command, page)
+
+const pressInBackground = (command: DeviceCommand, page: DevicePage): Work =>
+	deviceWork(command, page).pipe(
 		Effect.tap(() => stopCameraAfter(page)),
 		Effect.as(noResult),
 	)
@@ -78,7 +85,7 @@ const stopCameraOnDevicePage = openDevicePage.pipe(
 	),
 )
 
-const studioWork = (command: Exclude<Command, ButtonCommand>): Work => {
+const studioWork = (command: Exclude<Command, DeviceCommand>): Work => {
 	switch (command.kind) {
 		case "print-prepare":
 			return preparePrint(command)
@@ -100,10 +107,14 @@ const studioWork = (command: Exclude<Command, ButtonCommand>): Work => {
 	}
 }
 
-const isButton = (command: Command): command is ButtonCommand =>
-	command.kind === "pause" || command.kind === "resume" || command.kind === "stop"
+// These run on the Device tab, which the driver opens before it answers.
+const isDeviceCommand = (command: Command): command is DeviceCommand =>
+	command.kind === "pause" ||
+	command.kind === "resume" ||
+	command.kind === "stop" ||
+	command.kind === "skip-objects"
 
-// A send that Studio never confirmed may still have reached the printer, so repeating it could start the print twice. spooled reads the printer's state again before anyone sends it again.
+// A send that Studio never confirmed may still have reached the printer, so repeating it could start the print twice. spooled reads the printer's state again before anyone sends it again. A repeated skip cannot double: Studio greys out an object the printer already skipped.
 const retryFor = (command: Command, failure: Failure): Failure =>
 	command.kind === "print-send" && failure.kind === "NotConfirmed"
 		? {
@@ -185,7 +196,7 @@ const unavailable = (error: CommandError | DriverError) =>
 		})
 	})
 
-// Checks Studio before answering, so a missing Studio is refused at once. A button command also opens the Device tab first. The work itself runs after the answer.
+// Checks Studio before answering, so a missing Studio is refused at once. A button command or a skip also opens the Device tab first. The work itself runs after the answer.
 export const submitCommand = (command: Command) =>
 	Effect.gen(function* () {
 		const store = yield* CommandStore
@@ -195,11 +206,12 @@ export const submitCommand = (command: Command) =>
 		if (!(yield* store.claim)) return yield* new CommandBusy({ error: toFailure(busy()) })
 
 		const work = yield* (
-			isButton(command)
+			isDeviceCommand(command)
 				? lock.withStudio(openDevicePage).pipe(
 						Effect.map((page) => ({
 							effect: pressInBackground(command, page),
-							limit: timing.commandTimeout,
+							// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
+							limit: command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
 						})),
 					)
 				: lock.withStudio(studioWindows).pipe(

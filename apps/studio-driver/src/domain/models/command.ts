@@ -51,6 +51,21 @@ export const SlotSet = Schema.Struct({
 })
 export type SlotSet = typeof SlotSet.Type
 
+// One object of the printing plate, as the sliced file's slice_info.config names it. id is the object's identify_id, the number the printer's skip_objects command and its s_obj list use.
+export const PlateObject = Schema.Struct({
+	id: Schema.Number.check(Schema.isInt()),
+	name: Schema.String,
+})
+export type PlateObject = typeof PlateObject.Type
+
+// objects is every object of the printing plate, so the driver can tell Studio's rows apart: Studio lists them by name in identify_id order, and copies of one part share a name. objectIds are the ones to skip.
+export const SkipObjects = Schema.Struct({
+	kind: Schema.Literal("skip-objects"),
+	objectIds: Schema.NonEmptyArray(Schema.Number.check(Schema.isInt())),
+	objects: Schema.NonEmptyArray(PlateObject),
+})
+export type SkipObjects = typeof SkipObjects.Type
+
 export const Command = Schema.Union([
 	ButtonCommand,
 	PrintPrepare,
@@ -59,6 +74,7 @@ export const Command = Schema.Union([
 	PresetsImport,
 	PresetsDelete,
 	SlotSet,
+	SkipObjects,
 ])
 export type Command = typeof Command.Type
 
