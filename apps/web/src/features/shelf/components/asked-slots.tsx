@@ -4,7 +4,7 @@ import { Button } from "@/features/shared/ui/button"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { ColourNames } from "@/models/colour-names"
 import type { Filament } from "@/models/filament"
-import type { PrinterSlot } from "@/models/printer-slot"
+import { type PrinterSlot, slotDisplayName } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
 import { useLoadSpool } from "@/services/api/printer-slot/use-load-spool"
 
@@ -29,7 +29,7 @@ export function AskedSlots(props: AskedSlotsProps) {
 								style={{ background: slot.reportedColourHex ?? "var(--muted)" }}
 							/>
 							<div>
-								<p className="text-sm font-medium">{slot.slot}</p>
+								<p className="text-sm font-medium">{slotDisplayName(slot.slot)}</p>
 								<p className="text-xs text-muted-foreground">
 									reports {slot.reportedMaterial ?? "unknown"}
 									{props.colourNames.slots.has(slot.slot) &&
