@@ -29,6 +29,27 @@ export const waitFor = <A, E, R>(
 
 export const listWindows = (pid: number) => CuaDriver.use((driver) => driver.listWindows(pid))
 
+export const findWindow = (pid: number, title: string) =>
+	listWindows(pid).pipe(
+		Effect.map((windows) =>
+			Option.fromNullishOr(windows.find((window) => window.is_on_screen && window.title === title)),
+		),
+	)
+
+export const waitGone = (pid: number, window: StudioWindow) =>
+	DriverTiming.use((timing) =>
+		waitFor(
+			listWindows(pid).pipe(
+				Effect.map((windows) =>
+					windows.some((each) => each.window_id === window.window_id && each.is_on_screen)
+						? Option.none()
+						: Option.some(true),
+				),
+			),
+			timing.dialogWait,
+		),
+	)
+
 export const readWindow = (window: StudioWindow) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver

@@ -14,7 +14,7 @@ import {
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
 import { checkStudio } from "./check-studio"
-import { findSlotButton } from "./slot-feed"
+import { findSlotButton } from "./slot-button"
 import { aliasOf, pencilPoint, rowCandidates, vendorOf } from "./slot-set"
 import { submitCommand } from "./submit-command"
 

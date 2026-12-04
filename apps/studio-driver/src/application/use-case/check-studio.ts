@@ -16,7 +16,7 @@ import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
 import { importMenu, managerMenu } from "./presets"
-import { findSlotButton } from "./slot-feed"
+import { findSlotButton } from "./slot-button"
 
 const presence = (control: Option.Option<unknown>): ControlPresence =>
 	Option.isSome(control) ? "found" : "missing"

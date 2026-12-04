@@ -11,10 +11,9 @@ import { dialogText, type TextLine, toClickSpace } from "../../domain/services/s
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, readElements } from "./open-device-page"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
-import { findSlotButton } from "./slot-feed"
-import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
+import { findSlotButton, pressSlot, settingTitle } from "./slot-button"
+import { clickLine, findWindow, readWindow, waitFor, waitGone } from "./studio-steps"
 
-export const settingTitle = "Materials Setting"
 export const selectTitle = "Select Filament"
 const libraryTitle = "Add to Filament Library?"
 
@@ -70,29 +69,8 @@ export const rowCandidates = (lines: ReadonlyArray<TextLine>, alias: string) => 
 		.toSorted((a, b) => a.y - b.y)
 }
 
-const findWindow = (pid: number, title: string) =>
-	listWindows(pid).pipe(
-		Effect.map((windows) =>
-			Option.fromNullishOr(windows.find((window) => window.is_on_screen && window.title === title)),
-		),
-	)
-
 const waitForWindow = (pid: number, title: string) =>
 	DriverTiming.use((timing) => waitFor(findWindow(pid, title), timing.dialogWait))
-
-const waitGone = (pid: number, window: StudioWindow) =>
-	DriverTiming.use((timing) =>
-		waitFor(
-			listWindows(pid).pipe(
-				Effect.map((windows) =>
-					windows.some((each) => each.window_id === window.window_id && each.is_on_screen)
-						? Option.none()
-						: Option.some(true),
-				),
-			),
-			timing.dialogWait,
-		),
-	)
 
 const settle = DriverTiming.use((timing) => Effect.sleep(timing.settle))
 
@@ -228,7 +206,6 @@ const clickPencil = (pid: number, main: StudioWindow, slot: string, button: stri
 // Sets a slot's filament on the Device tab: pressing the slot's button opened Materials Setting on the real Device tab, and the slot's pencil opens it otherwise, its Filament field opens Select Filament, and Confirm sends the setting to the printer. Done means Studio closed Materials Setting. Only the printer's next report proves the slot changed, and spooled waits for it.
 export const setSlot = (command: SlotSet) =>
 	Effect.gen(function* () {
-		const driver = yield* CuaDriver
 		const { pid, main, windows } = yield* studioWindows
 
 		yield* refuseOpenDialogs(windows, main)
@@ -251,10 +228,7 @@ export const setSlot = (command: SlotSet) =>
 		if (Option.isNone(slot))
 			return yield* controlMissing(`Studio's Device tab shows no slot named ${command.slot}`)
 
-		yield* driver.pressElement(pid, main.window_id, slot.value.index)
-		yield* settle
-
-		if (Option.isNone(yield* findWindow(pid, settingTitle)))
+		if (Option.isNone(yield* pressSlot(pid, main, slot.value)))
 			yield* clickPencil(pid, main, command.slot, slot.value.title)
 
 		const setting = yield* waitForWindow(pid, settingTitle)

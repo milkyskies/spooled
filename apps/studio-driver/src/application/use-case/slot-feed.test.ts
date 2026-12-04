@@ -10,7 +10,7 @@ import {
 	type Shot,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
-import { findSlotButton } from "./slot-feed"
+import { findSlotButton } from "./slot-button"
 import { submitCommand } from "./submit-command"
 
 const greyedHelp =
@@ -24,6 +24,7 @@ const unloadIndex = 94
 
 const idleStudio = (overrides: Partial<FakeStudio> = {}) =>
 	makeFakeStudio({
+		pressOpensSetting: false,
 		tree: deviceIdleTree,
 		deviceTree: deviceIdleTree,
 		treeOnPress: new Map([
@@ -90,6 +91,21 @@ describe("a slot-load command", () => {
 			expect(status.state).toBe("sent")
 			expect(studio.presses).toEqual([76, loadIndex])
 		}),
+	)
+
+	it.live(
+		"closes Materials Setting with Escape when pressing the slot opens it, then presses Load",
+		() =>
+			Effect.gen(function* () {
+				const studio = idleStudio({ pressOpensSetting: true })
+				const status = yield* run(studio, { kind: "slot-load", slot: "A2" })
+
+				expect(status.state).toBe("sent")
+				expect(studio.keys).toEqual(["escape"])
+				expect(Option.isNone(studio.setting)).toBe(true)
+				expect(studio.slotsSent).toEqual([])
+				expect(studio.presses).toEqual([76, loadIndex])
+			}),
 	)
 
 	it.live("answers Studio's confirmation with its Confirm button", () =>
