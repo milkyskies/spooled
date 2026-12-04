@@ -15,6 +15,7 @@ interface PrintAnywayProps {
 interface RunReadinessProps {
 	entry: QueueEntry
 	onChange: (change: RunChange) => void
+	defaultOpen?: boolean
 }
 
 function PrintAnyway(props: PrintAnywayProps) {
@@ -56,7 +57,12 @@ export function RunReadiness(props: RunReadinessProps) {
 	return (
 		<div className="px-3">
 			<SlotWarning lines={entry.slotLines} className="mb-2" />
-			<ReadinessMark readiness={entry.readiness} name={entry.title} buttonRef={mark}>
+			<ReadinessMark
+				readiness={entry.readiness}
+				name={entry.title}
+				buttonRef={mark}
+				defaultOpen={props.defaultOpen}
+			>
 				{entry.status === "queued" && !entry.printAnyway && (
 					<PrintAnyway readiness={entry.readiness} onConfirm={() => setPrintAnyway(true)} />
 				)}
