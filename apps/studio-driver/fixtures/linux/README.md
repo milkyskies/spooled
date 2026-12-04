@@ -24,3 +24,5 @@ Print-prepare evidence, 2026-12-04, Holder v2 (`print.gcode.3mf` that holds its 
 - `prepare-unsliced.*`: the main window after the file loaded: Prepare tab, plate 1 not sliced, "Slice plate" green, "Print plate" grey. Evidence of the 17:38 and 17:48 print-prepares.
 - `printer-sync-toast.png`: the untitled toast "Successfully synchronized Printer information." with "Continue to sync filaments" and Cancel, which Studio shows about 1 s after such a file loads and closes by itself about 4 s later.
 - `filament-grouping.*`: "Filament grouping", which Studio on Linux always shows before it slices on a two-nozzle printer. Custom is selected, as the project saved it (filament 1 on the main extruder, 2 on the auxiliary). OK and Cancel are drawn.
+
+`prepare-unsliced.ocr.json` and `filament-grouping.ocr.json` were read offline on 2026-12-05 from these PNGs with RapidOCR 3.10.0 (the helper's `uv.lock`, as `read_text` at scale 1), boxes rounded to whole pixels and scores dropped. RapidOCR reads the print button as one word, "Printplate". `prepare-unsliced.png` is the evidence folder `2026-12-04T15-20-44.102Z-print-prepare/main.png`.
