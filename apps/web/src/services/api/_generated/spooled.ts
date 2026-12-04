@@ -863,6 +863,7 @@ export const PrinterCommandEncodedKind = {
   pause: 'pause',
   resume: 'resume',
   stop: 'stop',
+  'skip-objects': 'skip-objects',
 } as const;
 
 export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
@@ -877,10 +878,43 @@ export const PrinterCommandEncodedState = {
 export interface PrinterCommandEncoded {
   id: string;
   kind: PrinterCommandEncodedKind;
+  /**
+     * For skip-objects, the objects to skip, by the id the plate's object list gives them. Empty for the other kinds.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: number[];
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
+}
+
+export type PlateObjectsEncodedObjectsItem = {
+  /**
+     * The object's identify_id in the sliced file. The printer's skip command and its list of skipped objects use the same number.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  id: number;
+  /** The name Studio gave the object. Copies of one part share a name. */
+  name: string;
+  /** True once the printer reports the object skipped. */
+  skipped: boolean;
+};
+
+export interface PlateObjectsEncoded {
+  /** The printing plate's name. */
+  plate: string;
+  /**
+     * The plate's number in its sliced file, counted from 1.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  plateNumber: number;
+  /** Every object of the plate, in the sliced file's order. */
+  objects: PlateObjectsEncodedObjectsItem[];
+  picture: string | null;
 }
 
 export interface PrinterControlStatusEncoded {
@@ -1076,6 +1110,13 @@ export interface LivePrinterStatus {
   updatedAt: string | null;
   faults: PrinterFaultEncoded[];
   amsUnits: AmsUnitReadingEncoded[];
+  plateNumber: number | null;
+  /**
+     * The objects the printer has skipped in the running print, by the id the sliced file gives them. Empty when it skipped none.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  skippedObjects: number[];
   stage: string | null;
   nozzle: LivePrinterStatusNozzle;
   bed: LivePrinterStatusBed;
@@ -7410,6 +7451,16 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
+export type PrinterSkipObjectsBody = {
+  /**
+     * The objects to skip, by the id GetPlateObjects gives them. A skip cannot be undone.
+     * @minItems 1
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: [number, ...number[]];
+};
+
 export type PrinterStartPrintBody = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   queueEntryId: string;
@@ -10594,6 +10645,48 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
     method: 'POST'
 
 
+  }
+);}
+
+
+
+export const getPrinterGetPlateObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/objects`
+}
+
+export const printerGetPlateObjects = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateObjectsEncoded> => {
+
+  return apiFetch<PlateObjectsEncoded>(getPrinterGetPlateObjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPrinterSkipObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/control/skip`
+}
+
+export const printerSkipObjects = async (printerSkipObjectsBody: PrinterSkipObjectsBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSkipObjectsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSkipObjectsBody)
   }
 );}
 

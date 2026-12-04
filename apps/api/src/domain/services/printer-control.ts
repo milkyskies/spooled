@@ -1,12 +1,19 @@
 import { Context, Data, Effect, Layer, type Option } from "effect"
 import { DriverFailed, type DriverFailure } from "../models/driver-failure"
+import type { PlateObject } from "../models/plate-objects"
 import type { StudioMappingRow } from "../models/print-start"
-import type { PrinterOrder } from "../models/printer-command"
+import type { ButtonKind, ObjectIds } from "../models/printer-command"
 import type { StudioSlot } from "../models/studio-job"
 
 // What spooled asks the driver to do. A print starts in two steps: print-prepare opens the file and its Send dialog and stops there, so spooled can check the dialog's slots before print-send presses Send.
 export type DriverCommand =
-	| PrinterOrder
+	| { readonly kind: ButtonKind }
+	// objects is every object of the printing plate, so the driver can tell Studio's rows apart, which name copies of one part alike.
+	| {
+			readonly kind: "skip-objects"
+			readonly objectIds: ObjectIds
+			readonly objects: readonly [PlateObject, ...Array<PlateObject>]
+	  }
 	| { readonly kind: "print-prepare"; readonly fileUrl: string; readonly plate: number }
 	| { readonly kind: "print-send"; readonly prepareId: string }
 	| { readonly kind: "print-cancel"; readonly prepareId: string }

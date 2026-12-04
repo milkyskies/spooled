@@ -6,11 +6,14 @@ export type AxElement = {
 	readonly role: string
 	readonly title: Option.Option<string>
 	readonly help: Option.Option<string>
+	// The text after "=", such as the words of an AXStaticText.
+	readonly value: Option.Option<string>
 	readonly disabled: boolean
 }
 
 const elementLine = /^\s*- (?:\[(\d+)\] )?(AX[A-Za-z]+)(?: "([^"]*)")?(.*)$/u
 const helpAttribute = / help="([^"]*)"/u
+const valueAttribute = /^ = "([^"]*)"/u
 
 export const parseAxTree = (treeMarkdown: string): ReadonlyArray<AxElement> =>
 	treeMarkdown.split("\n").flatMap((line) => {
@@ -26,6 +29,7 @@ export const parseAxTree = (treeMarkdown: string): ReadonlyArray<AxElement> =>
 				role,
 				title: Option.fromNullishOr(title),
 				help: Option.fromNullishOr(helpAttribute.exec(rest)?.[1]),
+				value: Option.fromNullishOr(valueAttribute.exec(rest)?.[1]),
 				disabled: /\bDISABLED\b/u.test(rest),
 			},
 		]

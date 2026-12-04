@@ -5,4 +5,5 @@ export const printerKeys = {
 	control: () => [...printerKeys.all, "control"] as const,
 	start: () => [...printerKeys.all, "start"] as const,
 	plate: () => [...printerKeys.all, "plate"] as const,
+	objects: () => [...printerKeys.all, "objects"] as const,
 }
