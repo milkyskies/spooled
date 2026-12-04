@@ -8,7 +8,8 @@ import {
 	PrinterReading,
 	type PrinterState,
 } from "../models/live-printer-status"
-import type { PrinterStatus } from "../models/printer-report"
+import type { PrinterStatus, ReportedNozzle } from "../models/printer-report"
+import { type FanName, speedLevels } from "../models/printer-setting"
 import type { SlotName } from "../models/printer-slot"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
@@ -40,8 +41,13 @@ const heaterOf = (current: number | undefined, target: number | undefined): Opti
 		Option.map((reached) => ({ current: reached, target: Option.fromNullishOr(target) })),
 	)
 
-const fanOf = (name: string, percent: number | undefined) =>
-	percent === undefined ? [] : [{ name, percent }]
+const fanOf = (id: FanName, name: string, percent: number | undefined) =>
+	percent === undefined ? [] : [{ id, name, percent }]
+
+const nozzleOf = (reported: ReportedNozzle | undefined): Option.Option<Heater> =>
+	Option.fromNullishOr(reported).pipe(
+		Option.map(({ current, target }) => ({ current, target: Option.some(target) })),
+	)
 
 // A nozzle counts once the printer said whether filament is in it. Filament from a tray spooled cannot name shows as no slot.
 const feedOf = (
@@ -71,14 +77,17 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 		: Option.fromNullishOr(latest.stage).pipe(Option.flatMap(stageWords)),
 	nozzle: heaterOf(latest.nozzleTemp, latest.nozzleTarget),
 	bed: heaterOf(latest.bedTemp, latest.bedTarget),
-	chamber: heaterOf(latest.chamberTemp, undefined),
+	chamber: heaterOf(latest.chamberTemp, latest.chamberTarget),
+	leftNozzle: nozzleOf(latest.leftNozzle),
+	rightNozzle: nozzleOf(latest.rightNozzle),
 	doorOpen: Option.fromNullishOr(latest.doorOpen),
 	fans: [
-		...fanOf("Part cooling", latest.partFan),
-		...fanOf("Left auxiliary", latest.leftAuxFan),
-		...fanOf("Right auxiliary", latest.rightAuxFan),
-		...fanOf("Exhaust", latest.exhaustFan),
+		...fanOf("part", "Part cooling", latest.partFan),
+		...fanOf("left-aux", "Left auxiliary", latest.leftAuxFan),
+		...fanOf("right-aux", "Right auxiliary", latest.rightAuxFan),
+		...fanOf("exhaust", "Exhaust", latest.exhaustFan),
 	],
+	speed: Option.fromNullishOr(speedLevels[(latest.speedLevel ?? 0) - 1]),
 	feeds: feedsOf(latest),
 })
 

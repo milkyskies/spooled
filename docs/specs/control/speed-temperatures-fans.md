@@ -1,102 +1,108 @@
 # Speed, temperatures and fans
 
-The printer's screen lets the owner choose a speed mode, set the heaters and turn the fans up or down. Away from the printer, the same three things are what the owner wants most often: a slower mode when a tall part wobbles, the nozzle warmed before the owner walks over to change a spool.
+The printer's screen lets the owner choose a speed mode, set the heaters and turn the fans up or down. Away from the printer, the owner wants the same three things: a slower mode when a tall part wobbles, the nozzle warmed before walking over to change a spool, a fan turned up for a bridge.
 
-An example from the shop. The owner is at work, a PETG print is at layer 90, and a thin tower looks shaky, so the owner picks Silent. The printer's estimate gets longer and the finish time on the card moves with it.
+An example from the shop. The owner is at work and a PETG print is at layer 90. A thin tower looks shaky on the camera, so the owner taps Silent. The card says "Setting Silent…", the Studio driver clicks the speed bar in Bambu Studio, and the next printer report shows level 1. The printer's estimate gets longer and the finish time on the card moves with it.
 
-spooled shows none of these settings today, and sends no command. Every command here goes through [sending commands to the printer](printer-commands.md).
+The chamber light is left out by the owner's choice. The owner removed spooled's light command on purpose (PR #137), and this feature does not bring it back.
 
-**Status.** proposed, not built · **Owns.** which settings the owner can change from the phone, their limits, confirmations and the hold timer on a heater · **Needs.** the printer connection, Developer Mode · **Size.** medium
+Every command here goes through Bambu Studio by way of the Studio driver, the same route as pause, resume and stop ([commands through Bambu Studio](through-studio.md)). The X2D's Developer Mode stays off.
+
+**Status.** built, not tried on the real printer · **Owns.** which settings the owner and the assistants can change, their limits and confirmations, and how the driver changes each one in Studio · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
 
 ## Decision
 
-Proposal: three small controls on the printer card, each one command.
+Three kinds of command, each judged by the printer's next status report like pause, resume and stop.
 
-1. **Speed.** Four buttons: Silent, Standard, Sport and Ludicrous. These are Bambuddy's four modes, and Bambuddy reads the current one from the status report. Only while a print is running or paused. Silent and Standard send at once. Sport and Ludicrous ask first.
-2. **Fans.** The part cooling fan, the left and right auxiliary fans and the chamber exhaust fan, shown only for fans the printer reports. Steps of 0, 25, 50, 75 and 100 percent. One tap, no confirmation, because a fan cannot hurt the printer or the owner.
-3. **Temperatures.** The nozzles, the bed and the chamber. Only while the printer is idle, finished or failed, never during a print. Always with a confirmation, and always with a hold time.
+1. **Speed.** Silent, Standard, Sport and Ludicrous, only while a print runs or is paused. The report's `spd_lvl`, 1 to 4, decides.
+2. **Temperatures.** A target for the left nozzle, the right nozzle, the bed or the chamber, in whole degrees, 0 for off. Only while no print runs. The heater's reported target decides.
+3. **Fans.** The part cooling fan, the left and right auxiliary fans and the exhaust fan, in steps of ten percent. The fan's percent in `device.airduct.parts` decides, within 7 percent.
 
-Proposal: spooled sends only these fixed commands. It never sends free-form printer instructions. Bambuddy sets temperatures and fans by sending raw printer instructions, which would let any caller send anything. spooled's caller can choose a number inside the limits below and nothing more.
+spooled refuses a command before it reaches the driver when the printer's last report rules it out: a speed during no print, a temperature during a print, a fan the printer does not list. A temperature above the printer's limit is refused: 300 °C for a nozzle, 120 °C for the bed and 65 °C for the chamber, from Studio's printer file for the X2D. A nozzle target above the safe maximum of the filament in that nozzle is refused with the filament's name and its maximum. spooled knows which filament is in a nozzle from the report's `device.extruder.info`, whose `snow` names the tray, and from the spool spooled records in that slot.
+
+The assistants Moss and Muse get the same three commands as tools, with the same refusals. This replaces the earlier proposal that these settings stay closed to assistants.
 
 ## Behaviour
 
-**Speed.** The confirmation for Sport and Ludicrous names the filament on each nozzle and its flow limit when spooled knows one: "Sport raises the flow. The PETG in the left nozzle has a flow limit in its record, and this speed may pass it." Flow limits come from the filament's record. How each mode changes the flow is not measured, so the sentence states the limit and does not compute the result. After a change, the finish time on the card is wrong until the printer reports a new remaining time. Bambuddy treats a time worked out from the slicer's figures as valid only in Standard mode, because the printer rescales its own estimate by a factor Bambuddy has not measured. spooled follows this and shows "estimate changes with speed" in the other modes ([queue times](queue-times.md)).
+**Pending.** A tapped control shows what it waits for, such as "Setting the bed to 60 °C…", and every control on the card is disabled until the command settles. No report showing the effect within 20 seconds fails the command with "Studio didn't get the command through" and a Retry button.
 
-**Fans.** Each fan shows its percentage as the printer reports it. The printer reports fan speed in sixteen levels, so 50 percent can come back as 47 or 53, and spooled accepts a difference of one level as "Took effect". The print's own instructions set the fans again at the next layer or filament change, so a hand setting may be overwritten while the print runs. How soon this happens on the X2D is not seen. The card says "set at 14:02" so the owner can read a reverted value correctly. On the X2D, Bambuddy reads the left auxiliary fan as part 2, the right one as part 10 and the exhaust as part 3, and shows an exhaust fan only when the printer lists it.
+**Speed.** Four buttons while a print runs or is paused, with the reported level marked. Silent and Standard send at once. Sport and Ludicrous ask first: "Sport raises the flow and may pass a filament's flow limit. The finish time changes with the speed." After a change, the finish time on the card is wrong until the printer reports a new remaining time.
 
-**Temperatures.** One sheet. The owner picks the part to heat (left nozzle, right nozzle, bed or chamber), types a target or taps a preset, and picks a hold of 15, 30 or 60 minutes. The sheet checks the target against three limits, in this order:
+**Fans.** Each reported fan shows its percent with a minus and a plus. One tap moves the fan from its nearest ten percent step by one step, with no confirmation. The print's own instructions may set a fan again at the next layer, so a hand setting can be overwritten while the print runs.
 
-1. The printer's own: 300 °C for a nozzle, 120 °C for the bed and 65 °C for the chamber, from the fab repository's printer notes on the X2D. The sheet refuses a larger number. The Bambuddy source accepts a little more, which the printer then clamps.
-2. The filament's safe range, when the spool in that nozzle is known. A target above the range's maximum needs a second confirmation: "PLA in this nozzle has a safe maximum below this target. Heating this high can burn it." The sheet names the real maximum and the target.
-3. The target means "heat and hold". The sheet says so: "The left nozzle heats to 220 °C and stays hot until 14:30."
+**Temperatures.** Outside a print, each reported heater shows its temperature, a field for the target, Heat, and Off while it heats. The field refuses a number above the printer's limit before anything is sent. Heat asks first and names what will happen: "The bed heats to 60 °C and stays hot until someone turns it off." Off sends at once. A heater stays at its target until someone changes it.
 
-After the confirmation, the card shows each heater with its current and target value and a "hold until" time. When the hold time ends and the printer is still idle, spooled sends target zero. The owner chose the time in the sheet, so this is not a command spooled makes up. Turning a heater off is also a button on the card, with no confirmation.
+## How the driver does it
+
+Studio 02.09 draws its Device tab's controls as a web page, so Fan, the speed button (labelled with the speed in percent, such as "100%") and the four "Set Temperature" fields are in the accessibility tree. The windows those buttons open are drawn, and the driver reads them from a screenshot, as it reads the print dialog.
+
+- **Speed.** The speed button's percent names the current level: 50 Silent, 100 Standard, 124 Sport, 166 Ludicrous. The driver presses the button, reads the four level names from the popup, and clicks the bar halfway between the current level and the next one, once per level. Studio sends each level as it is reached, so Silent to Sport passes through Standard. Escape closes the popup.
+- **Temperatures.** The nozzle fields follow a static "L" or "R". The bed and chamber fields follow them, bed first. The driver focuses the field, selects its text, types the target and reads the field back. Only when the field shows exactly the target does it press Enter. A field showing other digits gets its earlier target back before Enter, because the field also commits when it loses the focus. Studio's limit warning under the field, or any dialog after Enter, fails the command with Studio's words, and the driver closes such a dialog with Cancel.
+- **Fans.** The driver presses Fan and reads the popup. Each fan's name is drawn above its percent: Parts, Left(Aux) or Left(Heating), Right(Aux) or Right(Filter), and Exhaust, from Studio's printer file for the X2D. Minus and plus sit 65 points either side of the percent. The driver clicks one of them once per ten percent, answers Studio's first "Changing fan speed during printing" warning with Change Anyway, reads the percent back and closes the popup with Escape.
+
+`GET /health` on the driver adds `fan`, `speed` and `temperatures` to `controls`.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
-| A temperature is asked for while a print runs | Refused: "Change the temperature in the slicer, or stop the print". A change in the middle of a print alters the part and the filament's settings. Whether the owner may want it later is open |
-| The hold ends while the server is down | On the next start spooled finds the hold overdue and sends zero at once. The card says "turned off late" |
-| The hold ends and a print has started in the meantime | Nothing is sent. The print owns the heaters |
-| The server restarts during a hold | The hold is kept in the database and continues |
-| The owner starts a print while a hold is running | The hold is dropped. The print's own heating takes over |
-| Two phones set different targets | The later one wins, like the printer's own screen. The log shows both, and the second says "replaced the target set by phone one" |
-| The left nozzle's target is not reported | The X2D's report of nozzle targets is not checked. Bambuddy's H2D reports no left-nozzle target, and Bambuddy remembers it itself. spooled judges the heater by its current temperature rising and shows "target not reported" |
-| Both nozzles are asked to heat | Two commands. They are different kinds in the commands spec, and they go together |
-| The chamber is set above what the printer allows | Refused by the sheet before sending. The chamber only reaches 65 °C on the X2D |
-| A fan is asked for that the printer does not list | The control is not shown. A direct call is refused |
-| The print ends while a speed button is waiting | The command is not sent, or is sent and ignored. The card reads "Not needed, the print ended" |
-| The speed is set and the print finishes | The speed mode returns to the printer's usual one at the next print. Whether the printer remembers the mode is not seen on our X2D, so the card shows the current mode at each print's start |
-| A dual-nozzle print is running and the owner asks for a fan | The fan acts on the whole print. Which nozzle is cooled is the printer's decision |
-| An assistant asks to heat or change speed | Refused. These settings are not open to assistants |
+| A temperature is asked for while a print runs or is paused | Refused: "Change the temperature in the slicer, or stop the print". Nothing reaches the driver |
+| A nozzle target is above the filament's maximum | Refused: "Elegoo PETG in the left nozzle is safe up to 260 °C, below 280 °C". Nothing reaches the driver |
+| The nozzle's slot or spool is not known to spooled | Only the printer's limit applies |
+| The chamber is set to 40 °C or more while the air duct is in cooling mode | Studio asks whether to switch to heating mode. The driver answers Cancel and the command fails with Studio's words |
+| A fan the printer does not list | No control on the card. A direct call is refused |
+| A fan's step is answered with Studio's warning about changing fans during a print | The driver presses Change Anyway. Studio asks once per Studio session |
+| The speed button shows a percent that names no level | The command fails as BadRequest and nothing is clicked |
+| The print ends while a speed command waits | The report never shows the level, so the command times out. The failure is not shown once the speed buttons are gone |
+| A report shows a setting changed with no command pending, such as a fan turned up on the printer's screen | Nothing changes in the command record. The card follows the report |
 
 ## Errors
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| Developer Mode off | "Developer Mode is off on the printer" and every control is greyed | A log row |
-| The printer refuses | The printer's reason, or "The printer refused" | A log row |
-| No effect seen | "The printer shows 50 percent, not 100. The print may have set the fan again" for a fan, or "The nozzle is not warming" for a heater | A log row |
-| A target is outside a limit | The limit in words, nothing sent | A log row, "Not sent" |
-| The hold's off command fails | The card says "Could not turn off. Check the printer" and stays loud until the heater reads cold | The hold, with its failure |
+| The printer refuses or Studio says no | Studio's words, such as "The maximum temperature cannot exceed 65" | The failed command, without Retry |
+| No report shows the effect in 20 seconds | "Studio didn't get the command through" | The failed command, with Retry |
+| A temperature field shows other digits than typed | "Studio's bed field showed 552 instead of 55, so nothing was sent" | The failed command, with Retry |
+| Studio's fan control shows another percent after the clicks | The fan and the percent Studio shows | The failed command, with Retry |
+| A control is gone after a Studio update | The driver's reason, and the self-check's phone alert | The failed command |
+| A limit rules the command out | The limit in words, nothing sent | Nothing new |
 
 ## Alternatives
 
-- **Free G-code box.** The most flexible. One mistyped line can move the head into the bed, so no.
-- **Allow temperature changes during a print.** Handy for a clog. Open for the owner.
-- **No hold time.** Simpler, and a heater left on by mistake stays on all night.
-- **A hold that spooled turns off by itself even during a print.** Dangerous. The print owns the heaters.
-- **A slider for fans.** More exact, harder to hit on a phone, and the printer reports sixteen levels anyway.
+- **Developer Mode.** Signs nothing and needs LAN Only Mode, which cuts off Bambu Handy and the cloud. The owner chose Studio instead.
+- **A free G-code box.** One mistyped line can move the head into the bed.
+- **A slider for fans.** Harder to hit on a phone, and Studio moves fans in ten percent steps anyway.
+- **Dragging the speed thumb.** One command for any jump, but cua-driver's drag on Studio's drawn control is untried, and a click per level is what Studio itself offers.
 
 ## Consequences
 
-- The card gains four speed buttons, fan steps and a heater sheet.
-- A heater with a hold is a command spooled sends later, so the server's clock and its restarts matter.
-- The finish time on the card becomes less certain whenever the owner picks a speed other than Standard.
+- The card gains speed buttons during a print, fan steps and the heaters outside a print.
+- A heater set from the phone stays hot until someone turns it off. The card shows Off while it heats.
+- The finish time on the card is less certain whenever the speed is other than Standard.
+- The assistants can heat a nozzle. The tool description says to turn a heater off when the owner is done.
 
 ## Not in this feature
 
-- Preheating before a print starts: [starting a print](start-print.md).
 - Switching the air duct between cooling and heating, and drying the filament in the AMS: [humidity and drying](../spools/humidity-and-drying.md).
+- Preheating before a print starts: [starting a print](start-print.md).
+- The chamber light. The owner removed spooled's light command on purpose, so neither the card nor the assistants can switch it.
 - Which speed a design should print at. That belongs to the slicer settings in the fab repository.
 
 ## How we know it works
 
-- A fan step shows within one level of the chosen value.
-- A heater with a 15 minute hold turns off at 15 minutes, also after a server restart.
-- A heating request during a print is refused.
-- A target above the printer's limit never leaves spooled.
-- On the real X2D with Developer Mode on: whether the left nozzle's target is reported, how soon a print overwrites a fan setting, and which speed modes the printer accepts. None of this has been seen.
+- Driver tests against the recorded Device tab and drawn popups: each temperature field found by its L and R, a mistyped field restored before Enter, Studio's limit warning, a dialog after Enter, speed clicks up and down, a speed percent of no level, fan steps, the fan warning and a missing fan.
+- spooled tests: each command confirmed only by its report, a fan within one level, the refusals during and outside a print, the printer's limits and the filament's maximum.
+- On the real X2D with the owner watching: none of this has been tried. Every Studio press is unverified: the speed popup's clicks, the temperature fields' typing and Enter, and the fan popup's names, percents and buttons.
 
 ## Open
 
-- Whether temperature changes during a print should ever be allowed. The owner decides.
-- The holds of 15, 30 and 60 minutes. The owner decides.
+- A hold time that turns a heater off after 15, 30 or 60 minutes. Not built. The owner decides whether a heater set from the phone should turn itself off.
+- Whether temperature changes during a print should ever be allowed. The owner decides. Studio allows them.
 - Whether Ludicrous should be offered at all on this printer. Not checked.
+- Whether a chamber target of 40 °C or more should switch the air duct to heating mode, as Studio offers. The driver says no for now. The owner decides.
+- Whether the X2D's speed percents are 50, 124 and 166 like other Bambu printers. Not seen on our printer.
 
 ## Sources
 
-- Bambuddy: backend/app/services/bambu_mqtt.py (speed, fans, temperatures), backend/app/api/routes/printers.py (limits on each setting), backend/app/utils/printer_models.py (X2D fans and chamber limit), CHANGELOG.md (issue 2691)
-- spooled: docs/data-model.md (filament limits), apps/api/src/domain/models/live-printer-status.ts, docs/frontend.md (Now screen)
-- fab repository: docs/making/printer.md (the X2D's temperature limits)
+- Bambu Studio 02.09.02.62: `DeviceWeb/.../ControlPanelPage.tsx` (the web Device tab), `ViewModelActions.cpp` (the speed popup, fan popup and temperature commits), `Widgets/StepCtrl.cpp` (the speed bar's clicks), `Widgets/FanControl.cpp` (fan steps, the 154 point fan control and the print warning), `DeviceCore/DevDefs.h` (extruder 0 is the right nozzle, 1 the left), `DeviceCore/DevExtruderSystem.cpp` (`snow`), `resources/printers/N6.json` (the X2D's limits and fan names)
+- spooled: apps/studio-driver/src/application/use-case/device-settings.ts, apps/api/src/domain/services/printer-command-effect.ts, apps/api/src/application/use-case/send-printer-command.ts, apps/web/src/features/now/components/printer-settings.tsx

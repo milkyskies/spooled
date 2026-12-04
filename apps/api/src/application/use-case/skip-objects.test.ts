@@ -91,8 +91,11 @@ const reading = (state: PrinterState, skippedObjects: ReadonlyArray<number> = []
 		nozzle: Option.none(),
 		bed: Option.none(),
 		chamber: Option.none(),
+		leftNozzle: Option.none(),
+		rightNozzle: Option.none(),
 		doorOpen: Option.none(),
 		fans: [],
+		speed: Option.none(),
 		feeds: [],
 		plateNumber: Option.some(2),
 		skippedObjects,
@@ -189,7 +192,7 @@ describe("skipping objects", () => {
 				const sent = yield* skipObjects({ objectIds: [75, 75] })
 
 				expect(sent.state).toBe("pending")
-				expect(sent.objectIds).toEqual([75])
+				expect(sent.order).toEqual({ kind: "skip-objects", objectIds: [75] })
 				expect(yield* Ref.get(driver.sent)).toEqual([
 					{
 						kind: "skip-objects",

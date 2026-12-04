@@ -37,4 +37,21 @@ describe("the details of a report", () => {
 			fans: [],
 		})
 	})
+
+	it("names the speed and the temperature of each nozzle", () => {
+		const details = detailsOf(
+			{
+				speedLevel: 4,
+				leftNozzle: { current: 180, target: 210 },
+				rightNozzle: { current: 25, target: 0 },
+			},
+			"printing",
+		)
+
+		expect(details).toMatchObject({
+			speed: Option.some("ludicrous"),
+			leftNozzle: Option.some({ current: 180, target: Option.some(210) }),
+			rightNozzle: Option.some({ current: 25, target: Option.some(0) }),
+		})
+	})
 })

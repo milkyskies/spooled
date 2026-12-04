@@ -1,7 +1,7 @@
 import { slotTitle, slotWords } from "@/features/shared/studio-wording"
 import {
 	type FeedCommandKind,
-	isFeedKind,
+	isFeedOrder,
 	type PrinterCommand,
 	type PrinterControl,
 } from "@/models/printer-command"
@@ -69,7 +69,7 @@ export const feedBlocked = (state: PrinterState, setUp: boolean) => {
 }
 
 const isForSlot = (command: PrinterCommand | undefined, slot: StudioSlot) =>
-	command !== undefined && isFeedKind(command.kind) && command.slot === slot
+	command !== undefined && isFeedOrder(command.order) && command.order.slot === slot
 
 export const pendingFeed = (control: PrinterControl | undefined, slot: StudioSlot) => {
 	const command = control?.command

@@ -1,4 +1,5 @@
 import { Data } from "effect"
+import type { FanName, SpeedLevel } from "@/models/printer-command"
 import type { SlotLine } from "@/models/slot-line"
 import type { LivePrinterStatus } from "@/services/api/_generated/spooled"
 
@@ -15,6 +16,7 @@ export interface Heater {
 }
 
 export interface Fan {
+	readonly id: FanName
 	readonly name: string
 	readonly percent: number
 }
@@ -65,6 +67,10 @@ export class PrinterStatus extends Data.Class<{
 	readonly nozzle: Heater | undefined
 	readonly bed: Heater | undefined
 	readonly chamber: Heater | undefined
+	// Each nozzle of the dual nozzle printer, undefined until the printer reports it.
+	readonly leftNozzle: Heater | undefined
+	readonly rightNozzle: Heater | undefined
+	readonly speed: SpeedLevel | undefined
 	// Undefined until the printer has reported its door.
 	readonly doorOpen: boolean | undefined
 	readonly fans: ReadonlyArray<Fan>
@@ -89,6 +95,9 @@ export class PrinterStatus extends Data.Class<{
 			nozzle: heaterOf(dto.nozzle),
 			bed: heaterOf(dto.bed),
 			chamber: heaterOf(dto.chamber),
+			leftNozzle: heaterOf(dto.leftNozzle),
+			rightNozzle: heaterOf(dto.rightNozzle),
+			speed: dto.speed ?? undefined,
 			doorOpen: dto.doorOpen ?? undefined,
 			fans: dto.fans,
 			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),

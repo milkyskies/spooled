@@ -1,52 +1,72 @@
-import { Effect, Schema } from "effect"
+import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
+import { FanName, FanPercent, HeaterName, SpeedLevel, TargetC } from "./printer-setting"
 import { StudioSlot } from "./studio-slot"
+
+export const ButtonKind = Schema.Literals(["pause", "resume", "stop"])
+export type ButtonKind = typeof ButtonKind.Type
 
 // Load feeds a slot's filament to the nozzle its AMS is connected to, and unload pulls it back. Both heat that nozzle.
 export const FeedKind = Schema.Literals(["slot-load", "slot-unload"])
 export type FeedKind = typeof FeedKind.Type
 
-export const PrinterCommandKind = Schema.Literals([
-	"pause",
-	"resume",
-	"stop",
-	"skip-objects",
-	...FeedKind.literals,
-])
-export type PrinterCommandKind = typeof PrinterCommandKind.Type
-
-export type ButtonKind = Exclude<PrinterCommandKind, "skip-objects" | FeedKind>
-
-export const isFeedKind = (kind: PrinterCommandKind): kind is FeedKind =>
-	kind === "slot-load" || kind === "slot-unload"
-
 // Object ids are the identify_id of the sliced file's slice_info.config, which the printer's s_obj list uses too.
-export type ObjectIds = readonly [number, ...Array<number>]
+export const ObjectIds = Schema.NonEmptyArray(Schema.Int)
+export type ObjectIds = typeof ObjectIds.Type
 
 export const PrinterCommandState = Schema.Literals(["pending", "confirmed", "failed"])
 export type PrinterCommandState = typeof PrinterCommandState.Type
 
-export type FeedOrder = { readonly kind: FeedKind; readonly slot: StudioSlot }
+export const ButtonOrder = Schema.Struct({ kind: ButtonKind })
+
+export const SkipObjectsOrder = Schema.Struct({
+	kind: Schema.Literal("skip-objects"),
+	objectIds: ObjectIds.annotate({
+		description: "The objects to skip, by the id the plate's object list gives them.",
+	}),
+})
+
+export const FeedOrder = Schema.Struct({ kind: FeedKind, slot: StudioSlot })
+export type FeedOrder = typeof FeedOrder.Type
+
+export const SpeedOrder = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
+
+export const TemperatureOrder = Schema.Struct({
+	kind: Schema.Literal("temperature"),
+	heater: HeaterName,
+	targetC: TargetC,
+})
+
+export const FanOrder = Schema.Struct({
+	kind: Schema.Literal("fan"),
+	fan: FanName,
+	percent: FanPercent,
+})
 
 // What the owner or an assistant asked the printer to do.
-export type PrinterOrder =
-	| { readonly kind: ButtonKind }
-	| { readonly kind: "skip-objects"; readonly objectIds: ObjectIds }
-	| FeedOrder
+export const PrinterOrder = Schema.Union([
+	ButtonOrder,
+	SkipObjectsOrder,
+	FeedOrder,
+	SpeedOrder,
+	TemperatureOrder,
+	FanOrder,
+]).annotate({
+	description:
+		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
+})
+export type PrinterOrder = typeof PrinterOrder.Type
+
+// An order the driver takes as it is. A skip also needs the plate's objects.
+export type DirectOrder = Exclude<PrinterOrder, { readonly kind: "skip-objects" }>
+
+export const isFeedOrder = (order: PrinterOrder): order is FeedOrder =>
+	order.kind === "slot-load" || order.kind === "slot-unload"
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({
 	id: Schema.String,
-	kind: PrinterCommandKind,
-	objectIds: Schema.Array(Schema.Int)
-		.annotate({
-			description:
-				"For skip-objects, the objects to skip, by the id the plate's object list gives them. Empty for the other kinds.",
-		})
-		.pipe(Schema.withConstructorDefault(Effect.succeed([]))),
-	slot: Schema.OptionFromNullOr(StudioSlot).annotate({
-		description: "The slot a slot-load or slot-unload names. Null for the other kinds.",
-	}),
+	order: PrinterOrder,
 	state: PrinterCommandState,
 	error: Schema.OptionFromNullOr(DriverFailure).annotate({
 		description:

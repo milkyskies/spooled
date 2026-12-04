@@ -6,10 +6,14 @@ import {
 	blankReading,
 	type NozzleFeed,
 	noDetails,
+	type PrinterDetails,
 	type PrinterState,
 } from "../../domain/models/live-printer-status"
 import { PrinterFault } from "../../domain/models/printer-fault"
-import { SlotName } from "../../domain/models/printer-slot"
+import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
+import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import { exampleFilament } from "../../domain/services/example-filament"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
@@ -31,15 +35,69 @@ import {
 	sendPrinterCommand,
 } from "./send-printer-command"
 
-const readingOf = (state: PrinterState) =>
-	blankReading({ connected: true, state, updatedAt: Option.none() })
+const readingOf = (state: PrinterState, details: Partial<PrinterDetails> = {}) =>
+	blankReading({
+		connected: true,
+		state,
+		updatedAt: Option.none(),
+		details: { ...noDetails, ...details },
+	})
 
 const ids = Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("command-1") })
+
+const unused = () => Effect.die("not used")
+
+// The PETG in AMS slot ams1-2 is safe up to 260 °C at the nozzle.
+const petg = exampleFilament({
+	limits: Option.some({
+		nozzleMinC: 220,
+		nozzleMaxC: 260,
+		bedMinC: 60,
+		bedMaxC: 90,
+		maxFlowMm3PerS: Option.none(),
+		basis: "maker",
+		source: "the spool's label",
+	}),
+})
+
+const petgSlot = SlotName.make("ams1-2")
+
+const slotsAndFilaments = Layer.mergeAll(
+	Layer.succeed(PrinterSlotRepository, {
+		findAll: () =>
+			Effect.succeed([
+				new ListedPrinterSlot({
+					slot: petgSlot,
+					spoolId: Option.none(),
+					reportedMaterial: Option.some("PETG"),
+					reportedColourHex: Option.none(),
+					reportedPresetId: Option.none(),
+					reportedAt: Option.some(new Date(0)),
+					emptySince: Option.none(),
+					assignment: "auto",
+					candidateSpoolIds: [],
+					createdAt: new Date(0),
+					updatedAt: new Date(0),
+					filamentKey: Option.some(petg.key),
+				}),
+			]),
+		unload: unused,
+		put: unused,
+		save: unused,
+	}),
+	Layer.succeed(FilamentRepository, {
+		findAll: () => Effect.succeed([petg]),
+		findByKey: (key) => Effect.succeed(key === petg.key ? Option.some(petg) : Option.none()),
+		findByStudioId: unused,
+		insert: unused,
+		update: unused,
+	}),
+)
 
 const testLive = (
 	control: Layer.Layer<PrinterControl>,
 	log: Layer.Layer<never> = FailureLogDiscard,
-) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log)
+) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log, slotsAndFilaments)
 
 const busy: DriverFailure = {
 	kind: "Busy",
@@ -70,7 +128,16 @@ const latest = Effect.gen(function* () {
 const withDriver = <A, E>(
 	test: (
 		driver: FakeDriver,
-	) => Effect.Effect<A, E, PrinterCommands | PrinterMonitor | IdGenerator | PrinterControl>,
+	) => Effect.Effect<
+		A,
+		E,
+		| PrinterCommands
+		| PrinterMonitor
+		| IdGenerator
+		| PrinterControl
+		| PrinterSlotRepository
+		| FilamentRepository
+	>,
 	refusal?: Effect.Effect<never, DriverFailed>,
 	logged?: Ref.Ref<ReadonlyArray<FailureEntry>>,
 ) =>
@@ -288,7 +355,7 @@ describe("loading and unloading a slot", () => {
 				const sent = yield* sendFeedCommand({ kind: "slot-load", slot: "A2" })
 
 				expect(sent.state).toBe("pending")
-				expect(sent.slot).toStrictEqual(Option.some("A2"))
+				expect(sent.order).toStrictEqual({ kind: "slot-load", slot: "A2" })
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([{ kind: "slot-load", slot: "A2" }])
 
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
@@ -426,5 +493,128 @@ describe("loading and unloading a slot", () => {
 				expect(error._tag).toBe("PrinterCommandWaiting")
 			}),
 		),
+	)
+})
+
+const reasonOf = <A, R>(
+	effect: Effect.Effect<A, { readonly _tag: string; readonly message: string }, R>,
+) =>
+	effect.pipe(
+		Effect.flip,
+		Effect.map((error) => error.message),
+	)
+
+const idleNozzles = {
+	leftNozzle: Option.some({ current: 25, target: Option.some(0) }),
+	rightNozzle: Option.some({ current: 25, target: Option.some(0) }),
+	bed: Option.some({ current: 25, target: Option.some(0) }),
+	chamber: Option.some({ current: 25, target: Option.some(0) }),
+	feeds: [
+		{ nozzle: "left-nozzle" as const, slot: Option.some(petgSlot) },
+		{ nozzle: "right-nozzle" as const, slot: Option.none() },
+	],
+}
+
+describe("speed, temperatures and fans", () => {
+	it.effect("confirms a speed once the report shows that level, and only during a print", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* publish(readingOf("idle"))
+
+				expect(yield* reasonOf(sendPrinterCommand({ kind: "speed", level: "sport" }))).toBe(
+					"The speed can only change while a print is running",
+				)
+
+				yield* publish(readingOf("printing", { speed: Option.some("standard") }))
+				yield* sendPrinterCommand({ kind: "speed", level: "sport" })
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* confirmPrinterCommand(readingOf("printing", { speed: Option.some("standard") }))
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+				yield* confirmPrinterCommand(readingOf("printing", { speed: Option.some("sport") }))
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([{ kind: "speed", level: "sport" }])
+			}),
+		),
+	)
+
+	it.effect(
+		"refuses a temperature during a print, above the printer's limit, or above the filament's maximum",
+		() =>
+			withDriver((driver) =>
+				Effect.gen(function* () {
+					yield* publish(readingOf("printing", idleNozzles))
+
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "bed", targetC: 60 }),
+						),
+					).toBe("Change the temperature in the slicer, or stop the print")
+
+					yield* publish(readingOf("idle", idleNozzles))
+
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "chamber", targetC: 70 }),
+						),
+					).toBe("The chamber goes up to 65 °C on this printer")
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "left-nozzle", targetC: 280 }),
+						),
+					).toBe(`${petg.name} in the left nozzle is safe up to 260 °C, below 280 °C`)
+					expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+
+					yield* sendPrinterCommand({ kind: "temperature", heater: "right-nozzle", targetC: 280 })
+
+					expect(yield* Ref.get(driver.sent)).toStrictEqual([
+						{ kind: "temperature", heater: "right-nozzle", targetC: 280 },
+					])
+				}),
+			),
+	)
+
+	it.effect("confirms a temperature once the heater reports that target", () =>
+		withDriver(() =>
+			Effect.gen(function* () {
+				yield* publish(readingOf("idle", idleNozzles))
+				yield* sendPrinterCommand({ kind: "temperature", heater: "left-nozzle", targetC: 240 })
+				yield* confirmPrinterCommand(
+					readingOf("idle", {
+						...idleNozzles,
+						leftNozzle: Option.some({ current: 30, target: Option.some(240) }),
+					}),
+				)
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+			}),
+		),
+	)
+
+	it.effect(
+		"confirms a fan within one of the printer's fan levels, and refuses a fan it does not list",
+		() =>
+			withDriver(() =>
+				Effect.gen(function* () {
+					const fans = (percent: number) => [{ id: "part" as const, name: "Part cooling", percent }]
+
+					yield* publish(readingOf("printing", { fans: fans(20) }))
+
+					expect(
+						yield* reasonOf(sendPrinterCommand({ kind: "fan", fan: "exhaust", percent: 50 })),
+					).toBe("The printer does not list its exhaust fan")
+
+					yield* sendPrinterCommand({ kind: "fan", fan: "part", percent: 50 })
+					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(40) }))
+
+					expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(47) }))
+
+					expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+				}),
+			),
 	)
 })

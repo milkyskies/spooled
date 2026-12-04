@@ -2,12 +2,12 @@ import { Context, Data, Effect, Layer, type Option } from "effect"
 import { DriverFailed, type DriverFailure } from "../models/driver-failure"
 import type { PlateObject } from "../models/plate-objects"
 import type { StudioMappingRow } from "../models/print-start"
-import type { ButtonKind, FeedOrder, ObjectIds } from "../models/printer-command"
+import type { DirectOrder, ObjectIds } from "../models/printer-command"
 import type { StudioSlot } from "../models/studio-slot"
 
 // What spooled asks the driver to do. A print starts in two steps: print-prepare opens the file and its Send dialog and stops there, so spooled can check the dialog's slots before print-send presses Send.
 export type DriverCommand =
-	| { readonly kind: ButtonKind }
+	| DirectOrder
 	// objects is every object of the printing plate, so the driver can tell Studio's rows apart, which name copies of one part alike.
 	| {
 			readonly kind: "skip-objects"
@@ -20,7 +20,6 @@ export type DriverCommand =
 	| { readonly kind: "presets-import"; readonly fileUrl: string }
 	| { readonly kind: "presets-delete"; readonly names: readonly [string, ...Array<string>] }
 	| { readonly kind: "slot-set"; readonly slot: StudioSlot; readonly preset: string }
-	| FeedOrder
 
 // How far the driver got with a command. Sent means the click went through, not that the printer obeyed. Prepared is a finished print-prepare, with the slots its Send dialog shows.
 export type DriverProgress = Data.TaggedEnum<{

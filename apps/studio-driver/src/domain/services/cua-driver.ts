@@ -38,6 +38,10 @@ export class CuaDriver extends Context.Service<
 		) => Effect.Effect<void, DriverError>
 		// Posts one key, such as "escape", to the app's event queue. The app does not need to be in front.
 		readonly pressKey: (pid: number, key: string) => Effect.Effect<void, DriverError>
+		// Posts a key combination, modifiers first, such as ["cmd", "a"], to the focused element.
+		readonly hotkey: (pid: number, keys: ReadonlyArray<string>) => Effect.Effect<void, DriverError>
+		// Types the text into the element that has the focus.
+		readonly typeText: (pid: number, text: string) => Effect.Effect<void, DriverError>
 	}
 >()("CuaDriver") {}
 

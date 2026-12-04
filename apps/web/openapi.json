@@ -23582,6 +23582,464 @@
 				}
 			}
 		},
+		"/api/printer/control/speed": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.setPrintSpeed",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"level": {
+										"type": "string",
+										"enum": [
+											"silent",
+											"standard",
+											"sport",
+											"ludicrous"
+										],
+										"description": "The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166)."
+									}
+								},
+								"required": [
+									"level"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/printer/control/temperature": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.setPrinterTemperature",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"heater": {
+										"type": "string",
+										"enum": [
+											"left-nozzle",
+											"right-nozzle",
+											"bed",
+											"chamber"
+										]
+									},
+									"targetC": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 300,
+										"description": "The temperature to heat to in °C, a whole number. 0 turns the heater off. The printer allows at most 300 for a nozzle, 120 for the bed and 65 for the chamber."
+									}
+								},
+								"required": [
+									"heater",
+									"targetC"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/printer/control/fan": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.setPrinterFan",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"fan": {
+										"type": "string",
+										"enum": [
+											"part",
+											"left-aux",
+											"right-aux",
+											"exhaust"
+										],
+										"description": "part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan."
+									},
+									"percent": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"multipleOf": 10,
+										"description": "A fan speed in percent: 0, 10, 20 and so on up to 100."
+									}
+								},
+								"required": [
+									"fan",
+									"percent"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/printer/start": {
 			"post": {
 				"tags": [
@@ -30053,42 +30511,179 @@
 					"id": {
 						"type": "string"
 					},
-					"kind": {
-						"type": "string",
-						"enum": [
-							"pause",
-							"resume",
-							"stop",
-							"skip-objects",
-							"slot-load",
-							"slot-unload"
-						]
-					},
-					"objectIds": {
-						"type": "array",
-						"items": {
-							"type": "integer",
-							"minimum": -9007199254740991,
-							"maximum": 9007199254740991
-						},
-						"description": "For skip-objects, the objects to skip, by the id the plate's object list gives them. Empty for the other kinds."
-					},
-					"slot": {
+					"order": {
 						"anyOf": [
 							{
-								"type": "string",
-								"enum": [
-									"A1",
-									"A2",
-									"A3",
-									"A4",
-									"Ext"
-								]
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"pause",
+											"resume",
+											"stop"
+										]
+									}
+								},
+								"required": [
+									"kind"
+								],
+								"additionalProperties": false
 							},
 							{
-								"type": "null"
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"skip-objects"
+										]
+									},
+									"objectIds": {
+										"type": "array",
+										"prefixItems": [
+											{
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										],
+										"minItems": 1,
+										"items": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"description": "The objects to skip, by the id the plate's object list gives them."
+									}
+								},
+								"required": [
+									"kind",
+									"objectIds"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"slot-load",
+											"slot-unload"
+										]
+									},
+									"slot": {
+										"type": "string",
+										"enum": [
+											"A1",
+											"A2",
+											"A3",
+											"A4",
+											"Ext"
+										]
+									}
+								},
+								"required": [
+									"kind",
+									"slot"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"speed"
+										]
+									},
+									"level": {
+										"type": "string",
+										"enum": [
+											"silent",
+											"standard",
+											"sport",
+											"ludicrous"
+										],
+										"description": "The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166)."
+									}
+								},
+								"required": [
+									"kind",
+									"level"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"temperature"
+										]
+									},
+									"heater": {
+										"type": "string",
+										"enum": [
+											"left-nozzle",
+											"right-nozzle",
+											"bed",
+											"chamber"
+										]
+									},
+									"targetC": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 300,
+										"description": "The temperature to heat to in °C, a whole number. 0 turns the heater off. The printer allows at most 300 for a nozzle, 120 for the bed and 65 for the chamber."
+									}
+								},
+								"required": [
+									"kind",
+									"heater",
+									"targetC"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
+											"fan"
+										]
+									},
+									"fan": {
+										"type": "string",
+										"enum": [
+											"part",
+											"left-aux",
+											"right-aux",
+											"exhaust"
+										],
+										"description": "part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan."
+									},
+									"percent": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 100,
+										"multipleOf": 10,
+										"description": "A fan speed in percent: 0, 10, 20 and so on up to 100."
+									}
+								},
+								"required": [
+									"kind",
+									"fan",
+									"percent"
+								],
+								"additionalProperties": false
 							}
-						]
+						],
+						"description": "The command: { kind: \"pause\" | \"resume\" | \"stop\" }, { kind: \"skip-objects\", objectIds }, { kind: \"slot-load\" | \"slot-unload\", slot }, { kind: \"speed\", level }, { kind: \"temperature\", heater, targetC } or { kind: \"fan\", fan, percent }."
 					},
 					"state": {
 						"type": "string",
@@ -30124,9 +30719,7 @@
 				},
 				"required": [
 					"id",
-					"kind",
-					"objectIds",
-					"slot",
+					"order",
 					"state",
 					"error",
 					"requestedAt",
@@ -30541,6 +31134,66 @@
 							}
 						]
 					},
+					"leftNozzle": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "number"
+									},
+									"target": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"current",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"rightNozzle": {
+						"anyOf": [
+							{
+								"type": "object",
+								"properties": {
+									"current": {
+										"type": "number"
+									},
+									"target": {
+										"anyOf": [
+											{
+												"type": "number"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"current",
+									"target"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"doorOpen": {
 						"anyOf": [
 							{
@@ -30556,6 +31209,16 @@
 						"items": {
 							"type": "object",
 							"properties": {
+								"id": {
+									"type": "string",
+									"enum": [
+										"part",
+										"left-aux",
+										"right-aux",
+										"exhaust"
+									],
+									"description": "part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan."
+								},
 								"name": {
 									"type": "string"
 								},
@@ -30566,11 +31229,29 @@
 								}
 							},
 							"required": [
+								"id",
 								"name",
 								"percent"
 							],
 							"additionalProperties": false
 						}
+					},
+					"speed": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"silent",
+									"standard",
+									"sport",
+									"ludicrous"
+								],
+								"description": "The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166)."
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"feeds": {
 						"type": "array",
@@ -30818,8 +31499,11 @@
 					"nozzle",
 					"bed",
 					"chamber",
+					"leftNozzle",
+					"rightNozzle",
 					"doorOpen",
 					"fans",
+					"speed",
 					"feeds",
 					"queueEntryId",
 					"slotLines"

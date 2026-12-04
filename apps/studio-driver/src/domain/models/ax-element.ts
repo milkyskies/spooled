@@ -6,7 +6,7 @@ export type AxElement = {
 	readonly role: string
 	readonly title: Option.Option<string>
 	readonly help: Option.Option<string>
-	// The text after "=", such as the words of an AXStaticText.
+	// What a text field holds, or the words of a static text.
 	readonly value: Option.Option<string>
 	readonly disabled: boolean
 }

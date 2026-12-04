@@ -33,9 +33,7 @@ class FakeControlApi {
 		this.posted.push({ path, body })
 		this.command = {
 			id: "command-1",
-			kind: path.endsWith("/load") ? "slot-load" : "slot-unload",
-			objectIds: [],
-			slot: body.slot,
+			order: { kind: path.endsWith("/load") ? "slot-load" : "slot-unload", slot: body.slot },
 			state: "pending",
 			error: null,
 			requestedAt: new Date().toISOString(),
@@ -62,6 +60,9 @@ const statusWith = (state: PrinterState, feeds: ReadonlyArray<NozzleFeed>) =>
 		nozzle: undefined,
 		bed: undefined,
 		chamber: undefined,
+		leftNozzle: undefined,
+		rightNozzle: undefined,
+		speed: undefined,
 		doorOpen: undefined,
 		fans: [],
 		queueEntryId: undefined,
@@ -143,9 +144,7 @@ describe("Load and unload", () => {
 	it("offers Retry only for a failure that is safe to repeat", async () => {
 		api.command = {
 			id: "command-1",
-			kind: "slot-load",
-			objectIds: [],
-			slot: "A1",
+			order: { kind: "slot-load", slot: "A1" },
 			state: "failed",
 			error: {
 				kind: "NotConfirmed",

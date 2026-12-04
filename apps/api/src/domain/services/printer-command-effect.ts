@@ -1,33 +1,40 @@
-import { Array as Arr, Option } from "effect"
+import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
-import type { PrinterCommand, PrinterOrder } from "../models/printer-command"
+import type { PrinterOrder } from "../models/printer-command"
+import {
+	type FanName,
+	fanWords,
+	type HeaterName,
+	heaterWords,
+	printerMaximumC,
+	speedWords,
+} from "../models/printer-setting"
 import { type StudioSlot, slotNameOf } from "../models/studio-slot"
 
-// None for a skip that names no objects, or a load or unload kept without its slot, which spooled never sends.
-export const orderOf = (command: PrinterCommand): Option.Option<PrinterOrder> => {
-	switch (command.kind) {
-		case "pause":
-		case "resume":
-		case "stop":
-			return Option.some({ kind: command.kind })
-		case "skip-objects":
-			return Arr.isReadonlyArrayNonEmpty(command.objectIds)
-				? Option.some({ kind: command.kind, objectIds: command.objectIds })
-				: Option.none()
-		case "slot-load":
-		case "slot-unload": {
-			const kind = command.kind
+// The air duct reports a fan's percent exactly, but the printer may round a step to its own sixteen fan levels.
+const fanTolerancePercent = 7
 
-			return Option.map(command.slot, (slot) => ({ kind, slot }))
-		}
+const heaterOf = (reading: PrinterReading, heater: HeaterName) => {
+	switch (heater) {
+		case "left-nozzle":
+			return reading.leftNozzle
+		case "right-nozzle":
+			return reading.rightNozzle
+		case "bed":
+			return reading.bed
+		case "chamber":
+			return reading.chamber
 		default: {
-			const _exhaustive: never = command.kind
+			const _exhaustive: never = heater
 			return _exhaustive
 		}
 	}
 }
 
-const running = (state: PrinterReading["state"]) => state === "printing" || state === "paused"
+const fanOf = (reading: PrinterReading, fan: FanName) =>
+	Option.fromNullishOr(reading.fans.find((candidate) => candidate.id === fan))
+
+const isPrinting = ({ state }: PrinterReading) => state === "printing" || state === "paused"
 
 // The nozzles a slot feeds now, by the printer's report.
 const feedsFrom = (reading: PrinterReading, slot: StudioSlot) =>
@@ -50,6 +57,17 @@ export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
 			return feedsFrom(reading, order.slot).length > 0
 		case "slot-unload":
 			return reading.feeds.length > 0 && feedsFrom(reading, order.slot).length === 0
+		case "speed":
+			return Option.contains(reading.speed, order.level)
+		case "temperature":
+			return Option.exists(heaterOf(reading, order.heater), ({ target }) =>
+				Option.contains(target, order.targetC),
+			)
+		case "fan":
+			return Option.exists(
+				fanOf(reading, order.fan),
+				({ percent }) => Math.abs(percent - order.percent) <= fanTolerancePercent,
+			)
 		default: {
 			const _exhaustive: never = order
 			return _exhaustive
@@ -69,21 +87,42 @@ export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.
 		case "resume":
 			return state === "paused" ? Option.none() : Option.some("The print is not paused")
 		case "stop":
-			return running(state) ? Option.none() : Option.some("No print is running")
+			return isPrinting(reading) ? Option.none() : Option.some("No print is running")
+		case "speed":
+			if (!isPrinting(reading))
+				return Option.some("The speed can only change while a print is running")
+
+			return Option.contains(reading.speed, order.level)
+				? Option.some(`The print already runs at ${speedWords[order.level]}`)
+				: Option.none()
+		case "temperature": {
+			if (isPrinting(reading))
+				return Option.some("Change the temperature in the slicer, or stop the print")
+
+			const maximum = printerMaximumC[order.heater]
+
+			return order.targetC > maximum
+				? Option.some(`The ${heaterWords[order.heater]} goes up to ${maximum} °C on this printer`)
+				: Option.none()
+		}
+		case "fan":
+			return Option.isNone(fanOf(reading, order.fan))
+				? Option.some(`The printer does not list its ${fanWords[order.fan]}`)
+				: Option.none()
 		case "skip-objects":
-			if (!running(state)) return Option.some("No print is running")
+			if (!isPrinting(reading)) return Option.some("No print is running")
 
 			return order.objectIds.every((id) => reading.skippedObjects.includes(id))
 				? Option.some("The printer has already skipped those objects")
 				: Option.none()
 		case "slot-load":
-			if (running(state)) return Option.some("A print is running")
+			if (isPrinting(reading)) return Option.some("A print is running")
 
 			return feedsFrom(reading, order.slot).length > 0
 				? Option.some(`${order.slot} is already loaded`)
 				: Option.none()
 		case "slot-unload":
-			if (running(state)) return Option.some("A print is running")
+			if (isPrinting(reading)) return Option.some("A print is running")
 
 			if (reading.feeds.length === 0)
 				return Option.some("The printer has not said which slot is loaded")
@@ -96,4 +135,17 @@ export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.
 			return _exhaustive
 		}
 	}
+}
+
+// The slot whose filament is in the nozzle a temperature order heats, if the printer has said.
+export const slotHeatedBy = (order: PrinterOrder, reading: PrinterReading) => {
+	if (order.kind !== "temperature") return Option.none()
+
+	const heater = order.heater
+
+	if (heater !== "left-nozzle" && heater !== "right-nozzle") return Option.none()
+
+	return Option.fromNullishOr(reading.feeds.find((feed) => feed.nozzle === heater)).pipe(
+		Option.flatMap((feed) => feed.slot),
+	)
 }

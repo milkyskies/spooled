@@ -27,6 +27,12 @@ const AirDuct = Schema.Struct({
 
 // A heater packs its current temperature in the low 16 bits and its target in the high ones.
 const lowSixteenBits = 0xffff
+const currentOf = (packed: number) => packed & lowSixteenBits
+const targetOf = (packed: number) => (packed >>> 16) & lowSixteenBits
+
+const PackedHeater = Schema.Struct({ info: Schema.Struct({ temp: Numeric }) })
+
+const SpeedLevel = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
 
 const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
@@ -49,11 +55,12 @@ const optional = <K extends string>(key: K, value: number | undefined) =>
 const fanOf = (duct: typeof AirDuct.Type, id: number) =>
 	duct.parts.find((part) => part.id === id)?.state
 
-// The X2D reports each extruder under device.extruder.info. Extruder 0 is the right nozzle and 1 the left, as DevDefs.h in Bambu Studio names MAIN_EXTRUDER_ID and DEPUTY_EXTRUDER_ID. snow is the tray it feeds from, the AMS id times 256 plus the slot, and bit 1 of info says filament is in the extruder: ExtderSystemParser::ParseV2_0 in DevExtruderSystem.cpp at Bambu Studio commit 0fb12db.
+// The X2D reports each extruder under device.extruder.info. Extruder 0 is the right nozzle and 1 the left, as DevDefs.h in Bambu Studio names MAIN_EXTRUDER_ID and DEPUTY_EXTRUDER_ID. temp packs the nozzle's temperature like any heater. snow is the tray it feeds from, the AMS id times 256 plus the slot, and bit 1 of info says filament is in the extruder: ExtderSystemParser::ParseV2_0 in DevExtruderSystem.cpp at Bambu Studio commit 0fb12db.
 const Extruders = Schema.Struct({
 	info: Schema.Array(
 		Schema.Struct({
 			id: Numeric,
+			temp: Schema.optionalKey(Numeric),
 			snow: Schema.optionalKey(Numeric),
 			info: Schema.optionalKey(Numeric),
 		}),
@@ -64,11 +71,18 @@ const filamentInExtruderBit = 1
 
 const isLoaded = (info: number) => ((Math.trunc(info) >> filamentInExtruderBit) & 1) === 1
 
+const nozzleHeat = (temp: number | undefined) =>
+	temp === undefined ? undefined : { current: currentOf(temp), target: targetOf(temp) }
+
 const extruderStatus = ({ info }: typeof Extruders.Type): PrinterStatus => {
 	const right = info.find((extruder) => extruder.id === 0)
 	const left = info.find((extruder) => extruder.id === 1)
+	const rightNozzle = nozzleHeat(right?.temp)
+	const leftNozzle = nozzleHeat(left?.temp)
 
 	return {
+		...(rightNozzle === undefined ? {} : { rightNozzle }),
+		...(leftNozzle === undefined ? {} : { leftNozzle }),
 		...optional("rightNozzleTray", right?.snow),
 		...(right?.info === undefined ? {} : { rightNozzleLoaded: isLoaded(right.info) }),
 		...optional("leftNozzleTray", left?.snow),
@@ -91,8 +105,9 @@ const deviceStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus =
 
 	return {
 		...read(Extruders, extruder, extruderStatus),
-		...read(Schema.Struct({ info: Schema.Struct({ temp: Numeric }) }), ctc, ({ info }) => ({
-			chamberTemp: info.temp & lowSixteenBits,
+		...read(PackedHeater, ctc, ({ info }) => ({
+			chamberTemp: currentOf(info.temp),
+			chamberTarget: targetOf(info.temp),
 		})),
 		...read(AirDuct, airduct, (duct) => ({
 			...optional("partFan", fanOf(duct, fanParts.part)),
@@ -131,6 +146,7 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Numeric, print.nozzle_target_temper, (nozzleTarget) => ({ nozzleTarget })),
 	...read(Numeric, print.bed_temper, (bedTemp) => ({ bedTemp })),
 	...read(Numeric, print.bed_target_temper, (bedTarget) => ({ bedTarget })),
+	...read(SpeedLevel, print.spd_lvl, (speedLevel) => ({ speedLevel })),
 	...read(Numeric, print.home_flag, (flags) => ({
 		doorOpen: ((Math.trunc(flags) >> doorBit) & 1) === 1,
 	})),

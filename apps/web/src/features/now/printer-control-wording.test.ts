@@ -1,17 +1,16 @@
 import { describe, expect, it } from "vitest"
 import { canRetry, type Failure } from "@/models/failure"
-import { orderOf, type PrinterCommand, type PrinterControl } from "@/models/printer-command"
+import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
+	fanStep,
 	pendingCommand,
 	pendingWords,
 	printButtons,
 } from "./printer-control-wording"
 
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
-	kind: "pause",
-	objectIds: [],
-	slot: undefined,
+	order: { kind: "pause" },
 	state: "pending",
 	error: undefined,
 	...overrides,
@@ -34,9 +33,15 @@ describe("printer control wording", () => {
 	})
 
 	it("names what a pending command waits for", () => {
-		expect(pendingWords(command({ kind: "pause" }))).toBe("Pausing…")
-		expect(pendingWords(command({ kind: "slot-load", slot: "A2" }))).toBe("Loading A2…")
-		expect(pendingWords(command({ kind: "slot-unload", slot: "Ext" }))).toBe(
+		expect(pendingWords(command({ order: { kind: "pause" } }))).toBe("Pausing…")
+		expect(
+			pendingWords(command({ order: { kind: "temperature", heater: "bed", targetC: 60 } })),
+		).toBe("Setting the bed to 60 °C…")
+		expect(pendingWords(command({ order: { kind: "fan", fan: "part", percent: 50 } }))).toBe(
+			"Setting the part cooling fan to 50%…",
+		)
+		expect(pendingWords(command({ order: { kind: "slot-load", slot: "A2" } }))).toBe("Loading A2…")
+		expect(pendingWords(command({ order: { kind: "slot-unload", slot: "Ext" } }))).toBe(
 			"Unloading the external spool…",
 		)
 	})
@@ -61,17 +66,40 @@ describe("printer control wording", () => {
 		expect(canRetry(failure("never"))).toBe(false)
 	})
 
+	it("shows a failed setting while its control is offered: speed only during a print, heaters only outside one", () => {
+		const failedOrder = (order: PrinterCommand["order"]) =>
+			control(command({ order, state: "failed", error: failure("safe") }))
+
+		expect(failedCommand(failedOrder({ kind: "speed", level: "sport" }), "idle")).toBeUndefined()
+		expect(failedCommand(failedOrder({ kind: "speed", level: "sport" }), "printing")).toBeDefined()
+		expect(
+			failedCommand(failedOrder({ kind: "temperature", heater: "bed", targetC: 60 }), "printing"),
+		).toBeUndefined()
+		expect(
+			failedCommand(failedOrder({ kind: "fan", fan: "part", percent: 50 }), "idle"),
+		).toBeDefined()
+	})
+
+	it("moves a fan from its nearest ten percent step", () => {
+		expect(fanStep(47, 1)).toBe(60)
+		expect(fanStep(47, -1)).toBe(40)
+		expect(fanStep(100, 1)).toBe(100)
+		expect(fanStep(4, -1)).toBe(0)
+	})
+
 	it("keeps a failed skip in view while a print runs or waits, and names its objects for Retry", () => {
 		const failed = control(
-			command({ kind: "skip-objects", objectIds: [75], state: "failed", error: failure("safe") }),
+			command({
+				order: { kind: "skip-objects", objectIds: [75] },
+				state: "failed",
+				error: failure("safe"),
+			}),
 		)
 
-		expect(failedCommand(failed, "paused")?.kind).toBe("skip-objects")
-		expect(failedCommand(failed, "idle")).toBeUndefined()
-		expect(orderOf(command({ kind: "skip-objects", objectIds: [75] }))).toEqual({
+		expect(failedCommand(failed, "paused")?.order).toEqual({
 			kind: "skip-objects",
 			objectIds: [75],
 		})
-		expect(orderOf(command({ kind: "skip-objects", objectIds: [] }))).toBeUndefined()
+		expect(failedCommand(failed, "idle")).toBeUndefined()
 	})
 })

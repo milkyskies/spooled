@@ -3,6 +3,11 @@ import type { AmsUnitReport } from "./ams-unit"
 import type { FittedReport } from "./fitted-report"
 import type { AmsReport } from "./tray-report"
 
+export type ReportedNozzle = {
+	readonly current: number
+	readonly target: number
+}
+
 // What one message from the printer carries. A field the message omits keeps its earlier value, because the printer sends only what changed.
 export type PrinterStatus = {
 	// True for a report that carries every field, such as the answer to a request for all of them.
@@ -30,6 +35,12 @@ export type PrinterStatus = {
 	readonly bedTemp?: number
 	readonly bedTarget?: number
 	readonly chamberTemp?: number
+	readonly chamberTarget?: number
+	// A dual nozzle printer reports each nozzle apart from the active one in nozzleTemp.
+	readonly leftNozzle?: ReportedNozzle
+	readonly rightNozzle?: ReportedNozzle
+	// 1 is Silent, 2 Standard, 3 Sport and 4 Ludicrous.
+	readonly speedLevel?: number
 	readonly doorOpen?: boolean
 	// Fan speeds in percent.
 	readonly partFan?: number

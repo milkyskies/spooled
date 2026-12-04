@@ -856,28 +856,47 @@ export interface PrintStartEncoded {
   settledAt: string | null;
 }
 
-export type PrinterCommandEncodedKind = typeof PrinterCommandEncodedKind[keyof typeof PrinterCommandEncodedKind];
-
-
-export const PrinterCommandEncodedKind = {
-  pause: 'pause',
-  resume: 'resume',
-  stop: 'stop',
-  'skip-objects': 'skip-objects',
-  'slot-load': 'slot-load',
-  'slot-unload': 'slot-unload',
-} as const;
-
-export type PrinterCommandEncodedSlot = typeof PrinterCommandEncodedSlot[keyof typeof PrinterCommandEncodedSlot] | null;
-
-
-export const PrinterCommandEncodedSlot = {
-  A1: 'A1',
-  A2: 'A2',
-  A3: 'A3',
-  A4: 'A4',
-  Ext: 'Ext',
-} as const;
+/**
+ * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
+ */
+export type PrinterCommandEncodedOrder = {
+  kind: 'pause' | 'resume' | 'stop';
+} | {
+  kind: 'skip-objects';
+  /**
+     * The objects to skip, by the id the plate's object list gives them.
+     * @minItems 1
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: [number, ...number[]];
+} | {
+  kind: 'slot-load' | 'slot-unload';
+  slot: 'A1' | 'A2' | 'A3' | 'A4' | 'Ext';
+} | {
+  kind: 'speed';
+  /** The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166). */
+  level: 'silent' | 'standard' | 'sport' | 'ludicrous';
+} | {
+  kind: 'temperature';
+  heater: 'left-nozzle' | 'right-nozzle' | 'bed' | 'chamber';
+  /**
+     * The temperature to heat to in °C, a whole number. 0 turns the heater off. The printer allows at most 300 for a nozzle, 120 for the bed and 65 for the chamber.
+     * @minimum 0
+     * @maximum 300
+     */
+  targetC: number;
+} | {
+  kind: 'fan';
+  /** part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan. */
+  fan: 'part' | 'left-aux' | 'right-aux' | 'exhaust';
+  /**
+     * A fan speed in percent: 0, 10, 20 and so on up to 100.
+     * @minimum 0
+     * @maximum 100
+     */
+  percent: number;
+};
 
 export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
 
@@ -890,14 +909,8 @@ export const PrinterCommandEncodedState = {
 
 export interface PrinterCommandEncoded {
   id: string;
-  kind: PrinterCommandEncodedKind;
-  /**
-     * For skip-objects, the objects to skip, by the id the plate's object list gives them. Empty for the other kinds.
-     * @items.minimum -9007199254740991
-     * @items.maximum 9007199254740991
-     */
-  objectIds: number[];
-  slot: PrinterCommandEncodedSlot;
+  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
+  order: PrinterCommandEncodedOrder;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
   requestedAt: string;
@@ -987,7 +1000,32 @@ export type LivePrinterStatusChamber = {
   target: number | null;
 } | null;
 
+export type LivePrinterStatusLeftNozzle = {
+  current: number;
+  target: number | null;
+} | null;
+
+export type LivePrinterStatusRightNozzle = {
+  current: number;
+  target: number | null;
+} | null;
+
+/**
+ * part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan.
+ */
+export type LivePrinterStatusFansItemId = typeof LivePrinterStatusFansItemId[keyof typeof LivePrinterStatusFansItemId];
+
+
+export const LivePrinterStatusFansItemId = {
+  part: 'part',
+  'left-aux': 'left-aux',
+  'right-aux': 'right-aux',
+  exhaust: 'exhaust',
+} as const;
+
 export type LivePrinterStatusFansItem = {
+  /** part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan. */
+  id: LivePrinterStatusFansItemId;
   name: string;
   /**
      * @minimum -9007199254740991
@@ -995,6 +1033,16 @@ export type LivePrinterStatusFansItem = {
      */
   percent: number;
 };
+
+export type LivePrinterStatusSpeed = typeof LivePrinterStatusSpeed[keyof typeof LivePrinterStatusSpeed] | null;
+
+
+export const LivePrinterStatusSpeed = {
+  silent: 'silent',
+  standard: 'standard',
+  sport: 'sport',
+  ludicrous: 'ludicrous',
+} as const;
 
 export type LivePrinterStatusFeedsItemNozzle = typeof LivePrinterStatusFeedsItemNozzle[keyof typeof LivePrinterStatusFeedsItemNozzle];
 
@@ -1148,8 +1196,11 @@ export interface LivePrinterStatus {
   nozzle: LivePrinterStatusNozzle;
   bed: LivePrinterStatusBed;
   chamber: LivePrinterStatusChamber;
+  leftNozzle: LivePrinterStatusLeftNozzle;
+  rightNozzle: LivePrinterStatusRightNozzle;
   doorOpen: boolean | null;
   fans: LivePrinterStatusFansItem[];
+  speed: LivePrinterStatusSpeed;
   /** Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot. */
   feeds: LivePrinterStatusFeedsItem[];
   queueEntryId: string | null;
@@ -7520,6 +7571,68 @@ export type PrinterUnloadSlotBody = {
   slot: PrinterUnloadSlotBodySlot;
 };
 
+/**
+ * The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166).
+ */
+export type PrinterSetPrintSpeedBodyLevel = typeof PrinterSetPrintSpeedBodyLevel[keyof typeof PrinterSetPrintSpeedBodyLevel];
+
+
+export const PrinterSetPrintSpeedBodyLevel = {
+  silent: 'silent',
+  standard: 'standard',
+  sport: 'sport',
+  ludicrous: 'ludicrous',
+} as const;
+
+export type PrinterSetPrintSpeedBody = {
+  /** The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166). */
+  level: PrinterSetPrintSpeedBodyLevel;
+};
+
+export type PrinterSetPrinterTemperatureBodyHeater = typeof PrinterSetPrinterTemperatureBodyHeater[keyof typeof PrinterSetPrinterTemperatureBodyHeater];
+
+
+export const PrinterSetPrinterTemperatureBodyHeater = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+  bed: 'bed',
+  chamber: 'chamber',
+} as const;
+
+export type PrinterSetPrinterTemperatureBody = {
+  heater: PrinterSetPrinterTemperatureBodyHeater;
+  /**
+     * The temperature to heat to in °C, a whole number. 0 turns the heater off. The printer allows at most 300 for a nozzle, 120 for the bed and 65 for the chamber.
+     * @minimum 0
+     * @maximum 300
+     */
+  targetC: number;
+};
+
+/**
+ * part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan.
+ */
+export type PrinterSetPrinterFanBodyFan = typeof PrinterSetPrinterFanBodyFan[keyof typeof PrinterSetPrinterFanBodyFan];
+
+
+export const PrinterSetPrinterFanBodyFan = {
+  part: 'part',
+  'left-aux': 'left-aux',
+  'right-aux': 'right-aux',
+  exhaust: 'exhaust',
+} as const;
+
+export type PrinterSetPrinterFanBody = {
+  /** part is the part cooling fan on the toolhead, left-aux and right-aux the auxiliary fans at the sides of the chamber, exhaust the chamber's exhaust fan. */
+  fan: PrinterSetPrinterFanBodyFan;
+  /**
+     * A fan speed in percent: 0, 10, 20 and so on up to 100.
+     * @minimum 0
+     * @maximum 100
+     */
+  percent: number;
+};
+
 export type PrinterStartPrintBody = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   queueEntryId: string;
@@ -10788,6 +10901,69 @@ export const printerUnloadSlot = async (printerUnloadSlotBody: PrinterUnloadSlot
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerUnloadSlotBody)
+  }
+);}
+
+
+
+export const getPrinterSetPrintSpeedUrl = () => {
+
+
+
+
+  return `/api/printer/control/speed`
+}
+
+export const printerSetPrintSpeed = async (printerSetPrintSpeedBody: PrinterSetPrintSpeedBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSetPrintSpeedUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSetPrintSpeedBody)
+  }
+);}
+
+
+
+export const getPrinterSetPrinterTemperatureUrl = () => {
+
+
+
+
+  return `/api/printer/control/temperature`
+}
+
+export const printerSetPrinterTemperature = async (printerSetPrinterTemperatureBody: PrinterSetPrinterTemperatureBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSetPrinterTemperatureUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSetPrinterTemperatureBody)
+  }
+);}
+
+
+
+export const getPrinterSetPrinterFanUrl = () => {
+
+
+
+
+  return `/api/printer/control/fan`
+}
+
+export const printerSetPrinterFan = async (printerSetPrinterFanBody: PrinterSetPrinterFanBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSetPrinterFanUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSetPrinterFanBody)
   }
 );}
 

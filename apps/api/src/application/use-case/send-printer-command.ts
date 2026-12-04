@@ -2,9 +2,9 @@ import { DateTime, type Duration, Effect, Option, Schedule } from "effect"
 import { type DriverFailure, notConfirmed } from "../../domain/models/driver-failure"
 import type { PrinterReading } from "../../domain/models/live-printer-status"
 import {
-	type ButtonKind,
+	type DirectOrder,
 	type FeedOrder,
-	isFeedKind,
+	isFeedOrder,
 	PrinterCommand,
 	PrinterCommandNotAllowed,
 	PrinterCommandWaiting,
@@ -12,8 +12,11 @@ import {
 	type PrinterOrder,
 } from "../../domain/models/printer-command"
 import type { PrinterFault } from "../../domain/models/printer-fault"
+import { heaterWords } from "../../domain/models/printer-setting"
+import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { refusalOf } from "../../domain/services/printer-command-effect"
+import { refusalOf, slotHeatedBy } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { type DriverCommand, PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
@@ -27,7 +30,7 @@ export const feedWindow = "5 minutes"
 
 export const notThrough = "Studio didn't get the command through"
 
-// Pause, resume and stop do nothing twice: a second pause of a paused print is refused before it reaches Studio.
+// A command does nothing twice: a second pause of a paused print is refused before it reaches Studio.
 export const notThroughFailure = notConfirmed(
 	notThrough,
 	"safe",
@@ -42,7 +45,7 @@ export const feedNotConfirmed = notConfirmed(
 ).failure
 
 const failureOnTimeout = (order: PrinterOrder) =>
-	isFeedKind(order.kind) ? feedNotConfirmed : notThroughFailure
+	isFeedOrder(order) ? feedNotConfirmed : notThroughFailure
 
 const driverPoll = "1 second"
 const faultPoll = "1 second"
@@ -130,6 +133,34 @@ const watchFaults = (commandId: string, command: DriverCommand, before: Readonly
 		if (stillPending) yield* fail(commandId, command, faultFailure(fresh))
 	})
 
+// A nozzle target above the safe maximum of the filament in that nozzle is refused. A nozzle whose slot or spool spooled does not know is held only to the printer's own limit.
+const filamentRefusal = (order: PrinterOrder, reading: PrinterReading) =>
+	Effect.gen(function* () {
+		const slot = slotHeatedBy(order, reading)
+
+		if (order.kind !== "temperature" || Option.isNone(slot)) return Option.none<string>()
+
+		const slots = yield* (yield* PrinterSlotRepository).findAll()
+		const key = Option.fromNullishOr(slots.find((held) => held.slot === slot.value)).pipe(
+			Option.flatMap((held) => held.filamentKey),
+		)
+
+		if (Option.isNone(key)) return Option.none<string>()
+
+		const filament = yield* (yield* FilamentRepository).findByKey(key.value)
+		const nozzle = heaterWords[order.heater]
+
+		return Option.flatMap(filament, ({ name, limits }) =>
+			Option.flatMap(limits, ({ nozzleMaxC }) =>
+				order.targetC > nozzleMaxC
+					? Option.some(
+							`${name} in the ${nozzle} is safe up to ${nozzleMaxC} °C, below ${order.targetC} °C`,
+						)
+					: Option.none(),
+			),
+		)
+	})
+
 // The driver command carries what the printer's report cannot, such as the plate's objects a skip picks from.
 export const sendToPrinter = (
 	order: PrinterOrder,
@@ -153,9 +184,7 @@ export const sendToPrinter = (
 
 		const command = new PrinterCommand({
 			id: yield* ids.nextId(),
-			kind: order.kind,
-			objectIds: order.kind === "skip-objects" ? order.objectIds : [],
-			slot: "slot" in order ? Option.some(order.slot) : Option.none(),
+			order,
 			state: "pending",
 			error: Option.none(),
 			requestedAt: yield* DateTime.nowAsDate,
@@ -177,7 +206,7 @@ export const sendToPrinter = (
 		)
 		yield* Effect.forkDetach(expire(command.id, toDriver, window, failureOnTimeout(order)))
 
-		if (isFeedKind(order.kind))
+		if (isFeedOrder(order))
 			yield* Effect.forkDetach(
 				watchFaults(command.id, toDriver, faultKeys(reading)).pipe(Effect.timeoutOption(window)),
 			)
@@ -185,8 +214,18 @@ export const sendToPrinter = (
 		return command
 	}).pipe(Effect.withSpan("sendToPrinter", { attributes: { "command.kind": order.kind } }))
 
-export const sendPrinterCommand = (order: { readonly kind: ButtonKind }) =>
-	sendToPrinter(order, order).pipe(Effect.withSpan("sendPrinterCommand"))
+// The filament check sits here and not in sendToPrinter, so a skip needs no slot or filament records. The printer's own refusal goes first, because it says why nothing can be sent at all.
+export const sendPrinterCommand = (order: Exclude<DirectOrder, FeedOrder>) =>
+	Effect.gen(function* () {
+		const reading = yield* (yield* PrinterMonitor).latest
+		const reason = Option.isSome(refusalOf(order, reading))
+			? Option.none<string>()
+			: yield* filamentRefusal(order, reading)
+
+		if (Option.isSome(reason)) return yield* new PrinterCommandNotAllowed({ reason: reason.value })
+
+		return yield* sendToPrinter(order, order)
+	}).pipe(Effect.withSpan("sendPrinterCommand"))
 
 // The driver selects the slot on Studio's Device tab and presses Load or Unload. Studio picks the nozzle.
 export const sendFeedCommand = (order: FeedOrder) =>

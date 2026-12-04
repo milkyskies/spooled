@@ -2,6 +2,7 @@ import { Effect, Option, Schema } from "effect"
 import { AmsUnitReading } from "./ams-unit"
 import { NozzlePosition } from "./fitted-position"
 import { PrinterFault } from "./printer-fault"
+import { FanName, SpeedLevel } from "./printer-setting"
 import { SlotName } from "./printer-slot"
 import { QueueEntryId } from "./queue-entry"
 import { SlotLine } from "./slot-line"
@@ -23,7 +24,7 @@ export const Heater = Schema.Struct({
 })
 export type Heater = typeof Heater.Type
 
-export const Fan = Schema.Struct({ name: Schema.String, percent: Schema.Int })
+export const Fan = Schema.Struct({ id: FanName, name: Schema.String, percent: Schema.Int })
 export type Fan = typeof Fan.Type
 
 // The slot whose filament reaches a nozzle now. The slot is None when the nozzle holds no filament from any slot.
@@ -40,8 +41,11 @@ export const detailFields = {
 	nozzle: Schema.OptionFromNullOr(Heater),
 	bed: Schema.OptionFromNullOr(Heater),
 	chamber: Schema.OptionFromNullOr(Heater),
+	leftNozzle: Schema.OptionFromNullOr(Heater),
+	rightNozzle: Schema.OptionFromNullOr(Heater),
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
 	fans: Schema.Array(Fan),
+	speed: Schema.OptionFromNullOr(SpeedLevel),
 	feeds: Schema.Array(NozzleFeed).annotate({
 		description:
 			"Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot.",
@@ -55,8 +59,11 @@ export const noDetails: PrinterDetails = {
 	nozzle: Option.none(),
 	bed: Option.none(),
 	chamber: Option.none(),
+	leftNozzle: Option.none(),
+	rightNozzle: Option.none(),
 	doorOpen: Option.none(),
 	fans: [],
+	speed: Option.none(),
 	feeds: [],
 }
 

@@ -13,7 +13,7 @@ import {
 import { slotTitle } from "@/features/shared/studio-wording"
 import { Button } from "@/features/shared/ui/button"
 import { canRetry, failureText } from "@/models/failure"
-import { type FeedCommandKind, orderOf, type PrinterOrder } from "@/models/printer-command"
+import type { FeedCommandKind, PrinterOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
 import { type StudioSlot, studioSlots } from "@/models/studio-job"
 import { failureOfError } from "@/services/api/api-failure"
@@ -48,7 +48,7 @@ export function SlotFeeds(props: SlotFeedsProps) {
 					const kind = feedKindFor(feeds, slot)
 					const pending = pendingFeed(control, slot)
 					const failed = busy ? undefined : failedFeed(control, slot)
-					const retry = failed === undefined ? undefined : orderOf(failed)
+					const retry = failed?.order
 
 					return (
 						<li key={slot} className="flex flex-col gap-2">

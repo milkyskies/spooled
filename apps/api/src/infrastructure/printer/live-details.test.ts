@@ -85,4 +85,31 @@ describe("the live details of a real X2D report", () => {
 	it.each([-80, 900])("ignores a nozzle reading of %s degrees as garbage", (degrees) => {
 		expect(statusOf({ nozzle_temper: degrees }).nozzleTemp).toBeUndefined()
 	})
+
+	it("reads each nozzle of a dual nozzle printer, with the tray of the filament in it", () => {
+		const status = statusOf({
+			device: {
+				extruder: {
+					info: [
+						{ id: 0, temp: (220 << 16) | 219, snow: 2 },
+						{ id: 1, temp: (210 << 16) | 180, snow: 0xffff },
+					],
+				},
+				ctc: { info: { temp: (45 << 16) | 38 } },
+			},
+		})
+
+		expect(status).toMatchObject({
+			rightNozzle: { current: 219, target: 220 },
+			rightNozzleTray: 2,
+			leftNozzle: { current: 180, target: 210 },
+			leftNozzleTray: 0xffff,
+			chamberTemp: 38,
+			chamberTarget: 45,
+		})
+	})
+
+	it("reads the speed level", () => {
+		expect(statusOf({ spd_lvl: 3 })).toMatchObject({ speedLevel: 3 })
+	})
 })
