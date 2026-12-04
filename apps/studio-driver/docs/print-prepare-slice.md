@@ -18,6 +18,8 @@ The same work fixes two faults found on 2026-12-04:
 - **S** Slice plate switches Studio to the Preview tab. Print plate becomes enabled when the slice result is valid (`get_enable_print_status`).
 - **M** Print plate and Slice plate are drawn, not in AT-SPI. Enabled, they are filled green. Greyed, Print plate is grey (`prepare-unsliced.png`).
 - **S** The main window takes **Ctrl+Shift+G** as Print plate and Ctrl+R as slice. **U** At about 17:51 on 2026-12-04 a print of "holder" started on talos while the designer had clicked Slice plate on :77. No driver command ran, and the cause is not known.
+- **M** onesc's hand run, 2026-12-05 00:28 (the print is running until about 05:22): Slice plate opened "Filament grouping" (Auto/Custom, OK/Cancel), and slicing went on only after OK. After Print plate, the Send print job dialog showed a calibration notice and mapped PETG to A2.
+- **S** The notice is most likely the Flow Dynamics Calibration line of the Send dialog (`SelectMachine.cpp` `m_options_line_label`): "If the filament/nozzle of the main extruder hasn't changed, the last calibration value will be reused. The auxiliary extruder will use the system default value." It is information, not a PrePrintChecker status, so it does not stop a send. **U** Its place in the dialog. No Linux capture of the Send dialog exists yet.
 - **U** What a failed slice shows on Linux, and how long Holder v2 takes to slice on ceres. Both are measured in live step L2.
 
 ## Acceptance criteria (EARS)
@@ -36,13 +38,15 @@ The same work fixes two faults found on 2026-12-04:
 12. **Timeout.** If the plate is not sliced within `sliceWait` (4 min), then print-prepare shall fail as NotConfirmed, `Studio did not finish slicing plate 1 within 240 seconds`, with retry `safe`. It shall press nothing more.
 13. **Keys.** The driver shall send no key press to Studio's main window during print-prepare. Escape for a dialog goes to that dialog's window id.
 14. **Mac unchanged.** On the Mac backend print-prepare shall behave as today: a greyed Print plate fails as PrinterRefused, and nothing is sliced.
-15. **Timeouts fit.** A print-prepare that slices shall fit within the driver's `printTimeout` (8 min), and spooled's `prepareWindow` (9 min) shall be longer than it.
+15. **Calibration notice.** When the Send print job dialog shows a calibration notice (any line matching `/calibrat/i` that is not a blocking status), print-prepare shall read the mapping as usual. The notice shall not count as a filament name or a slot, and shall not fail the command. If the notice sits within 4 slot heights above a slot box, `readMapping` shall skip lines longer than 40 characters as names.
+16. **Timeouts fit.** A print-prepare that slices shall fit within the driver's `printTimeout` (8 min), and spooled's `prepareWindow` (9 min) shall be longer than it.
 
 ## Files to change
 
 - `src/application/use-case/print-job.ts`: in `loadStep`/`answerLoadDialog`, skip "Loading..." (1) and answer the preset notes (2). Add `waitForSyncToast` (3), `sliceIfNeeded` (4 to 12), and `answerGroupingDialog` (8). Gate the slicing on `StudioBackend.slicesUnslicedPlate`.
 - `src/domain/services/screen-text.ts`: `isPaintedGreen(png, line)`, moved from `send-dialog.ts` `sendEnabled`, which then calls it. Also `findSliceButton(lines)` and `sliceStatus(lines, png): SliceStatus`.
 - `src/domain/models/studio-window.ts`: `loadingTitle = /^Loading\.{3}$/u`, `groupingTitle = "Filament grouping"`, and `findToasts(windows, mainId)` for untitled on-screen windows.
+- `src/domain/services/send-dialog.ts`: name candidates in `readMapping` skip notice lines (15).
 - `src/domain/services/studio-backend.ts`: `slicesUnslicedPlate: boolean` (Linux true, Mac false).
 - `src/domain/services/driver-timing.ts`: `sliceWait: 4 min`, and `printTimeout` from 3 to 8 min. Update `fake-studio.ts` timing.
 - `src/test-support/fake-studio.ts`: an unsliced load, the Loading window, the toast, the grouping dialog, and slice outcomes (see Test plan).
@@ -91,6 +95,7 @@ Tests first, from the evidence. Offline:
   - Slicing forever: NotConfirmed after `sliceWait` (2 s in the fake), Print plate never pressed (12).
   - A recorder fails the test on any `key` op against the main window (13).
   - Mac backend with a grey Print plate: PrinterRefused, no Slice press (14).
+- `send-dialog.test.ts`: `sendReadyShot.lines` plus the calibration notice lines, both below the boxes and directly above a slot. The mapping equals the one without the notice, and `blockingStatus` is none (15).
 - Commands, from the worktree root:
   - `cd apps/studio-driver && pnpm lint && pnpm typecheck && pnpm test`
   - `mise run check:studio-driver`
@@ -99,6 +104,7 @@ Tests first, from the evidence. Offline:
 Live on ceres, only with moss's go (Studio was on hold on 2026-12-05):
 
 - **L1.** Capture OCR of `prepare-unsliced.png` and of the grouping dialog with the helper's `ocr` op. Commit them as `.ocr.json`.
+- **L0, read only, needs no go.** The next time onesc opens the Send print job dialog by hand, capture that one window with `xwd -id <id> | linux/tools/window-png.py` and its OCR. Save it as `fixtures/linux/send-calibration-notice.*`, then rerun test 15 against it. The worker never opens that dialog itself.
 - **L2.** Open Holder v2's file through the chooser and press Slice plate, then OK in grouping. Watch the windows every 250 ms and read the Device tab after. Record the slice time, the Preview with green Print plate (`fixtures/linux/preview-sliced.png`), and the window title. **Stop there.** Do not press Print plate and send no command to the driver.
 
 ## Stop condition
@@ -107,6 +113,7 @@ Stop and report, without guessing, if any of these happens:
 
 - A Send print job dialog, or a job on talos's Device page ("Downloading", "Printing", a layer count), appears without the driver pressing Print plate. This is the 17:51 incident.
 - The window title gains `*` after the sync or the slice, so the next print-prepare would meet the unsaved project prompt.
+- The calibration notice changes the mapping read, or appears as a blocking status.
 - Grouping shows a grouping other than the project's, or has no OK.
 - Holder v2 takes longer than 4 min to slice.
 - The spec is ambiguous.
