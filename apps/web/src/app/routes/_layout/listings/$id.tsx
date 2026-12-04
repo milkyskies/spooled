@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router"
-import { ListingSheet } from "@/features/listings/components/listing-sheet"
+import { ListingDetail } from "@/features/listings/components/listing-detail"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 
 export const Route = createFileRoute("/_layout/listings/$id")({
@@ -11,7 +11,7 @@ function ListingPage() {
 
 	return (
 		<PanelBoundary>
-			<ListingSheet id={params.id} />
+			<ListingDetail id={params.id} place="page" />
 		</PanelBoundary>
 	)
 }
