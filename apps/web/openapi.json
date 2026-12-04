@@ -32283,6 +32283,16 @@
 						},
 						"description": "Time inside the owner's hours when the printer waits although it could print, because a run is pinned to a later start."
 					},
+					"outsidePrint": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/OutsidePrintEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"hoursStart": {
 						"type": "string",
 						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
@@ -32300,9 +32310,41 @@
 				"required": [
 					"entries",
 					"idle",
+					"outsidePrint",
 					"hoursStart",
 					"hoursEnd",
 					"plateGapMinutes"
+				],
+				"additionalProperties": false
+			},
+			"OutsidePrintEncoded": {
+				"type": "object",
+				"properties": {
+					"plate": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"startedAt": {
+						"type": "string"
+					},
+					"endsAt": {
+						"type": "string"
+					},
+					"paused": {
+						"type": "boolean"
+					}
+				},
+				"required": [
+					"plate",
+					"startedAt",
+					"endsAt",
+					"paused"
 				],
 				"additionalProperties": false
 			},

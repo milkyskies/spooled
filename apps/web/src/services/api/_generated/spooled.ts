@@ -1717,11 +1717,19 @@ export interface IdleTimeEncoded {
   endAt: string;
 }
 
+export interface OutsidePrintEncoded {
+  plate: string | null;
+  startedAt: string;
+  endsAt: string;
+  paused: boolean;
+}
+
 export interface QueueDayEncoded {
   /** The run on the printer first, then the queued runs in the order they print. */
   entries: QueuedEntry[];
   /** Time inside the owner's hours when the printer waits although it could print, because a run is pinned to a later start. */
   idle: IdleTimeEncoded[];
+  outsidePrint: OutsidePrintEncoded | null;
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
   hoursStart: string;
   /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */

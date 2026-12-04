@@ -7,6 +7,7 @@ import {
 	dayWindow,
 	hourTicks,
 	layoutBlocks,
+	layoutOutsidePrint,
 	layoutPins,
 	layoutPrinted,
 	layoutSpans,
@@ -27,7 +28,7 @@ import type { PrintJob } from "@/models/print-job"
 import { getPrintJobsQueryOptions } from "@/services/api/print-job/get-print-jobs-query-options"
 import { getQueueDayQueryOptions } from "@/services/api/queue/get-queue-day-query-options"
 import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
-import { PrintedCard, RunCard, StripCard } from "./strip-card"
+import { OutsideCard, PrintedCard, RunCard, StripCard } from "./strip-card"
 
 const pinLabelPlacement = (leftPercent: number) => {
 	if (leftPercent < 8) return "left-0"
@@ -78,13 +79,13 @@ export function DayStrip() {
 	const [queue, jobs] = useSuspenseQueries({
 		queries: [getQueueDayQueryOptions(), getPrintJobsQueryOptions()],
 	})
-	const { entries, idle, hoursStart, hoursEnd } = queue.data
+	const { entries, idle, hoursStart, hoursEnd, outsidePrint } = queue.data
 	const now = useNow(60_000)
 	const track = useRef<HTMLDivElement>(null)
 	const pin = usePinQueueEntry()
 
 	const printed = recentlyPrinted(printedRuns(jobs.data), now)
-	const span = dayWindow(now, entries, printed)
+	const span = dayWindow(now, entries, printed, outsidePrint)
 	const { drag, handlers, endedDrag } = useStripDrag({
 		track,
 		window: span,
@@ -94,6 +95,7 @@ export function DayStrip() {
 	const away = layoutSpans(awaySpans(span, hoursStart, hoursEnd), span)
 	const idleBlocks = layoutSpans(idle, span)
 	const printedBlocks = layoutPrinted(printed, span)
+	const outsideBlock = layoutOutsidePrint(outsidePrint, span, now)
 	const pins = layoutPins(entries, span)
 	const ticks = hourTicks(span, 3)
 	const nowPercent = percentOf(span, now)
@@ -203,6 +205,28 @@ export function DayStrip() {
 								</span>
 							</StripCard>
 						))}
+						{outsideBlock && (
+							<StripCard
+								label={`${outsideBlock.print.plate ?? "Print on the printer"}, ${outsideBlock.print.paused ? "paused" : `ends ${formatClock(outsideBlock.print.endsAt, now)}`}`}
+								className="@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-2 border-input bg-background px-2"
+								style={{
+									left: `${outsideBlock.leftPercent}%`,
+									width: `${outsideBlock.widthPercent}%`,
+								}}
+								card={<OutsideCard print={outsideBlock.print} now={now} />}
+							>
+								<div
+									className="absolute inset-y-0 left-0 bg-input"
+									style={{ width: `${outsideBlock.donePercent}%` }}
+								/>
+								<span className="relative truncate text-xs font-medium text-live">
+									{outsideBlock.print.paused ? "Paused" : "Printing"}
+								</span>
+								<span className="relative truncate text-xs @max-[6rem]:hidden">
+									{outsideBlock.print.plate ?? "Print on the printer"}
+								</span>
+							</StripCard>
+						)}
 						{blocks.map((block) => {
 							const printing = block.entry.status === "printing"
 							const dragged = drag?.id === block.entry.id
@@ -297,7 +321,7 @@ export function DayStrip() {
 			) : null}
 
 			{blocks.length === 0 ? (
-				<p className="text-sm text-muted-foreground">Nothing queued in the next 48 hours.</p>
+				<p className="text-sm text-muted-foreground">Nothing queued.</p>
 			) : (
 				<details className="group">
 					<summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">

@@ -42,7 +42,7 @@ export function QueueBoard() {
 				</p>
 			)}
 			{days.length === 0 ? (
-				<p className="text-sm text-muted-foreground">The rail is empty.</p>
+				<p className="text-sm text-muted-foreground">Nothing queued.</p>
 			) : (
 				<div className="flex flex-col gap-6">
 					{days.map((day, index) => (

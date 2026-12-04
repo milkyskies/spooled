@@ -12,6 +12,7 @@ import {
 } from "date-fns"
 import { japanDay } from "@/lib/format"
 import type { PrintOutcome } from "@/models/print-job"
+import type { OutsidePrint } from "@/models/queue-day"
 import type { QueueEntry } from "@/models/queue-entry"
 
 export const windowHours = 48
@@ -62,15 +63,20 @@ export const recentlyPrinted = (runs: ReadonlyArray<PrintedRun>, now: Date) =>
 	runs.filter((run) => run.finishedAt > subHours(now, printedHours) && run.finishedAt <= now)
 
 // The window reaches back to the start of the plate printing now, so the strip shows how far it has come, and to the prints of the last few hours, so it shows what printed.
+// The print on the printer reaches back to its start, whether a queued run stands for it or it came from Studio.
 export const dayWindow = (
 	now: Date,
 	entries: ReadonlyArray<QueueEntry> = [],
 	printed: ReadonlyArray<PrintedRun> = [],
+	outsidePrint?: OutsidePrint,
 ): DayWindow => {
 	const end = addHours(startOfHour(now), windowHours)
-	const printingStarts = entries
-		.filter((entry) => entry.status === "printing" && entry.estimatedFinishAt > now)
-		.map((entry) => entry.estimatedStartAt)
+	const printingStarts = [
+		...entries
+			.filter((entry) => entry.status === "printing" && entry.estimatedFinishAt > now)
+			.map((entry) => entry.estimatedStartAt),
+		...(outsidePrint ? [outsidePrint.startedAt] : []),
+	]
 	const lookBack = subHours(now, printedHours)
 	const printedStarts = recentlyPrinted(printed, now).map((run) => max([run.startedAt, lookBack]))
 
@@ -136,6 +142,32 @@ export const hourTicks = (window: DayWindow, everyHours: number): ReadonlyArray<
 		{ length: Math.floor(differenceInHours(window.end, window.start) / everyHours) + 1 },
 		(_, index) => addHours(window.start, index * everyHours),
 	)
+
+export interface OutsideBlock {
+	readonly print: OutsidePrint
+	readonly leftPercent: number
+	readonly widthPercent: number
+	readonly donePercent: number
+}
+
+export const layoutOutsidePrint = (
+	print: OutsidePrint | undefined,
+	window: DayWindow,
+	now: Date,
+): OutsideBlock | undefined => {
+	if (!print) return undefined
+
+	const left = clamp(percentOf(window, print.startedAt))
+	const right = clamp(percentOf(window, print.endsAt))
+	const done = Math.min(right, Math.max(left, clamp(percentOf(window, now)))) - left
+
+	return {
+		print,
+		leftPercent: left,
+		widthPercent: right - left,
+		donePercent: right > left ? (done / (right - left)) * 100 : 0,
+	}
+}
 
 export const layoutPrinted = (
 	runs: ReadonlyArray<PrintedRun>,

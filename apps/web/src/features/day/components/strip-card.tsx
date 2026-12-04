@@ -5,6 +5,7 @@ import { lateText, pinText } from "@/features/queue/run-plan-wording"
 import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { checkLabels, markOf, unmetChecks, unmetLabels } from "@/features/shared/readiness"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
+import type { OutsidePrint } from "@/models/queue-day"
 import type { QueueEntry } from "@/models/queue-entry"
 
 interface StripCardProps {
@@ -169,6 +170,34 @@ export function PrintedCard(props: PrintedCardProps) {
 			<p className={run.outcome === "success" ? "font-medium" : "font-medium text-late"}>
 				{outcomeLines[run.outcome]}
 			</p>
+		</>
+	)
+}
+
+interface OutsideCardProps {
+	print: OutsidePrint
+	now: Date
+}
+
+// A print started in Studio or on the printer has no queued run, so the card says only what the printer reported.
+export function OutsideCard(props: OutsideCardProps) {
+	const { print, now } = props
+	const minutes = Math.round((print.endsAt.getTime() - print.startedAt.getTime()) / 60_000)
+
+	return (
+		<>
+			<CardHead
+				plateId={undefined}
+				title={print.plate ?? "Print on the printer"}
+				designSlug={undefined}
+			/>
+			<dl className="flex flex-col gap-1">
+				<CardLine label="Started" value={formatClock(print.startedAt, now)} />
+				<CardLine label="Ends" value={print.paused ? "paused" : formatClock(print.endsAt, now)} />
+				<CardLine label="Takes" value={formatMinutes(minutes)} />
+				<CardLine label="For" value="not from the queue" />
+			</dl>
+			<p className="font-medium text-live">{print.paused ? "Paused" : "Printing now"}</p>
 		</>
 	)
 }

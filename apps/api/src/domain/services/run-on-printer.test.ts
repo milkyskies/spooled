@@ -10,6 +10,7 @@ import type { RunningPrint } from "../models/running-print"
 import { Name } from "../models/values"
 import { checkEntry } from "./check-queue-entry"
 import { unknownSetup } from "./current-setup"
+import { printerBusy } from "./printer-busy"
 import { estimateQueue } from "./queue-order"
 import { runOnPrinter } from "./run-on-printer"
 
@@ -304,5 +305,49 @@ describe("the run on the printer", () => {
 				fromLastReport: false,
 			},
 		])
+	})
+})
+
+describe("a print from outside the queue, in the owner's hours", () => {
+	// 18:12 in Japan, with 45 minutes left, so the print ends at 18:57.
+	const reportedAt = new Date("2026-12-04T09:12:00Z")
+	const printing = new PrinterReading({
+		...blankReading({ connected: true, state: "printing", updatedAt: Option.some(reportedAt) }),
+		plate: Option.some("cable-clips"),
+		remainingMinutes: Option.some(45),
+		startedAt: Option.some(new Date("2026-12-04T08:00:00Z")),
+	})
+
+	it("starts the first queued run the plate gap after the end the busy line names", () => {
+		const entries = [bellLever]
+		const onPrinter = runOnPrinter({
+			reading: printing,
+			lastPrint: Option.none(),
+			entries,
+			running: Option.none(),
+			now: reportedAt,
+		})
+		const [first] = estimateQueue({
+			entries: entries.map((each) => checkEntry(each, Option.none())),
+			now: reportedAt,
+			onPrinter,
+			setup: {
+				leftDiameterMm: Option.none(),
+				rightDiameterMm: Option.none(),
+				bedType: Option.none(),
+			},
+			warningsFor: () => [],
+			settings: {
+				hours: { start: ClockTime.make("10:30"), end: ClockTime.make("23:30") },
+				gapMinutes: 15,
+			},
+			orderNumbers: new Map(),
+		}).entries
+
+		expect(Option.map(onPrinter, ({ endsAt }) => endsAt.toISOString())).toStrictEqual(
+			Option.some("2026-12-04T09:57:00.000Z"),
+		)
+		expect(printerBusy(printing)).toStrictEqual(Option.some("Printer busy until 18:57"))
+		expect(first?.estimatedStartAt.toISOString()).toBe("2026-12-04T10:12:00.000Z")
 	})
 })

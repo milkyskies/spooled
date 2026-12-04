@@ -1,5 +1,5 @@
 import { Array as Arr, DateTime, Effect, Option } from "effect"
-import { QueueDay } from "../../domain/models/queue-day"
+import { OutsidePrint, QueueDay } from "../../domain/models/queue-day"
 import type { QueuedEntry } from "../../domain/models/queue-entry"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
@@ -47,10 +47,11 @@ export const getQueueDay = (): Effect.Effect<QueueDay, DbError, QueueDayServices
 		const settings = yield* getSettings({})
 		const now = yield* DateTime.nowAsDate
 
+		const onPrinter = runOnPrinter({ reading, lastPrint, entries, running, now })
 		const plan = estimateQueue({
 			entries: checkEntries(entries, plates, books),
 			now,
-			onPrinter: runOnPrinter({ reading, lastPrint, entries, running, now }),
+			onPrinter,
 			setup: currentSetup(books.fitted),
 			warningsFor: (entry) =>
 				Option.match(
@@ -70,6 +71,20 @@ export const getQueueDay = (): Effect.Effect<QueueDay, DbError, QueueDayServices
 		return new QueueDay({
 			entries: plan.entries,
 			idle: plan.idle,
+			outsidePrint: Option.flatMap(onPrinter, (print) =>
+				Option.isSome(print.entryId)
+					? Option.none()
+					: Option.some(
+							new OutsidePrint({
+								plate: Option.orElse(reading.plate, () =>
+									Option.flatMap(lastPrint, (report) => report.plate),
+								),
+								startedAt: print.startedAt,
+								endsAt: print.endsAt,
+								paused: reading.state === "paused",
+							}),
+						),
+			),
 			hoursStart: settings.hoursStart,
 			hoursEnd: settings.hoursEnd,
 			plateGapMinutes: settings.plateGapMinutes,
