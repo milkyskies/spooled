@@ -27,6 +27,7 @@
 		"effect": "^4.0.4",
 		"fast-xml-parser": "^5.12.1",
 		"fflate": "^0.8.3",
+		"ipaddr.js": "^2.5.0",
 		"mqtt": "^5.16.1",
 		"papaparse": "^5.7.1",
 		"web-push": "^4.0.0"
