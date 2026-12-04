@@ -63,7 +63,11 @@ export function ActionsNeedingYou() {
 	if (actions.length === 0) return null
 
 	return (
-		<Panel title="Needs you" aside={actions.length === 1 ? "1 thing" : `${actions.length} things`}>
+		<Panel
+			title="Actions that gave up"
+			as="h3"
+			aside={actions.length === 1 ? "1 thing" : `${actions.length} things`}
+		>
 			<ul className="flex flex-col divide-y">
 				{actions.map((action) => (
 					<ActionRow key={action.id} action={action} />

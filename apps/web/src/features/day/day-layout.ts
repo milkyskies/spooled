@@ -3,12 +3,34 @@ import {
 	addHours,
 	differenceInHours,
 	differenceInMinutes,
+	max,
+	min,
 	parseISO,
 	startOfHour,
+	subHours,
 } from "date-fns"
+import type { PrintOutcome } from "@/models/print-job"
 import type { QueueEntry } from "@/models/queue-entry"
 
 export const windowHours = 48
+
+// How far back the strip shows prints that have finished.
+export const printedHours = 6
+
+// A print that finished, as the strip draws it before the queue.
+export interface PrintedRun {
+	readonly id: string
+	readonly title: string
+	readonly startedAt: Date
+	readonly finishedAt: Date
+	readonly outcome: PrintOutcome
+}
+
+export interface PrintedBlock {
+	readonly run: PrintedRun
+	readonly leftPercent: number
+	readonly widthPercent: number
+}
 
 export interface DayWindow {
 	readonly start: Date
@@ -32,15 +54,23 @@ export interface DuePin {
 	readonly late: boolean
 }
 
-// The window reaches back to the start of the plate printing now, so the strip shows how far it has come.
-export const dayWindow = (now: Date, entries: ReadonlyArray<QueueEntry> = []): DayWindow => {
+export const recentlyPrinted = (runs: ReadonlyArray<PrintedRun>, now: Date) =>
+	runs.filter((run) => run.finishedAt > subHours(now, printedHours) && run.finishedAt <= now)
+
+// The window reaches back to the start of the plate printing now, so the strip shows how far it has come, and to the prints of the last few hours, so it shows what printed.
+export const dayWindow = (
+	now: Date,
+	entries: ReadonlyArray<QueueEntry> = [],
+	printed: ReadonlyArray<PrintedRun> = [],
+): DayWindow => {
 	const end = addHours(startOfHour(now), windowHours)
-	const printingStart = entries
+	const printingStarts = entries
 		.filter((entry) => entry.status === "printing" && entry.estimatedFinishAt > now)
 		.map((entry) => entry.estimatedStartAt)
-		.reduce((earliest, start) => (start < earliest ? start : earliest), now)
+	const lookBack = subHours(now, printedHours)
+	const printedStarts = recentlyPrinted(printed, now).map((run) => max([run.startedAt, lookBack]))
 
-	return { start: startOfHour(printingStart), end }
+	return { start: startOfHour(min([now, ...printingStarts, ...printedStarts])), end }
 }
 
 export const percentOf = (window: DayWindow, moment: Date) =>
@@ -102,3 +132,16 @@ export const hourTicks = (window: DayWindow, everyHours: number): ReadonlyArray<
 		{ length: Math.floor(differenceInHours(window.end, window.start) / everyHours) + 1 },
 		(_, index) => addHours(window.start, index * everyHours),
 	)
+
+export const layoutPrinted = (
+	runs: ReadonlyArray<PrintedRun>,
+	window: DayWindow,
+): ReadonlyArray<PrintedBlock> =>
+	runs.flatMap((run) => {
+		if (run.finishedAt <= window.start || run.startedAt >= window.end) return []
+
+		const left = clamp(percentOf(window, run.startedAt))
+		const right = clamp(percentOf(window, run.finishedAt))
+
+		return [{ run, leftPercent: left, widthPercent: right - left }]
+	})

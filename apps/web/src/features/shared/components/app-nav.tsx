@@ -1,49 +1,109 @@
-import { Link, useLocation } from "@tanstack/react-router"
-import { useEffect, useRef } from "react"
+import { Link } from "@tanstack/react-router"
+import {
+	Archive,
+	Gauge,
+	History,
+	JapaneseYen,
+	ListTodo,
+	type LucideIcon,
+	Printer,
+	Settings,
+	Shapes,
+	Store,
+	Wrench,
+} from "lucide-react"
+import { cn } from "@/lib/utils"
 
-const screens = [
-	{ to: "/", label: "Now" },
-	{ to: "/printer", label: "Printer" },
-	{ to: "/day", label: "Day strip" },
-	{ to: "/prints", label: "Prints" },
-	{ to: "/shelf", label: "Shelf" },
-	{ to: "/designs", label: "Designs" },
-	{ to: "/listings", label: "Listings" },
-	{ to: "/tasks", label: "Tasks" },
-	{ to: "/money", label: "Money" },
-	{ to: "/tools", label: "Tools" },
-	{ to: "/settings", label: "Settings" },
-] as const
+interface Screen {
+	readonly to: string
+	readonly label: string
+	readonly icon: LucideIcon
+}
 
-export function AppNav() {
-	const nav = useRef<HTMLElement>(null)
-	const pathname = useLocation({ select: (location) => location.pathname })
+interface ScreenGroup {
+	readonly label: string
+	readonly screens: ReadonlyArray<Screen>
+}
 
-	// The tabs are wider than a phone, so the open screen's tab could stand out of sight.
-	useEffect(() => {
-		if (!pathname) return
+const groups: ReadonlyArray<ScreenGroup> = [
+	{
+		label: "Workshop",
+		screens: [
+			{ to: "/", label: "Now", icon: Gauge },
+			{ to: "/printer", label: "Printer", icon: Printer },
+			{ to: "/prints", label: "Prints", icon: History },
+		],
+	},
+	{
+		label: "Stock",
+		screens: [
+			{ to: "/shelf", label: "Shelf", icon: Archive },
+			{ to: "/tools", label: "Tools", icon: Wrench },
+		],
+	},
+	{
+		label: "Shop",
+		screens: [
+			{ to: "/designs", label: "Designs", icon: Shapes },
+			{ to: "/listings", label: "Listings", icon: Store },
+			{ to: "/money", label: "Money", icon: JapaneseYen },
+		],
+	},
+]
 
-		nav.current
-			?.querySelector("[aria-current=page]")
-			?.scrollIntoView({ block: "nearest", inline: "nearest" })
-	}, [pathname])
+const footScreens: ReadonlyArray<Screen> = [
+	{ to: "/tasks", label: "Tasks", icon: ListTodo },
+	{ to: "/settings", label: "Settings", icon: Settings },
+]
+
+interface ScreenLinkProps {
+	screen: Screen
+	onNavigate: (() => void) | undefined
+}
+
+function ScreenLink(props: ScreenLinkProps) {
+	const Icon = props.screen.icon
 
 	return (
-		<nav
-			ref={nav}
-			aria-label="Screens"
-			className="order-3 -mx-3 flex w-full overflow-x-auto sm:order-2 sm:w-auto"
-		>
-			{screens.map((screen) => (
-				<Link
-					key={screen.to}
-					to={screen.to}
-					className="flex min-h-11 items-center whitespace-nowrap border-b-2 border-transparent -outline-offset-2 px-3 text-sm font-medium text-muted-foreground hover:text-foreground"
-					activeProps={{ className: "border-accent! text-foreground!" }}
-				>
-					{screen.label}
-				</Link>
+		<li>
+			<Link
+				to={props.screen.to}
+				onClick={props.onNavigate}
+				className="flex min-h-11 items-center gap-2.5 rounded-md px-2.5 text-sm font-medium text-muted-foreground hover:bg-muted hover:text-foreground lg:min-h-8"
+				activeProps={{ className: "bg-selected! text-selected-foreground!" }}
+				activeOptions={{ exact: props.screen.to === "/" }}
+			>
+				<Icon aria-hidden className="size-4 shrink-0" />
+				{props.screen.label}
+			</Link>
+		</li>
+	)
+}
+
+interface AppNavProps {
+	// Closes the phone menu once a screen is chosen.
+	onNavigate?: () => void
+	className?: string
+}
+
+export function AppNav(props: AppNavProps) {
+	return (
+		<nav aria-label="Screens" className={cn("flex flex-1 flex-col gap-5", props.className)}>
+			{groups.map((group) => (
+				<section key={group.label} aria-label={group.label} className="flex flex-col gap-0.5">
+					<h2 className="px-2.5 pb-1 text-xs text-muted-foreground">{group.label}</h2>
+					<ul className="flex flex-col gap-0.5">
+						{group.screens.map((screen) => (
+							<ScreenLink key={screen.to} screen={screen} onNavigate={props.onNavigate} />
+						))}
+					</ul>
+				</section>
 			))}
+			<ul className="mt-auto flex flex-col gap-0.5">
+				{footScreens.map((screen) => (
+					<ScreenLink key={screen.to} screen={screen} onNavigate={props.onNavigate} />
+				))}
+			</ul>
 		</nav>
 	)
 }
