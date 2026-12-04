@@ -86,4 +86,51 @@ describe("a data table", () => {
 
 		expect(order()).toEqual(["vase", "bowl", "coaster"])
 	})
+
+	it("opens a row on a click when no panel stands beside the table", async () => {
+		const open = vi.fn()
+		const select = vi.fn()
+		render(
+			<DataTable
+				label="Things"
+				columns={columns}
+				rows={rows}
+				rowId={(row) => row.id}
+				selectedId={undefined}
+				sort={undefined}
+				empty="Nothing"
+				openOnClick
+				onSelect={select}
+				onOpen={open}
+				onSortChange={() => undefined}
+			/>,
+		)
+
+		await userEvent.click(screen.getByText("vase"))
+
+		expect(open).toHaveBeenCalledWith("vase")
+		expect(select).not.toHaveBeenCalled()
+	})
+
+	it("lists the rows in the given order for phone width", () => {
+		render(
+			<DataTable
+				label="Things"
+				columns={columns}
+				rows={rows}
+				rowId={(row) => row.id}
+				selectedId={undefined}
+				sort={{ column: "grams", direction: "desc" }}
+				empty="Nothing"
+				item={(row) => `item ${row.id}`}
+				onSelect={() => undefined}
+				onOpen={() => undefined}
+				onSortChange={() => undefined}
+			/>,
+		)
+
+		expect(screen.getByRole("list", { name: "Things" }).textContent).toBe(
+			"item vaseitem bowlitem coaster",
+		)
+	})
 })
