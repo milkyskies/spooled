@@ -25,13 +25,16 @@ function ForgetKey() {
 	)
 }
 
+// The outer column carries the grey down the whole page, and the links inside stay in view as it scrolls.
 function Sidebar() {
 	return (
-		<aside className="sticky top-0 hidden h-dvh w-52 shrink-0 flex-col gap-6 overflow-y-auto border-r bg-card px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-4 lg:flex">
-			<span className="px-2.5 type-large font-semibold">spooled</span>
-			<AppNav />
-			<ForgetKey />
-		</aside>
+		<div className="hidden w-52 shrink-0 border-r bg-card lg:block">
+			<aside className="sticky top-0 flex h-dvh flex-col gap-6 overflow-y-auto px-3 pt-[max(1rem,env(safe-area-inset-top))] pb-4">
+				<span className="px-2.5 type-large font-semibold">spooled</span>
+				<AppNav />
+				<ForgetKey />
+			</aside>
+		</div>
 	)
 }
 
