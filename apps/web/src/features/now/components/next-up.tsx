@@ -1,5 +1,4 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Panel } from "@/features/shared/components/panel"
 import { PrintAnywayMark } from "@/features/shared/components/print-anyway-mark"
 import { ReadinessMark } from "@/features/shared/components/readiness-mark"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
@@ -11,7 +10,7 @@ export function NextUp() {
 	const next = entries.find((entry) => entry.status === "queued")
 
 	return (
-		<Panel title="Next up">
+		<div className="flex flex-col gap-3">
 			{next ? (
 				<>
 					<div className="flex items-baseline justify-between gap-3">
@@ -38,6 +37,6 @@ export function NextUp() {
 			) : (
 				<p className="text-sm text-muted-foreground">Nothing queued.</p>
 			)}
-		</Panel>
+		</div>
 	)
 }

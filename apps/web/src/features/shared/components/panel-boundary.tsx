@@ -5,6 +5,8 @@ import { FailureNotice } from "@/features/shared/components/failure-notice"
 
 interface PanelBoundaryProps {
 	failure?: string
+	// What stands in while the panel loads, for a place too small for the default tile.
+	loading?: ReactNode
 	children: ReactNode
 }
 
@@ -26,7 +28,7 @@ export function PanelBoundary(props: PanelBoundaryProps) {
 						/>
 					)}
 				>
-					<Suspense fallback={<PanelLoading />}>{props.children}</Suspense>
+					<Suspense fallback={props.loading ?? <PanelLoading />}>{props.children}</Suspense>
 				</ErrorBoundary>
 			)}
 		</QueryErrorResetBoundary>
