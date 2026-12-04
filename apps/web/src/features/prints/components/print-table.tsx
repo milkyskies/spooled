@@ -23,7 +23,7 @@ export function PrintTable(props: PrintTableProps) {
 		{
 			key: "picture",
 			header: "Plate",
-			className: "w-14 py-1",
+			className: "w-16 py-1",
 			cell: (job) => <PlatePicture plateId={job.plateId} name={job.title} size="row" />,
 		},
 		{

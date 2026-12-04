@@ -22,7 +22,7 @@ function NowPage() {
 			<PanelBoundary>
 				<DayStrip />
 			</PanelBoundary>
-			<div className="grid items-start gap-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+			<div className="grid items-start gap-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_17rem] 2xl:grid-cols-[minmax(0,1fr)_20rem]">
 				<div className="xl:hidden">
 					<PanelBoundary>
 						<PrintingNow />

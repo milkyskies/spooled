@@ -21,7 +21,7 @@ interface StartSheetProps {
 }
 
 // The plate line ticks the plate cleared from here, after the owner has looked, as the tap on the printer card would.
-function StartSheet(props: StartSheetProps) {
+export function StartSheet(props: StartSheetProps) {
 	const { data: clearance } = useQuery(getPlateClearanceQueryOptions())
 	const clear = useClearPlate()
 	const start = useStartPrint()
@@ -70,48 +70,69 @@ function StartSheet(props: StartSheetProps) {
 	)
 }
 
+export const useRunStart = (entry: QueueEntry) => {
+	const { data: latest } = useQuery(getPrintStartQueryOptions())
+	const failed = latest?.queueEntryId === entry.id && latest.state === "failed"
+
+	return {
+		latest,
+		words: startWords(latest, entry.id),
+		failed,
+		busy: isStarting(latest),
+		retrySafe: failed && latest.error !== undefined && canRetry(latest.error),
+		startable: entry.status === "queued" && entry.plateName !== undefined,
+	}
+}
+
+interface StartStatusProps {
+	start: ReturnType<typeof useRunStart>
+}
+
+export function StartStatus(props: StartStatusProps) {
+	const { words, failed, latest } = props.start
+	const failure = failed ? latest : undefined
+
+	if (words === undefined) return null
+
+	return (
+		<div role="status" className={failed ? "text-sm text-late" : "text-sm text-live"}>
+			<p className="font-medium">{words}</p>
+			{failure?.error?.fix !== undefined && <p>{failure.error.fix}</p>}
+			{failure && failure.mismatches.length > 0 && (
+				<ul className="list-disc pl-5">
+					{failure.mismatches.map((mismatch) => (
+						<li key={mismatch}>{mismatch}</li>
+					))}
+				</ul>
+			)}
+		</div>
+	)
+}
+
 export function RunStart(props: RunStartProps) {
 	const sheetId = useId()
 	const [asking, setAsking] = useState(false)
-	const { data: latest } = useQuery(getPrintStartQueryOptions())
+	const start = useRunStart(props.entry)
 
-	const { entry } = props
-	const words = startWords(latest, entry.id)
-	const failed = latest?.queueEntryId === entry.id && latest.state === "failed"
-	const busy = isStarting(latest)
-	const retrySafe = failed && latest.error !== undefined && canRetry(latest.error)
-
-	if (entry.status !== "queued" || entry.plateName === undefined) return null
+	if (!start.startable) return null
 
 	return (
 		<div className="flex flex-col gap-2 px-3 pt-2">
-			{words !== undefined && (
-				<div role="status" className={failed ? "text-sm text-late" : "text-sm text-live"}>
-					<p className="font-medium">{words}</p>
-					{failed && latest.error?.fix !== undefined && <p>{latest.error.fix}</p>}
-					{failed && latest.mismatches.length > 0 && (
-						<ul className="list-disc pl-5">
-							{latest.mismatches.map((mismatch) => (
-								<li key={mismatch}>{mismatch}</li>
-							))}
-						</ul>
-					)}
-				</div>
-			)}
-			{!busy && !asking && (
+			<StartStatus start={start} />
+			{!start.busy && !asking && (
 				<Button
-					variant={failed ? "outline" : "default"}
+					variant={start.failed ? "outline" : "default"}
 					aria-expanded={asking}
 					aria-controls={sheetId}
 					onClick={() => setAsking(true)}
 				>
 					<Play />
-					{retrySafe ? "Retry" : "Start"}
+					{start.retrySafe ? "Retry" : "Start"}
 				</Button>
 			)}
 			{asking && (
 				<div id={sheetId}>
-					<StartSheet entry={entry} onClose={() => setAsking(false)} />
+					<StartSheet entry={props.entry} onClose={() => setAsking(false)} />
 				</div>
 			)}
 		</div>

@@ -13,7 +13,7 @@ interface PlatePictureProps {
 }
 
 const sizeClass: Record<PlatePictureSize, string> = {
-	row: "size-10",
+	row: "size-12",
 	rail: "size-14",
 	card: "size-14 sm:size-18",
 	large: "size-30",
