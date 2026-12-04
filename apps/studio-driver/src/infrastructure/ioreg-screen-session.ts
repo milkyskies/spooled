@@ -1,4 +1,4 @@
-import { Effect, Layer } from "effect"
+import { Duration, Effect, Layer } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { DriverError } from "../domain/services/cua-driver"
 import { ScreenSession } from "../domain/services/screen-session"
@@ -14,7 +14,7 @@ export const IoregScreenSessionLive = Layer.effect(
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
 		return ScreenSession.of({
-			isLocked: runProcess("/usr/sbin/ioreg", ["-n", "Root", "-d1"]).pipe(
+			isLocked: runProcess("/usr/sbin/ioreg", ["-n", "Root", "-d1"], Duration.seconds(5)).pipe(
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
 				Effect.flatMap((output) =>
 					output.exitCode === 0

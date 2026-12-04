@@ -335,6 +335,8 @@ export type FakeStudio = {
 	stuckSkipRows: ReadonlySet<number>
 	// The rows Studio sent to the printer, by their place in the list.
 	skippedSent: Array<number>
+	// cua-driver calls that never answer, as a hung cua-driver process would.
+	hangs: Set<"findApp" | "press">
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -412,6 +414,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	skip: Option.none(),
 	stuckSkipRows: new Set(),
 	skippedSent: [],
+	hangs: new Set(),
 	...overrides,
 })
 
@@ -1016,7 +1019,9 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			}),
 		),
 		findRunningApp: () =>
-			Effect.sync(() => (studio.running ? Option.some(studioPid) : Option.none())),
+			studio.hangs.has("findApp")
+				? Effect.never
+				: Effect.sync(() => (studio.running ? Option.some(studioPid) : Option.none())),
 		listWindows: () =>
 			Effect.sync(() => [
 				...savedWindows.map((window) =>
@@ -1065,44 +1070,46 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
 		pressElement: (_pid, windowId, index) =>
-			Effect.sync(() => {
-				studio.presses.push(index)
+			studio.hangs.has("press")
+				? Effect.never
+				: Effect.sync(() => {
+						studio.presses.push(index)
 
-				if (windowId === skipWindowId || windowId === skipConfirmWindowId) {
-					pressSkipDialog(windowId, index)
+						if (windowId === skipWindowId || windowId === skipConfirmWindowId) {
+							pressSkipDialog(windowId, index)
 
-					return
-				}
+							return
+						}
 
-				if (studio.tree === studio.deviceTree && index === deviceIndex.speed) {
-					studio.speedPopup = true
+						if (studio.tree === studio.deviceTree && index === deviceIndex.speed) {
+							studio.speedPopup = true
 
-					return
-				}
+							return
+						}
 
-				if (studio.tree === studio.deviceTree && temperatureFields.has(index)) {
-					studio.focusedField = index
-					studio.selectedAll = false
+						if (studio.tree === studio.deviceTree && temperatureFields.has(index)) {
+							studio.focusedField = index
+							studio.selectedAll = false
 
-					return
-				}
+							return
+						}
 
-				if (studio.tree.includes('"Parts Skip"') && index === skipButtonIndex) {
-					openSkipDialog()
+						if (studio.tree.includes('"Parts Skip"') && index === skipButtonIndex) {
+							openSkipDialog()
 
-					return
-				}
+							return
+						}
 
-				if (showsPrintButton(studio.tree) && index === 2) {
-					studio.sendDialog = Option.some(studio.sendShot)
+						if (showsPrintButton(studio.tree) && index === 2) {
+							studio.sendDialog = Option.some(studio.sendShot)
 
-					return
-				}
+							return
+						}
 
-				pressSlot(index)
-				studio.tree = studio.treeOnPress.get(index) ?? studio.tree
-				studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
-			}),
+						pressSlot(index)
+						studio.tree = studio.treeOnPress.get(index) ?? studio.tree
+						studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
+					}),
 		clickAt: (_pid, windowId, x, y) =>
 			Effect.sync(() => {
 				studio.clicks.push({ windowId, x, y })
@@ -1320,6 +1327,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			loadWait: Duration.millis(30),
 			sendWait: Duration.millis(30),
 			printTimeout: Duration.seconds(2),
+			lockWait: Duration.millis(100),
+			healthTimeout: Duration.seconds(1),
 		}),
 		Layer.succeed(PrintFiles, files),
 		Layer.succeed(AppControls, controls),

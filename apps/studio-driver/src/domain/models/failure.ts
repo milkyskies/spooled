@@ -130,6 +130,13 @@ export const busy = () =>
 		fix: "Wait a few seconds and send the command again",
 	})
 
+export const checkBusy = () =>
+	new Busy({
+		message: "A command is driving Studio, so the self-check did not look",
+		retry: "safe",
+		fix: "Ask for health again once the command has finished",
+	})
+
 export const dialogOpen = (message: string, dialogText: string, fix?: string) =>
 	new DialogOpen({
 		message,

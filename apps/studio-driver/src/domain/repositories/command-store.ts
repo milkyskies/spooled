@@ -1,4 +1,4 @@
-import { Context, type Effect, type Option } from "effect"
+import { Context, type Duration, type Effect, type Option } from "effect"
 import type { CommandStatus } from "../models/command"
 
 export class CommandStore extends Context.Service<
@@ -15,7 +15,13 @@ export class CommandStore extends Context.Service<
 // Every touch of Studio, a command or a self-check, runs inside withStudio, so two never click over each other.
 export class StudioLock extends Context.Service<
 	StudioLock,
-	{ readonly withStudio: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R> }
+	{
+		readonly withStudio: <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>
+		// None when another holder keeps Studio past the wait, and the effect then never runs.
+		readonly withStudioWithin: (
+			wait: Duration.Duration,
+		) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<Option.Option<A>, E, R>
+	}
 >()("StudioLock") {}
 
 export class IdGenerator extends Context.Service<
