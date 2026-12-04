@@ -62,6 +62,7 @@ import { PlateInUse } from "./plate-in-use"
 import { PlateNotFound } from "./plate-not-found"
 import { PlateNotReady } from "./plate-not-ready"
 import { PlateObjectsUnavailable, SkipNotAllowed } from "./plate-objects"
+import { PlatePictureNotFound } from "./plate-picture-not-found"
 import { PlateSetQuantityMismatch } from "./plate-set-quantity-mismatch"
 import { PlateVersionNotFound } from "./plate-version-not-found"
 import { PlateVersionPictureNotFound } from "./plate-version-picture-not-found"
@@ -239,6 +240,9 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	}),
 	sample(PlateVersionNotFound, "PlateVersionNotFound", {
 		id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+	}),
+	sample(PlatePictureNotFound, "PlatePictureNotFound", {
+		plateId: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
 	}),
 	sample(PlateVersionPictureNotFound, "PlateVersionPictureNotFound", {
 		id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
