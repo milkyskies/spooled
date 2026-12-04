@@ -14,7 +14,7 @@ Decided by the owner: a list of every run with the running print on top, filters
 
 Proposal for the rest:
 
-- **Prints is a screen of its own**, in the navigation after Day strip.
+- **Prints is a screen of its own**, in the navigation after Printer.
 - **A run's page has its own address**, so an alert, a design's page or the statistics can open it directly.
 - **Both screens only read.** spooled's server already serves the list and the single run with costs, so nothing on the server changes.
 - **This is the base that other features add to.** The totals and the calendar from [print statistics](print-statistics.md) go on the Prints screen. Corrections, photos, the outcome question and the event history go on the run's page.

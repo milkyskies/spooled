@@ -180,7 +180,10 @@ export function DayStrip() {
 			) : (
 				<details className="group">
 					<summary className="flex min-h-11 w-fit cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-						<ChevronRight aria-hidden className="size-4 transition-transform group-open:rotate-90" />
+						<ChevronRight
+							aria-hidden
+							className="size-4 transition-transform group-open:rotate-90"
+						/>
 						Start and finish of each plate
 					</summary>
 					<ol className="flex flex-col divide-y">
