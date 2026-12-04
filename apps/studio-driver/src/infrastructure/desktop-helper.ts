@@ -169,6 +169,17 @@ export const DesktopHelperLive = Layer.effect(
 
 		yield* Effect.addFinalizer(() => stop)
 
+		// Takes the helper out of use at once and kills it in its own fiber, so a caller that was interrupted does not wait for the kill.
+		const discard = Ref.getAndSet(current, Option.none()).pipe(
+			Effect.flatMap((session) =>
+				Option.match(session, {
+					onNone: () => Effect.void,
+					onSome: (running) =>
+						Effect.forkDetach(Scope.close(running.scope, Exit.void)).pipe(Effect.asVoid),
+				}),
+			),
+		)
+
 		const session = Effect.gen(function* () {
 			const running = yield* Ref.get(current)
 
@@ -181,7 +192,7 @@ export const DesktopHelperLive = Layer.effect(
 			return started
 		})
 
-		// A helper that answered wrongly or not at all may be stuck mid-answer, so it is replaced for the next request.
+		// A helper that answered wrongly or not at all may be stuck mid-answer, so it is replaced for the next request. An interrupted request is replaced too: its late answer would otherwise wait in the pipe and be read as the answer to the next request.
 		const exchange = (request: HelperRequest) =>
 			Effect.gen(function* () {
 				const running = yield* session
@@ -201,7 +212,7 @@ export const DesktopHelperLive = Layer.effect(
 				return yield* decodeAnswer(line).pipe(
 					Effect.mapError((error) => helperGone(`answered ${request.op} with ${error.message}`)),
 				)
-			}).pipe(Effect.tapError(() => stop))
+			}).pipe(Effect.onError(() => discard))
 
 		const findsNoStudio = (request: HelperRequest, answer: typeof Answer.Type) =>
 			request.op === "app" && answer.ok && answer.result === null
