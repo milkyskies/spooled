@@ -383,7 +383,8 @@ class StudioMenus(Clock):
     def title_point(self, title):
         shot = screenshot(self.window)
         box = self.window["box"]
-        lines = read_text(shot["png"], {"x": 0, "y": 0, "width": box["width"], "height": 30}, 2)
+        # A crop of only the top 30 px is too thin for RapidOCR's detector, so the whole window is read and only the top lines count.
+        lines = [each for each in read_text(shot["png"]) if each["y"] + each["height"] / 2 < 30]
         wanted = re.sub(r"\s+", "", title).lower()
         line = next((each for each in lines if re.sub(r"\s+", "", each["text"]).lower().endswith(wanted)), None)
         if line is None:
