@@ -1,10 +1,14 @@
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useState } from "react"
 import { lowGrams, type TileView, useTileViews } from "@/features/printer/use-tile-views"
 import { Panel } from "@/features/shared/components/panel"
+import { slotsUsed } from "@/features/shared/slot-lines"
 import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
 import type { NozzlePosition } from "@/models/printer-status"
+import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
 import { AmsHumidity } from "./ams-humidity"
+import { NextPrint } from "./next-print"
 import { SlotSheet } from "./slot-sheet"
 import { SlotFailure, StateLine } from "./slot-state-view"
 
@@ -16,6 +20,7 @@ const nozzleNames: Record<NozzlePosition, string> = {
 interface TileButtonProps {
 	view: TileView
 	selected: boolean
+	next: boolean
 	onOpen: () => void
 }
 
@@ -36,7 +41,10 @@ function TileButton(props: TileButtonProps) {
 			onClick={props.onOpen}
 		>
 			<span className="flex items-baseline justify-between gap-2">
-				<span className="type-title">{view.tile.title}</span>
+				<span className="flex flex-col">
+					<span className="type-title">{view.tile.title}</span>
+					{props.next && <span className="text-xs font-medium text-accent">next print</span>}
+				</span>
 				{view.spool !== undefined && (
 					<span className={cn("text-sm font-medium", low && "text-late")}>
 						{Math.round(view.spool.remainingGrams)} g
@@ -83,6 +91,7 @@ interface TileListProps {
 	label: string
 	views: ReadonlyArray<TileView>
 	open: string | undefined
+	next: ReadonlySet<string>
 	onOpen: (name: string) => void
 }
 
@@ -109,6 +118,7 @@ function TileList(props: TileListProps) {
 					<TileButton
 						view={view}
 						selected={props.open === view.tile.name}
+						next={props.next.has(view.tile.name)}
 						onOpen={() => props.onOpen(view.tile.name)}
 					/>
 				</li>
@@ -119,6 +129,9 @@ function TileList(props: TileListProps) {
 
 export function AmsPanel() {
 	const { views, status, studio } = useTileViews()
+	const { data: queue } = useSuspenseQuery(getQueueQueryOptions())
+	const next = queue.find((entry) => entry.status === "queued")
+	const nextSlots = slotsUsed(next?.slotLines ?? [])
 	const [open, setOpen] = useState<string | undefined>(undefined)
 	const ams = views.filter((view) => view.tile.name.startsWith("ams"))
 	const holders = views.filter((view) => !view.tile.name.startsWith("ams"))
@@ -129,9 +142,16 @@ export function AmsPanel() {
 
 	return (
 		<Panel title="AMS">
+			{next !== undefined && <NextPrint entry={next} />}
 			<div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
-				<TileList label="AMS slots" views={ams} open={open} onOpen={setOpen} />
-				<TileList label="External holders" views={holders} open={open} onOpen={setOpen} />
+				<TileList label="AMS slots" views={ams} open={open} next={nextSlots} onOpen={setOpen} />
+				<TileList
+					label="External holders"
+					views={holders}
+					open={open}
+					next={nextSlots}
+					onOpen={setOpen}
+				/>
 			</div>
 			<div className="grid gap-2 lg:grid-cols-2">
 				{failures.map(({ view, state }) => (

@@ -32,3 +32,46 @@ export const slotWarnings = (lines: ReadonlyArray<SlotLine>): ReadonlyArray<stri
 
 		return warning === undefined ? [] : [warning]
 	})
+
+// One filament of the next run as a chip on the Printer tab. A chip that is not ready says the queue's warning, so the two screens never disagree, and then the fix.
+export interface FilamentChip {
+	readonly ready: boolean
+	readonly text: string
+	readonly fix: string | undefined
+}
+
+const fixOf = (line: SlotLine): string | undefined => {
+	switch (line._tag) {
+		case "Enough":
+		case "Unknown":
+			return undefined
+		case "Short":
+			return "put a fuller spool in"
+		case "NoSpool":
+			return "set the slot"
+		case "NoSlot":
+			return "put that spool in"
+		default: {
+			const _exhaustive: never = line
+
+			return _exhaustive
+		}
+	}
+}
+
+export const filamentChip = (line: SlotLine): FilamentChip => {
+	const warning = slotWarning(line)
+
+	if (warning === undefined && line._tag === "Enough")
+		return {
+			ready: true,
+			text: `${slotDisplayName(line.slot)} ${line.filamentName}`,
+			fix: undefined,
+		}
+
+	return { ready: false, text: warning ?? "", fix: fixOf(line) }
+}
+
+// The slots a run draws from, by spooled's slot names.
+export const slotsUsed = (lines: ReadonlyArray<SlotLine>): ReadonlySet<string> =>
+	new Set(lines.flatMap((line) => ("slot" in line ? [line.slot] : [])))
