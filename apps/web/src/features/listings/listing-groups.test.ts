@@ -34,6 +34,7 @@ const listing = (id: string, product: string, status: ListingStatus) =>
 		sizes: [],
 		findings: [],
 		outOfDateFields: [],
+		updatedAt: new Date("2026-12-01T00:00:00Z"),
 	})
 
 describe("groupByProduct", () => {

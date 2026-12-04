@@ -1,4 +1,5 @@
-import { noDesign, type PrintsSearch } from "@/features/prints/prints-search"
+import { noDesign, type PrintSort, type PrintsSearch } from "@/features/prints/prints-search"
+import type { SortValue } from "@/features/shared/table-sort"
 import { japanDay } from "@/lib/format"
 import type { Design } from "@/models/design"
 import type { PrintJob } from "@/models/print-job"
@@ -21,6 +22,7 @@ const matchesDesign = (job: PrintJob, design: string | undefined) => {
 
 const matches = (job: PrintJob, search: PrintsSearch) =>
 	(search.result === undefined || job.outcome === search.result) &&
+	(search.purpose === undefined || job.purpose === search.purpose) &&
 	matchesDesign(job, search.design) &&
 	(search.needsDetails === undefined || job.needsDetails)
 
@@ -59,3 +61,27 @@ export const designChoices = (
 		}))
 		.toSorted((one, other) => one.name.localeCompare(other.name))
 }
+
+export const printSortValue =
+	(sort: PrintSort) =>
+	(job: PrintJob): SortValue => {
+		switch (sort) {
+			case "started":
+				return job.startedAt.getTime()
+			case "name":
+				return job.title.toLowerCase()
+			case "result":
+				return job.outcome
+			case "minutes":
+				return job.minutes
+			case "grams":
+				return job.grams
+			case "cost":
+				return job.totalCostYen
+			default: {
+				const _exhaustive: never = sort
+
+				return _exhaustive
+			}
+		}
+	}

@@ -136,7 +136,7 @@ export function PrintPhotos(props: PrintPhotosProps) {
 				<p className="text-sm text-muted-foreground">No photos yet</p>
 			)}
 			{(photos.length > 0 || waiting) && (
-				<ul className="grid grid-cols-3 gap-2 md:grid-cols-4">
+				<ul className="grid grid-cols-3 gap-2 @xl:grid-cols-4">
 					{photos.map((photo) => (
 						<li key={photo.id}>
 							<button

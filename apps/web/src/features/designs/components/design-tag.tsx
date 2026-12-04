@@ -1,13 +1,8 @@
 import { Link } from "@tanstack/react-router"
+import { DesignCostSummary } from "@/features/designs/components/design-cost-summary"
 import { PictureBoard } from "@/features/designs/components/picture-board"
-import {
-	designEstimate,
-	type FilamentName,
-	priceWording,
-	spentWording,
-} from "@/features/designs/cost-wording"
+import type { FilamentName } from "@/features/designs/cost-wording"
 import { statusLabels } from "@/features/designs/design-groups"
-import { CostLine } from "@/features/shared/components/cost-line"
 import { cn } from "@/lib/utils"
 import type { Design } from "@/models/design"
 import type { DesignCosts } from "@/models/design-costs"
@@ -16,33 +11,6 @@ interface DesignTagProps {
 	design: Design
 	costs: DesignCosts | undefined
 	filamentName: FilamentName
-}
-
-interface TagCostsProps {
-	costs: DesignCosts
-	filamentName: FilamentName
-}
-
-function TagCosts(props: TagCostsProps) {
-	const estimate = designEstimate(props.costs, props.filamentName)
-	const spent = spentWording(props.costs)
-	const products = props.costs.activeProducts
-
-	return (
-		<dl>
-			<CostLine label="Estimate" value={estimate.value} note={estimate.note} />
-			<CostLine label="Spent" value={spent.value} note={spent.note} />
-			{products.length > 0 && (
-				<>
-					<CostLine label="Price" value={priceWording(products)} />
-					<CostLine
-						label="Stock"
-						value={products.reduce((total, product) => total + product.stock, 0).toString()}
-					/>
-				</>
-			)}
-		</dl>
-	)
 }
 
 export function DesignTag(props: DesignTagProps) {
@@ -83,7 +51,9 @@ export function DesignTag(props: DesignTagProps) {
 						</div>
 					)}
 					<div className="mt-auto">
-						{props.costs && <TagCosts costs={props.costs} filamentName={props.filamentName} />}
+						{props.costs && (
+							<DesignCostSummary costs={props.costs} filamentName={props.filamentName} />
+						)}
 					</div>
 				</div>
 			</Link>

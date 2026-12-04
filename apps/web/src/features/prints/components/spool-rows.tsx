@@ -44,12 +44,12 @@ function SpoolRow(props: SpoolRowProps) {
 
 	return (
 		<li className="flex flex-col gap-1 py-2">
-			<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
+			<div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 @sm:grid-cols-[minmax(0,1fr)_8rem_auto]">
 				<NativeSelect
 					aria-label="Spool"
 					aria-invalid={invalid}
 					aria-describedby={problem && problemId}
-					className="col-span-2 w-full sm:col-span-1"
+					className="col-span-2 w-full @sm:col-span-1"
 					value={row.spoolId}
 					onChange={(event) => props.onRow({ ...row, spoolId: event.target.value })}
 				>

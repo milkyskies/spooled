@@ -1,3 +1,4 @@
+import { useSuspenseQuery } from "@tanstack/react-query"
 import { useId, useState } from "react"
 import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
@@ -5,7 +6,8 @@ import { Field, FieldLabel } from "@/features/shared/ui/field"
 import { Input } from "@/features/shared/ui/input"
 import { rowLines, rowsToShow } from "@/features/shelf/reorder-wording"
 import { cn } from "@/lib/utils"
-import type { ReorderForecast, ReorderSettings } from "@/models/reorder"
+import type { ReorderSettings } from "@/models/reorder"
+import { getReorderQueryOptions } from "@/services/api/spool/get-reorder-query-options"
 import { useUpdateReorderSettings } from "@/services/api/spool/use-update-reorder-settings"
 
 const wholeDays = /^\d{1,3}$/
@@ -63,15 +65,12 @@ function SettingsForm(props: SettingsFormProps) {
 	)
 }
 
-interface RunningLowProps {
-	forecast: ReorderForecast
-}
-
-export function RunningLow(props: RunningLowProps) {
+export function RunningLow() {
+	const { data: forecast } = useSuspenseQuery(getReorderQueryOptions())
 	const update = useUpdateReorderSettings()
 	const [adjusting, setAdjusting] = useState(false)
-	const shown = rowsToShow(props.forecast.rows)
-	const { unwatched, settings } = props.forecast
+	const shown = rowsToShow(forecast.rows)
+	const { unwatched, settings } = forecast
 
 	return (
 		<Panel title="Running low" aside="A hint for ordering, nothing is ordered">

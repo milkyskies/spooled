@@ -27,7 +27,11 @@ function PrintsPage() {
 				Statistics
 			</Link>
 			<PanelBoundary failure="The prints could not be loaded.">
-				<PrintBoard search={search} onSearch={changeSearch} />
+				<PrintBoard
+					search={search}
+					onSearch={changeSearch}
+					onOpen={(id) => void navigate({ to: "/prints/$id", params: { id } })}
+				/>
 			</PanelBoundary>
 		</Panel>
 	)
