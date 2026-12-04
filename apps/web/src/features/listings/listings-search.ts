@@ -1,4 +1,4 @@
-import type { SortDirection, TableSort } from "@/features/shared/table-sort"
+import type { TableSort } from "@/features/shared/table-sort"
 import type { ListingStatus } from "@/models/listing"
 
 export const listingColumns = ["title", "shop", "price", "stock", "updated"] as const
@@ -11,7 +11,7 @@ export interface ListingsSearch {
 	readonly shop?: string
 	readonly status?: ListingStatus
 	readonly sort?: ListingColumn
-	readonly order?: SortDirection
+	readonly desc?: true
 }
 
 export type ListingsSearchChange = {
@@ -35,15 +35,12 @@ const asStatus = (value: unknown): ListingStatus | undefined => {
 const asColumn = (value: unknown): ListingColumn | undefined =>
 	listingColumns.find((column) => column === value)
 
-const asOrder = (value: unknown): SortDirection | undefined =>
-	value === "descending" ? "descending" : undefined
-
 export const withoutUndefined = (search: ListingsSearchChange): ListingsSearch => ({
 	...(search.selected !== undefined && { selected: search.selected }),
 	...(search.shop !== undefined && { shop: search.shop }),
 	...(search.status !== undefined && { status: search.status }),
 	...(search.sort !== undefined && { sort: search.sort }),
-	...(search.sort !== undefined && search.order === "descending" && { order: search.order }),
+	...(search.sort !== undefined && search.desc !== undefined && { desc: search.desc }),
 })
 
 export const parseListingsSearch = (raw: Record<string, unknown>): ListingsSearch =>
@@ -52,20 +49,18 @@ export const parseListingsSearch = (raw: Record<string, unknown>): ListingsSearc
 		shop: asText(raw.shop),
 		status: asStatus(raw.status),
 		sort: asColumn(raw.sort),
-		order: asOrder(raw.order),
+		desc: raw.desc === true ? true : undefined,
 	})
 
 export const changeSearch = (search: ListingsSearch, change: ListingsSearchChange) =>
 	withoutUndefined({ ...search, ...change })
 
 export const tableSortOf = (search: ListingsSearch): TableSort | undefined =>
-	search.sort === undefined
-		? undefined
-		: { column: search.sort, direction: search.order ?? "ascending" }
+	search.sort && { column: search.sort, direction: search.desc ? "desc" : "asc" }
 
 export const searchOfSort = (sort: TableSort): ListingsSearchChange => ({
 	sort: asColumn(sort.column),
-	order: sort.direction,
+	desc: sort.direction === "desc" ? true : undefined,
 })
 
 export const hasFilter = (search: ListingsSearch) =>

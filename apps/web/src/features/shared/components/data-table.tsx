@@ -1,220 +1,215 @@
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
-import { type KeyboardEvent, type ReactNode, useRef } from "react"
-import { type Compare, nextSort, sortRows, type TableSort } from "@/features/shared/table-sort"
-import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-select"
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react"
+import {
+	nextSort,
+	type SortDirection,
+	type SortValue,
+	sortRows,
+	stepSelection,
+	type TableSort,
+} from "@/features/shared/table-sort"
 import { cn } from "@/lib/utils"
 
 export interface TableColumn<Row> {
 	readonly key: string
 	readonly header: string
 	readonly cell: (row: Row) => ReactNode
-	readonly compare?: Compare<Row>
+	readonly sortValue?: (row: Row) => SortValue
+	readonly firstDirection?: SortDirection
 	readonly align?: "start" | "end"
-	// Widths, and the container width under which a column steps aside.
+	// Classes on the header and every cell, such as a width or a container query that hides the column.
 	readonly className?: string
-	readonly hideHeader?: boolean
 }
 
 interface DataTableProps<Row> {
 	label: string
+	columns: ReadonlyArray<TableColumn<Row>>
 	rows: ReadonlyArray<Row>
-	columns: ReadonlyArray<TableColumn<Row>>
-	rowKey: (row: Row) => string
-	selectedKey: string | undefined
+	rowId: (row: Row) => string
+	selectedId: string | undefined
 	sort: TableSort | undefined
-	onSortChange: (sort: TableSort) => void
-	onSelect: (key: string) => void
-	// Up and down choose the row they land on only when a panel beside the table shows the choice; otherwise they move the focus and Enter opens.
-	arrowsSelect: boolean
-	// How one row reads in the list that stands in for the table at phone width.
-	item: (row: Row) => ReactNode
 	empty: ReactNode
-}
-
-interface SortHeaderProps {
-	header: string
-	direction: TableSort["direction"] | undefined
-	align: "start" | "end"
-	onPress: () => void
-}
-
-interface SortPickerProps<Row> {
-	columns: ReadonlyArray<TableColumn<Row>>
-	sort: TableSort | undefined
+	className?: string
+	// How one row reads at phone width, where a list stands in for the table. Without it the table shows at every width.
+	item?: (row: Row) => ReactNode
+	// With no detail panel beside the table, a click opens the row at once; the arrow keys still only move the highlight.
+	openOnClick?: boolean
+	onSelect: (id: string) => void
+	onOpen: (id: string) => void
 	onSortChange: (sort: TableSort) => void
 }
 
-const ariaSortOf = (direction: TableSort["direction"] | undefined) => direction ?? "none"
-
-function SortHeader(props: SortHeaderProps) {
-	const Icon =
-		props.direction === undefined
-			? ChevronsUpDown
-			: props.direction === "ascending"
-				? ArrowUp
-				: ArrowDown
-
-	return (
-		<button
-			type="button"
-			onClick={props.onPress}
-			className={cn(
-				"inline-flex min-h-9 items-center gap-1 rounded-sm font-medium hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring",
-				props.align === "end" && "flex-row-reverse",
-			)}
-		>
-			{props.header}
-			<Icon
-				aria-hidden
-				className={cn("size-3.5 shrink-0", props.direction === undefined && "opacity-40")}
-			/>
-		</button>
-	)
+const stepKeys: Record<string, "next" | "previous" | "first" | "last"> = {
+	ArrowDown: "next",
+	ArrowUp: "previous",
+	Home: "first",
+	End: "last",
 }
 
-function SortPicker<Row>(props: SortPickerProps<Row>) {
-	const sortable = props.columns.filter((column) => column.compare !== undefined)
-	const value = props.sort === undefined ? "" : `${props.sort.column}:${props.sort.direction}`
+const ariaSort = (sort: TableSort | undefined, key: string) => {
+	if (sort?.column !== key) return undefined
 
-	if (sortable.length === 0) return null
-
-	return (
-		<div className="flex items-center gap-2 text-sm md:hidden">
-			<span aria-hidden className="text-muted-foreground">
-				Order
-			</span>
-			<NativeSelect
-				aria-label="Order"
-				value={value}
-				onChange={(event) => {
-					const [column, direction] = event.target.value.split(":")
-
-					if (column === undefined) return
-
-					props.onSortChange({
-						column,
-						direction: direction === "descending" ? "descending" : "ascending",
-					})
-				}}
-			>
-				{value === "" && <NativeSelectOption value="">As it comes</NativeSelectOption>}
-				{sortable.flatMap((column) => [
-					<NativeSelectOption key={`${column.key}:ascending`} value={`${column.key}:ascending`}>
-						{column.header}, up
-					</NativeSelectOption>,
-					<NativeSelectOption key={`${column.key}:descending`} value={`${column.key}:descending`}>
-						{column.header}, down
-					</NativeSelectOption>,
-				])}
-			</NativeSelect>
-		</div>
-	)
+	return sort.direction === "asc" ? "ascending" : "descending"
 }
 
-// A table for a page of records: sortable headers, one chosen row, and up and down to move between rows. At phone width the rows turn into a list.
+function SortMark(props: { direction: SortDirection | undefined }) {
+	if (props.direction === "asc") return <ArrowUp aria-hidden className="size-3.5" />
+	if (props.direction === "desc") return <ArrowDown aria-hidden className="size-3.5" />
+
+	return <ChevronsUpDown aria-hidden className="size-3.5 opacity-0 group-hover/sort:opacity-60" />
+}
+
+// One table for every list page: sortable columns, one chosen row, and the arrow keys to move the choice while the table has focus.
 export function DataTable<Row>(props: DataTableProps<Row>) {
-	const rowElements = useRef(new Map<string, HTMLTableRowElement>())
-	const sortColumn = props.columns.find((column) => column.key === props.sort?.column)
-	const rows = sortRows(props.rows, sortColumn?.compare, props.sort?.direction ?? "ascending")
-	const keys = rows.map(props.rowKey)
-	const focusKey = keys.includes(props.selectedKey ?? "") ? props.selectedKey : keys[0]
+	const tableRef = useRef<HTMLTableElement>(null)
+	const domId = useId()
 
-	const move = (event: KeyboardEvent<HTMLTableRowElement>, key: string) => {
-		if (event.key === "Enter" || event.key === " ") {
+	const sortColumn = props.columns.find((column) => column.key === props.sort?.column)
+	const sortValue = sortColumn?.sortValue
+	const rows =
+		props.sort && sortValue ? sortRows(props.rows, sortValue, props.sort.direction) : props.rows
+	const ids = rows.map(props.rowId)
+	const rowDomId = (id: string) => `${domId}-${id}`
+	const selectedShown = props.selectedId !== undefined && ids.includes(props.selectedId)
+
+	useEffect(() => {
+		if (props.selectedId === undefined) return
+
+		document.getElementById(rowDomId(props.selectedId))?.scrollIntoView({ block: "nearest" })
+	})
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
+		if (event.key === "Enter" && props.selectedId !== undefined) {
 			event.preventDefault()
-			props.onSelect(key)
+			props.onOpen(props.selectedId)
 
 			return
 		}
 
-		const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
+		const step = stepKeys[event.key]
 
-		if (step === 0) return
+		if (step === undefined) return
 
 		event.preventDefault()
 
-		const target = keys[keys.indexOf(key) + step]
+		const next = stepSelection(ids, props.selectedId, step)
 
-		if (target === undefined) return
-
-		rowElements.current.get(target)?.focus()
-
-		if (props.arrowsSelect) props.onSelect(target)
+		if (next !== undefined && next !== props.selectedId) props.onSelect(next)
 	}
 
-	if (rows.length === 0) return props.empty
+	const item = props.item
+
+	const choose = (id: string) => {
+		if (props.openOnClick) {
+			props.onOpen(id)
+
+			return
+		}
+
+		props.onSelect(id)
+		tableRef.current?.focus({ preventScroll: true })
+	}
 
 	return (
-		<>
-			<SortPicker columns={props.columns} sort={props.sort} onSortChange={props.onSortChange} />
-			<ul aria-label={props.label} className="flex flex-col md:hidden">
-				{rows.map((row) => (
-					<li key={props.rowKey(row)} className="border-t first:border-t-0">
-						{props.item(row)}
-					</li>
-				))}
-			</ul>
-			<table aria-label={props.label} className="hidden w-full table-fixed text-sm md:table">
-				<thead>
-					<tr className="border-b text-left text-muted-foreground">
-						{props.columns.map((column) => {
-							const direction = props.sort?.column === column.key ? props.sort.direction : undefined
-							const align = column.align ?? "start"
-
-							return (
-								<th
-									key={column.key}
-									scope="col"
-									aria-sort={column.compare === undefined ? undefined : ariaSortOf(direction)}
-									className={cn(
-										"bg-background px-2 py-1 align-bottom text-xs font-medium xl:sticky xl:top-0 xl:z-10",
-										align === "end" && "text-right",
-										column.className,
-									)}
-								>
-									{column.hideHeader && <span className="sr-only">{column.header}</span>}
-									{!column.hideHeader && column.compare === undefined && (
-										<span className="inline-flex min-h-9 items-center">{column.header}</span>
-									)}
-									{!column.hideHeader && column.compare !== undefined && (
-										<SortHeader
-											header={column.header}
-											direction={direction}
-											align={align}
-											onPress={() => props.onSortChange(nextSort(props.sort, column.key))}
+		<div className={cn("@container/table min-w-0", props.className)}>
+			{item && (
+				<ul aria-label={props.label} className="flex flex-col md:hidden">
+					{rows.length === 0 && (
+						<li className="py-6 text-sm text-muted-foreground">{props.empty}</li>
+					)}
+					{rows.map((row) => (
+						<li key={props.rowId(row)} className="border-b">
+							{item(row)}
+						</li>
+					))}
+				</ul>
+			)}
+			<table
+				ref={tableRef}
+				// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows a grid role on a table, and the grid role is what lets the rows carry aria-selected.
+				role="grid"
+				aria-label={props.label}
+				aria-activedescendant={selectedShown ? rowDomId(props.selectedId ?? "") : undefined}
+				tabIndex={0}
+				className={cn(
+					"w-full table-fixed border-separate border-spacing-0 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+					props.item && "hidden md:table",
+				)}
+				onKeyDown={handleKeyDown}
+			>
+				<thead className="sticky top-[2.8125rem] z-10 bg-background xl:top-0">
+					<tr>
+						{props.columns.map((column) => (
+							<th
+								key={column.key}
+								scope="col"
+								aria-sort={ariaSort(props.sort, column.key)}
+								className={cn(
+									"border-b px-2 py-1.5 text-xs font-medium text-muted-foreground first:pl-3",
+									column.align === "end" ? "text-right" : "text-left",
+									column.className,
+								)}
+							>
+								{column.sortValue ? (
+									<button
+										type="button"
+										tabIndex={-1}
+										className={cn(
+											"group/sort inline-flex items-center gap-1 rounded-sm hover:text-foreground",
+											column.align === "end" && "flex-row-reverse",
+											props.sort?.column === column.key && "text-foreground",
+										)}
+										onClick={() =>
+											props.onSortChange(
+												nextSort(props.sort, column.key, column.firstDirection ?? "asc"),
+											)
+										}
+									>
+										{column.header}
+										<SortMark
+											direction={
+												props.sort?.column === column.key ? props.sort.direction : undefined
+											}
 										/>
-									)}
-								</th>
-							)
-						})}
+									</button>
+								) : (
+									column.header
+								)}
+							</th>
+						))}
 					</tr>
 				</thead>
 				<tbody>
+					{rows.length === 0 && (
+						<tr>
+							<td colSpan={props.columns.length} className="px-3 py-6 text-muted-foreground">
+								{props.empty}
+							</td>
+						</tr>
+					)}
 					{rows.map((row) => {
-						const key = props.rowKey(row)
-						const selected = key === props.selectedKey
+						const id = props.rowId(row)
+						const selected = id === props.selectedId
 
 						return (
 							<tr
-								key={key}
-								ref={(element) => {
-									if (element) rowElements.current.set(key, element)
-									else rowElements.current.delete(key)
-								}}
-								tabIndex={key === focusKey ? 0 : -1}
+								key={id}
+								id={rowDomId(id)}
 								aria-selected={selected}
-								onClick={() => props.onSelect(key)}
-								onKeyDown={(event) => move(event, key)}
 								className={cn(
-									"cursor-pointer border-b outline-none hover:bg-muted focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
-									selected && "bg-selected text-selected-foreground hover:bg-selected",
+									"cursor-default scroll-mt-9",
+									selected
+										? "bg-selected text-selected-foreground"
+										: "hover:bg-muted/60 [&:nth-child(even)]:bg-muted/25",
 								)}
+								onClick={() => choose(id)}
+								onDoubleClick={() => props.onOpen(id)}
 							>
 								{props.columns.map((column) => (
 									<td
 										key={column.key}
 										className={cn(
-											"px-2 py-1.5 align-middle",
+											"border-b px-2 py-1.5 align-top first:pl-3",
 											column.align === "end" && "text-right tabular-nums",
 											column.className,
 										)}
@@ -227,6 +222,6 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
 					})}
 				</tbody>
 			</table>
-		</>
+		</div>
 	)
 }

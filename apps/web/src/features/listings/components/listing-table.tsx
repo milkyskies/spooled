@@ -1,7 +1,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useNavigate } from "@tanstack/react-router"
 import { ChevronRight } from "lucide-react"
-import { ListingDetail } from "@/features/listings/components/listing-detail"
+import { ListingPanel } from "@/features/listings/components/listing-detail"
 import { ListingThumb } from "@/features/listings/components/listing-thumb"
 import { groupByProduct } from "@/features/listings/listing-groups"
 import {
@@ -18,11 +18,11 @@ import {
 	tableSortOf,
 } from "@/features/listings/listings-search"
 import { DataTable, type TableColumn } from "@/features/shared/components/data-table"
+import { EmptyDetailPanel } from "@/features/shared/components/detail-panel"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
-import { compareText } from "@/features/shared/table-sort"
 import { Button } from "@/features/shared/ui/button"
 import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-select"
-import { useMediaQuery } from "@/lib/use-media-query"
+import { useListBesideDetail } from "@/features/shared/use-media-query"
 import { formatDateOf, formatYen, japanClock } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Listing, ListingStatus } from "@/models/listing"
@@ -48,14 +48,7 @@ interface FiltersProps {
 	onSearch: (change: ListingsSearchChange) => void
 }
 
-interface SidePanelProps {
-	selected: string | undefined
-}
-
 const statuses: ReadonlyArray<ListingStatus> = ["live", "draft", "paused", "ended"]
-
-// The panel needs the width of a phone for its editors, and takes more as the screen grows.
-const splitQuery = "(min-width: 80rem)"
 
 const titleOf = (listing: Listing) => listing.filled.title ?? listing.title
 
@@ -217,40 +210,19 @@ function Filters(props: FiltersProps) {
 	)
 }
 
-function SidePanel(props: SidePanelProps) {
-	return (
-		<aside
-			aria-label="Chosen listing"
-			className="sticky top-0 -mt-6 h-dvh overflow-y-auto overscroll-contain border-l py-6 pl-6"
-		>
-			{props.selected === undefined ? (
-				<div className="flex min-h-60 flex-col items-center justify-center gap-1 rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-					<p className="font-medium text-foreground">Choose a listing</p>
-					<p className="text-balance">
-						Its texts, images and competitors open here, ready to copy and edit. Up and down move
-						between rows.
-					</p>
-				</div>
-			) : (
-				<PanelBoundary key={props.selected}>
-					<ListingDetail id={props.selected} place="panel" />
-				</PanelBoundary>
-			)}
-		</aside>
-	)
-}
-
 export function ListingTable(props: ListingTableProps) {
 	const { search } = props
 	const { data: listings } = useSuspenseQuery(getListingsQueryOptions())
 	const stock = useQuery(getStockQueryOptions()).data
-	const isSplit = useMediaQuery(splitQuery)
+	const besideDetail = useListBesideDetail()
 	const navigate = useNavigate()
 
 	if (listings.length === 0) return <NoListings />
 
 	const quantityOf = (listing: Listing) => stock?.get(listing.productId)
-	const shops = [...new Set(listings.map((listing) => listing.shopName))].toSorted(compareText)
+	const shops = [...new Set(listings.map((listing) => listing.shopName))].toSorted((left, right) =>
+		left.localeCompare(right, "ja"),
+	)
 	const rows = groupByProduct(listings)
 		.flatMap((product) => product.listings)
 		.filter(
@@ -263,17 +235,14 @@ export function ListingTable(props: ListingTableProps) {
 		{
 			key: "picture",
 			header: "Picture",
-			hideHeader: true,
-			className: "w-12",
+			className: "w-16",
 			cell: (listing) => <ListingThumb listing={listing} className="size-9" />,
 		},
 		{
 			key: "title",
 			header: "Listing",
 			cell: (listing) => <TitleCell listing={listing} />,
-			compare: (left, right) =>
-				compareText(productLine(left), productLine(right)) ||
-				compareText(left.shopName, right.shopName),
+			sortValue: (listing) => `${productLine(listing)} ${listing.shopName}`,
 		},
 		{
 			key: "shop",
@@ -285,7 +254,7 @@ export function ListingTable(props: ListingTableProps) {
 					<Status listing={listing} />
 				</span>
 			),
-			compare: (left, right) => compareText(left.shopName, right.shopName),
+			sortValue: (listing) => listing.shopName,
 		},
 		{
 			key: "images",
@@ -305,7 +274,7 @@ export function ListingTable(props: ListingTableProps) {
 			align: "end",
 			className: "w-20",
 			cell: (listing) => formatYen(listing.priceYen),
-			compare: (left, right) => left.priceYen - right.priceYen,
+			sortValue: (listing) => listing.priceYen,
 		},
 		{
 			key: "stock",
@@ -313,7 +282,7 @@ export function ListingTable(props: ListingTableProps) {
 			align: "end",
 			className: "w-16",
 			cell: (listing) => <Stock quantity={quantityOf(listing)} />,
-			compare: (left, right) => (quantityOf(left) ?? -1) - (quantityOf(right) ?? -1),
+			sortValue: quantityOf,
 		},
 		{
 			key: "updated",
@@ -329,19 +298,12 @@ export function ListingTable(props: ListingTableProps) {
 					{formatDateOf(listing.updatedAt)}
 				</time>
 			),
-			compare: (left, right) => left.updatedAt.getTime() - right.updatedAt.getTime(),
+			sortValue: (listing) => listing.updatedAt.getTime(),
+			firstDirection: "desc",
 		},
 	]
 
-	const select = (id: string) => {
-		if (isSplit) {
-			props.onSearch({ selected: id })
-
-			return
-		}
-
-		void navigate({ to: "/listings/$id", params: { id } })
-	}
+	const open = (id: string) => void navigate({ to: "/listings/$id", params: { id } })
 
 	const count =
 		rows.length === listings.length
@@ -352,7 +314,7 @@ export function ListingTable(props: ListingTableProps) {
 		<div
 			className={cn(
 				"flex flex-col gap-6",
-				isSplit && "grid grid-cols-[minmax(0,1fr)_minmax(22rem,40%)] items-start",
+				besideDetail && "grid grid-cols-[minmax(0,1fr)_clamp(20rem,34%,32rem)] items-start",
 			)}
 		>
 			<section aria-label="Listings" className="@container flex min-w-0 flex-col gap-3">
@@ -367,15 +329,16 @@ export function ListingTable(props: ListingTableProps) {
 					label="Listings"
 					rows={rows}
 					columns={columns}
-					rowKey={(listing) => listing.id}
-					selectedKey={isSplit ? search.selected : undefined}
+					rowId={(listing) => listing.id}
+					selectedId={search.selected}
 					sort={tableSortOf(search)}
 					onSortChange={(sort) => props.onSearch(searchOfSort(sort))}
-					onSelect={select}
-					arrowsSelect={isSplit}
+					onSelect={(id) => props.onSearch({ selected: id })}
+					onOpen={open}
+					openOnClick={!besideDetail}
 					item={(listing) => <PhoneItem listing={listing} quantity={quantityOf(listing)} />}
 					empty={
-						<div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-6 text-sm">
+						<div className="flex flex-col items-start gap-2">
 							<p>No listing matches these filters.</p>
 							<Button
 								variant="outline"
@@ -388,7 +351,20 @@ export function ListingTable(props: ListingTableProps) {
 					}
 				/>
 			</section>
-			{isSplit && <SidePanel selected={search.selected} />}
+			{besideDetail && search.selected === undefined && (
+				<EmptyDetailPanel>
+					Choose a listing to copy and edit its texts, images and competitors here. Up and down move
+					between rows, and Enter opens the full page.
+				</EmptyDetailPanel>
+			)}
+			{besideDetail && search.selected !== undefined && (
+				<PanelBoundary key={search.selected}>
+					<ListingPanel
+						id={search.selected}
+						onClose={() => props.onSearch({ selected: undefined })}
+					/>
+				</PanelBoundary>
+			)}
 		</div>
 	)
 }

@@ -41,6 +41,7 @@ export function ShopSwitcher(props: ShopSwitcherProps) {
 					return (
 						<Link
 							key={listing.id}
+							from="/listings/"
 							to="/listings"
 							search={(search) => ({ ...search, selected: listing.id })}
 							replace

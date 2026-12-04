@@ -1,7 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
-import { ChevronLeft, ExternalLink, Maximize2, X } from "lucide-react"
-import type { ReactNode } from "react"
+import { ChevronLeft, ExternalLink, Maximize2 } from "lucide-react"
 import { WrittenBy } from "@/features/assistants/components/written-by"
 import { Competitors } from "@/features/listings/components/competitors"
 import { ListingFields } from "@/features/listings/components/listing-fields"
@@ -10,32 +9,43 @@ import { ListingStatusPicker } from "@/features/listings/components/listing-stat
 import { OlderText } from "@/features/listings/components/older-text"
 import { type ListingPlace, ShopSwitcher } from "@/features/listings/components/shop-switcher"
 import { StartFromShop } from "@/features/listings/components/start-from-shop"
+import { DetailPanel } from "@/features/shared/components/detail-panel"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { buttonVariants } from "@/features/shared/ui/button"
 import { formatDateOf, japanClock } from "@/lib/format"
 import type { Listing } from "@/models/listing"
 import { getListingsQueryOptions } from "@/services/api/listing/get-listings-query-options"
 
-interface ListingDetailProps {
+interface ListingPageProps {
 	id: string
-	place: ListingPlace
 }
 
-interface ListingHeadProps {
+interface ListingPanelProps {
+	id: string
+	onClose: () => void
+}
+
+interface ListingProps {
 	listing: Listing
-	place: ListingPlace
 }
 
-interface PanelActionsProps {
-	id: string
-}
-
-interface MissingProps {
+interface ListingBodyProps {
+	listing: Listing
+	shops: ReadonlyArray<Listing>
 	place: ListingPlace
-	children: ReactNode
 }
 
 const linkClass =
 	"flex min-h-11 items-center gap-1 text-sm font-medium underline underline-offset-4"
+
+const useListing = (id: string) => {
+	const { data: listings } = useSuspenseQuery(getListingsQueryOptions())
+	const listing = listings.find((entry) => entry.id === id)
+	const shops =
+		listing === undefined ? [] : listings.filter((entry) => entry.productId === listing.productId)
+
+	return { listing, shops }
+}
 
 function BackToListings() {
 	return (
@@ -49,79 +59,30 @@ function BackToListings() {
 	)
 }
 
-function PanelActions(props: PanelActionsProps) {
-	return (
-		<div className="flex shrink-0 items-center gap-1">
-			<Link
-				to="/listings/$id"
-				params={{ id: props.id }}
-				className="flex size-9 items-center justify-center rounded-md hover:bg-muted"
-				title="Open on its own page"
-			>
-				<Maximize2 aria-hidden className="size-4" />
-				<span className="sr-only">Open on its own page</span>
-			</Link>
-			<Link
-				to="/listings"
-				search={({ selected: _closed, ...search }) => search}
-				replace
-				resetScroll={false}
-				className="flex size-9 items-center justify-center rounded-md hover:bg-muted"
-				title="Close"
-			>
-				<X aria-hidden className="size-4" />
-				<span className="sr-only">Close</span>
-			</Link>
-		</div>
-	)
-}
-
-function ListingHead(props: ListingHeadProps) {
+function ProductFacts(props: ListingProps) {
 	const { listing } = props
-	const Heading = props.place === "page" ? "h1" : "h2"
 
 	return (
-		<div className="flex items-start justify-between gap-3">
-			<div lang="ja" className="min-w-0 [line-break:strict] [word-break:auto-phrase] wrap-anywhere">
-				<Heading className="type-large">{listing.productName}</Heading>
-				{listing.productVariant && <p className="text-sm">{listing.productVariant}</p>}
-				<p className="text-xs text-muted-foreground">
-					{listing.productSku} · updated{" "}
-					<time dateTime={listing.updatedAt.toISOString()}>
-						{formatDateOf(listing.updatedAt)} {japanClock(listing.updatedAt)}
-					</time>
-				</p>
-			</div>
-			{props.place === "panel" && <PanelActions id={listing.id} />}
-		</div>
+		<>
+			{listing.productVariant && <p className="text-sm">{listing.productVariant}</p>}
+			<p className="text-xs text-muted-foreground">
+				{listing.productSku} · updated{" "}
+				<time dateTime={listing.updatedAt.toISOString()}>
+					{formatDateOf(listing.updatedAt)} {japanClock(listing.updatedAt)}
+				</time>
+			</p>
+		</>
 	)
 }
 
-function Missing(props: MissingProps) {
-	return (
-		<div className="flex flex-col gap-2">
-			{props.place === "page" && <BackToListings />}
-			<p className="text-sm">{props.children}</p>
-		</div>
-	)
-}
-
-// One listing with every text, image and competitor, editable in place. The Listings table shows it in a panel beside the rows, and /listings/$id shows it alone.
-export function ListingDetail(props: ListingDetailProps) {
-	const { data: listings } = useSuspenseQuery(getListingsQueryOptions())
-	const listing = listings.find((entry) => entry.id === props.id)
-
-	if (!listing) return <Missing place={props.place}>This listing does not exist.</Missing>
-
-	const shops = listings.filter((entry) => entry.productId === listing.productId)
-	const others = shops.filter((entry) => entry.id !== listing.id)
+function ListingBody(props: ListingBodyProps) {
+	const { listing } = props
+	const others = props.shops.filter((entry) => entry.id !== listing.id)
 
 	return (
 		<div className="@container flex flex-col gap-3">
-			{props.place === "page" && <BackToListings />}
-			<ListingHead listing={listing} place={props.place} />
 			<WrittenBy kind="listing" reference={listing.id} />
-			<ShopSwitcher listings={shops} currentId={listing.id} place={props.place} />
+			<ShopSwitcher listings={props.shops} currentId={listing.id} place={props.place} />
 			{/* The key drops a text being edited when another shop is chosen, so it cannot be saved to the wrong one. */}
 			<div
 				key={listing.id}
@@ -155,5 +116,71 @@ export function ListingDetail(props: ListingDetailProps) {
 				</div>
 			</div>
 		</div>
+	)
+}
+
+// One listing on its own page, for a direct link and for a phone, where the list leaves no room beside it.
+export function ListingPage(props: ListingPageProps) {
+	const { listing, shops } = useListing(props.id)
+
+	if (!listing) {
+		return (
+			<div className="flex flex-col gap-2">
+				<BackToListings />
+				<p className="text-sm">This listing does not exist.</p>
+			</div>
+		)
+	}
+
+	return (
+		<div className="flex flex-col gap-3">
+			<BackToListings />
+			<div lang="ja" className="[line-break:strict] [word-break:auto-phrase] wrap-anywhere">
+				<h1 className="type-large">{listing.productName}</h1>
+				<ProductFacts listing={listing} />
+			</div>
+			<ListingBody listing={listing} shops={shops} place="page" />
+		</div>
+	)
+}
+
+// The chosen row of the Listings table, beside it, with every text and image editable in place.
+export function ListingPanel(props: ListingPanelProps) {
+	const { listing, shops } = useListing(props.id)
+
+	if (!listing) {
+		return (
+			<DetailPanel label="Listing" title="Not found" onClose={props.onClose}>
+				<p className="p-3 text-sm">This listing does not exist.</p>
+			</DetailPanel>
+		)
+	}
+
+	return (
+		<DetailPanel
+			label={listing.productName}
+			title={
+				<div lang="ja" className="[line-break:strict] [word-break:auto-phrase] wrap-anywhere">
+					<h2 className="type-title">{listing.productName}</h2>
+					<ProductFacts listing={listing} />
+				</div>
+			}
+			actions={
+				<Link
+					to="/listings/$id"
+					params={{ id: listing.id }}
+					aria-label="Open the full page"
+					title="Open the full page"
+					className={buttonVariants({ variant: "ghost", size: "icon-lg" })}
+				>
+					<Maximize2 aria-hidden />
+				</Link>
+			}
+			onClose={props.onClose}
+		>
+			<div className="p-3">
+				<ListingBody listing={listing} shops={shops} place="panel" />
+			</div>
+		</DetailPanel>
 	)
 }

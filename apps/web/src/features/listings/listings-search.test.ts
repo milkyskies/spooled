@@ -14,7 +14,7 @@ describe("parseListingsSearch", () => {
 				shop: "minne",
 				status: "live",
 				sort: "price",
-				order: "descending",
+				desc: true,
 				extra: 1,
 			}),
 		).toEqual({
@@ -22,16 +22,16 @@ describe("parseListingsSearch", () => {
 			shop: "minne",
 			status: "live",
 			sort: "price",
-			order: "descending",
+			desc: true,
 		})
 	})
 
-	it("drops a status, column or order it does not know", () => {
-		expect(parseListingsSearch({ status: "gone", sort: "colour", order: "sideways" })).toEqual({})
+	it("drops a status or column it does not know", () => {
+		expect(parseListingsSearch({ status: "gone", sort: "colour", desc: "yes" })).toEqual({})
 	})
 
-	it("drops an order without a column", () => {
-		expect(parseListingsSearch({ order: "descending" })).toEqual({})
+	it("drops a direction without a column", () => {
+		expect(parseListingsSearch({ desc: true })).toEqual({})
 	})
 })
 
@@ -42,10 +42,10 @@ describe("changeSearch", () => {
 		})
 	})
 
-	it("leaves ascending out of the address", () => {
-		const sorted = changeSearch({}, searchOfSort({ column: "title", direction: "ascending" }))
+	it("leaves the usual direction out of the address", () => {
+		const sorted = changeSearch({}, searchOfSort({ column: "title", direction: "asc" }))
 
 		expect(sorted).toEqual({ sort: "title" })
-		expect(tableSortOf(sorted)).toEqual({ column: "title", direction: "ascending" })
+		expect(tableSortOf(sorted)).toEqual({ column: "title", direction: "asc" })
 	})
 })
