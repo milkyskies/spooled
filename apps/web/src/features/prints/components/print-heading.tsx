@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
 import { CircleHelp, Pencil } from "lucide-react"
 import { missingText } from "@/features/prints/print-detail-wording"
+import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { outcomeLabels } from "@/features/shared/print-wording"
 import { Button } from "@/features/shared/ui/button"
 import { cn } from "@/lib/utils"
@@ -23,7 +24,10 @@ export function PrintHeading(props: PrintHeadingProps) {
 		<header className="flex max-w-3xl flex-col gap-3 wrap-anywhere">
 			<div>
 				<div className="flex items-start justify-between gap-3">
-					<h1 className="min-w-0 type-sheet">{job.title}</h1>
+					<div className="flex min-w-0 items-start gap-3">
+						<PlatePicture plateId={job.plateId} name={job.title} size="card" />
+						<h1 className="min-w-0 type-sheet">{job.title}</h1>
+					</div>
 					{!props.editing && (
 						<Button variant="outline" onClick={props.onEdit}>
 							<Pencil aria-hidden />

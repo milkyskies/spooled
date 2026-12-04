@@ -3,6 +3,7 @@ import { photoCountText } from "@/features/prints/print-photo-wording"
 import type { PrintSort, PrintsSearch } from "@/features/prints/prints-search"
 import { sortDirection } from "@/features/prints/prints-search"
 import { type DataColumn, DataTable } from "@/features/shared/components/data-table"
+import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { outcomeLabels, printGramsText, printMinutesText } from "@/features/shared/print-wording"
 import { formatDate, formatYen, japanClock, japanDay } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -18,7 +19,13 @@ interface PrintTableProps {
 }
 
 export function PrintTable(props: PrintTableProps) {
-	const columns: ReadonlyArray<DataColumn<PrintJob, PrintSort>> = [
+	const columns: ReadonlyArray<DataColumn<PrintJob, PrintSort | "picture">> = [
+		{
+			key: "picture",
+			header: "Plate",
+			className: "w-14 py-1",
+			cell: (job) => <PlatePicture plateId={job.plateId} name={job.title} size="row" />,
+		},
 		{
 			key: "started",
 			header: "Started",
@@ -120,7 +127,7 @@ export function PrintTable(props: PrintTableProps) {
 			selectedId={props.search.print}
 			onSelect={props.onSelect}
 			sort={{ key: props.search.sort ?? "started", direction: sortDirection(props.search) }}
-			onSort={props.onSort}
+			onSort={(key) => key !== "picture" && props.onSort(key)}
 		/>
 	)
 }
