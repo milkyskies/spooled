@@ -1,5 +1,6 @@
 import { Effect, Option, Schema } from "effect"
 import { AmsUnitReading } from "./ams-unit"
+import { NozzlePosition } from "./fitted-position"
 import { PrinterFault } from "./printer-fault"
 import { FanName, SpeedLevel } from "./printer-setting"
 import { SlotName } from "./printer-slot"
@@ -23,16 +24,15 @@ export const Heater = Schema.Struct({
 })
 export type Heater = typeof Heater.Type
 
-// One nozzle of a dual nozzle printer, with the slot whose filament it holds. The slot is None when the printer names none.
-export const Nozzle = Schema.Struct({
-	current: Schema.Finite,
-	target: Schema.OptionFromNullOr(Schema.Finite),
-	slot: Schema.OptionFromNullOr(SlotName),
-})
-export type Nozzle = typeof Nozzle.Type
-
 export const Fan = Schema.Struct({ id: FanName, name: Schema.String, percent: Schema.Int })
 export type Fan = typeof Fan.Type
+
+// The slot whose filament reaches a nozzle now. The slot is None when the nozzle holds no filament from any slot.
+export const NozzleFeed = Schema.Struct({
+	nozzle: NozzlePosition,
+	slot: Schema.OptionFromNullOr(SlotName),
+})
+export type NozzleFeed = typeof NozzleFeed.Type
 
 // The live facts of the printer beyond the print. A fact the printer never reported is None, not zero.
 export const detailFields = {
@@ -41,11 +41,15 @@ export const detailFields = {
 	nozzle: Schema.OptionFromNullOr(Heater),
 	bed: Schema.OptionFromNullOr(Heater),
 	chamber: Schema.OptionFromNullOr(Heater),
-	leftNozzle: Schema.OptionFromNullOr(Nozzle),
-	rightNozzle: Schema.OptionFromNullOr(Nozzle),
+	leftNozzle: Schema.OptionFromNullOr(Heater),
+	rightNozzle: Schema.OptionFromNullOr(Heater),
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
 	fans: Schema.Array(Fan),
 	speed: Schema.OptionFromNullOr(SpeedLevel),
+	feeds: Schema.Array(NozzleFeed).annotate({
+		description:
+			"Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot.",
+	}),
 }
 
 export type PrinterDetails = Schema.Struct.Type<typeof detailFields>
@@ -60,6 +64,7 @@ export const noDetails: PrinterDetails = {
 	doorOpen: Option.none(),
 	fans: [],
 	speed: Option.none(),
+	feeds: [],
 }
 
 // What the latest report from the printer says. Only the temperatures are kept, as history.

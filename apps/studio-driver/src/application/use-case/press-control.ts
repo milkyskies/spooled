@@ -1,6 +1,6 @@
 import { Effect, Option } from "effect"
 import { findButton } from "../../domain/models/ax-element"
-import type { ButtonCommand, ButtonKind } from "../../domain/models/command"
+import type { ButtonCommand, ButtonKind, DeviceVerb } from "../../domain/models/command"
 import {
 	badRequest,
 	controlMissing,
@@ -18,7 +18,7 @@ import { clickLine, listWindows, readWindow as readDialog, waitFor } from "./stu
 const openDialog = (pid: number) => listWindows(pid).pipe(Effect.map(findInfoDialog))
 
 // Studio may answer a press with a "Bambu Studio info" window whose buttons are drawn, not exposed to accessibility. The driver reads the window and presses the button that carries out the command.
-const answerConfirmation = (pid: number, kind: ButtonKind) =>
+export const answerConfirmation = (pid: number, kind: DeviceVerb) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const dialog = yield* waitFor(openDialog(pid), timing.dialogWait)
@@ -53,25 +53,6 @@ const answerConfirmation = (pid: number, kind: ButtonKind) =>
 			return yield* notConfirmed("Studio's confirmation stayed open after the driver answered it")
 	})
 
-// A dialog left open blocks Studio's other windows, or answers the next press in the owner's name.
-export const refuseOpenDialogs = (pid: number) =>
-	Effect.gen(function* () {
-		if (Option.isSome(findSendDialog(yield* listWindows(pid))))
-			return yield* dialogOpen(
-				"Studio shows the Send print job dialog, which blocks its other windows",
-				"",
-				"Send or cancel the prepared print first",
-			)
-
-		const existing = yield* openDialog(pid)
-
-		if (Option.isNone(existing)) return
-
-		const { lines } = yield* readDialog(existing.value)
-
-		return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
-	})
-
 const labelFor = (kind: ButtonKind) => {
 	switch (kind) {
 		case "pause":
@@ -90,11 +71,30 @@ const labelFor = (kind: ButtonKind) => {
 }
 
 // Presses the button for one command on the open Device page and answers any confirmation. Succeeding means the click went through, not that the printer obeyed.
+// A dialog left open blocks the Device tab, or would be taken for the answer to the next press.
+export const refuseOpenDialog = (pid: number) =>
+	Effect.gen(function* () {
+		if (Option.isSome(findSendDialog(yield* listWindows(pid))))
+			return yield* dialogOpen(
+				"Studio shows the Send print job dialog, which blocks its other windows",
+				"",
+				"Send or cancel the prepared print first",
+			)
+
+		const existing = yield* openDialog(pid)
+
+		if (Option.isSome(existing)) {
+			const { lines } = yield* readDialog(existing.value)
+
+			return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
+		}
+	})
+
 export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
 
-		yield* refuseOpenDialogs(page.pid)
+		yield* refuseOpenDialog(page.pid)
 
 		const { press, otherwise } = labelFor(command.kind)
 		const elements = yield* readElements(page.pid, page.window.window_id)

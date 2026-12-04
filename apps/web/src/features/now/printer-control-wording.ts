@@ -1,3 +1,4 @@
+import { slotWords } from "@/features/shared/studio-wording"
 import type {
 	ButtonKind,
 	FanName,
@@ -50,6 +51,10 @@ export const pendingWords = ({ order }: PrinterCommand): string => {
 			return "Stopping…"
 		case "skip-objects":
 			return "Skipping…"
+		case "slot-load":
+			return `Loading ${slotWords(order.slot)}…`
+		case "slot-unload":
+			return `Unloading ${slotWords(order.slot)}…`
 		case "speed":
 			return `Setting ${speedWords[order.level]}…`
 		case "temperature":
@@ -79,7 +84,7 @@ export const canSkip = (state: PrinterState) => state === "printing" || state ==
 
 const printing = (state: PrinterState) => state === "printing" || state === "paused"
 
-// Whether the card offers the control that sends this order in the printer's reported state.
+// Whether the printer controls offer the control that sends this order in the printer's reported state. A load or unload shows on its slot card instead.
 export const isOffered = (order: PrinterOrder, state: PrinterState): boolean => {
 	if (state === "offline") return false
 
@@ -96,6 +101,9 @@ export const isOffered = (order: PrinterOrder, state: PrinterState): boolean => 
 			return !printing(state)
 		case "fan":
 			return true
+		case "slot-load":
+		case "slot-unload":
+			return false
 		default: {
 			const _exhaustive: never = order
 			return _exhaustive

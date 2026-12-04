@@ -7,7 +7,10 @@ import { getPrintStart } from "../../application/use-case/get-print-start"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterHistory } from "../../application/use-case/get-printer-history"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
-import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
+import {
+	sendFeedCommand,
+	sendPrinterCommand,
+} from "../../application/use-case/send-printer-command"
 import { skipObjects } from "../../application/use-case/skip-objects"
 import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Api } from "./api"
@@ -31,6 +34,14 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		)
 		.handle("getPlateObjects", () => getPlateObjects.pipe(Effect.mapError(httpFailure)))
 		.handle("skipObjects", ({ payload }) => skipObjects(payload).pipe(Effect.mapError(httpFailure)))
+		.handle("loadSlot", ({ payload }) =>
+			sendFeedCommand({ kind: "slot-load", slot: payload.slot }).pipe(Effect.mapError(httpFailure)),
+		)
+		.handle("unloadSlot", ({ payload }) =>
+			sendFeedCommand({ kind: "slot-unload", slot: payload.slot }).pipe(
+				Effect.mapError(httpFailure),
+			),
+		)
 		.handle("setPrintSpeed", ({ payload }) =>
 			sendPrinterCommand({ kind: "speed", level: payload.level }).pipe(
 				Effect.mapError(httpFailure),

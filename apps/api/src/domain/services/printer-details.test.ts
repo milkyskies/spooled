@@ -38,24 +38,20 @@ describe("the details of a report", () => {
 		})
 	})
 
-	it("names the speed and the slot feeding each nozzle", () => {
+	it("names the speed and the temperature of each nozzle", () => {
 		const details = detailsOf(
 			{
 				speedLevel: 4,
-				leftNozzle: { current: 180, target: 210, trayCode: 0x8000 },
-				rightNozzle: { current: 25, target: 0, trayCode: 0x00ff },
+				leftNozzle: { current: 180, target: 210 },
+				rightNozzle: { current: 25, target: 0 },
 			},
 			"printing",
 		)
 
 		expect(details).toMatchObject({
 			speed: Option.some("ludicrous"),
-			leftNozzle: Option.some({
-				current: 180,
-				target: Option.some(210),
-				slot: Option.some("amsht1-1"),
-			}),
-			rightNozzle: Option.some({ current: 25, target: Option.some(0), slot: Option.none() }),
+			leftNozzle: Option.some({ current: 180, target: Option.some(210) }),
+			rightNozzle: Option.some({ current: 25, target: Option.some(0) }),
 		})
 	})
 })

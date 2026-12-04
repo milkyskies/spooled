@@ -31,6 +31,8 @@ const noControls: Controls = {
 	fan: "missing",
 	speed: "missing",
 	temperatures: "missing",
+	load: "missing",
+	unload: "missing",
 }
 
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
@@ -59,6 +61,8 @@ export const findControls = (
 		),
 		speed: presence(findSpeedButton(elements)),
 		temperatures: findTemperatureFields(elements).size === 4 ? "found" : "missing",
+		load: presence(findButton(elements, "Load")),
+		unload: presence(findButton(elements, "Unload")),
 	}
 }
 

@@ -100,8 +100,10 @@ describe("the live details of a real X2D report", () => {
 		})
 
 		expect(status).toMatchObject({
-			rightNozzle: { current: 219, target: 220, trayCode: 2 },
-			leftNozzle: { current: 180, target: 210, trayCode: 0xffff },
+			rightNozzle: { current: 219, target: 220 },
+			rightNozzleTray: 2,
+			leftNozzle: { current: 180, target: 210 },
+			leftNozzleTray: 0xffff,
 			chamberTemp: 38,
 			chamberTarget: 45,
 		})

@@ -31,6 +31,7 @@ const statusOf = (state: PrinterState) =>
 		queueEntryId: undefined,
 		slotLines: [],
 		amsUnits: [],
+		feeds: [],
 	})
 
 describe("the printer card's settings", () => {

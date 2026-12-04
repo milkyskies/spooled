@@ -41,6 +41,8 @@ export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
 
 export const devicePrintingTree = fixture("device-printing.tree.md").toString("utf8")
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
+// The Device page of 2026-12-04 with the printer idle after a print and no slot selected, so Load and Unload are greyed out.
+export const deviceIdleTree = fixture("device-idle.tree.md").toString("utf8")
 
 // The printing Device page with the Parts Skip button that Studio's source puts after Stop. Made by hand from device-printing.tree.md, because no print with several objects ran while the driver learned the skip; the real tree is UNVERIFIED.
 export const deviceSkipTree = fixture("device-printing-skip.tree.md").toString("utf8")
@@ -220,6 +222,8 @@ export type FakeStudio = {
 	mainShot: Shot
 	// What a press of each element index opens, if anything.
 	dialogOnPress: Map<number, Shot>
+	// The tree the main window shows after a press of each element index, as when selecting a slot enables Load.
+	treeOnPress: Map<number, string>
 	dialog: Option.Option<Shot>
 	dialogTitle: string
 	// False keeps a dialog open whatever is clicked in it.
@@ -330,6 +334,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	deviceTree: devicePrintingTree,
 	mainShot: cameraStoppedShot,
 	dialogOnPress: new Map(),
+	treeOnPress: new Map(),
 	dialog: Option.none(),
 	dialogTitle: infoDialogTitle,
 	dialogCloses: true,
@@ -1129,6 +1134,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					return
 				}
 
+				studio.tree = studio.treeOnPress.get(index) ?? studio.tree
 				studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
 			}),
 		clickAt: (_pid, windowId, x, y) =>

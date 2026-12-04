@@ -34,6 +34,7 @@ import { deletePresets, importPresets } from "./presets"
 import { pressControl } from "./press-control"
 import { cancelPrint, type PrintResult, preparePrint, sendPrint, studioWindows } from "./print-job"
 import { skipObjects } from "./skip-objects"
+import { feedSlot } from "./slot-feed"
 import { setSlot } from "./slot-set"
 
 // A command leaves the Device tab open, so it also stops the Camera panel. A camera that cannot be stopped does not fail the command; the self-check reports it.
@@ -69,7 +70,10 @@ const onDevicePage = (command: DeviceCommand, page: DevicePage) => {
 		case "pause":
 		case "resume":
 		case "stop":
-			return pressControl(command, page)
+			return pressControl({ kind: command.kind }, page)
+		case "slot-load":
+		case "slot-unload":
+			return feedSlot(command, page)
 		case "skip-objects":
 			return skipObjects(command, page)
 		case "speed":
@@ -129,6 +133,8 @@ const deviceKinds: ReadonlyArray<Command["kind"]> = [
 	"resume",
 	"stop",
 	"skip-objects",
+	"slot-load",
+	"slot-unload",
 	"speed",
 	"temperature",
 	"fan",
@@ -220,7 +226,7 @@ const unavailable = (error: CommandError | DriverError) =>
 		})
 	})
 
-// Checks Studio before answering, so a missing Studio is refused at once. A Device tab command also opens that tab first. The work itself runs after the answer.
+// Checks Studio before answering, so a missing Studio is refused at once. A command on the Device tab also opens the Device tab first. The work itself runs after the answer.
 export const submitCommand = (command: Command) =>
 	Effect.gen(function* () {
 		const store = yield* CommandStore

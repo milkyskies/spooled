@@ -1,19 +1,21 @@
 import { Option, Result } from "effect"
+import type { NozzlePosition } from "../models/fitted-position"
 import {
 	blankReading,
 	type Heater,
-	type Nozzle,
+	type NozzleFeed,
 	type PrinterDetails,
 	PrinterReading,
 	type PrinterState,
 } from "../models/live-printer-status"
 import type { PrinterStatus, ReportedNozzle } from "../models/printer-report"
 import { type FanName, speedLevels } from "../models/printer-setting"
+import type { SlotName } from "../models/printer-slot"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
 import { faultsOf } from "./printer-faults"
 import { stageWords } from "./printer-stage"
-import { isUsedTray, slotOfTray } from "./spool-of-tray"
+import { slotOfTray } from "./spool-of-tray"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
 	switch (gcodeState) {
@@ -42,17 +44,29 @@ const heaterOf = (current: number | undefined, target: number | undefined): Opti
 const fanOf = (id: FanName, name: string, percent: number | undefined) =>
 	percent === undefined ? [] : [{ id, name, percent }]
 
-const nozzleOf = (reported: ReportedNozzle | undefined): Option.Option<Nozzle> =>
+const nozzleOf = (reported: ReportedNozzle | undefined): Option.Option<Heater> =>
 	Option.fromNullishOr(reported).pipe(
-		Option.map(({ current, target, trayCode }) => ({
-			current,
-			target: Option.some(target),
-			slot: Option.fromNullishOr(trayCode).pipe(
-				Option.filter(isUsedTray),
-				Option.flatMap((code) => Result.getSuccess(slotOfTray(code))),
-			),
-		})),
+		Option.map(({ current, target }) => ({ current, target: Option.some(target) })),
 	)
+
+// A nozzle counts once the printer said whether filament is in it. Filament from a tray spooled cannot name shows as no slot.
+const feedOf = (
+	nozzle: NozzlePosition,
+	loaded: boolean | undefined,
+	tray: number | undefined,
+): ReadonlyArray<NozzleFeed> => {
+	if (loaded === undefined) return []
+
+	const slot: Option.Option<SlotName> =
+		loaded && tray !== undefined ? Result.getSuccess(slotOfTray(tray)) : Option.none()
+
+	return [{ nozzle, slot }]
+}
+
+export const feedsOf = (latest: PrinterStatus): ReadonlyArray<NozzleFeed> => [
+	...feedOf("left-nozzle", latest.leftNozzleLoaded, latest.leftNozzleTray),
+	...feedOf("right-nozzle", latest.rightNozzleLoaded, latest.rightNozzleTray),
+]
 
 // A stage left over from the last print says nothing once the printer rests.
 const resting = (state: PrinterState) => state === "idle" || state === "finished"
@@ -74,6 +88,7 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 		...fanOf("exhaust", "Exhaust", latest.exhaustFan),
 	],
 	speed: Option.fromNullishOr(speedLevels[(latest.speedLevel ?? 0) - 1]),
+	feeds: feedsOf(latest),
 })
 
 // What the printer is doing, as far as a connected tracker knows.

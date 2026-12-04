@@ -23286,6 +23286,302 @@
 				}
 			}
 		},
+		"/api/printer/control/load": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.loadSlot",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"slot": {
+										"type": "string",
+										"enum": [
+											"A1",
+											"A2",
+											"A3",
+											"A4",
+											"Ext"
+										]
+									}
+								},
+								"required": [
+									"slot"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/printer/control/unload": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.unloadSlot",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"slot": {
+										"type": "string",
+										"enum": [
+											"A1",
+											"A2",
+											"A3",
+											"A4",
+											"Ext"
+										]
+									}
+								},
+								"required": [
+									"slot"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/printer/control/speed": {
 			"post": {
 				"tags": [
@@ -30273,6 +30569,33 @@
 									"kind": {
 										"type": "string",
 										"enum": [
+											"slot-load",
+											"slot-unload"
+										]
+									},
+									"slot": {
+										"type": "string",
+										"enum": [
+											"A1",
+											"A2",
+											"A3",
+											"A4",
+											"Ext"
+										]
+									}
+								},
+								"required": [
+									"kind",
+									"slot"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
 											"speed"
 										]
 									},
@@ -30360,7 +30683,7 @@
 								"additionalProperties": false
 							}
 						],
-						"description": "The command: { kind: \"pause\" | \"resume\" | \"stop\" }, { kind: \"skip-objects\", objectIds }, { kind: \"speed\", level }, { kind: \"temperature\", heater, targetC } or { kind: \"fan\", fan, percent }."
+						"description": "The command: { kind: \"pause\" | \"resume\" | \"stop\" }, { kind: \"skip-objects\", objectIds }, { kind: \"slot-load\" | \"slot-unload\", slot }, { kind: \"speed\", level }, { kind: \"temperature\", heater, targetC } or { kind: \"fan\", fan, percent }."
 					},
 					"state": {
 						"type": "string",
@@ -30828,23 +31151,11 @@
 												"type": "null"
 											}
 										]
-									},
-									"slot": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
-											},
-											{
-												"type": "null"
-											}
-										]
 									}
 								},
 								"required": [
 									"current",
-									"target",
-									"slot"
+									"target"
 								],
 								"additionalProperties": false
 							},
@@ -30870,23 +31181,11 @@
 												"type": "null"
 											}
 										]
-									},
-									"slot": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
-											},
-											{
-												"type": "null"
-											}
-										]
 									}
 								},
 								"required": [
 									"current",
-									"target",
-									"slot"
+									"target"
 								],
 								"additionalProperties": false
 							},
@@ -30953,6 +31252,38 @@
 								"type": "null"
 							}
 						]
+					},
+					"feeds": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"nozzle": {
+									"type": "string",
+									"enum": [
+										"left-nozzle",
+										"right-nozzle"
+									]
+								},
+								"slot": {
+									"anyOf": [
+										{
+											"type": "string",
+											"pattern": "^(ams[1-4]-[1-4]|amsht[1-8]-1|external2?)$"
+										},
+										{
+											"type": "null"
+										}
+									]
+								}
+							},
+							"required": [
+								"nozzle",
+								"slot"
+							],
+							"additionalProperties": false
+						},
+						"description": "Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot."
 					},
 					"queueEntryId": {
 						"anyOf": [
@@ -31173,6 +31504,7 @@
 					"doorOpen",
 					"fans",
 					"speed",
+					"feeds",
 					"queueEntryId",
 					"slotLines"
 				],

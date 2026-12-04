@@ -6,8 +6,6 @@ import type { AmsReport } from "./tray-report"
 export type ReportedNozzle = {
 	readonly current: number
 	readonly target: number
-	// The tray code of the filament in the nozzle, absent when the report names none.
-	readonly trayCode?: number
 }
 
 // What one message from the printer carries. A field the message omits keeps its earlier value, because the printer sends only what changed.
@@ -53,6 +51,11 @@ export type PrinterStatus = {
 	readonly trayMapping?: ReadonlyArray<number>
 	// The objects the printer skipped in this print, by the identify_id of the sliced file's slice_info.config.
 	readonly skippedObjects?: ReadonlyArray<number>
+	// The tray code each nozzle's extruder last fed from, and whether filament is in that extruder now.
+	readonly rightNozzleTray?: number
+	readonly rightNozzleLoaded?: boolean
+	readonly leftNozzleTray?: number
+	readonly leftNozzleLoaded?: boolean
 }
 
 export type PrinterEvent = Data.TaggedEnum<{

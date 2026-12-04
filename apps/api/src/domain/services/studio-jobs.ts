@@ -1,5 +1,6 @@
 import { Context, Effect, HashMap, Layer, Option, Ref } from "effect"
-import type { StudioJob, StudioSlot } from "../models/studio-job"
+import type { StudioJob } from "../models/studio-job"
+import type { StudioSlot } from "../models/studio-slot"
 
 // Holds the latest Studio job in memory, as PrinterCommands holds the latest printer command, and the latest slot-set of each slot. A restart forgets them, and Studio's folder or the printer's report shows what happened.
 export class StudioJobs extends Context.Service<

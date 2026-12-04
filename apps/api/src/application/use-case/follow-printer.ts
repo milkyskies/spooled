@@ -417,6 +417,7 @@ const goOffline = Effect.gen(function* () {
 				doorOpen,
 				fans,
 				speed,
+				feeds: [],
 			},
 		}),
 	)

@@ -3,7 +3,7 @@ import { DriverFailed, type DriverFailure } from "../models/driver-failure"
 import type { PlateObject } from "../models/plate-objects"
 import type { StudioMappingRow } from "../models/print-start"
 import type { DirectOrder, ObjectIds } from "../models/printer-command"
-import type { StudioSlot } from "../models/studio-job"
+import type { StudioSlot } from "../models/studio-slot"
 
 // What spooled asks the driver to do. A print starts in two steps: print-prepare opens the file and its Send dialog and stops there, so spooled can check the dialog's slots before print-send presses Send.
 export type DriverCommand =

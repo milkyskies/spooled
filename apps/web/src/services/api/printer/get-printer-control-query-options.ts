@@ -11,7 +11,7 @@ export const getPrinterControlQueryOptions = () =>
 
 			return printerControlFromApi(body)
 		},
-		// A pending command settles within seconds, so the card asks often only while one waits.
+		// A pending command settles on the next printer report that shows it, so the card asks often only while one waits.
 		refetchInterval: (query) => (query.state.data?.command?.state === "pending" ? 1000 : 1000 * 5),
 		staleTime: 1000,
 	})

@@ -97,6 +97,8 @@ describe("the driver's HTTP contract", () => {
 					fan: "missing",
 					speed: "missing",
 					temperatures: "missing",
+					load: "missing",
+					unload: "missing",
 				},
 				camera: "unknown",
 				failure: null,

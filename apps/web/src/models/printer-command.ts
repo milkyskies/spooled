@@ -1,4 +1,5 @@
 import type { Failure } from "@/models/failure"
+import type { StudioSlot } from "@/models/studio-job"
 import type {
 	PrinterCommandEncoded,
 	PrinterControlStatusEncoded,
@@ -12,11 +13,14 @@ export type FanName = "part" | "left-aux" | "right-aux" | "exhaust"
 
 export type ButtonKind = "pause" | "resume" | "stop"
 
+export type FeedCommandKind = "slot-load" | "slot-unload"
+
 export type ObjectIds = readonly [number, ...Array<number>]
 
 export type PrinterOrder =
 	| { readonly kind: ButtonKind }
 	| { readonly kind: "skip-objects"; readonly objectIds: ObjectIds }
+	| { readonly kind: FeedCommandKind; readonly slot: StudioSlot }
 	| { readonly kind: "speed"; readonly level: SpeedLevel }
 	| { readonly kind: "temperature"; readonly heater: HeaterName; readonly targetC: number }
 	| { readonly kind: "fan"; readonly fan: FanName; readonly percent: number }
@@ -42,3 +46,8 @@ export const printerControlFromApi = (dto: PrinterControlStatusEncoded): Printer
 	setUp: dto.setUp,
 	command: dto.command === null ? undefined : printerCommandFromApi(dto.command),
 })
+
+export type FeedOrder = Extract<PrinterOrder, { readonly kind: FeedCommandKind }>
+
+export const isFeedOrder = (order: PrinterOrder): order is FeedOrder =>
+	order.kind === "slot-load" || order.kind === "slot-unload"

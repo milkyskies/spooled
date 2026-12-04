@@ -1,9 +1,14 @@
 import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
 import { FanName, FanPercent, HeaterName, SpeedLevel, TargetC } from "./printer-setting"
+import { StudioSlot } from "./studio-slot"
 
 export const ButtonKind = Schema.Literals(["pause", "resume", "stop"])
 export type ButtonKind = typeof ButtonKind.Type
+
+// Load feeds a slot's filament to the nozzle its AMS is connected to, and unload pulls it back. Both heat that nozzle.
+export const FeedKind = Schema.Literals(["slot-load", "slot-unload"])
+export type FeedKind = typeof FeedKind.Type
 
 // Object ids are the identify_id of the sliced file's slice_info.config, which the printer's s_obj list uses too.
 export const ObjectIds = Schema.NonEmptyArray(Schema.Int)
@@ -20,6 +25,9 @@ export const SkipObjectsOrder = Schema.Struct({
 		description: "The objects to skip, by the id the plate's object list gives them.",
 	}),
 })
+
+export const FeedOrder = Schema.Struct({ kind: FeedKind, slot: StudioSlot })
+export type FeedOrder = typeof FeedOrder.Type
 
 export const SpeedOrder = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
 
@@ -39,17 +47,21 @@ export const FanOrder = Schema.Struct({
 export const PrinterOrder = Schema.Union([
 	ButtonOrder,
 	SkipObjectsOrder,
+	FeedOrder,
 	SpeedOrder,
 	TemperatureOrder,
 	FanOrder,
 ]).annotate({
 	description:
-		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
+		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
 })
 export type PrinterOrder = typeof PrinterOrder.Type
 
 // An order the driver takes as it is. A skip also needs the plate's objects.
 export type DirectOrder = Exclude<PrinterOrder, { readonly kind: "skip-objects" }>
+
+export const isFeedOrder = (order: PrinterOrder): order is FeedOrder =>
+	order.kind === "slot-load" || order.kind === "slot-unload"
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({

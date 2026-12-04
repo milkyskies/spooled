@@ -212,6 +212,8 @@ describe("the self-check", () => {
 					fan: "found",
 					speed: "found",
 					temperatures: "found",
+					load: "found",
+					unload: "found",
 				},
 				camera: "stopped",
 				failure: Option.none(),

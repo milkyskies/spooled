@@ -857,7 +857,7 @@ export interface PrintStartEncoded {
 }
 
 /**
- * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
+ * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
  */
 export type PrinterCommandEncodedOrder = {
   kind: 'pause' | 'resume' | 'stop';
@@ -870,6 +870,9 @@ export type PrinterCommandEncodedOrder = {
      * @items.maximum 9007199254740991
      */
   objectIds: [number, ...number[]];
+} | {
+  kind: 'slot-load' | 'slot-unload';
+  slot: 'A1' | 'A2' | 'A3' | 'A4' | 'Ext';
 } | {
   kind: 'speed';
   /** The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166). */
@@ -906,7 +909,7 @@ export const PrinterCommandEncodedState = {
 
 export interface PrinterCommandEncoded {
   id: string;
-  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
+  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
   order: PrinterCommandEncodedOrder;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
@@ -1000,13 +1003,11 @@ export type LivePrinterStatusChamber = {
 export type LivePrinterStatusLeftNozzle = {
   current: number;
   target: number | null;
-  slot: string | null;
 } | null;
 
 export type LivePrinterStatusRightNozzle = {
   current: number;
   target: number | null;
-  slot: string | null;
 } | null;
 
 /**
@@ -1042,6 +1043,19 @@ export const LivePrinterStatusSpeed = {
   sport: 'sport',
   ludicrous: 'ludicrous',
 } as const;
+
+export type LivePrinterStatusFeedsItemNozzle = typeof LivePrinterStatusFeedsItemNozzle[keyof typeof LivePrinterStatusFeedsItemNozzle];
+
+
+export const LivePrinterStatusFeedsItemNozzle = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+export type LivePrinterStatusFeedsItem = {
+  nozzle: LivePrinterStatusFeedsItemNozzle;
+  slot: string | null;
+};
 
 /**
  * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
@@ -1187,6 +1201,8 @@ export interface LivePrinterStatus {
   doorOpen: boolean | null;
   fans: LivePrinterStatusFansItem[];
   speed: LivePrinterStatusSpeed;
+  /** Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot. */
+  feeds: LivePrinterStatusFeedsItem[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
   slotLines: LivePrinterStatusSlotLinesItem[];
@@ -7525,6 +7541,36 @@ export type PrinterSkipObjectsBody = {
   objectIds: [number, ...number[]];
 };
 
+export type PrinterLoadSlotBodySlot = typeof PrinterLoadSlotBodySlot[keyof typeof PrinterLoadSlotBodySlot];
+
+
+export const PrinterLoadSlotBodySlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export type PrinterLoadSlotBody = {
+  slot: PrinterLoadSlotBodySlot;
+};
+
+export type PrinterUnloadSlotBodySlot = typeof PrinterUnloadSlotBodySlot[keyof typeof PrinterUnloadSlotBodySlot];
+
+
+export const PrinterUnloadSlotBodySlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export type PrinterUnloadSlotBody = {
+  slot: PrinterUnloadSlotBodySlot;
+};
+
 /**
  * The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166).
  */
@@ -10813,6 +10859,48 @@ export const printerSkipObjects = async (printerSkipObjectsBody: PrinterSkipObje
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSkipObjectsBody)
+  }
+);}
+
+
+
+export const getPrinterLoadSlotUrl = () => {
+
+
+
+
+  return `/api/printer/control/load`
+}
+
+export const printerLoadSlot = async (printerLoadSlotBody: PrinterLoadSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterLoadSlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerLoadSlotBody)
+  }
+);}
+
+
+
+export const getPrinterUnloadSlotUrl = () => {
+
+
+
+
+  return `/api/printer/control/unload`
+}
+
+export const printerUnloadSlot = async (printerUnloadSlotBody: PrinterUnloadSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterUnloadSlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerUnloadSlotBody)
   }
 );}
 

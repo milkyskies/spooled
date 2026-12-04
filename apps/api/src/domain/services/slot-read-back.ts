@@ -1,7 +1,7 @@
 import { Data, Option } from "effect"
 import type { DriverFailure } from "../models/driver-failure"
 import type { SlotReading, SlotWanted } from "../models/slot-read-back"
-import type { StudioSlot } from "../models/studio-job"
+import type { StudioSlot } from "../models/studio-slot"
 
 export type ReadBackVerdict = Data.TaggedEnum<{
 	Confirmed: {}

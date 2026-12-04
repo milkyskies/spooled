@@ -40,6 +40,10 @@ describe("printer control wording", () => {
 		expect(pendingWords(command({ order: { kind: "fan", fan: "part", percent: 50 } }))).toBe(
 			"Setting the part cooling fan to 50%…",
 		)
+		expect(pendingWords(command({ order: { kind: "slot-load", slot: "A2" } }))).toBe("Loading A2…")
+		expect(pendingWords(command({ order: { kind: "slot-unload", slot: "Ext" } }))).toBe(
+			"Unloading the external spool…",
+		)
 	})
 
 	it("treats only a pending command as pending", () => {

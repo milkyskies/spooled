@@ -19,7 +19,7 @@ import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { clickPoint, dialogText, type TextLine } from "../../domain/services/screen-text"
 import { type DevicePage, readElements } from "./open-device-page"
-import { refuseOpenDialogs } from "./press-control"
+import { refuseOpenDialog } from "./press-control"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
 const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
@@ -178,7 +178,7 @@ export const setTemperature = (command: TemperatureSet, page: DevicePage) =>
 		const driver = yield* CuaDriver
 		const windowId = page.window.window_id
 
-		yield* refuseOpenDialogs(page.pid)
+		yield* refuseOpenDialog(page.pid)
 
 		const field = yield* fieldOf(page.pid, windowId, command.heater)
 		const index = yield* pressable(field, `${heaterWords[command.heater]} temperature`)
@@ -261,7 +261,7 @@ export const setSpeed = (command: SpeedSet, page: DevicePage) =>
 		const driver = yield* CuaDriver
 		const timing = yield* DriverTiming
 
-		yield* refuseOpenDialogs(page.pid)
+		yield* refuseOpenDialog(page.pid)
 
 		const elements = yield* readElements(page.pid, page.window.window_id)
 		const button = yield* Option.match(findSpeedButton(elements), {
@@ -398,7 +398,7 @@ export const setFan = (command: FanSet, page: DevicePage) =>
 		const driver = yield* CuaDriver
 		const timing = yield* DriverTiming
 
-		yield* refuseOpenDialogs(page.pid)
+		yield* refuseOpenDialog(page.pid)
 
 		const elements = yield* readElements(page.pid, page.window.window_id)
 		const button = yield* Option.match(

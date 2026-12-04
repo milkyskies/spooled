@@ -15,6 +15,8 @@ export const Controls = Schema.Struct({
 	speed: ControlPresence,
 	// found when all four temperature fields show: both nozzles, the bed and the chamber.
 	temperatures: ControlPresence,
+	load: ControlPresence,
+	unload: ControlPresence,
 })
 export type Controls = typeof Controls.Type
 
