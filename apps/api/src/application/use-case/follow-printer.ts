@@ -36,6 +36,7 @@ import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { ProblemReading, problemReading } from "../../domain/services/printer-problem"
 import { readingOf } from "../../domain/services/printer-reading"
+import { TrayReadings } from "../../domain/services/tray-readings"
 import { alertFilamentShort } from "./alert-filament-short"
 import { alertPrintEnd } from "./alert-print-end"
 import { alertSlotMismatch } from "./alert-slot-mismatch"
@@ -51,6 +52,7 @@ import { notePrinterProblem } from "./note-printer-problem"
 import { readFitted } from "./read-fitted"
 import { readPlateAtStart } from "./read-plate-at-start"
 import { settlePrints } from "./settle-prints"
+import { writtenSlots } from "./studio-jobs"
 
 // Doubles from one second and then stays at one minute.
 const backoff = Schedule.min([Schedule.exponential("1 second"), Schedule.spaced("1 minute")])
@@ -414,7 +416,15 @@ const goOffline = Effect.gen(function* () {
 const updateSlots = (event: PrinterEvent) => {
 	if (event._tag !== "Reported" || event.ams === undefined) return Effect.void
 
-	return applyTrayReport(event.ams).pipe(
+	const ams = event.ams
+
+	return Effect.gen(function* () {
+		yield* TrayReadings.use((readings) =>
+			DateTime.nowAsDate.pipe(Effect.flatMap((at) => readings.record(ams, at))),
+		)
+
+		return yield* applyTrayReport(ams, yield* writtenSlots)
+	}).pipe(
 		Effect.flatMap((written) => (written ? alertSlotMismatch : Effect.void)),
 		Effect.catchCause((cause) =>
 			noteFailure("printer-listener", "update the printer slots", cause),

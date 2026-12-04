@@ -60,6 +60,7 @@ import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-f
 import { SetPlatformRulesChanges } from "../../application/use-case/set-platform-rules"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
+import { SkipObjectsInput } from "../../application/use-case/skip-objects"
 import { UpdateAlertSettingsChanges } from "../../application/use-case/update-alert-settings"
 import { UpdateBedChanges } from "../../application/use-case/update-bed"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
@@ -108,6 +109,7 @@ import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
+import { PlateObjects } from "../../domain/models/plate-objects"
 import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PresetSyncStatus } from "../../domain/models/preset-sync"
@@ -136,7 +138,7 @@ import { SpoolImportPreview, SpoolImportResult } from "../../domain/models/spool
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StudioFilament } from "../../domain/models/studio-filament"
-import { StudioJob, StudioPresets } from "../../domain/models/studio-job"
+import { SetStudioSlotInput, StudioJob, StudioPresets } from "../../domain/models/studio-job"
 import { StudioSlot } from "../../domain/models/studio-slot"
 import { Task, TaskId } from "../../domain/models/task"
 import {
@@ -802,6 +804,13 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
 		success: PrinterCommand,
 	}),
+	HttpApiEndpoint.get("getPlateObjects", "/printer/objects", {
+		success: PlateObjects,
+	}),
+	HttpApiEndpoint.post("skipObjects", "/printer/control/skip", {
+		payload: SkipObjectsInput,
+		success: PrinterCommand,
+	}),
 	HttpApiEndpoint.post("loadSlot", "/printer/control/load", {
 		payload: Schema.Struct({ slot: StudioSlot }),
 		success: PrinterCommand,
@@ -838,8 +847,11 @@ const StudioGroup = HttpApiGroup.make("studio").add(
 		success: StudioJob,
 	}),
 	HttpApiEndpoint.post("setStudioSlot", "/studio/slots", {
-		payload: Schema.Struct({ slot: StudioSlot, preset: Schema.String }),
+		payload: SetStudioSlotInput,
 		success: StudioJob,
+	}),
+	HttpApiEndpoint.get("listStudioSlotWrites", "/studio/slots", {
+		success: Schema.Array(StudioJob),
 	}),
 	HttpApiEndpoint.get("getStudioJob", "/studio/job", {
 		success: Schema.OptionFromNullOr(StudioJob),

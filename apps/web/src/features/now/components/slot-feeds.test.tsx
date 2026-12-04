@@ -34,6 +34,7 @@ class FakeControlApi {
 		this.command = {
 			id: "command-1",
 			kind: path.endsWith("/load") ? "slot-load" : "slot-unload",
+			objectIds: [],
 			slot: body.slot,
 			state: "pending",
 			error: null,
@@ -143,6 +144,7 @@ describe("Load and unload", () => {
 		api.command = {
 			id: "command-1",
 			kind: "slot-load",
+			objectIds: [],
 			slot: "A1",
 			state: "failed",
 			error: {

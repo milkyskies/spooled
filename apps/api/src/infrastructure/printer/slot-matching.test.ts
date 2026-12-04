@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { DateTime, Effect, Layer, Option } from "effect"
 import { TestClock } from "effect/testing"
-import { applyTrayReport } from "../../application/use-case/apply-tray-report"
+import { applyTrayReport, type WrittenSlot } from "../../application/use-case/apply-tray-report"
 import { listSlots } from "../../application/use-case/list-slots"
 import { loadSpool } from "../../application/use-case/load-spool"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/models/filament"
@@ -185,12 +185,12 @@ const makeLive = (filaments: ReadonlyArray<Filament>, spools: ReadonlyArray<Spoo
 	)
 }
 
-const receive = (print: Record<string, unknown>) => {
+const receive = (print: Record<string, unknown>, written: ReadonlyArray<WrittenSlot> = []) => {
 	const event = Option.getOrThrow(
 		decodeReport(JSON.stringify({ print: { command: "push_status", ...print } })),
 	)
 
-	return event._tag === "Reported" && event.ams ? applyTrayReport(event.ams) : Effect.void
+	return event._tag === "Reported" && event.ams ? applyTrayReport(event.ams, written) : Effect.void
 }
 
 type Tray = Record<string, unknown>
@@ -386,6 +386,36 @@ describe("slots from the AMS report", () => {
 			yield* receive(full(petg(0, "FFFFFF")))
 
 			expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+		}).pipe(Effect.provide(makeLive([white, black], [whiteOpen, blackOpen]))),
+	)
+
+	it.effect(
+		"keeps the spool spooled set on the printer when the next report shows its filament",
+		() =>
+			Effect.gen(function* () {
+				const written = [
+					{ slot: SlotName.make("ams1-1"), spoolId: blackOpen.id, filamentId: "P80e8cc0" },
+				]
+
+				yield* receive(full(petg(0, "FFFFFF")))
+				yield* load("ams1-1", blackOpen)
+				yield* receive(full({ ...petg(0, "FFFFFF"), tray_info_idx: "P80e8cc0" }), written)
+
+				expect(yield* slotNamed("ams1-1")).toEqual(manual(blackOpen))
+			}).pipe(Effect.provide(makeLive([white, black], [whiteOpen, blackOpen]))),
+	)
+
+	it.effect("matches again when a written slot reports another filament than spooled set", () =>
+		Effect.gen(function* () {
+			const written = [
+				{ slot: SlotName.make("ams1-1"), spoolId: blackOpen.id, filamentId: "P80e8cc0" },
+			]
+
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-1", blackOpen)
+			yield* receive(full(petg(0, "000000")), written)
+
+			expect(yield* slotNamed("ams1-1")).toEqual(auto(blackOpen))
 		}).pipe(Effect.provide(makeLive([white, black], [whiteOpen, blackOpen]))),
 	)
 

@@ -2,11 +2,16 @@ import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { clearPlate, undoPlateClear } from "../../application/use-case/clear-plate"
 import { getPlateClearance } from "../../application/use-case/get-plate-clearance"
+import { getPlateObjects } from "../../application/use-case/get-plate-objects"
 import { getPrintStart } from "../../application/use-case/get-print-start"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterHistory } from "../../application/use-case/get-printer-history"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
-import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
+import {
+	sendFeedCommand,
+	sendPrinterCommand,
+} from "../../application/use-case/send-printer-command"
+import { skipObjects } from "../../application/use-case/skip-objects"
 import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Api } from "./api"
 import { httpFailure } from "./http-failure"
@@ -27,13 +32,13 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("stopPrint", () =>
 			sendPrinterCommand({ kind: "stop" }).pipe(Effect.mapError(httpFailure)),
 		)
+		.handle("getPlateObjects", () => getPlateObjects.pipe(Effect.mapError(httpFailure)))
+		.handle("skipObjects", ({ payload }) => skipObjects(payload).pipe(Effect.mapError(httpFailure)))
 		.handle("loadSlot", ({ payload }) =>
-			sendPrinterCommand({ kind: "slot-load", slot: payload.slot }).pipe(
-				Effect.mapError(httpFailure),
-			),
+			sendFeedCommand({ kind: "slot-load", slot: payload.slot }).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("unloadSlot", ({ payload }) =>
-			sendPrinterCommand({ kind: "slot-unload", slot: payload.slot }).pipe(
+			sendFeedCommand({ kind: "slot-unload", slot: payload.slot }).pipe(
 				Effect.mapError(httpFailure),
 			),
 		)

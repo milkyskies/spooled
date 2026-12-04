@@ -6,9 +6,10 @@ import {
 	deleteStudioPresets,
 	getPresetBundle,
 	getStudioJob,
+	getStudioSlotWrites,
 	importStudioPresets,
 	listStudioPresets,
-	setStudioSlot,
+	setStudioSlotFrom,
 } from "../../application/use-case/studio-jobs"
 import { getPresetSyncStatus, syncPresetsNow } from "../../application/use-case/sync-studio-presets"
 import { Api } from "./api"
@@ -21,8 +22,9 @@ export const StudioHandlersLive = HttpApiBuilder.group(Api, "studio", (handlers)
 			deleteStudioPresets(payload.names).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("setStudioSlot", ({ payload }) =>
-			setStudioSlot(payload.slot, payload.preset).pipe(Effect.mapError(httpFailure)),
+			setStudioSlotFrom(payload).pipe(Effect.mapError(httpFailure)),
 		)
+		.handle("listStudioSlotWrites", () => getStudioSlotWrites)
 		.handle("getStudioJob", () => getStudioJob)
 		.handle("listStudioPresets", () => listStudioPresets.pipe(Effect.mapError(httpFailure)))
 		.handle("getPresetSyncStatus", () => getPresetSyncStatus)

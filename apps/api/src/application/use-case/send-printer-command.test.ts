@@ -27,6 +27,7 @@ import {
 	feedNotConfirmed,
 	notThrough,
 	notThroughFailure,
+	sendFeedCommand,
 	sendPrinterCommand,
 } from "./send-printer-command"
 
@@ -284,7 +285,7 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* publish(nothingLoaded)
 
-				const sent = yield* sendPrinterCommand({ kind: "slot-load", slot: "A2" })
+				const sent = yield* sendFeedCommand({ kind: "slot-load", slot: "A2" })
 
 				expect(sent.state).toBe("pending")
 				expect(sent.slot).toStrictEqual(Option.some("A2"))
@@ -309,7 +310,7 @@ describe("loading and unloading a slot", () => {
 		withDriver((driver) =>
 			Effect.gen(function* () {
 				yield* publish(idleFeeding([feed("left-nozzle"), feed("right-nozzle", "external")]))
-				yield* sendPrinterCommand({ kind: "slot-unload", slot: "Ext" })
+				yield* sendFeedCommand({ kind: "slot-unload", slot: "Ext" })
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
 				yield* confirmPrinterCommand(nothingLoaded)
 
@@ -322,7 +323,7 @@ describe("loading and unloading a slot", () => {
 		withDriver((driver) =>
 			Effect.gen(function* () {
 				yield* publish(nothingLoaded)
-				yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" })
+				yield* sendFeedCommand({ kind: "slot-load", slot: "A1" })
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
 				yield* TestClock.adjust("4 minutes")
 
@@ -344,7 +345,7 @@ describe("loading and unloading a slot", () => {
 				const old = new PrinterFault({ key: "old", code: "0300-0001", text: Option.none() })
 
 				yield* publish(idleFeeding([feed("left-nozzle"), feed("right-nozzle")], [old]))
-				yield* sendPrinterCommand({ kind: "slot-load", slot: "A3" })
+				yield* sendFeedCommand({ kind: "slot-load", slot: "A3" })
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
 				yield* TestClock.adjust("3 seconds")
 
@@ -372,7 +373,7 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* printing
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error).toMatchObject({ reason: "A print is running" })
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
@@ -385,7 +386,7 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* publish(idleFeeding([feed("left-nozzle", "ams1-1")]))
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error).toMatchObject({ reason: "A1 is already loaded" })
 			}),
@@ -397,13 +398,13 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* publish(idleFeeding([]))
 
-				const unknown = yield* sendPrinterCommand({ kind: "slot-unload", slot: "A1" }).pipe(
+				const unknown = yield* sendFeedCommand({ kind: "slot-unload", slot: "A1" }).pipe(
 					Effect.flip,
 				)
 
 				yield* publish(nothingLoaded)
 
-				const notLoaded = yield* sendPrinterCommand({ kind: "slot-unload", slot: "A1" }).pipe(
+				const notLoaded = yield* sendFeedCommand({ kind: "slot-unload", slot: "A1" }).pipe(
 					Effect.flip,
 				)
 
@@ -420,7 +421,7 @@ describe("loading and unloading a slot", () => {
 				yield* sendPrinterCommand({ kind: "pause" })
 				yield* publish(nothingLoaded)
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error._tag).toBe("PrinterCommandWaiting")
 			}),

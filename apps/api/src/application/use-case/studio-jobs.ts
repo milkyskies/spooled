@@ -1,9 +1,14 @@
 import { DateTime, type Duration, Effect, Option, Result, Schedule } from "effect"
 import { zipSync } from "fflate"
 import { type DriverFailure, driverCrashed, notConfirmed } from "../../domain/models/driver-failure"
+import type { Filament } from "../../domain/models/filament"
 import { PrinterControlNotSetUp } from "../../domain/models/printer-command"
+import { SlotReadBack, SlotReading, SlotWanted } from "../../domain/models/slot-read-back"
+import type { SpoolId } from "../../domain/models/spool"
+import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import {
 	PresetBundleNotFound,
+	type SetStudioSlotInput,
 	StudioJob,
 	type StudioJobKind,
 	StudioJobRefused,
@@ -14,6 +19,7 @@ import {
 import { type StudioSlot, slotNameOf } from "../../domain/models/studio-slot"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { requestPresetSync } from "../../domain/services/preset-sync"
@@ -22,10 +28,20 @@ import {
 	type PresetToCompare,
 	PrinterControl,
 } from "../../domain/services/printer-control"
+import {
+	giveUp,
+	judgeReading,
+	ReadBackVerdict,
+	type SlotWrite,
+} from "../../domain/services/slot-read-back"
 import { studioFilamentsOf } from "../../domain/services/studio-filament"
 import { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
 import { buildPreset, presetFileName } from "../../domain/services/studio-preset-bundle"
+import { TrayReadings } from "../../domain/services/tray-readings"
+import type { WrittenSlot } from "./apply-tray-report"
 import { recordDriverFailure } from "./failure-log"
+import { recordSpoolChoice } from "./load-spool"
+import { readFitted } from "./read-fitted"
 import { runOnDriver } from "./run-on-driver"
 import { commandWindow } from "./send-printer-command"
 
@@ -36,6 +52,9 @@ export const presetsWindow = "90 seconds"
 const spooledIdPrefix = "P"
 
 const reportPoll = "1 second"
+
+// The printer answers a slot change within seconds, so the read-back gives up in the same time as pause and resume.
+export const readBackWindow = commandWindow
 
 const setUpChecked = Effect.gen(function* () {
 	const control = yield* PrinterControl
@@ -76,6 +95,7 @@ export const beginJob = (
 	kind: StudioJobKind,
 	presets: ReadonlyArray<string>,
 	slot: Option.Option<StudioSlot>,
+	readBack: Option.Option<SlotReadBack> = Option.none(),
 ) =>
 	Effect.gen(function* () {
 		const jobs = yield* StudioJobs
@@ -86,6 +106,7 @@ export const beginJob = (
 			state: "pending",
 			presets,
 			slot,
+			readBack,
 			error: Option.none(),
 			requestedAt: yield* DateTime.nowAsDate,
 			settledAt: Option.none(),
@@ -210,39 +231,157 @@ export const deleteStudioPresets = (names: readonly [string, ...Array<string>]) 
 		return job
 	}).pipe(Effect.withSpan("deleteStudioPresets"))
 
-// The filament id the printer reports for a slot set to the preset: spooled's own studio id, or the id of a preset Studio holds.
-const filamentIdOf = (preset: string) =>
+// What the slot must report for a preset spooled lists: its studio id, material and spooled's nozzle range.
+const wantedOfFilament = (filament: Filament) =>
+	new SlotWanted({
+		filamentId: filament.studioId,
+		material: Option.some(filament.material),
+		nozzleMinC: Option.map(filament.limits, ({ nozzleMinC }) => nozzleMinC),
+		nozzleMaxC: Option.map(filament.limits, ({ nozzleMaxC }) => nozzleMaxC),
+	})
+
+type Resolved = {
+	readonly preset: string
+	readonly wanted: SlotWanted
+	readonly spoolId: Option.Option<SpoolId>
+}
+
+// Studio sends the printer the preset's own filament id as tray_info_idx: spooled's studio id for a preset it lists, or the id Studio gave a preset the owner saved by hand.
+const presetTarget = (preset: string) =>
 	Effect.gen(function* () {
 		const control = yield* PrinterControl
-		const { entries } = yield* listedFilaments
+		const { all, entries } = yield* listedFilaments
 		const listed = entries.find((entry) => entry.name === preset)
+		const filament = all.find((each) => each.key === listed?.filamentKey)
 
-		if (listed !== undefined) return Option.some<string>(listed.studioId)
+		if (filament !== undefined)
+			return { preset, wanted: wantedOfFilament(filament), spoolId: Option.none() }
 
 		const held = yield* control.heldPresets.pipe(
 			Effect.catchTag("DriverFailed", () => Effect.succeed([])),
 		)
-
-		return Option.flatMap(
+		const filamentId = Option.flatMap(
 			Option.fromNullishOr(held.find((each) => each.name === preset)),
 			(found) => found.filamentId,
 		)
+
+		if (Option.isNone(filamentId))
+			return yield* refused(
+				`Neither spooled nor Studio knows a preset named ${preset}, so the printer's report could never confirm it`,
+			)
+
+		const wanted = new SlotWanted({
+			filamentId: filamentId.value,
+			material: Option.none(),
+			nozzleMinC: Option.none(),
+			nozzleMaxC: Option.none(),
+		})
+
+		return { preset, wanted, spoolId: Option.none() } satisfies Resolved
 	})
 
-const reportShowsSlot = (slot: StudioSlot, filamentId: string) =>
-	PrinterSlotRepository.use((slots) => slots.findAll()).pipe(
-		Effect.map((all) =>
-			all.some(
-				(each) =>
-					each.slot === slotNameOf(slot) && Option.contains(each.reportedPresetId, filamentId),
+const fittedDiameters = readFitted.pipe(
+	Effect.map(({ leftNozzle, rightNozzle }) =>
+		[leftNozzle, rightNozzle].flatMap(({ nozzle }) =>
+			Option.toArray(Option.map(nozzle, ({ diameterMm }) => diameterMm)),
+		),
+	),
+)
+
+// The spool's preset as Studio shows it: the filament's only studio filament, or the one for the nozzle size fitted now.
+const spoolTarget = (spoolId: SpoolId) =>
+	Effect.gen(function* () {
+		const spool = yield* SpoolRepository.use((spools) => spools.findById(spoolId))
+
+		if (Option.isNone(spool)) return yield* new SpoolNotFound({ id: spoolId })
+
+		const filament = Option.fromNullishOr(
+			(yield* FilamentRepository.use((filaments) => filaments.findAll())).find(
+				(each) => each.id === spool.value.filamentId,
 			),
+		)
+
+		if (Option.isNone(filament)) return yield* refused("spooled has no filament for this spool")
+
+		const entries = studioFilamentsOf(filament.value)
+
+		if (entries.length === 0)
+			return yield* refused(
+				`${filament.value.name} has no Studio preset in spooled; give it a nozzle setting first`,
+			)
+
+		const diameters = entries.length === 1 ? [] : yield* fittedDiameters
+		const fitting =
+			entries.length === 1
+				? entries
+				: entries.filter((entry) => diameters.includes(entry.diameterMm))
+		const names = [...new Set(fitting.map((entry) => entry.name))]
+		const preset = names[0]
+
+		if (names.length !== 1 || preset === undefined)
+			return yield* refused(
+				`${filament.value.name} has presets for more than one nozzle size (${entries.map((entry) => entry.name).join(", ")}), and the fitted nozzles do not pick one; name the preset instead`,
+			)
+
+		return {
+			preset,
+			wanted: wantedOfFilament(filament.value),
+			spoolId: Option.some(spoolId),
+		} satisfies Resolved
+	})
+
+// What the slot reported before the write: the latest report since the server started, or else the values stored with the slot.
+const readingBefore = (slot: StudioSlot) =>
+	Effect.gen(function* () {
+		const readings = yield* TrayReadings
+		const latest = yield* readings.latest(slotNameOf(slot))
+
+		if (Option.isSome(latest)) return latest
+
+		const stored = (yield* PrinterSlotRepository.use((slots) => slots.findAll())).find(
+			(each) => each.slot === slotNameOf(slot),
+		)
+
+		return Option.flatMap(Option.fromNullishOr(stored), (found) =>
+			Option.map(
+				found.reportedAt,
+				(at) =>
+					new SlotReading({
+						material: found.reportedMaterial,
+						colourHex: found.reportedColourHex,
+						filamentId: found.reportedPresetId,
+						nozzleMinC: Option.none(),
+						nozzleMaxC: Option.none(),
+						at,
+					}),
+			),
+		)
+	})
+
+// A tray with no spool reports no material at all; a spool nobody named reports a blank one.
+const holdsNoSpool = (slot: StudioSlot, before: Option.Option<SlotReading>) =>
+	slot !== "Ext" && Option.exists(before, ({ material }) => Option.isNone(material))
+
+const noteReported = (id: string, reading: SlotReading) =>
+	StudioJobs.use((jobs) =>
+		jobs.settle(
+			id,
+			(pending) =>
+				new StudioJob({
+					...pending,
+					readBack: Option.map(
+						pending.readBack,
+						(readBack) => new SlotReadBack({ ...readBack, reported: Option.some(reading) }),
+					),
+				}),
 		),
 	)
 
-// Only the printer's AMS report proves the slot changed: Studio closing its popup says nothing about whether the printer took the setting.
-const settleSlot = (job: StudioJob, slot: StudioSlot, preset: string, filamentId: string) =>
+// Only the printer's own report of the slot proves the write, as with pause and resume: Studio closing its popup says nothing about what the printer stored. Reports count from the moment the write began, and the window starts when Studio closed the popup.
+const followSlot = (job: StudioJob, write: SlotWrite) =>
 	Effect.gen(function* () {
-		const command: DriverCommand = { kind: "slot-set", slot, preset }
+		const readings = yield* TrayReadings
+		const command: DriverCommand = { kind: "slot-set", slot: write.slot, preset: write.preset }
 		const reached = yield* runOnDriver(command).pipe(Effect.timeoutOption(presetsWindow))
 
 		if (Option.isNone(reached))
@@ -259,54 +398,129 @@ const settleSlot = (job: StudioJob, slot: StudioSlot, preset: string, filamentId
 		if (reached.value._tag === "Failed")
 			return yield* failJob(job.id, command, reached.value.failure)
 
-		const shown = yield* reportShowsSlot(slot, filamentId).pipe(
-			Effect.repeat({ schedule: Schedule.spaced(reportPoll), until: (seen) => seen }),
-			Effect.timeoutOption(commandWindow),
+		const sinceWrite = readings
+			.latest(slotNameOf(write.slot))
+			.pipe(Effect.map(Option.filter(({ at }) => at.getTime() >= job.requestedAt.getTime())))
+		const judged = sinceWrite.pipe(
+			Effect.tap(
+				Option.match({
+					onNone: () => Effect.void,
+					onSome: (reading) => noteReported(job.id, reading),
+				}),
+			),
+			Effect.map(
+				Option.match({
+					onNone: () => ReadBackVerdict.Waiting(),
+					onSome: (reading) => judgeReading(write, reading),
+				}),
+			),
+		)
+		const verdict = yield* judged.pipe(
+			Effect.repeat({
+				schedule: Schedule.spaced(reportPoll),
+				until: (each) => each._tag !== "Waiting",
+			}),
+			Effect.timeoutOption(readBackWindow),
 		)
 
-		if (Option.isNone(shown))
-			return yield* failJob(
-				job.id,
-				command,
-				notConfirmed(
-					`The printer did not report ${slot} as ${preset}`,
-					"safe",
-					"Look at the slot on the printer's screen; if it still shows the old filament, try again",
-				).failure,
-			)
+		if (Option.isNone(verdict) || verdict.value._tag === "Waiting")
+			return yield* failJob(job.id, command, giveUp(write, yield* sinceWrite))
+
+		if (verdict.value._tag === "Failed")
+			return yield* failJob(job.id, command, verdict.value.failure)
 
 		yield* settleJob(job.id, Option.none())
 	}).pipe(
 		Effect.catchTag("DriverFailed", ({ failure }) =>
-			failJob(job.id, { kind: "slot-set", slot, preset }, failure),
-		),
-		Effect.catchTag("DbError", (error) =>
-			failJob(
-				job.id,
-				{ kind: "slot-set", slot, preset },
-				driverCrashed("spooled could not read the printer's slots", { cause: String(error) })
-					.failure,
-			),
+			failJob(job.id, { kind: "slot-set", slot: write.slot, preset: write.preset }, failure),
 		),
 	)
 
-export const setStudioSlot = (slot: StudioSlot, preset: string) =>
+export type SlotTarget =
+	| { readonly kind: "preset"; readonly preset: string }
+	| { readonly kind: "spool"; readonly spoolId: SpoolId }
+
+const resolveTarget = (target: SlotTarget) => {
+	switch (target.kind) {
+		case "preset":
+			return presetTarget(target.preset)
+		case "spool":
+			return spoolTarget(target.spoolId)
+		default: {
+			const _exhaustive: never = target
+
+			return _exhaustive
+		}
+	}
+}
+
+// Sets a slot's filament through Studio and reads it back from the printer. A spool named for the slot is also recorded as the slot's manual choice, so spooled, Studio and the printer agree.
+export const setStudioSlot = (slot: StudioSlot, target: SlotTarget) =>
 	Effect.gen(function* () {
 		yield* setUpChecked
 
-		const filamentId = yield* filamentIdOf(preset)
+		const resolved: Resolved = yield* resolveTarget(target)
+		const before = yield* readingBefore(slot)
 
-		if (Option.isNone(filamentId))
-			return yield* refused(
-				`Neither spooled nor Studio knows a preset named ${preset}, so the printer's report could never confirm it`,
-			)
+		if (holdsNoSpool(slot, before))
+			return yield* refused(`${slot} holds no spool, so there is nothing to name on the printer`)
 
-		const job = yield* beginJob("slot-set", [preset], Option.some(slot))
+		if (Option.isSome(resolved.spoolId))
+			yield* recordSpoolChoice(slotNameOf(slot), resolved.spoolId.value)
 
-		yield* Effect.forkDetach(settleSlot(job, slot, preset, filamentId.value))
+		const readBack = new SlotReadBack({
+			spoolId: resolved.spoolId,
+			wanted: resolved.wanted,
+			before,
+			reported: Option.none(),
+		})
+		const job = yield* beginJob(
+			"slot-set",
+			[resolved.preset],
+			Option.some(slot),
+			Option.some(readBack),
+		)
+
+		yield* Effect.forkDetach(
+			followSlot(job, { slot, preset: resolved.preset, wanted: resolved.wanted, before }),
+		)
 
 		return job
 	}).pipe(Effect.withSpan("setStudioSlot"))
+
+export const setStudioSlotFrom = ({ slot, preset, spoolId }: SetStudioSlotInput) => {
+	if (preset !== undefined && spoolId === undefined)
+		return setStudioSlot(slot, { kind: "preset", preset })
+
+	if (spoolId !== undefined && preset === undefined)
+		return setStudioSlot(slot, { kind: "spool", spoolId })
+
+	return Effect.fail(refused("Name either a preset or a spool for the slot, not both"))
+}
+
+// The slots whose latest write named a spool and has not failed, for the tray report to keep the owner's choice.
+export const writtenSlots = StudioJobs.use((jobs) => jobs.slotWrites).pipe(
+	Effect.map((writes) =>
+		writes.flatMap((job): ReadonlyArray<WrittenSlot> => {
+			if (job.state === "failed") return []
+
+			return Option.toArray(
+				Option.all({ slot: job.slot, readBack: job.readBack }).pipe(
+					Option.flatMap(({ slot, readBack }) =>
+						Option.map(readBack.spoolId, (spoolId) => ({
+							slot: slotNameOf(slot),
+							spoolId,
+							filamentId: readBack.wanted.filamentId,
+						})),
+					),
+				),
+			)
+		}),
+	),
+)
+
+// How the latest write to each slot ended since the server started.
+export const getStudioSlotWrites = StudioJobs.use((jobs) => jobs.slotWrites)
 
 export const getStudioJob = StudioJobs.use((jobs) => jobs.latest)
 

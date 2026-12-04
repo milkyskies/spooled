@@ -264,6 +264,7 @@ describe("syncing Studio's presets", () => {
 						state: "pending",
 						presets: [listedName],
 						slot: Option.some("A2"),
+						readBack: Option.none(),
 						error: Option.none(),
 						requestedAt: new Date(0),
 						settledAt: Option.none(),

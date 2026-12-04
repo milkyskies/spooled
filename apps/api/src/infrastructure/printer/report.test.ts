@@ -26,6 +26,18 @@ describe("decodeReport", () => {
 			Option.some(expect.not.objectContaining({ hms: expect.anything() })),
 		)
 	})
+
+	it("reads the objects the printer skipped, as the ids Studio's s_obj list carries", () => {
+		expect(reported({ s_obj: [75, "103"] })).toEqual(
+			Option.some(expect.objectContaining({ skippedObjects: [75, 103] })),
+		)
+		expect(reported({ s_obj: [] })).toEqual(
+			Option.some(expect.objectContaining({ skippedObjects: [] })),
+		)
+		expect(reported({})).toEqual(
+			Option.some(expect.not.objectContaining({ skippedObjects: expect.anything() })),
+		)
+	})
 })
 
 describe("decodeReport for the extruders", () => {

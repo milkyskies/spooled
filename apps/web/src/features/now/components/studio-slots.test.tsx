@@ -16,6 +16,11 @@ const black = "PETG black @BBL X2D 0.4 nozzle"
 
 let api: FakeStudioApi
 
+const fail = (): never => {
+	// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
+	throw new Error("No job")
+}
+
 beforeEach(() => {
 	api = new FakeStudioApi()
 	api.studioFilaments = ["PLA white @BBL X2D 0.4 nozzle", black]
@@ -106,6 +111,42 @@ describe("Set filament", () => {
 
 		await waitFor(() => expect(api.posted("/api/studio/slots")).toHaveLength(2))
 		expect(api.posted("/api/studio/slots")[1]?.body).toEqual({ slot: "A2", preset: black })
+	})
+
+	it("says the colour came back as 000000 with the fix, and no Retry", async () => {
+		const view = await setA2ToBlack()
+
+		await screen.findByRole("button", { name: "Setting A2…" })
+		api.settle({
+			failure: {
+				kind: "SlotColourLost",
+				message: `A2 took ${black}, but its colour came back as 000000`,
+				retry: "after-fix",
+				fix: "Set A2's colour on the printer's screen or in Studio's AMS Materials Setting",
+			},
+		})
+		await view.poll()
+
+		expect(
+			await screen.findByText(`A2 took ${black}, but its colour came back as 000000`),
+		).toBeDefined()
+		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()
+	})
+
+	it("keeps showing how A2's write ended after another Studio job", async () => {
+		const view = await setA2ToBlack()
+
+		await screen.findByRole("button", { name: "Setting A2…" })
+		api.settle({
+			failure: { kind: "SlotUnchanged", message: "The printer kept PLA in A2", retry: "safe" },
+		})
+		await view.poll()
+		await screen.findByText("The printer kept PLA in A2")
+
+		api.job = { ...(api.job ?? fail()), id: "import", kind: "presets-import", slot: null }
+		await view.poll()
+
+		expect(await screen.findByText("The printer kept PLA in A2")).toBeDefined()
 	})
 
 	it("shows the fix and no Retry when the printer refused", async () => {

@@ -60,6 +60,8 @@ export type StudioButtonState =
 export interface StudioSnapshot {
 	readonly connection: StudioConnection | undefined
 	readonly job: StudioJob | null | undefined
+	// The latest write of each slot, which a later import does not hide.
+	readonly slotWrites: ReadonlyArray<StudioJob> | undefined
 	// The order the app is sending right now, before the server answers with its job.
 	readonly sending: StudioOrder | undefined
 	// The order the server refused last, with its words.
@@ -68,9 +70,22 @@ export interface StudioSnapshot {
 
 const sameTarget = (a: StudioTarget, b: StudioTarget) => targetKey(a) === targetKey(b)
 
+// The job whose outcome a button shows: a slot's own latest write, or the latest job when the button asked for it.
+export const jobOf = (target: StudioTarget, snapshot: StudioSnapshot): StudioJob | undefined => {
+	const { job, slotWrites } = snapshot
+	const latest = job != null && isJobOf(job, target) ? job : undefined
+
+	if (target.kind !== "slot-set") return latest
+
+	if (latest?.state === "pending") return latest
+
+	return slotWrites?.find((write) => write.slot === target.slot) ?? latest
+}
+
 // The server runs one Studio job at a time, so every button waits while any job runs, and only the button that asked shows the job's outcome.
 export const buttonState = (target: StudioTarget, snapshot: StudioSnapshot): StudioButtonState => {
 	const { connection, job, sending, refusal } = snapshot
+	const own = jobOf(target, snapshot)
 
 	if (connection?.kind === "not-connected") return { kind: "hidden" }
 
@@ -78,13 +93,13 @@ export const buttonState = (target: StudioTarget, snapshot: StudioSnapshot): Stu
 
 	const busy = sending !== undefined || job?.state === "pending"
 
-	if (job != null && isJobOf(job, target)) {
-		if (job.state === "pending") return { kind: "pending" }
+	if (own !== undefined) {
+		if (own.state === "pending") return { kind: "pending" }
 
-		if (job.state === "confirmed" && !busy) return { kind: "done", words: doneWords(job) }
+		if (own.state === "confirmed" && !busy) return { kind: "done", words: doneWords(own) }
 
-		if (job.error !== undefined && !busy)
-			return { kind: "failed", failure: job.error, retry: canRetry(job.error) }
+		if (own.error !== undefined && !busy)
+			return { kind: "failed", failure: own.error, retry: canRetry(own.error) }
 	}
 
 	if (refusal !== undefined && sameTarget(refusal.order, target) && !busy)

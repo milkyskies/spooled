@@ -8,6 +8,7 @@ import {
 	printerLoadSlot,
 	printerPausePrint,
 	printerResumePrint,
+	printerSkipObjects,
 	printerStopPrint,
 	printerUnloadSlot,
 } from "@/services/api/_generated/spooled"
@@ -21,6 +22,11 @@ const call = (order: PrinterOrder) => {
 			return printerResumePrint()
 		case "stop":
 			return printerStopPrint()
+		case "skip-objects": {
+			const [first, ...rest] = order.objectIds
+
+			return printerSkipObjects({ objectIds: [first, ...rest] })
+		}
 		case "slot-load":
 			return printerLoadSlot({ slot: order.slot })
 		case "slot-unload":
@@ -37,5 +43,5 @@ export const sendPrinterCommand = async (order: PrinterOrder): Promise<PrinterCo
 
 export const useSendPrinterCommand = createMutationHook<PrinterCommand, PrinterOrder>({
 	mutationFn: sendPrinterCommand,
-	invalidateKeys: () => [printerKeys.control(), printerKeys.status()],
+	invalidateKeys: () => [printerKeys.control(), printerKeys.status(), printerKeys.objects()],
 })

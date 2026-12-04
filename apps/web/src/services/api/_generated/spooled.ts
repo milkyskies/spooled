@@ -668,6 +668,10 @@ export const DriverFailureKind = {
   PermissionMissing: 'PermissionMissing',
   DriverUnreachable: 'DriverUnreachable',
   SlotsDiffer: 'SlotsDiffer',
+  SlotUnchanged: 'SlotUnchanged',
+  SlotWrongFilament: 'SlotWrongFilament',
+  SlotColourLost: 'SlotColourLost',
+  SlotTemperaturesDiffer: 'SlotTemperaturesDiffer',
 } as const;
 
 /**
@@ -758,6 +762,30 @@ export const StudioJobEncodedSlot = {
   Ext: 'Ext',
 } as const;
 
+export interface SlotWantedEncoded {
+  /** The preset's filament id, which Studio sends to the printer as tray_info_idx. */
+  filamentId: string;
+  material: string | null;
+  nozzleMinC: number | null;
+  nozzleMaxC: number | null;
+}
+
+export interface SlotReadingEncoded {
+  material: string | null;
+  colourHex: string | null;
+  filamentId: string | null;
+  nozzleMinC: number | null;
+  nozzleMaxC: number | null;
+  at: string;
+}
+
+export interface SlotReadBackEncoded {
+  spoolId: string | null;
+  wanted: SlotWantedEncoded;
+  before: SlotReadingEncoded | null;
+  reported: SlotReadingEncoded | null;
+}
+
 export interface StudioJobEncoded {
   id: string;
   kind: StudioJobEncodedKind;
@@ -765,6 +793,7 @@ export interface StudioJobEncoded {
   /** The presets the job imports, deletes, or sets the slot to, by the name Studio shows. */
   presets: string[];
   slot: StudioJobEncodedSlot;
+  readBack: SlotReadBackEncoded | null;
   error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
@@ -834,6 +863,7 @@ export const PrinterCommandEncodedKind = {
   pause: 'pause',
   resume: 'resume',
   stop: 'stop',
+  'skip-objects': 'skip-objects',
   'slot-load': 'slot-load',
   'slot-unload': 'slot-unload',
 } as const;
@@ -861,11 +891,44 @@ export const PrinterCommandEncodedState = {
 export interface PrinterCommandEncoded {
   id: string;
   kind: PrinterCommandEncodedKind;
+  /**
+     * For skip-objects, the objects to skip, by the id the plate's object list gives them. Empty for the other kinds.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: number[];
   slot: PrinterCommandEncodedSlot;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
+}
+
+export type PlateObjectsEncodedObjectsItem = {
+  /**
+     * The object's identify_id in the sliced file. The printer's skip command and its list of skipped objects use the same number.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  id: number;
+  /** The name Studio gave the object. Copies of one part share a name. */
+  name: string;
+  /** True once the printer reports the object skipped. */
+  skipped: boolean;
+};
+
+export interface PlateObjectsEncoded {
+  /** The printing plate's name. */
+  plate: string;
+  /**
+     * The plate's number in its sliced file, counted from 1.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  plateNumber: number;
+  /** Every object of the plate, in the sliced file's order. */
+  objects: PlateObjectsEncodedObjectsItem[];
+  picture: string | null;
 }
 
 export interface PrinterControlStatusEncoded {
@@ -1074,6 +1137,13 @@ export interface LivePrinterStatus {
   updatedAt: string | null;
   faults: PrinterFaultEncoded[];
   amsUnits: AmsUnitReadingEncoded[];
+  plateNumber: number | null;
+  /**
+     * The objects the printer has skipped in the running print, by the id the sliced file gives them. Empty when it skipped none.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  skippedObjects: number[];
   stage: string | null;
   nozzle: LivePrinterStatusNozzle;
   bed: LivePrinterStatusBed;
@@ -7410,6 +7480,16 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
+export type PrinterSkipObjectsBody = {
+  /**
+     * The objects to skip, by the id GetPlateObjects gives them. A skip cannot be undone.
+     * @minItems 1
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: [number, ...number[]];
+};
+
 export type PrinterLoadSlotBodySlot = typeof PrinterLoadSlotBodySlot[keyof typeof PrinterLoadSlotBodySlot];
 
 
@@ -7468,7 +7548,13 @@ export const StudioSetStudioSlotBodySlot = {
 
 export type StudioSetStudioSlotBody = {
   slot: StudioSetStudioSlotBodySlot;
-  preset: string;
+  /** The filament preset's name as Studio shows it. Give this or spoolId. */
+  preset?: string;
+  /**
+     * A spool from the spool list. spooled sets the slot to the spool's preset for the fitted nozzle size and records the spool in the slot. Give this or preset.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  spoolId?: string;
 };
 
 export type StudioListFailuresParams = {
@@ -10623,6 +10709,48 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
 
 
 
+export const getPrinterGetPlateObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/objects`
+}
+
+export const printerGetPlateObjects = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateObjectsEncoded> => {
+
+  return apiFetch<PlateObjectsEncoded>(getPrinterGetPlateObjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPrinterSkipObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/control/skip`
+}
+
+export const printerSkipObjects = async (printerSkipObjectsBody: PrinterSkipObjectsBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSkipObjectsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSkipObjectsBody)
+  }
+);}
+
+
+
 export const getPrinterLoadSlotUrl = () => {
 
 
@@ -10858,6 +10986,27 @@ export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStud
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(studioSetStudioSlotBody)
+  }
+);}
+
+
+
+export const getStudioListStudioSlotWritesUrl = () => {
+
+
+
+
+  return `/api/studio/slots`
+}
+
+export const studioListStudioSlotWrites = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded[]> => {
+
+  return apiFetch<StudioJobEncoded[]>(getStudioListStudioSlotWritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

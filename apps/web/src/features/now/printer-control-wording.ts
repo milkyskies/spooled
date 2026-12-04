@@ -12,6 +12,8 @@ export const pendingWords = (command: PrinterCommand): string => {
 			return "Resuming…"
 		case "stop":
 			return "Stopping…"
+		case "skip-objects":
+			return "Skipping…"
 		case "slot-load":
 			return command.slot === undefined ? "Loading…" : `Loading ${slotWords(command.slot)}…`
 		case "slot-unload":
@@ -32,6 +34,9 @@ export const printButtons = (state: PrinterState): ReadonlyArray<"pause" | "resu
 	return []
 }
 
+// Studio offers a skip while a print runs, and the printer takes one while paused too.
+export const canSkip = (state: PrinterState) => state === "printing" || state === "paused"
+
 export const pendingCommand = (control: PrinterControl | undefined) =>
 	control?.command?.state === "pending" ? control.command : undefined
 
@@ -41,7 +46,10 @@ export const failedCommand = (control: PrinterControl | undefined, state: Printe
 
 	if (command?.state !== "failed") return undefined
 
-	const offered: ReadonlyArray<PrinterCommandKind> = printButtons(state)
+	const offered: ReadonlyArray<PrinterCommandKind> = [
+		...printButtons(state),
+		...(canSkip(state) ? ["skip-objects" as const] : []),
+	]
 
 	return offered.includes(command.kind) ? command : undefined
 }

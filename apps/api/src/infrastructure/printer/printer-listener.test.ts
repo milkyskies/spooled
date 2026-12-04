@@ -98,6 +98,8 @@ import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printe
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { productCost } from "../../domain/services/product-cost"
+import { StudioJobsLive } from "../../domain/services/studio-jobs"
+import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import recordedFitted from "./fixtures/x2d-fitted.json"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
@@ -391,6 +393,8 @@ const makeTestLive = (
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
 		PrinterCommandsLive,
+		StudioJobsLive,
+		TrayReadingsLive,
 		PrintStartsLive,
 		Layer.unwrap(makePlateClearance.pipe(Effect.map(({ live }) => live))),
 		Layer.succeed(PrinterFiles, {
