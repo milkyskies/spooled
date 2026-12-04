@@ -307,7 +307,15 @@ export const zoomRegions = (
 		},
 	})
 
-export type ScreenSlot = { readonly at: Point; readonly material: string }
+// pencil is where Studio draws the pencil that opens Materials Setting, under the material's name. An empty slot draws none.
+export type ScreenSlot = {
+	readonly at: Point
+	readonly material: string
+	readonly pencil: Option.Option<Point>
+}
+
+// The pencil's centre sits this many pixels below the centre of the material's name, at scale 1, as measured on A2, A3 and Ext on ceres on 2026-12-04.
+export const pencilBelowMaterial = 21
 
 const slotNames: ReadonlyArray<SlotName> = SlotName.literals
 
@@ -365,7 +373,16 @@ export const findSlotsOnScreen = (
 
 			if (box === undefined || found.has(slot)) continue
 
-			found.set(slot, { at: toClickSpace(centreOf(box)), material: box.text.trim() })
+			const material = box.text.trim()
+			const centre = centreOf(box)
+
+			found.set(slot, {
+				at: toClickSpace(centre),
+				material,
+				pencil: isEmptySlot(material)
+					? Option.none()
+					: Option.some(toClickSpace({ x: centre.x, y: centre.y + pencilBelowMaterial })),
+			})
 		}
 	}
 

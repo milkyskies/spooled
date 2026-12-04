@@ -4,7 +4,7 @@ import type { SlotName } from "../../domain/models/command"
 import type { StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
-import { findSlotsOnScreen } from "../../domain/services/screen-text"
+import { findSlotsOnScreen, type Point } from "../../domain/services/screen-text"
 import { StudioBackend } from "../../domain/services/studio-backend"
 import { readDevicePage, readElements } from "./open-device-page"
 import { findWindow } from "./studio-steps"
@@ -31,6 +31,8 @@ export type Slot = {
 	readonly button: Option.Option<string>
 	// What the slot's box shows, read from the screen on Linux. The Mac's tree titles an empty slot and a slot it has not read alike, so there it is none.
 	readonly material: Option.Option<string>
+	// Where Studio paints the slot's pencil, read from the screen on Linux. On the Mac the pencil is placed from the button's frame, so there it is none.
+	readonly pencil: Option.Option<Point>
 }
 
 export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
@@ -46,6 +48,7 @@ export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
 						),
 						button: Option.some(button.title),
 						material: Option.none(),
+						pencil: Option.none(),
 					}),
 				),
 			)
@@ -60,6 +63,7 @@ export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
 					),
 					button: Option.none(),
 					material: Option.some(box.material),
+					pencil: box.pencil,
 				}),
 			),
 		)

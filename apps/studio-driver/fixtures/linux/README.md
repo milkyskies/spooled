@@ -13,4 +13,6 @@ Taken 2026-12-04 before sign-in, with `linux/tools/atspi-dump.py` and `xwd -id` 
 - `device-idle-slash.png`: the page at 1198x773 where RapidOCR read the left nozzle row as `25  / /0`, the case that made `temperatures` read `missing`.
 - `presets-manager-filament.*`: File > Batch Preset Management on its Filament presets tab, opened by clicking the menu item, with a throwaway preset "spooled probe delete me" loaded from files (removed afterwards). The row checkboxes are unnamed `toggle button` nodes, each followed by a `label` that carries the preset's name; a ticked box has the state `checked`. Delete is a panel whose description is its disabled tooltip.
 
+- `device-slot-set-a2.*`: the main window at 1918x1050 on 2026-12-04 at 17:21, black PETG in A2 (selected) and white PETG in A3, saved as evidence of the first two live slot-sets on A2 (the driver's and spooled's web). Clicking A2's box only selected it; Materials Setting opens from the pencil, painted 21 px below the centre of the material's name. The `.ocr.json` is the union of the scale 1 read and the 2x crops.
+
 Still to take: the Device page while printing.

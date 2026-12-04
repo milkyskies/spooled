@@ -6,6 +6,7 @@ import type { Failure } from "../../domain/models/failure"
 import type { FilamentPreset } from "../../domain/services/preset-files"
 import { findSlotsOnScreen } from "../../domain/services/screen-text"
 import {
+	deviceA2BlackShot,
 	deviceAllEmptyShot,
 	deviceIdleTree,
 	deviceIdleWideShot,
@@ -265,17 +266,47 @@ describe("a slot-set command on Linux", () => {
 	)
 
 	it.live("clicks the box of a slot that holds a spool, never its name", () => {
-		const studio = linuxStudio()
-		const at = Option.getOrThrow(
+		const studio = linuxStudio({ pencilOpens: false })
+		const a2 = Option.getOrThrow(
 			Option.fromNullishOr(findSlotsOnScreen(deviceIdleWideShot.lines).get("A2")),
-		).at
+		)
+		const pencil = Option.getOrThrow(a2.pencil)
 
 		return Effect.gen(function* () {
 			const status = yield* run(studio, setA2)
 
 			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing" })
-			expect(studio.clicks).toEqual([{ windowId: mainWindowId, x: at.x, y: at.y }])
+			expect(studio.clicks).toEqual([
+				{ windowId: mainWindowId, x: a2.at.x, y: a2.at.y },
+				{ windowId: mainWindowId, x: pencil.x, y: pencil.y },
+			])
 			expect(studio.presses).toEqual([])
 		})
 	})
+
+	it.live(
+		"clicks A2's pencil when its box only selects it, as on ceres at 17:21 on 2026-12-04, and confirms the preset A2 holds",
+		() => {
+			const studio = linuxStudio({
+				mainShot: deviceA2BlackShot,
+				slotFilaments: new Map([["A2", aliasOf(black)]]),
+			})
+			const a2 = Option.getOrThrow(
+				Option.fromNullishOr(findSlotsOnScreen(deviceA2BlackShot.lines).get("A2")),
+			)
+			const pencil = Option.getOrThrow(a2.pencil)
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, setA2)
+
+				expect(status.state).toBe("sent")
+				expect(studio.clicks.slice(0, 2)).toEqual([
+					{ windowId: mainWindowId, x: a2.at.x, y: a2.at.y },
+					{ windowId: mainWindowId, x: pencil.x, y: pencil.y },
+				])
+				expect(studio.slotsSent).toEqual([{ slot: "A2", filament: aliasOf(black) }])
+				expect(Option.isNone(studio.setting)).toBe(true)
+			})
+		},
+	)
 })
