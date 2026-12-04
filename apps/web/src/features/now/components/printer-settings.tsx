@@ -171,11 +171,17 @@ interface HeaterControlProps {
 
 function HeaterControl(props: HeaterControlProps) {
 	const [target, setTarget] = useState("")
+	const [asking, setAsking] = useState(false)
 	const maximum = printerMaximumC[props.name]
 	const wanted = Number(target)
 	const valid = target !== "" && Number.isInteger(wanted) && wanted >= 0 && wanted <= maximum
 	const label = heaterWords[props.name]
 	const heating = props.heater.target !== undefined && props.heater.target > 0
+
+	const heat = () => {
+		setAsking(false)
+		props.send({ kind: "temperature", heater: props.name, targetC: wanted })
+	}
 
 	return (
 		<li className="flex flex-col gap-1 text-sm">
@@ -190,13 +196,16 @@ function HeaterControl(props: HeaterControlProps) {
 					inputMode="numeric"
 					placeholder="°C"
 					value={target}
-					onChange={(event) => setTarget(event.currentTarget.value)}
+					onChange={(event) => {
+						setAsking(false)
+						setTarget(event.currentTarget.value)
+					}}
 				/>
 				<Button
 					size="sm"
 					variant="outline"
 					disabled={props.disabled || !valid}
-					onClick={() => props.send({ kind: "temperature", heater: props.name, targetC: wanted })}
+					onClick={() => (wanted === 0 ? heat() : setAsking(true))}
 				>
 					Heat
 				</Button>
@@ -215,6 +224,25 @@ function HeaterControl(props: HeaterControlProps) {
 				<p className="text-xs text-late">
 					The {label.toLowerCase()} goes up to {maximum} °C on this printer.
 				</p>
+			)}
+			{asking && valid && (
+				<div
+					role="alertdialog"
+					aria-label={`Heat the ${label.toLowerCase()}`}
+					className="flex flex-col gap-2"
+				>
+					<p>
+						The {label.toLowerCase()} heats to {wanted} °C and stays hot until someone turns it off.
+					</p>
+					<div className="flex gap-2">
+						<Button size="sm" onClick={() => setAsking(false)}>
+							Keep it cold
+						</Button>
+						<Button size="sm" variant="outline" disabled={props.disabled} onClick={heat}>
+							Heat to {wanted} °C
+						</Button>
+					</div>
+				</div>
 			)}
 		</li>
 	)

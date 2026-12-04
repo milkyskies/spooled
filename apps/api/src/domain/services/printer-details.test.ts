@@ -52,7 +52,11 @@ describe("the details of a report", () => {
 		expect(details).toMatchObject({
 			speed: Option.some("ludicrous"),
 			lightOn: Option.some(true),
-			leftNozzle: Option.some({ current: 180, target: Option.some(210), slot: Option.some("amsht1-1") }),
+			leftNozzle: Option.some({
+				current: 180,
+				target: Option.some(210),
+				slot: Option.some("amsht1-1"),
+			}),
 			rightNozzle: Option.some({ current: 25, target: Option.some(0), slot: Option.none() }),
 		})
 	})

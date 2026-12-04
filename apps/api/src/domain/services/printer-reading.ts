@@ -7,13 +7,13 @@ import {
 	PrinterReading,
 	type PrinterState,
 } from "../models/live-printer-status"
-import type { ReportedNozzle, PrinterStatus } from "../models/printer-report"
+import type { PrinterStatus, ReportedNozzle } from "../models/printer-report"
 import { type FanName, speedLevels } from "../models/printer-setting"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
 import { faultsOf } from "./printer-faults"
-import { isUsedTray, slotOfTray } from "./spool-of-tray"
 import { stageWords } from "./printer-stage"
+import { isUsedTray, slotOfTray } from "./spool-of-tray"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
 	switch (gcodeState) {

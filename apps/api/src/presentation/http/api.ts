@@ -120,6 +120,7 @@ import { PrintQuestion } from "../../domain/models/print-question"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrintStatistics } from "../../domain/models/print-statistics"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
+import { PrinterHistory } from "../../domain/models/printer-sample"
 import {
 	FanName,
 	FanPercent,
@@ -127,7 +128,6 @@ import {
 	SpeedLevel,
 	TargetC,
 } from "../../domain/models/printer-setting"
-import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCostBreakdown } from "../../domain/models/product-cost"

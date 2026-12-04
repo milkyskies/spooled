@@ -314,7 +314,11 @@ const stateOfLatest = latest.pipe(Effect.map(Option.map(({ state }) => state)))
 
 const reasonOf = <A, R>(
 	effect: Effect.Effect<A, { readonly _tag: string; readonly message: string }, R>,
-) => effect.pipe(Effect.flip, Effect.map((error) => error.message))
+) =>
+	effect.pipe(
+		Effect.flip,
+		Effect.map((error) => error.message),
+	)
 
 const idleNozzles = {
 	leftNozzle: Option.some({ current: 25, target: Option.some(0), slot: Option.some(petgSlot) }),
@@ -365,38 +369,40 @@ describe("speed, light, temperatures and fans", () => {
 		),
 	)
 
-	it.effect("refuses a temperature during a print, above the printer's limit, or above the filament's maximum", () =>
-		withDriver((driver) =>
-			Effect.gen(function* () {
-				yield* publish(readingOf("printing", idleNozzles))
+	it.effect(
+		"refuses a temperature during a print, above the printer's limit, or above the filament's maximum",
+		() =>
+			withDriver((driver) =>
+				Effect.gen(function* () {
+					yield* publish(readingOf("printing", idleNozzles))
 
-				expect(
-					yield* reasonOf(
-						sendPrinterCommand({ kind: "temperature", heater: "bed", targetC: 60 }),
-					),
-				).toBe("Change the temperature in the slicer, or stop the print")
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "bed", targetC: 60 }),
+						),
+					).toBe("Change the temperature in the slicer, or stop the print")
 
-				yield* publish(readingOf("idle", idleNozzles))
+					yield* publish(readingOf("idle", idleNozzles))
 
-				expect(
-					yield* reasonOf(
-						sendPrinterCommand({ kind: "temperature", heater: "chamber", targetC: 70 }),
-					),
-				).toBe("The chamber goes up to 65 °C on this printer")
-				expect(
-					yield* reasonOf(
-						sendPrinterCommand({ kind: "temperature", heater: "left-nozzle", targetC: 280 }),
-					),
-				).toBe(`${petg.name} in the left nozzle is safe up to 260 °C, below 280 °C`)
-				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "chamber", targetC: 70 }),
+						),
+					).toBe("The chamber goes up to 65 °C on this printer")
+					expect(
+						yield* reasonOf(
+							sendPrinterCommand({ kind: "temperature", heater: "left-nozzle", targetC: 280 }),
+						),
+					).toBe(`${petg.name} in the left nozzle is safe up to 260 °C, below 280 °C`)
+					expect(yield* Ref.get(driver.sent)).toStrictEqual([])
 
-				yield* sendPrinterCommand({ kind: "temperature", heater: "right-nozzle", targetC: 280 })
+					yield* sendPrinterCommand({ kind: "temperature", heater: "right-nozzle", targetC: 280 })
 
-				expect(yield* Ref.get(driver.sent)).toStrictEqual([
-					{ kind: "temperature", heater: "right-nozzle", targetC: 280 },
-				])
-			}),
-		),
+					expect(yield* Ref.get(driver.sent)).toStrictEqual([
+						{ kind: "temperature", heater: "right-nozzle", targetC: 280 },
+					])
+				}),
+			),
 	)
 
 	it.effect("confirms a temperature once the heater reports that target", () =>
@@ -420,26 +426,28 @@ describe("speed, light, temperatures and fans", () => {
 		),
 	)
 
-	it.effect("confirms a fan within one of the printer's fan levels, and refuses a fan it does not list", () =>
-		withDriver(() =>
-			Effect.gen(function* () {
-				const fans = (percent: number) => [{ id: "part" as const, name: "Part cooling", percent }]
+	it.effect(
+		"confirms a fan within one of the printer's fan levels, and refuses a fan it does not list",
+		() =>
+			withDriver(() =>
+				Effect.gen(function* () {
+					const fans = (percent: number) => [{ id: "part" as const, name: "Part cooling", percent }]
 
-				yield* publish(readingOf("printing", { fans: fans(20) }))
+					yield* publish(readingOf("printing", { fans: fans(20) }))
 
-				expect(
-					yield* reasonOf(sendPrinterCommand({ kind: "fan", fan: "exhaust", percent: 50 })),
-				).toBe("The printer does not list its exhaust fan")
+					expect(
+						yield* reasonOf(sendPrinterCommand({ kind: "fan", fan: "exhaust", percent: 50 })),
+					).toBe("The printer does not list its exhaust fan")
 
-				yield* sendPrinterCommand({ kind: "fan", fan: "part", percent: 50 })
-				yield* confirmPrinterCommand(readingOf("printing", { fans: fans(40) }))
+					yield* sendPrinterCommand({ kind: "fan", fan: "part", percent: 50 })
+					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(40) }))
 
-				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+					expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
 
-				yield* confirmPrinterCommand(readingOf("printing", { fans: fans(47) }))
+					yield* confirmPrinterCommand(readingOf("printing", { fans: fans(47) }))
 
-				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
-			}),
-		),
+					expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+				}),
+			),
 	)
 })

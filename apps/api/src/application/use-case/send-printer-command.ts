@@ -1,5 +1,6 @@
 import { DateTime, Effect, Option, Schedule } from "effect"
 import { type DriverFailure, notConfirmed } from "../../domain/models/driver-failure"
+import type { PrinterReading } from "../../domain/models/live-printer-status"
 import {
 	PrinterCommand,
 	PrinterCommandNotAllowed,
@@ -7,7 +8,6 @@ import {
 	PrinterControlNotSetUp,
 	type PrinterOrder,
 } from "../../domain/models/printer-command"
-import type { PrinterReading } from "../../domain/models/live-printer-status"
 import { heaterWords } from "../../domain/models/printer-setting"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"

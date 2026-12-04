@@ -31,7 +31,7 @@ The assistants Moss and Muse get the same four commands as tools, with the same 
 
 **Fans.** Each reported fan shows its percent with a minus and a plus. One tap moves the fan from its nearest ten percent step by one step, with no confirmation. The print's own instructions may set a fan again at the next layer, so a hand setting can be overwritten while the print runs.
 
-**Temperatures.** Outside a print, each reported heater shows its temperature, a field for the target, Heat, and Off while it heats. The field refuses a number above the printer's limit before anything is sent. A heater stays at its target until someone changes it.
+**Temperatures.** Outside a print, each reported heater shows its temperature, a field for the target, Heat, and Off while it heats. The field refuses a number above the printer's limit before anything is sent. Heat asks first and names what will happen: "The bed heats to 60 °C and stays hot until someone turns it off." Off sends at once. A heater stays at its target until someone changes it.
 
 ## How the driver does it
 
