@@ -53,14 +53,14 @@ const SetStudioSlotTool = Tool.make("SetStudioSlot", {
 
 const ListStudioSlotWritesTool = Tool.make("ListStudioSlotWrites", {
 	description:
-		"Read how the latest SetStudioSlot of each slot ended since the server started, ordered by slot: pending, confirmed, or failed with error: { kind, message, retry, fix, detail }, and the readBack with the printer's report. A slot never written since the start is not listed.",
+		"Read how the latest SetStudioSlot of each slot ended, ordered by slot: pending, confirmed, or failed with error: { kind, message, retry, fix, detail }, and the readBack with the printer's report. A slot never written is not listed. A write that a restart of spooled left pending is failed with kind ServerRestarted.",
 	success: Schema.Array(StudioJob),
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
 const GetStudioJobTool = Tool.make("GetStudioJob", {
 	description:
-		"Read the latest Studio job since the server started: an import, a delete or a slot change, pending, confirmed, or failed with error: { kind, message, retry, fix, detail }. Null when no job was asked for.",
+		"Read the latest Studio job: an import, a delete or a slot change, pending, confirmed, or failed with error: { kind, message, retry, fix, detail }. Null when no job was asked for.",
 	success: Schema.OptionFromNullOr(StudioJob),
 	failure: Failure,
 }).annotate(Tool.Readonly, true)

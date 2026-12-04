@@ -2,11 +2,14 @@ import { BunRuntime } from "@effect/platform-bun"
 import { Layer } from "effect"
 import { FailureLogLive } from "./application/use-case/failure-log"
 import { IdGeneratorLive } from "./domain/services/id-generator"
-import { PrintStartsLive } from "./domain/services/print-starts"
-import { PrinterCommandsLive } from "./domain/services/printer-commands"
 import { PrinterMonitorLive } from "./domain/services/printer-monitor"
-import { PresetBundlesLive, StudioJobsLive } from "./domain/services/studio-jobs"
+import { PresetBundlesLive } from "./domain/services/studio-jobs"
 import { TrayReadingsLive } from "./domain/services/tray-readings"
+import {
+	PrinterCommandsLive,
+	PrintStartsLive,
+	StudioJobsLive,
+} from "./infrastructure/db/command-store"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { FileLinksLive } from "./infrastructure/files/signed-file-links"

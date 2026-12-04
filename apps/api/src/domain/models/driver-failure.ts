@@ -1,7 +1,7 @@
 import { Data, Schema } from "effect"
 import { Failure, type FailureCategory, type Retry } from "./failure"
 
-// The driver's kinds, and the ones only spooled reports: DriverUnreachable, SlotsDiffer, and the four ways the printer's report can disagree with a slot Studio set.
+// The driver's kinds, and the ones only spooled reports: DriverUnreachable, SlotsDiffer, the four ways the printer's report can disagree with a slot Studio set, and ServerRestarted for a command a restart of spooled left unconfirmed.
 export const DriverFailureKind = Schema.Literals([
 	"StudioMissing",
 	"Busy",
@@ -20,6 +20,7 @@ export const DriverFailureKind = Schema.Literals([
 	"SlotWrongFilament",
 	"SlotColourLost",
 	"SlotTemperaturesDiffer",
+	"ServerRestarted",
 ])
 export type DriverFailureKind = typeof DriverFailureKind.Type
 
@@ -48,6 +49,7 @@ export const categoryOf = (kind: DriverFailureKind): FailureCategory => {
 		case "DialogOpen":
 		case "DriverUnreachable":
 		case "PermissionMissing":
+		case "ServerRestarted":
 			return "unavailable"
 		case "NotConfirmed":
 		case "PrinterRefused":
@@ -119,3 +121,14 @@ export const driverCrashed = (message: string, detail: DriverFailureDetail) =>
 
 export const notConfirmed = (message: string, retry: Retry, fix: string) =>
 	failed({ kind: "NotConfirmed", message, retry, fix })
+
+// The printer may still have done what was asked, so the fix asks the owner to look before sending it again.
+export const serverRestarted = ({
+	retry,
+	fix,
+}: Pick<DriverFailure, "retry" | "fix">): DriverFailure => ({
+	kind: "ServerRestarted",
+	message: "spooled restarted before the printer confirmed this",
+	retry,
+	...(fix === undefined ? {} : { fix }),
+})

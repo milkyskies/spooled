@@ -1466,3 +1466,24 @@ export const failureTable = pgTable(
 		index("failure_at_idx").on(table.at),
 	],
 )
+
+export const CommandFamily = ["studio-job", "printer-command", "print-start"] as const
+
+// Studio jobs, printer commands and print starts, each kept as the record the API returns, so a restart of the server keeps them.
+export const commandTable = pgTable(
+	"command",
+	{
+		id: text("id").primaryKey(),
+		family: text("family").notNull(),
+		open: boolean("open").notNull(),
+		slot: text("slot"),
+		record: jsonb("record").notNull(),
+		requestedAt: timestamp("requested_at", { withTimezone: true, mode: "date" }).notNull(),
+	},
+	(table) => [
+		check("command_family_check", isOneOf(table.family, CommandFamily)),
+		// One command of each family waits at a time, even when two servers write.
+		uniqueIndex("command_open_family_idx").on(table.family).where(sql`${table.open}`),
+		index("command_family_requested_at_idx").on(table.family, table.requestedAt),
+	],
+)

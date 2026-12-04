@@ -20,7 +20,7 @@ import { refusalOf, slotHeatedBy } from "../../domain/services/printer-command-e
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { type DriverCommand, PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
-import { recordDriverFailure } from "./failure-log"
+import { forkNoted, recordDriverFailure } from "./failure-log"
 
 // A command that no report confirms in this time is given up, so the owner can try again.
 export const commandWindow = "20 seconds"
@@ -44,7 +44,7 @@ export const feedNotConfirmed = notConfirmed(
 	"Look at the printer's screen; when it rests, read the slot card again before you load or unload",
 ).failure
 
-const failureOnTimeout = (order: PrinterOrder) =>
+export const failureOnTimeout = (order: PrinterOrder) =>
 	isFeedOrder(order) ? feedNotConfirmed : notThroughFailure
 
 const driverPoll = "1 second"
@@ -201,14 +201,18 @@ export const sendToPrinter = (
 			return Option.getOrElse(failed, () => command)
 		}
 
-		yield* Effect.forkDetach(
-			followDriver(sent.success, command.id, toDriver).pipe(Effect.timeoutOption(window)),
+		yield* followDriver(sent.success, command.id, toDriver).pipe(
+			Effect.timeoutOption(window),
+			forkNoted("driver", "follow a printer command"),
 		)
-		yield* Effect.forkDetach(expire(command.id, toDriver, window, failureOnTimeout(order)))
+		yield* expire(command.id, toDriver, window, failureOnTimeout(order)).pipe(
+			forkNoted("driver", "give up a printer command"),
+		)
 
 		if (isFeedOrder(order))
-			yield* Effect.forkDetach(
-				watchFaults(command.id, toDriver, faultKeys(reading)).pipe(Effect.timeoutOption(window)),
+			yield* watchFaults(command.id, toDriver, faultKeys(reading)).pipe(
+				Effect.timeoutOption(window),
+				forkNoted("driver", "watch a load or unload for faults"),
 			)
 
 		return command

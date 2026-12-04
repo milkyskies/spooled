@@ -1,10 +1,5 @@
 import { slotTitle, slotWords } from "@/features/shared/studio-wording"
-import {
-	type FeedCommandKind,
-	isFeedOrder,
-	type PrinterCommand,
-	type PrinterControl,
-} from "@/models/printer-command"
+import { isFeedOrder, type PrinterCommand, type PrinterControl } from "@/models/printer-command"
 import type { NozzleFeed, NozzlePosition, PrinterState } from "@/models/printer-status"
 import type { StudioSlot } from "@/models/studio-job"
 
@@ -45,19 +40,13 @@ export const feedLine = (feeds: ReadonlyArray<NozzleFeed>, slot: StudioSlot) => 
 	return nozzle === undefined ? "Not loaded" : `Loaded on ${nozzleWords[nozzle]}`
 }
 
-export const feedKindFor = (feeds: ReadonlyArray<NozzleFeed>, slot: StudioSlot): FeedCommandKind =>
-	loadedOn(feeds, slot) === undefined ? "slot-load" : "slot-unload"
+export const unloadLabel = (slot: StudioSlot) => `Unload ${slotTitle(slot)}`
 
-export const feedLabel = (kind: FeedCommandKind, slot: StudioSlot) =>
-	`${kind === "slot-load" ? "Load" : "Unload"} ${slotTitle(slot)}`
+// Unloading heats the nozzle and cannot be stopped from the app, so the question says so before anything is sent.
+export const unloadQuestion = (slot: StudioSlot) =>
+	`Unload ${slotWords(slot)}? The printer heats the nozzle, cuts the filament and pulls it back. It takes a few minutes and only the printer's screen can stop it. Stay at the printer.`
 
-// Both heat the nozzle and neither can be stopped from the phone, so the question says so before anything is sent.
-export const feedQuestion = (kind: FeedCommandKind, slot: StudioSlot) =>
-	kind === "slot-load"
-		? `Load ${slotWords(slot)}? The printer heats the nozzle and feeds the filament in. It takes a few minutes and only the printer's screen can stop it. Stay at the printer.`
-		: `Unload ${slotWords(slot)}? The printer heats the nozzle, cuts the filament and pulls it back. It takes a few minutes and only the printer's screen can stop it. Stay at the printer.`
-
-// Why the buttons are off, or undefined when they may be pressed.
+// Why Unload is off, or undefined when they may be pressed.
 export const feedBlocked = (state: PrinterState, setUp: boolean) => {
 	if (!setUp) return "Printer control is not set up"
 

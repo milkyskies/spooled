@@ -7,12 +7,12 @@ import { ApiKeyName } from "../../domain/models/values"
 import { ApiKeyRepository } from "../../domain/repositories/api-key-repository"
 import { hashApiKey } from "../../domain/services/api-key-secrets"
 import { FileLinksOff } from "../../domain/services/file-links"
-import { PrintStartsLive } from "../../domain/services/print-starts"
-import { PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { PrinterControlOff } from "../../domain/services/printer-control"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
-import { PresetBundlesLive, StudioJobsLive } from "../../domain/services/studio-jobs"
+import { PresetBundlesLive, StudioJobsInMemory } from "../../domain/services/studio-jobs"
 import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import { TestLive } from "../../infrastructure/db/test-database"
 import { apiKeyAuthLive } from "../http/api-key-auth"
@@ -44,12 +44,12 @@ const KeysLive = Layer.succeed(ApiKeyRepository, {
 const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-here")).pipe(
 	Layer.provide(KeysLive),
 	Layer.provideMerge(PrinterMonitorLive),
-	Layer.provideMerge(PrinterCommandsLive),
-	Layer.provideMerge(StudioJobsLive),
+	Layer.provideMerge(PrinterCommandsInMemory),
+	Layer.provideMerge(StudioJobsInMemory),
 	Layer.provideMerge(TrayReadingsLive),
 	Layer.provideMerge(PresetBundlesLive),
 	Layer.provideMerge(FailureLogLive),
-	Layer.provideMerge(PrintStartsLive),
+	Layer.provideMerge(PrintStartsInMemory),
 	Layer.provideMerge(PrinterControlOff),
 	Layer.provideMerge(FileLinksOff),
 	Layer.provideMerge(PrinterErrorTextsNone),

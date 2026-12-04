@@ -16,7 +16,7 @@ import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-re
 import { exampleFilament } from "../../domain/services/example-filament"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrinterCommands, PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import {
 	DriverProgress,
 	type PrinterControl,
@@ -97,7 +97,8 @@ const slotsAndFilaments = Layer.mergeAll(
 const testLive = (
 	control: Layer.Layer<PrinterControl>,
 	log: Layer.Layer<never> = FailureLogDiscard,
-) => Layer.mergeAll(control, PrinterCommandsLive, PrinterMonitorLive, ids, log, slotsAndFilaments)
+) =>
+	Layer.mergeAll(control, PrinterCommandsInMemory, PrinterMonitorLive, ids, log, slotsAndFilaments)
 
 const busy: DriverFailure = {
 	kind: "Busy",

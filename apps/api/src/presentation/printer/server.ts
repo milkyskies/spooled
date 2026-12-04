@@ -1,5 +1,6 @@
 import { DateTime, Effect, Layer, Option, Ref, Schedule } from "effect"
 import { checkPrinterSilence } from "../../application/use-case/check-printer-silence"
+import { keepFailures } from "../../application/use-case/failure-log"
 import { followPrinter } from "../../application/use-case/follow-printer"
 import {
 	prunePrinterSamples,
@@ -13,7 +14,6 @@ import { PrinterConfig, type PrinterConnection } from "../../infrastructure/conf
 import { bambuFeedLive } from "../../infrastructure/printer/bambu-feed"
 import { bambuFilesLive } from "../../infrastructure/printer/bambu-files"
 import { withKeptFiles } from "../../infrastructure/printer/kept-files"
-import { keepFailures } from "../background/keep-failures"
 
 const silenceCheckInterval = "30 seconds"
 

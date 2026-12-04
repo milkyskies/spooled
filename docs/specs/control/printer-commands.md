@@ -56,7 +56,7 @@ A command that fails a check is not sent. The owner reads which check failed in 
 | Two phones or an assistant send opposite commands together, such as Pause and Resume | The first is sent. The second is refused while the first waits, and says who sent the first |
 | The connection drops after the send | The outcome is "not known". Nothing is sent again after the reconnect, and the owner reads the printer's state |
 | The connection drops before the tap | Not sent. "The printer is not reachable" |
-| spooled's server restarts after the send | Open waits end as "not known". The printer carries on with what it was told. The first report after the restart shows the truth |
+| spooled's server restarts after the send | Open waits end as "not known": the command is kept in Postgres, and at start the server settles it as failed with kind ServerRestarted. The printer carries on with what it was told. The first report after the restart shows the truth |
 | The owner presses a button on the printer's screen at the same moment | The status shows what happened, and the log shows "No effect seen" or "Took effect" depending on the end state. A command and a touch that agree count as one effect |
 | Another program sends a command, such as Claude's own printer tools in this workspace or Bambu Studio | spooled does not see the command. It sees the state change and logs it as "state changed at the printer". An unsigned command from such a program is refused by the printer |
 | Something changes the state with no command from spooled, such as a pause from Studio, the printer's screen or a filament run-out | The log records "state changed at the printer" with the old and new state and no sender, so the history of a print has no gaps |
@@ -113,7 +113,7 @@ The command is never tried again by itself. Bambuddy's changelog (its issue 3454
 
 - Every control feature gets the same words for refused, ignored and unknown.
 - Commands stop while the Mac with Studio sleeps. The card says so.
-- A restart of the server during a command ends the wait as "not known".
+- A restart of the server during a command ends the wait as "not known", stored as a failed command with kind ServerRestarted.
 - The stdio server that Claude's local tools use has no printer connection today, so a command sent through it is "Not sent: this server has no printer connection". Assistants send commands through the HTTP tool server only.
 - A merge to main deploys and restarts the server. A deploy during a stop's wait cannot cancel a command already sent, and the log row will read "not known".
 

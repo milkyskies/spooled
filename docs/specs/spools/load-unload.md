@@ -2,11 +2,11 @@
 
 Loading pulls filament from a spool through the AMS to the nozzle. Unloading pulls it back out. Both heat the nozzle. A slot holding a spool is not the same as a slot being loaded: only one slot feeds each nozzle at a time, and the X2D has two nozzles.
 
-With this feature, the owner loads a slot or unloads the loaded one from the phone. An example from the shop. The owner changes from white PETG in A1 to black PETG in A2. The A1 tile on the Printer tab says "Left nozzle". The owner taps Unload A1, reads the question and taps Unload A1 again. The button turns to "Unloading A1…". Two minutes later the printer reports the left nozzle empty, and A1 says "Not loaded". The owner taps Load A2 the same way, and A2 says "Loaded on the left nozzle" when the printer says so.
+With this feature, the owner unloads the loaded slot from the app, and an assistant loads or unloads one through the MCP tools. The app has no Load button: choosing a spool already sets the slot, and the next print loads the slot it needs by itself. An example from the shop. The owner changes from white PETG in A1 to black PETG in A2. The A1 tile on the Printer tab says "Left nozzle". The owner taps Unload A1, reads the question and taps Unload A1 again. The button turns to "Unloading A1…". Two minutes later the printer reports the left nozzle empty, and A1 says "Not loaded". The next print that uses A2 loads it.
 
 Bambu Studio's Device tab has Load and Unload buttons, and Studio signs what it sends, so the printer obeys without Developer Mode. The [Studio driver](../control/through-studio.md) selects the slot and presses the button. The printer's own report of which slot each nozzle holds decides whether the command worked.
 
-**Status.** built in spooled and the Studio driver (as built below); never pressed on the real Studio · **Owns.** load and unload from the app, and which slot each nozzle holds · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
+**Status.** built in spooled and the Studio driver (as built below); never pressed on the real Studio · **Owns.** unload from the app, load and unload from the assistants, and which slot each nozzle holds · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
 
 ## Decision
 
@@ -26,10 +26,10 @@ One command waits at a time, shared with pause, resume and stop. Both buttons as
 
 ## Behaviour
 
-1. **Which slot is loaded.** The Printer tab draws A1 to A4 and the external spool as tiles. A tile names the nozzle the slot is loaded on, from the printer's latest report, and the tile's sheet holds Load or Unload. Before the printer has reported its nozzles, it says "The printer has not said what is loaded".
-2. **Which button.** A loaded slot shows Unload. Any other slot shows Load. While a print runs or is paused, while the printer is not reporting, or without printer control set up, every button is off and the reason shows under the list.
-3. **The question.** A tap on Load or Unload in the tile's sheet opens the question. For a load: "Load A2? The printer heats the nozzle and feeds the filament in. It takes a few minutes and only the printer's screen can stop it. Stay at the printer." Unload says it cuts the filament and pulls it back. Cancel sits first. Only the second tap of Load A2 or Unload A2 sends it.
-4. **Pending.** The button reads "Loading A2…" or "Unloading A2…", and every printer control is off until the command settles.
+1. **Which slot is loaded.** The Printer tab draws A1 to A4 and the external spool as tiles. A tile names the nozzle the slot is loaded on, from the printer's latest report, and the tile's panel holds Unload when the slot is loaded. Before the printer has reported its nozzles, it says "The printer has not said what is loaded".
+2. **Which button.** A loaded slot shows Unload A2. Any other slot shows no button, only "Not loaded". While a print runs or is paused, while the printer is not reporting, or without printer control set up, Unload is off and the reason shows under it.
+3. **The question.** A tap on Unload in the tile's panel opens the question: "Unload A2? The printer heats the nozzle, cuts the filament and pulls it back. It takes a few minutes and only the printer's screen can stop it. Stay at the printer." Cancel sits first. Only the second tap of Unload A2 sends it.
+4. **Pending.** The button reads "Unloading A2…", and every printer control is off until the command settles. An assistant's load shows "Loading A2…" under the slot's "Not loaded" line.
 5. **Confirmed.** The command ends when the printer's report shows the change. The slot line changes with it.
 6. **Failed.** The message and its fix show under the slot. Retry shows only for a failure that is safe to repeat.
 7. **Assistants.** The MCP tools LoadSlot and UnloadSlot take a slot and return the same command record as PausePrint. Their descriptions say to load or unload only when the owner asked for it in the conversation. GetPrinterCommand reads how it ended, and GetPrinterStatus carries `feeds`, the slot each nozzle holds.
@@ -55,8 +55,8 @@ Load and Unload open no confirmation in Studio's source. A filament of unknown t
 
 | Situation | What happens |
 |---|---|
-| A print is running | Both buttons are off with "A print is running". Studio greys out its own buttons too |
-| A print is paused | Both buttons are off. Studio allows loading the external holder during a pause, but a runout pause has its own steps on the printer's screen |
+| A print is running | Unload is off with "A print is running". Studio greys out its own buttons too |
+| A print is paused | Unload is off. Studio allows loading the external holder during a pause, but a runout pause has its own steps on the printer's screen |
 | The slot is already loaded | The button is Unload. An assistant's load is refused with "A1 is already loaded" |
 | Unload of a slot that is not loaded | Refused with "A1 is not loaded" |
 | Unload before the printer has reported its nozzles | Refused with "The printer has not said which slot is loaded", because nothing could confirm it |
@@ -66,7 +66,7 @@ Load and Unload open no confirmation in Studio's source. A filament of unknown t
 | The printer raises a fault while loading, such as filament that does not reach the nozzle | The command fails with the fault's code and Bambu's sentence. Faults already listed before the press do not count |
 | No report shows the change within 5 minutes | "The printer did not report the filament moved", with no Retry |
 | The Mac with Studio is asleep | "The Mac with Bambu Studio is not reachable", with Retry |
-| spooled restarts during a load | The pending command is forgotten. The slot lines follow the printer's next report |
+| spooled restarts during a load | The pending command is settled as failed with kind ServerRestarted and retry never, since the load may still run. The slot lines follow the printer's next report |
 | The owner loads on the printer's screen | The slot lines follow the report. No command record changes |
 | The printer reports a tray spooled cannot name | That nozzle shows as not loaded from any listed slot |
 
@@ -95,7 +95,7 @@ The printer sends only what changed, so each nozzle keeps the last tray and the 
 
 ## Consequences
 
-- The app moves filament and heats a nozzle, behind a question each time.
+- The app unloads filament and heats a nozzle, behind a question each time. Only an assistant loads.
 - spooled knows which slot each nozzle holds, for the card and for the assistants.
 - Load and unload stop while the Mac sleeps, like every command through Studio.
 
@@ -111,7 +111,7 @@ The printer sends only what changed, so each nozzle keeps the last tray and the 
 - Tests of the driver against the saved Device tab: the slot pressed is the slot and not its name, Load and Unload pressed after it, the greyed-out reason passed on, a print refused, a missing slot, and a confirmation answered.
 - Tests in spooled with a fake driver: a load confirmed by a nozzle report, an unload confirmed when no nozzle reports the slot, the 5-minute timeout with no retry, a fault while loading, refusals while printing, for a loaded slot and for an unload with no nozzle report, and a load refused while a pause waits.
 - Tests of the report: `snow` and the filament bit read per nozzle, and a partial report leaving both alone.
-- Tests of the phone: which nozzle shows, the question, Cancel sending nothing, the pending label, and no Retry after a timeout.
+- Tests of the app: which nozzle shows, Unload only on a loaded slot and no button on any other, an assistant's load shown pending, the question, Cancel sending nothing, the pending label, and no Retry after a timeout.
 - On the real X2D with the owner at the printer: unload and load one AMS slot, then the external holder, and read the report between steps. None of this has been tried.
 
 ## Open

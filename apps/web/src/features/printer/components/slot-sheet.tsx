@@ -4,10 +4,11 @@ import { pendingCommand, pendingWords } from "@/features/now/printer-control-wor
 import {
 	failedFeed,
 	feedBlocked,
-	feedKindFor,
-	feedLabel,
-	feedQuestion,
+	feedLine,
+	loadedOn,
 	pendingFeed,
+	unloadLabel,
+	unloadQuestion,
 } from "@/features/printer/slot-feed-wording"
 import type { TileView } from "@/features/printer/use-tile-views"
 import { problemText } from "@/features/shared/problem-text"
@@ -15,7 +16,6 @@ import { Button } from "@/features/shared/ui/button"
 import { useStudio } from "@/features/shared/use-studio"
 import { swatchBackground } from "@/lib/swatch-background"
 import { canRetry, failureText } from "@/models/failure"
-import type { FeedCommandKind, PrinterOrder } from "@/models/printer-command"
 import { slotDisplayName } from "@/models/printer-slot"
 import type { PrinterStatus } from "@/models/printer-status"
 import type { StudioSlot } from "@/models/studio-job"
@@ -77,54 +77,62 @@ interface SlotFeedProps {
 	status: PrinterStatus
 }
 
+// Only Unload is offered: a print loads the slot it needs by itself. An assistant may still load a slot, and its command shows here while it runs or after it failed.
 export function SlotFeed(props: SlotFeedProps) {
 	// The sheet must open while control loads or fails, so this never suspends.
 	const { data: control } = useQuery(getPrinterControlQueryOptions())
 	const send = useSendPrinterCommand()
-	const [asking, setAsking] = useState<FeedCommandKind | undefined>(undefined)
-	const kind = feedKindFor(props.status.feeds, props.slot)
+	const [asking, setAsking] = useState(false)
+	const loaded = loadedOn(props.status.feeds, props.slot) !== undefined
 	const blocked = feedBlocked(props.status.state, control?.setUp ?? false)
 	const busy = pendingCommand(control) !== undefined || send.isPending
 	const pending = pendingFeed(control, props.slot)
 	const failed = busy ? undefined : failedFeed(control, props.slot)
-	const retry = failed?.order
+	const retry = failed?.order.kind === "slot-unload" ? failed.order : undefined
 
-	const go = (order: PrinterOrder) => {
-		setAsking(undefined)
-		send.mutate(order)
+	const unload = () => {
+		setAsking(false)
+		send.mutate({ kind: "slot-unload", slot: props.slot })
 	}
 
 	return (
-		<section aria-label="Load and unload" className="flex flex-col gap-2">
-			<Button
-				variant="outline"
-				className="h-14 w-full text-base lg:h-10 lg:text-sm"
-				disabled={blocked !== undefined || busy}
-				onClick={() => setAsking(kind)}
-			>
-				{pending === undefined ? feedLabel(kind, props.slot) : pendingWords(pending)}
-			</Button>
-			{blocked !== undefined && <p className="text-sm text-muted-foreground">{blocked}</p>}
-			{asking !== undefined && (
+		<section aria-label="Unload" className="flex flex-col gap-2">
+			<p className="text-sm text-muted-foreground">{feedLine(props.status.feeds, props.slot)}</p>
+			{loaded && (
+				<Button
+					variant="outline"
+					className="h-14 w-full text-base lg:h-10 lg:text-sm"
+					disabled={blocked !== undefined || busy}
+					onClick={() => setAsking(true)}
+				>
+					{pending === undefined ? unloadLabel(props.slot) : pendingWords(pending)}
+				</Button>
+			)}
+			{!loaded && pending !== undefined && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{pendingWords(pending)}
+				</p>
+			)}
+			{loaded && blocked !== undefined && (
+				<p className="text-sm text-muted-foreground">{blocked}</p>
+			)}
+			{asking && (
 				<div
 					role="alertdialog"
-					aria-label={feedLabel(asking, props.slot)}
+					aria-label={unloadLabel(props.slot)}
 					className="flex flex-col gap-2"
 				>
-					<p className="text-sm">{feedQuestion(asking, props.slot)}</p>
+					<p className="text-sm">{unloadQuestion(props.slot)}</p>
 					<div className="grid grid-cols-2 gap-2">
-						<Button
-							className="h-14 text-base lg:h-10 lg:text-sm"
-							onClick={() => setAsking(undefined)}
-						>
+						<Button className="h-14 text-base lg:h-10 lg:text-sm" onClick={() => setAsking(false)}>
 							Cancel
 						</Button>
 						<Button
 							variant="outline"
 							className="h-14 text-base lg:h-10 lg:text-sm"
-							onClick={() => go({ kind: asking, slot: props.slot })}
+							onClick={unload}
 						>
-							{feedLabel(asking, props.slot)}
+							{unloadLabel(props.slot)}
 						</Button>
 					</div>
 				</div>
@@ -137,7 +145,7 @@ export function SlotFeed(props: SlotFeedProps) {
 						<Button
 							variant="outline"
 							className="h-14 w-full text-base lg:h-10 lg:text-sm"
-							onClick={() => go(retry)}
+							onClick={() => send.mutate(retry)}
 						>
 							Retry
 						</Button>
