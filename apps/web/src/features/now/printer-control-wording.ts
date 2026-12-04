@@ -1,7 +1,6 @@
 import { slotWords } from "@/features/shared/studio-wording"
 import type {
 	ButtonKind,
-	FanName,
 	HeaterName,
 	PrinterCommand,
 	PrinterControl,
@@ -24,13 +23,6 @@ export const heaterWords: Readonly<Record<HeaterName, string>> = {
 	"right-nozzle": "Right nozzle",
 	bed: "Bed",
 	chamber: "Chamber",
-}
-
-export const fanWords: Readonly<Record<FanName, string>> = {
-	part: "part cooling fan",
-	"left-aux": "left auxiliary fan",
-	"right-aux": "right auxiliary fan",
-	exhaust: "exhaust fan",
 }
 
 // The X2D's own limits. The server refuses more as well, and refuses a nozzle above its filament's maximum.
@@ -61,8 +53,6 @@ export const pendingWords = ({ order }: PrinterCommand): string => {
 			return order.targetC === 0
 				? `Turning the ${heaterWords[order.heater].toLowerCase()} off…`
 				: `Setting the ${heaterWords[order.heater].toLowerCase()} to ${order.targetC} °C…`
-		case "fan":
-			return `Setting the ${fanWords[order.fan]} to ${order.percent}%…`
 		default: {
 			const _exhaustive: never = order
 			return _exhaustive
@@ -99,8 +89,6 @@ export const isOffered = (order: PrinterOrder, state: PrinterState): boolean => 
 			return printing(state)
 		case "temperature":
 			return !printing(state)
-		case "fan":
-			return true
 		case "slot-load":
 		case "slot-unload":
 			return false
@@ -122,7 +110,3 @@ export const failedCommand = (control: PrinterControl | undefined, state: Printe
 
 	return isOffered(command.order, state) ? command : undefined
 }
-
-// A fan the printer reports between Studio's ten percent steps moves from the nearest step.
-export const fanStep = (percent: number, direction: 1 | -1) =>
-	Math.min(100, Math.max(0, Math.round(percent / 10) * 10 + direction * 10))

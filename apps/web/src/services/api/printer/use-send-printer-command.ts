@@ -8,7 +8,6 @@ import {
 	printerLoadSlot,
 	printerPausePrint,
 	printerResumePrint,
-	printerSetPrinterFan,
 	printerSetPrinterTemperature,
 	printerSetPrintSpeed,
 	printerSkipObjects,
@@ -38,8 +37,6 @@ const call = (order: PrinterOrder) => {
 			return printerSetPrintSpeed({ level: order.level })
 		case "temperature":
 			return printerSetPrinterTemperature({ heater: order.heater, targetC: order.targetC })
-		case "fan":
-			return printerSetPrinterFan({ fan: order.fan, percent: order.percent })
 		default: {
 			const _exhaustive: never = order
 			return _exhaustive

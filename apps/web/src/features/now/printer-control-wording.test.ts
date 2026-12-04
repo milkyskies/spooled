@@ -3,7 +3,6 @@ import { canRetry, type Failure } from "@/models/failure"
 import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
-	fanStep,
 	pendingCommand,
 	pendingWords,
 	printButtons,
@@ -37,9 +36,6 @@ describe("printer control wording", () => {
 		expect(
 			pendingWords(command({ order: { kind: "temperature", heater: "bed", targetC: 60 } })),
 		).toBe("Setting the bed to 60 °C…")
-		expect(pendingWords(command({ order: { kind: "fan", fan: "part", percent: 50 } }))).toBe(
-			"Setting the part cooling fan to 50%…",
-		)
 		expect(pendingWords(command({ order: { kind: "slot-load", slot: "A2" } }))).toBe("Loading A2…")
 		expect(pendingWords(command({ order: { kind: "slot-unload", slot: "Ext" } }))).toBe(
 			"Unloading the external spool…",
@@ -75,16 +71,6 @@ describe("printer control wording", () => {
 		expect(
 			failedCommand(failedOrder({ kind: "temperature", heater: "bed", targetC: 60 }), "printing"),
 		).toBeUndefined()
-		expect(
-			failedCommand(failedOrder({ kind: "fan", fan: "part", percent: 50 }), "idle"),
-		).toBeDefined()
-	})
-
-	it("moves a fan from its nearest ten percent step", () => {
-		expect(fanStep(47, 1)).toBe(60)
-		expect(fanStep(47, -1)).toBe(40)
-		expect(fanStep(100, 1)).toBe(100)
-		expect(fanStep(4, -1)).toBe(0)
 	})
 
 	it("keeps a failed skip in view while a print runs or waits, and names its objects for Retry", () => {

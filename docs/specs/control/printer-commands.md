@@ -54,7 +54,6 @@ A command that fails a check is not sent. The owner reads which check failed in 
 | The state already matches, such as Pause on a paused print | Not sent. The card says "Already paused" |
 | Two phones tap the same command together | The first is sent. The second joins its wait and shows the same outcome |
 | Two phones or an assistant send opposite commands together, such as Pause and Resume | The first is sent. The second is refused while the first waits, and says who sent the first |
-| Two commands that do not touch the print's progress, such as two fans | Both are sent. The service holds one wait per kind |
 | The connection drops after the send | The outcome is "not known". Nothing is sent again after the reconnect, and the owner reads the printer's state |
 | The connection drops before the tap | Not sent. "The printer is not reachable" |
 | spooled's server restarts after the send | Open waits end as "not known". The printer carries on with what it was told. The first report after the restart shows the truth |
@@ -75,7 +74,7 @@ Proposal, by what a command can do:
 
 | Kind | Commands | Web (the owner) | Moss, Muse, Claude |
 |---|---|---|---|
-| Changes a print | pause, resume, speed, fans, skip an object | Yes, one tap | No |
+| Changes a print | pause, resume, speed, skip an object | Yes, one tap | No |
 | Heats, moves or destroys | stop, temperatures, clear errors and retry, start a print | Yes, with a confirmation that names what will happen | No |
 
 Assistant commands are off until the owner switches them on, and the switch names which assistant. Assistants can read the command log and the printer's state. Whether an assistant should be able to ask for a pause that the owner then approves on the phone is open.
@@ -120,7 +119,7 @@ The command is never tried again by itself. Bambuddy's changelog (its issue 3454
 
 ## Not in this feature
 
-- The commands themselves: [pause, resume and stop](pause-resume-stop.md), [speed, temperatures and fans](speed-temperatures-fans.md), [skip an object](skip-object.md), [printer errors](printer-errors.md), [starting a print](start-print.md).
+- The commands themselves: [pause, resume and stop](pause-resume-stop.md), [speed and temperatures](speed-and-temperatures.md), [skip an object](skip-object.md), [printer errors](printer-errors.md), [starting a print](start-print.md).
 - Alerts on the phone when a command fails or a state changes without spooled: [phone alerts](../eyes/phone-alerts.md).
 - Sign-in, users and groups. One owner, with named keys, is enough.
 

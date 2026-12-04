@@ -1,11 +1,5 @@
-import { Minus, Plus } from "lucide-react"
 import { useState } from "react"
-import {
-	fanStep,
-	heaterWords,
-	printerMaximumC,
-	speedWords,
-} from "@/features/now/printer-control-wording"
+import { heaterWords, printerMaximumC, speedWords } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
 import type { HeaterName, PrinterOrder, SpeedLevel } from "@/models/printer-command"
@@ -83,28 +77,8 @@ export function PrinterSettings(props: PrinterSettingsProps) {
 			{status.fans.length > 0 && (
 				<ul aria-label="Fans" className="flex flex-col gap-1">
 					{status.fans.map((fan) => (
-						<li key={fan.id} className="flex items-center gap-2 text-sm">
-							<span className="flex-1">
-								{fan.name} fan {fan.percent}%
-							</span>
-							<Button
-								size="icon-sm"
-								variant="outline"
-								aria-label={`Slow the ${fan.name.toLowerCase()} fan`}
-								disabled={props.disabled || fan.percent <= 0}
-								onClick={() => go({ kind: "fan", fan: fan.id, percent: fanStep(fan.percent, -1) })}
-							>
-								<Minus />
-							</Button>
-							<Button
-								size="icon-sm"
-								variant="outline"
-								aria-label={`Speed up the ${fan.name.toLowerCase()} fan`}
-								disabled={props.disabled || fan.percent >= 100}
-								onClick={() => go({ kind: "fan", fan: fan.id, percent: fanStep(fan.percent, 1) })}
-							>
-								<Plus />
-							</Button>
+						<li key={fan.id} className="text-sm">
+							{fan.name} fan {fan.percent}%
 						</li>
 					))}
 				</ul>

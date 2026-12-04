@@ -17,7 +17,7 @@ Proposal, in the order of what helps most for the least work:
 3. **Door and fans.** One line: door closed or open, part cooling fan, left and right auxiliary fans, exhaust fan, each in percent. Bambuddy's source says on the X2D auxiliary part 2 is the left fan, part 10 the right one and part 3 the exhaust fan, and that the exhaust fan is listed only when the exhaust kit is fitted. Seen on our X2D: the exhaust fan is listed and fitted.
 4. **Temperature history.** One sample per minute for each heater, with its target, while the printer is connected and something is heating or printing. Kept for 30 days, Bambuddy's period, as a number the owner can change. A chart for the print is on its page, and a chart for the last 24 hours is on the printer card.
 
-All four only read. Setting a temperature or a fan is in [speed, temperatures and fans](../control/speed-temperatures-fans.md), and it is a command that goes through Bambu Studio by way of the Studio driver and asks for a confirmation.
+All four only read. spooled never sets a fan, by the owner's choice on 2026-12-04. Setting a temperature is in [speed and temperatures](../control/speed-and-temperatures.md), and it is a command that goes through Bambu Studio by way of the Studio driver and asks for a confirmation.
 
 ## Behaviour
 
@@ -70,7 +70,7 @@ All four only read. Setting a temperature or a fan is in [speed, temperatures an
 
 ## Not in this feature
 
-- Changing a temperature or a fan: [speed, temperatures and fans](../control/speed-temperatures-fans.md).
+- Changing a temperature: [speed and temperatures](../control/speed-and-temperatures.md). Fans are never set.
 - The error codes in words: [printer errors](../control/printer-errors.md).
 - Humidity and drying of the AMS: [humidity and drying](../spools/humidity-and-drying.md).
 - Alerts for any of these: [phone alerts](phone-alerts.md).

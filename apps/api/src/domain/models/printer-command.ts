@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
-import { FanName, FanPercent, HeaterName, SpeedLevel, TargetC } from "./printer-setting"
+import { HeaterName, SpeedLevel, TargetC } from "./printer-setting"
 import { StudioSlot } from "./studio-slot"
 
 export const ButtonKind = Schema.Literals(["pause", "resume", "stop"])
@@ -37,12 +37,6 @@ export const TemperatureOrder = Schema.Struct({
 	targetC: TargetC,
 })
 
-export const FanOrder = Schema.Struct({
-	kind: Schema.Literal("fan"),
-	fan: FanName,
-	percent: FanPercent,
-})
-
 // What the owner or an assistant asked the printer to do.
 export const PrinterOrder = Schema.Union([
 	ButtonOrder,
@@ -50,10 +44,9 @@ export const PrinterOrder = Schema.Union([
 	FeedOrder,
 	SpeedOrder,
 	TemperatureOrder,
-	FanOrder,
 ]).annotate({
 	description:
-		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
+		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "slot-load" | "slot-unload", slot }, { kind: "speed", level } or { kind: "temperature", heater, targetC }.',
 })
 export type PrinterOrder = typeof PrinterOrder.Type
 

@@ -23,7 +23,6 @@ export type PrinterOrder =
 	| { readonly kind: FeedCommandKind; readonly slot: StudioSlot }
 	| { readonly kind: "speed"; readonly level: SpeedLevel }
 	| { readonly kind: "temperature"; readonly heater: HeaterName; readonly targetC: number }
-	| { readonly kind: "fan"; readonly fan: FanName; readonly percent: number }
 
 export interface PrinterCommand {
 	readonly order: PrinterOrder

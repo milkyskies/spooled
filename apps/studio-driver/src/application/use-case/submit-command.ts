@@ -27,7 +27,7 @@ import { DriverTiming } from "../../domain/services/driver-timing"
 import { Evidence } from "../../domain/services/evidence"
 import type { PresetFiles } from "../../domain/services/preset-files"
 import type { PrintFiles } from "../../domain/services/print-file"
-import { setFan, setSpeed, setTemperature } from "./device-settings"
+import { setSpeed, setTemperature } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { type DevicePage, openDevicePage } from "./open-device-page"
 import { deletePresets, importPresets } from "./presets"
@@ -80,8 +80,6 @@ const onDevicePage = (command: DeviceCommand, page: DevicePage) => {
 			return setSpeed(command, page)
 		case "temperature":
 			return setTemperature(command, page)
-		case "fan":
-			return setFan(command, page)
 		default: {
 			const _exhaustive: never = command
 
@@ -137,7 +135,6 @@ const deviceKinds: ReadonlyArray<Command["kind"]> = [
 	"slot-unload",
 	"speed",
 	"temperature",
-	"fan",
 ]
 
 // These run on the Device tab, which the driver opens before it answers.
