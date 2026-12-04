@@ -242,9 +242,18 @@ export const setSlot = (command: SlotSet) =>
 
 		const opened = yield* pressSlot(pid, slot.value)
 
-		// The pencil is placed from the slot button's frame, which only the Mac's accessibility gives. On Linux the slot's box is the only way in.
-		if (Option.isNone(opened) && Option.isSome(slot.value.button))
-			yield* clickPencil(pid, main, command.slot, slot.value.button.value)
+		// On the Mac the pencil is placed from the slot button's frame. On Linux, clicking the box only selects the slot, so the driver clicks the pencil it read under the material.
+		if (Option.isNone(opened)) {
+			if (Option.isSome(slot.value.button))
+				yield* clickPencil(pid, main, command.slot, slot.value.button.value)
+			else if (Option.isSome(slot.value.pencil)) {
+				const pencil = slot.value.pencil.value
+
+				yield* CuaDriver.use((driver) =>
+					driver.clickAt(pid, page.window.window_id, pencil.x, pencil.y),
+				)
+			}
+		}
 
 		const setting = yield* waitForWindow(pid, settingTitle)
 
