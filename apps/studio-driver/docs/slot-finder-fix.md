@@ -54,15 +54,15 @@ Do not touch other files without flagging it in your report.
 
 Write the failing tests first: AC 1 against the new fixtures fails on main today with exactly the reported message.
 
-| AC | Test |
-| --- | --- |
+| AC      | Test                                                                                                                                                                                                                                                                                                      |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1, 2, 3 | `slot-set.test.ts`: "sets A3 from the real Device tab: presses the slot, not its name, and clicks its pencil" (assert pressed index 79, click point, `refreshedSlots` empty, `slotsSent`); same for A2 and Ext. `ams-slots.test.ts`: `findPencilLine` picks the 2nd PETG for A3, 1st for A2, PLA for Ext. |
-| 4 | `slot-set.test.ts`: a tree without A3's buttons → ControlMissing, no press, no click. |
-| 5 | `slot-set.test.ts`: A1 → PrinterRefused, no press. |
-| 6 | `ams-slots.test.ts` and `slot-set.test.ts`: OCR lines with one "PETG" removed → ControlMissing, no pencil click. |
-| 7 | `slot-set.test.ts` health test: real tree with OCR lines emptied → `slots: "found"`; tree without slot buttons → `missing`. |
-| 8 | `folder-evidence.test.ts`: fake CuaDriver and TextReader, temp folder; `main.ocr.json` written and named in detail; failing TextReader → `missing ocr`, capture succeeds. |
-| 9 | `slot-feed.test.ts` unchanged and green. |
+| 4       | `slot-set.test.ts`: a tree without A3's buttons → ControlMissing, no press, no click.                                                                                                                                                                                                                     |
+| 5       | `slot-set.test.ts`: A1 → PrinterRefused, no press.                                                                                                                                                                                                                                                        |
+| 6       | `ams-slots.test.ts` and `slot-set.test.ts`: OCR lines with one "PETG" removed → ControlMissing, no pencil click.                                                                                                                                                                                          |
+| 7       | `slot-set.test.ts` health test: real tree with OCR lines emptied → `slots: "found"`; tree without slot buttons → `missing`.                                                                                                                                                                               |
+| 8       | `folder-evidence.test.ts`: fake CuaDriver and TextReader, temp folder; `main.ocr.json` written and named in detail; failing TextReader → `missing ocr`, capture succeeds.                                                                                                                                 |
+| 9       | `slot-feed.test.ts` unchanged and green.                                                                                                                                                                                                                                                                  |
 
 Commands, from the repo root:
 
