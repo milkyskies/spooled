@@ -1,4 +1,4 @@
-import { Effect, Layer, Option, Schedule } from "effect"
+import { Duration, Effect, Layer, Option, Schedule } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { type PermissionMissing, permissionMissing } from "../domain/models/failure"
 import { AppControls, type Checkbox, type Frame } from "../domain/services/app-controls"
@@ -193,13 +193,16 @@ export const permissionFailure = (
 // Studio rebuilds its menus now and then, and a script that lands in that moment cannot find the item.
 const transientRetry = { schedule: Schedule.spaced("500 millis"), times: 2 }
 
+// Walking the Device tab's entire contents, the slowest script, takes a few seconds.
+const scriptLimit = Duration.seconds(15)
+
 export const SystemEventsLive = Layer.effect(
 	AppControls,
 	Effect.gen(function* () {
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
 		const run = (what: string, script: string, args: ReadonlyArray<string | number>) =>
-			runProcess("/usr/bin/osascript", ["-e", script, ...args.map(String)]).pipe(
+			runProcess("/usr/bin/osascript", ["-e", script, ...args.map(String)], scriptLimit).pipe(
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
 				Effect.flatMap((output): Effect.Effect<string, DriverFault> => {
 					const stderr = output.stderr.trim()

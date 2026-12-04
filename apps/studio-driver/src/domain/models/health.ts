@@ -24,7 +24,8 @@ export const CameraState = Schema.Literals(["stopped", "playing", "unknown"])
 export type CameraState = typeof CameraState.Type
 
 export const Health = Schema.Struct({
-	studio: Schema.Literals(["running", "missing"]),
+	// unknown when the check could not look, such as while a command holds Studio.
+	studio: Schema.Literals(["running", "missing", "unknown"]),
 	signedIn: Schema.Boolean,
 	printer: Schema.OptionFromNullOr(Schema.String),
 	controls: Controls,
