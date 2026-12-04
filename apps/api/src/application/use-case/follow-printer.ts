@@ -405,7 +405,7 @@ const goOffline = Effect.gen(function* () {
 			connected: false,
 			state: "offline",
 			updatedAt,
-			details: { stage, nozzle, bed, chamber, doorOpen, fans },
+			details: { stage, nozzle, bed, chamber, doorOpen, fans, feeds: [] },
 		}),
 	)
 })

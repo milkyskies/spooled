@@ -48,11 +48,12 @@ A missing grant fails with `PermissionMissing`. Its `message` names the program 
 
 Every request carries `Authorization: Bearer <STUDIO_DRIVER_TOKEN>`. A missing or wrong token gets 401.
 
-- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots }, camera: "stopped" | "playing" | "unknown", failure }`. `failure` is null when every step of the check worked. Otherwise it is the failure below that stopped the check, such as `PermissionMissing` or a Device tab the driver could not open, and `signedIn: false` then means unknown, not signed out. The driver logs the same failure.
+- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots, load, unload }, camera: "stopped" | "playing" | "unknown", failure }`. `failure` is null when every step of the check worked. Otherwise it is the failure below that stopped the check, such as `PermissionMissing` or a Device tab the driver could not open, and `signedIn: false` then means unknown, not signed out. The driver logs the same failure.
 - `POST /commands` with `{ kind: "pause" | "resume" | "stop" }` answers 202 `{ id }`. A second command while one runs gets 409 `{ reason }`. A missing Studio, or a Device tab the driver cannot open, gets 503 `{ reason }`.
 - `POST /commands` with `{ kind: "print-prepare", fileUrl, plate }` downloads the sliced `.3mf` from `fileUrl`, opens it in Studio, and opens the Send print job dialog for that plate on talos. It stops there. `plate` counts from 1.
 - `POST /commands` with `{ kind: "print-send", prepareId }` presses Send in that open dialog. `{ kind: "print-cancel", prepareId }` closes the dialog and sends nothing. Both get 503 when Studio is missing, and 409 like any other command.
 - `POST /commands` with `{ kind: "presets-import", fileUrl }`, `{ kind: "presets-delete", names }` or `{ kind: "slot-set", slot, preset }` runs the preset and slot commands below, with the same 202, 409 and 503 answers.
+- `POST /commands` with `{ kind: "slot-load" | "slot-unload", slot }` loads or unloads one slot from the Device tab, described in "slot-load and slot-unload" below, with the same 202, 409 and 503 answers.
 - `GET /presets/user` answers the user filament presets Studio holds, each `{ name, filamentId }`, read from Studio's user folder. spooled finds the left-over presets in this list.
 - `POST /presets/compare` with `{ presets: [{ name, settings }] }` answers `{ missing, differing: [{ name, keys }] }`: the presets Studio's user folder lacks, and the settings it holds otherwise, judged the way an import is checked. It reads files only, so it runs beside a command. spooled compares before each automatic import.
 - `GET /presets/system?name=` answers one of Studio's system presets with its parents merged in, `{ version, settings }`, or 404. spooled builds its presets on top of these.
@@ -124,9 +125,22 @@ On 2026-12-03, during the first real delete test, the manager opened with `GENES
 
 Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the AMS report to show that slot's `tray_info_idx` equal to the preset's `filament_id`.
 
+## slot-load and slot-unload
+
+`{ kind: "slot-load" | "slot-unload", slot: "A1".."A4" | "Ext" }` loads a slot's filament into its nozzle, or unloads it, the way the owner does with the Device tab's Load and Unload buttons. Studio's AMS panel is a web view, so the slots and both buttons are buttons in the accessibility tree, seen read-only on 2026-12-04 and saved as `fixtures/device-idle.tree.md`.
+
+1. **Start clean.** The command fails when Studio shows the Send print job dialog or any other dialog.
+2. **Select the slot.** Each AMS slot shows twice in the tree: its name, such as `AXButton "A2"`, which re-reads the spool's RFID, and the slot itself below it, titled with its material, such as `AXButton "A2 PETG"`, or with the name alone when empty. The driver presses the later one. The external holder is `AXButton "Ext PLA"`, after a static text "Ext". A missing slot fails as ControlMissing.
+3. **Press Load or Unload.** The buttons are `AXButton "Load"` and `AXButton "Unload"`. Studio greys them out with a reason as their help text, which the driver passes on as PrinterRefused: "Choose an AMS slot then press "Load" or "Unload" button to automatically load or unload filament." with no slot selected, "The printer is busy with another print job." during a print. Studio's source (`AmsControlWeb/ViewModel.cpp`, `get_switch_info`) adds an empty slot, a slot already loaded, a slot not loaded for Unload, and an extruder already changing filament.
+4. **Answer the confirmation.** Load and Unload normally open no dialog. A filament of unknown type gets an OK-only warning, which fails the command with its text. Any dialog is answered as in "How the driver finds things".
+
+Studio chooses the nozzle. The X2D's AMS is connected to one extruder, bits 8 to 11 of the AMS `info` field, and Studio offers a nozzle choice only with a Filament Track Switch fitted. The external holders are AMS 254 for the left nozzle and AMS 255 for the right; the Device tab shows one Ext at a time under tabs "AMS 254" and "AMS 255", and the driver presses whichever Ext shows. `sent` means the press went through. spooled waits for the printer's report of which slot each nozzle holds.
+
 ## Self-check
 
 `pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when the check fails, Studio or any control is missing, or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
+
+`load` and `unload` are `found` when the Device page lists the Load and Unload buttons, greyed out or not.
 
 `presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
 
@@ -170,12 +184,13 @@ cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's scr
 ## Not yet verified on the real printer
 
 - **slot-set is UNVERIFIED.** On 2026-12-03 Studio had lost its cloud connection and showed "No printer", so the Device tab had no AMS. The click offsets, the Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
+- **slot-load and slot-unload are UNVERIFIED.** Only the idle Device page with no slot selected has been seen, on 2026-12-04. Whether pressing a slot's accessibility button selects it and enables Load, whether a press of Load or Unload goes through as an accessibility press, and which Ext the page shows are untested. The first real test unloads and loads one AMS slot with the owner at the printer.
 - presets-import and presets-delete ran end to end on the real Studio on 2026-12-03: a throwaway preset was imported and deleted, and the seven real presets were untouched.
 
 - Pause, Resume and Stop have never been pressed on the real Studio, so their confirmations, if any, are unknown. The first real test is a small test print the owner starts.
 - The driver's own camera stop: the stop button was clicked at the point the driver computes on 2026-12-03 and the panel stopped, but the driver's code has only found that point in saved screenshots, because the panel was already stopped afterwards.
 - How soon Studio restarts the Camera panel by itself. It stayed stopped on the Device tab for the 5 minutes watched.
-- Whether Pause and Stop stay in the accessibility tree while the printer is idle.
+- Pause and Stop stay in the accessibility tree while the printer is idle, greyed out: seen on 2026-12-04.
 - **Every step of starting a print is UNVERIFIED.** Nothing has opened a file, pressed Print plate, or pressed Send in the real Studio. The steps come from Studio's source and from read-only snapshots. The first real send runs with the owner watching. These are the parts most likely to need a fix:
   - Whether `BambuStudio --single-instance <file>` hands the file to the running Studio and exits, and whether Studio raises its window when it does.
   - Whether the Send print job dialog's painted text and the filament boxes read cleanly through Vision, and how an X2D's two nozzles lay out the boxes.

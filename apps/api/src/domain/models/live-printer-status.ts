@@ -1,6 +1,8 @@
 import { Effect, Option, Schema } from "effect"
 import { AmsUnitReading } from "./ams-unit"
+import { NozzlePosition } from "./fitted-position"
 import { PrinterFault } from "./printer-fault"
+import { SlotName } from "./printer-slot"
 import { QueueEntryId } from "./queue-entry"
 import { SlotLine } from "./slot-line"
 
@@ -24,6 +26,13 @@ export type Heater = typeof Heater.Type
 export const Fan = Schema.Struct({ name: Schema.String, percent: Schema.Int })
 export type Fan = typeof Fan.Type
 
+// The slot whose filament reaches a nozzle now. The slot is None when the nozzle holds no filament from any slot.
+export const NozzleFeed = Schema.Struct({
+	nozzle: NozzlePosition,
+	slot: Schema.OptionFromNullOr(SlotName),
+})
+export type NozzleFeed = typeof NozzleFeed.Type
+
 // The live facts of the printer beyond the print. A fact the printer never reported is None, not zero.
 export const detailFields = {
 	// The printer's stage in words, or None when it is in no stage.
@@ -33,6 +42,10 @@ export const detailFields = {
 	chamber: Schema.OptionFromNullOr(Heater),
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
 	fans: Schema.Array(Fan),
+	feeds: Schema.Array(NozzleFeed).annotate({
+		description:
+			"Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot.",
+	}),
 }
 
 export type PrinterDetails = Schema.Struct.Type<typeof detailFields>
@@ -44,6 +57,7 @@ export const noDetails: PrinterDetails = {
 	chamber: Option.none(),
 	doorOpen: Option.none(),
 	fans: [],
+	feeds: [],
 }
 
 // What the latest report from the printer says. Only the temperatures are kept, as history.

@@ -38,6 +38,11 @@ export type PrinterStatus = {
 	readonly exhaustFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
+	// The tray code each nozzle's extruder last fed from, and whether filament is in that extruder now.
+	readonly rightNozzleTray?: number
+	readonly rightNozzleLoaded?: boolean
+	readonly leftNozzleTray?: number
+	readonly leftNozzleLoaded?: boolean
 }
 
 export type PrinterEvent = Data.TaggedEnum<{

@@ -1,30 +1,59 @@
 import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
 import type { PrinterCommand, PrinterOrder } from "../models/printer-command"
+import { type StudioSlot, slotNameOf } from "../models/studio-slot"
 
-export const orderOf = (command: PrinterCommand): PrinterOrder => ({ kind: command.kind })
-
-// Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests.
-export const reportShows = (order: PrinterOrder, { state }: PrinterReading) => {
-	switch (order.kind) {
+// None only for a slot command kept without its slot, which sendPrinterCommand never makes.
+export const orderOf = (command: PrinterCommand): Option.Option<PrinterOrder> => {
+	switch (command.kind) {
 		case "pause":
-			return state === "paused"
 		case "resume":
-			return state === "printing"
 		case "stop":
-			return state === "finished" || state === "failed" || state === "idle"
+			return Option.some({ kind: command.kind })
+		case "slot-load":
+		case "slot-unload": {
+			const kind = command.kind
+
+			return Option.map(command.slot, (slot) => ({ kind, slot }))
+		}
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = command.kind
 			return _exhaustive
 		}
 	}
 }
 
+// The nozzles a slot feeds now, by the printer's report.
+const feedsFrom = (reading: PrinterReading, slot: StudioSlot) =>
+	reading.feeds.filter((feed) => Option.contains(feed.slot, slotNameOf(slot)))
+
+// Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests. A load shows as a nozzle fed from the slot, and an unload as no nozzle fed from it.
+export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
+	switch (order.kind) {
+		case "pause":
+			return reading.state === "paused"
+		case "resume":
+			return reading.state === "printing"
+		case "stop":
+			return reading.state === "finished" || reading.state === "failed" || reading.state === "idle"
+		case "slot-load":
+			return feedsFrom(reading, order.slot).length > 0
+		case "slot-unload":
+			return reading.feeds.length > 0 && feedsFrom(reading, order.slot).length === 0
+		default: {
+			const _exhaustive: never = order
+			return _exhaustive
+		}
+	}
+}
+
+const printRuns = (reading: PrinterReading) =>
+	reading.state === "printing" || reading.state === "paused"
+
 // Why the printer's last report rules the command out, or None when it may be sent.
-export const refusalOf = (
-	order: PrinterOrder,
-	{ state }: PrinterReading,
-): Option.Option<string> => {
+export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.Option<string> => {
+	const { state } = reading
+
 	if (state === "offline") return Option.some("The printer is not reporting")
 
 	switch (order.kind) {
@@ -33,11 +62,24 @@ export const refusalOf = (
 		case "resume":
 			return state === "paused" ? Option.none() : Option.some("The print is not paused")
 		case "stop":
-			return state === "printing" || state === "paused"
-				? Option.none()
-				: Option.some("No print is running")
+			return printRuns(reading) ? Option.none() : Option.some("No print is running")
+		case "slot-load":
+			if (printRuns(reading)) return Option.some("A print is running")
+
+			return feedsFrom(reading, order.slot).length > 0
+				? Option.some(`${order.slot} is already loaded`)
+				: Option.none()
+		case "slot-unload":
+			if (printRuns(reading)) return Option.some("A print is running")
+
+			if (reading.feeds.length === 0)
+				return Option.some("The printer has not said which slot is loaded")
+
+			return feedsFrom(reading, order.slot).length === 0
+				? Option.some(`${order.slot} is not loaded`)
+				: Option.none()
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = order
 			return _exhaustive
 		}
 	}

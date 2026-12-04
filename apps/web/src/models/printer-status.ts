@@ -31,6 +31,14 @@ export type DryPhase =
 	| "error"
 	| "heaterOutOfControl"
 
+export type NozzlePosition = "left-nozzle" | "right-nozzle"
+
+// The slot whose filament reaches a nozzle now, such as ams1-2 or external. Undefined when the nozzle holds none.
+export interface NozzleFeed {
+	readonly nozzle: NozzlePosition
+	readonly slot: string | undefined
+}
+
 export interface AmsUnit {
 	// The name slots start with, such as ams1 or amsht1.
 	readonly unit: string
@@ -63,6 +71,8 @@ export class PrinterStatus extends Data.Class<{
 	readonly queueEntryId: string | undefined
 	readonly slotLines: ReadonlyArray<SlotLine>
 	readonly amsUnits: ReadonlyArray<AmsUnit>
+	// Only the nozzles the printer has reported.
+	readonly feeds: ReadonlyArray<NozzleFeed>
 }> {
 	static fromApi(dto: LivePrinterStatus): PrinterStatus {
 		return new PrinterStatus({
@@ -91,6 +101,7 @@ export class PrinterStatus extends Data.Class<{
 				dryMinutesLeft: unit.dryMinutesLeft ?? undefined,
 				dryTemperature: unit.dryTemperature ?? undefined,
 			})),
+			feeds: dto.feeds.map((feed) => ({ nozzle: feed.nozzle, slot: feed.slot ?? undefined })),
 		})
 	}
 }

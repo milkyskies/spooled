@@ -1,16 +1,20 @@
-import { Option } from "effect"
+import { Option, Result } from "effect"
+import type { NozzlePosition } from "../models/fitted-position"
 import {
 	blankReading,
 	type Heater,
+	type NozzleFeed,
 	type PrinterDetails,
 	PrinterReading,
 	type PrinterState,
 } from "../models/live-printer-status"
 import type { PrinterStatus } from "../models/printer-report"
+import type { SlotName } from "../models/printer-slot"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
 import { faultsOf } from "./printer-faults"
 import { stageWords } from "./printer-stage"
+import { slotOfTray } from "./spool-of-tray"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
 	switch (gcodeState) {
@@ -39,6 +43,25 @@ const heaterOf = (current: number | undefined, target: number | undefined): Opti
 const fanOf = (name: string, percent: number | undefined) =>
 	percent === undefined ? [] : [{ name, percent }]
 
+// A nozzle counts once the printer said whether filament is in it. Filament from a tray spooled cannot name shows as no slot.
+const feedOf = (
+	nozzle: NozzlePosition,
+	loaded: boolean | undefined,
+	tray: number | undefined,
+): ReadonlyArray<NozzleFeed> => {
+	if (loaded === undefined) return []
+
+	const slot: Option.Option<SlotName> =
+		loaded && tray !== undefined ? Result.getSuccess(slotOfTray(tray)) : Option.none()
+
+	return [{ nozzle, slot }]
+}
+
+export const feedsOf = (latest: PrinterStatus): ReadonlyArray<NozzleFeed> => [
+	...feedOf("left-nozzle", latest.leftNozzleLoaded, latest.leftNozzleTray),
+	...feedOf("right-nozzle", latest.rightNozzleLoaded, latest.rightNozzleTray),
+]
+
 // A stage left over from the last print says nothing once the printer rests.
 const resting = (state: PrinterState) => state === "idle" || state === "finished"
 
@@ -56,6 +79,7 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 		...fanOf("Right auxiliary", latest.rightAuxFan),
 		...fanOf("Exhaust", latest.exhaustFan),
 	],
+	feeds: feedsOf(latest),
 })
 
 // What the printer is doing, as far as a connected tracker knows.

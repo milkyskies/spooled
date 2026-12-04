@@ -10,9 +10,8 @@ import {
 	StudioJobWaiting,
 	StudioPresets,
 	StudioPresetsUnreadable,
-	type StudioSlot,
-	slotNameOf,
 } from "../../domain/models/studio-job"
+import { type StudioSlot, slotNameOf } from "../../domain/models/studio-slot"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { FileLinks } from "../../domain/services/file-links"

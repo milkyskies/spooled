@@ -10,7 +10,8 @@ export type AxElement = {
 }
 
 const elementLine = /^\s*- (?:\[(\d+)\] )?(AX[A-Za-z]+)(?: "([^"]*)")?(.*)$/u
-const helpAttribute = / help="([^"]*)"/u
+// Studio's help text can quote a button's label, so the help runs to the last quote before the line's flags.
+const helpAttribute = / help="(.*?)"(?=\s+(?:DISABLED|actions=)|\s*$)/u
 
 export const parseAxTree = (treeMarkdown: string): ReadonlyArray<AxElement> =>
 	treeMarkdown.split("\n").flatMap((line) => {

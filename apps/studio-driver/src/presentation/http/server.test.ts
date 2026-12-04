@@ -86,6 +86,8 @@ describe("the driver's HTTP contract", () => {
 					print: "missing",
 					presets: "missing",
 					slots: "missing",
+					load: "missing",
+					unload: "missing",
 				},
 				camera: "unknown",
 				failure: null,

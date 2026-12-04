@@ -136,7 +136,8 @@ import { SpoolImportPreview, SpoolImportResult } from "../../domain/models/spool
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StudioFilament } from "../../domain/models/studio-filament"
-import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
+import { StudioJob, StudioPresets } from "../../domain/models/studio-job"
+import { StudioSlot } from "../../domain/models/studio-slot"
 import { Task, TaskId } from "../../domain/models/task"
 import {
 	UpkeepLogEntry,
@@ -799,6 +800,14 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("loadSlot", "/printer/control/load", {
+		payload: Schema.Struct({ slot: StudioSlot }),
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("unloadSlot", "/printer/control/unload", {
+		payload: Schema.Struct({ slot: StudioSlot }),
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("startPrint", "/printer/start", {

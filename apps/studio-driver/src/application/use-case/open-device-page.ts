@@ -14,7 +14,7 @@ export type DevicePage = {
 	readonly elements: ReadonlyArray<AxElement>
 }
 
-const deviceLabels = ["Pause", "Resume", "Stop"]
+const deviceLabels = ["Pause", "Resume", "Stop", "Load", "Unload"]
 
 const showsDevicePage = (elements: ReadonlyArray<AxElement>) =>
 	deviceLabels.some((label) => Option.isSome(findButton(elements, label)))

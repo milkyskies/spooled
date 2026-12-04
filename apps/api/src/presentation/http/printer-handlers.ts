@@ -27,6 +27,16 @@ export const PrinterHandlersLive = HttpApiBuilder.group(Api, "printer", (handler
 		.handle("stopPrint", () =>
 			sendPrinterCommand({ kind: "stop" }).pipe(Effect.mapError(httpFailure)),
 		)
+		.handle("loadSlot", ({ payload }) =>
+			sendPrinterCommand({ kind: "slot-load", slot: payload.slot }).pipe(
+				Effect.mapError(httpFailure),
+			),
+		)
+		.handle("unloadSlot", ({ payload }) =>
+			sendPrinterCommand({ kind: "slot-unload", slot: payload.slot }).pipe(
+				Effect.mapError(httpFailure),
+			),
+		)
 		.handle("startPrint", ({ payload }) =>
 			startQueuedRun(payload.queueEntryId).pipe(Effect.mapError(httpFailure)),
 		)

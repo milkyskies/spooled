@@ -27,6 +27,8 @@ const noControls: Controls = {
 	print: "missing",
 	presets: "missing",
 	slots: "missing",
+	load: "missing",
+	unload: "missing",
 }
 
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
@@ -50,6 +52,8 @@ export const findControls = (
 			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
 				? "found"
 				: "missing",
+		load: presence(findButton(elements, "Load")),
+		unload: presence(findButton(elements, "Unload")),
 	}
 }
 

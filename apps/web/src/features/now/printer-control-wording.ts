@@ -1,3 +1,4 @@
+import { slotWords } from "@/features/shared/studio-wording"
 import type { PrinterCommand, PrinterCommandKind, PrinterControl } from "@/models/printer-command"
 import type { PrinterState } from "@/models/printer-status"
 
@@ -11,6 +12,10 @@ export const pendingWords = (command: PrinterCommand): string => {
 			return "Resuming…"
 		case "stop":
 			return "Stopping…"
+		case "slot-load":
+			return command.slot === undefined ? "Loading…" : `Loading ${slotWords(command.slot)}…`
+		case "slot-unload":
+			return command.slot === undefined ? "Unloading…" : `Unloading ${slotWords(command.slot)}…`
 		default: {
 			const _exhaustive: never = command.kind
 			return _exhaustive

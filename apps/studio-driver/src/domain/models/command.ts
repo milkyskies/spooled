@@ -51,8 +51,23 @@ export const SlotSet = Schema.Struct({
 })
 export type SlotSet = typeof SlotSet.Type
 
+// Load feeds the slot's filament to the nozzle its AMS is connected to, and Unload pulls it back. Both heat that nozzle first.
+export const SlotLoad = Schema.Struct({ kind: Schema.Literal("slot-load"), slot: SlotName })
+export type SlotLoad = typeof SlotLoad.Type
+
+export const SlotUnload = Schema.Struct({ kind: Schema.Literal("slot-unload"), slot: SlotName })
+export type SlotUnload = typeof SlotUnload.Type
+
+export type FeedCommand = SlotLoad | SlotUnload
+
+// The commands carried out by a button on the Device tab, and the word that button and its confirmation carry.
+export type DeviceCommand = ButtonCommand | FeedCommand
+export type DeviceVerb = ButtonKind | "load" | "unload"
+
 export const Command = Schema.Union([
 	ButtonCommand,
+	SlotLoad,
+	SlotUnload,
 	PrintPrepare,
 	PrintSend,
 	PrintCancel,

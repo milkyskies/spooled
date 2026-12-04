@@ -5,9 +5,11 @@ import {
 	printerCommandFromApi,
 } from "@/models/printer-command"
 import {
+	printerLoadSlot,
 	printerPausePrint,
 	printerResumePrint,
 	printerStopPrint,
+	printerUnloadSlot,
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
 
@@ -19,8 +21,12 @@ const call = (order: PrinterOrder) => {
 			return printerResumePrint()
 		case "stop":
 			return printerStopPrint()
+		case "slot-load":
+			return printerLoadSlot({ slot: order.slot })
+		case "slot-unload":
+			return printerUnloadSlot({ slot: order.slot })
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = order
 			return _exhaustive
 		}
 	}

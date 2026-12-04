@@ -27,3 +27,42 @@ describe("decodeReport", () => {
 		)
 	})
 })
+
+describe("decodeReport for the extruders", () => {
+	it("reads the tray each nozzle feeds from and whether filament is in it", () => {
+		expect(
+			reported({
+				device: {
+					extruder: {
+						info: [
+							{ id: 0, snow: 0xff00, info: 0b1010 },
+							{ id: 1, snow: 0x0001, info: 0b1000 },
+						],
+					},
+				},
+			}),
+		).toEqual(
+			Option.some(
+				expect.objectContaining({
+					rightNozzleTray: 0xff00,
+					rightNozzleLoaded: true,
+					leftNozzleTray: 1,
+					leftNozzleLoaded: false,
+				}),
+			),
+		)
+	})
+
+	it("leaves out what a partial report does not carry", () => {
+		const status = reported({ device: { extruder: { info: [{ id: 0, temp: 54 }] } } })
+
+		expect(status).toEqual(
+			Option.some(
+				expect.not.objectContaining({
+					rightNozzleTray: expect.anything(),
+					rightNozzleLoaded: expect.anything(),
+				}),
+			),
+		)
+	})
+})

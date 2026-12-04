@@ -11,6 +11,8 @@ export const Controls = Schema.Struct({
 	print: ControlPresence,
 	presets: ControlPresence,
 	slots: ControlPresence,
+	load: ControlPresence,
+	unload: ControlPresence,
 })
 export type Controls = typeof Controls.Type
 

@@ -1,19 +1,35 @@
 import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
+import { StudioSlot } from "./studio-slot"
 
-export const PrinterCommandKind = Schema.Literals(["pause", "resume", "stop"])
+export const PrintCommandKind = Schema.Literals(["pause", "resume", "stop"])
+export type PrintCommandKind = typeof PrintCommandKind.Type
+
+// Load feeds a slot's filament to the nozzle its AMS is connected to, and unload pulls it back. Both heat that nozzle.
+export const FeedCommandKind = Schema.Literals(["slot-load", "slot-unload"])
+export type FeedCommandKind = typeof FeedCommandKind.Type
+
+export const PrinterCommandKind = Schema.Literals([
+	...PrintCommandKind.literals,
+	...FeedCommandKind.literals,
+])
 export type PrinterCommandKind = typeof PrinterCommandKind.Type
 
 export const PrinterCommandState = Schema.Literals(["pending", "confirmed", "failed"])
 export type PrinterCommandState = typeof PrinterCommandState.Type
 
 // What the owner or an assistant asked the printer to do.
-export type PrinterOrder = { readonly kind: PrinterCommandKind }
+export type PrinterOrder =
+	| { readonly kind: PrintCommandKind }
+	| { readonly kind: FeedCommandKind; readonly slot: StudioSlot }
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({
 	id: Schema.String,
 	kind: PrinterCommandKind,
+	slot: Schema.OptionFromNullOr(StudioSlot).annotate({
+		description: "The slot a slot-load or slot-unload names. Null for pause, resume and stop.",
+	}),
 	state: PrinterCommandState,
 	error: Schema.OptionFromNullOr(DriverFailure).annotate({
 		description:

@@ -88,7 +88,15 @@ export function PrinterControls(props: PrinterControlsProps) {
 					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
 					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
 					{failed.error !== undefined && canRetry(failed.error) && (
-						<Button size="sm" variant="outline" onClick={() => go(orderOf(failed))}>
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => {
+								const order = orderOf(failed)
+
+								if (order !== undefined) go(order)
+							}}
+						>
 							Retry
 						</Button>
 					)}
