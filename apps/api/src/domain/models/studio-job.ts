@@ -2,6 +2,8 @@ import { Schema } from "effect"
 import { categoryOf, DriverFailure } from "./driver-failure"
 import { PrinterCommandState } from "./printer-command"
 import { SlotName } from "./printer-slot"
+import { SlotReadBack } from "./slot-read-back"
+import { SpoolId } from "./spool"
 
 // The AMS slots and the external spool holder as Studio's Device tab names them.
 export const StudioSlot = Schema.Literals(["A1", "A2", "A3", "A4", "Ext"])
@@ -27,10 +29,26 @@ export const slotNameOf = (slot: StudioSlot): SlotName => {
 	}
 }
 
+export const SetStudioSlotInput = Schema.Struct({
+	slot: StudioSlot,
+	preset: Schema.optionalKey(
+		Schema.String.annotate({
+			description: "The filament preset's name as Studio shows it. Give this or spoolId.",
+		}),
+	),
+	spoolId: Schema.optionalKey(
+		SpoolId.annotate({
+			description:
+				"A spool from the spool list. spooled sets the slot to the spool's preset for the fitted nozzle size and records the spool in the slot. Give this or preset.",
+		}),
+	),
+})
+export type SetStudioSlotInput = typeof SetStudioSlotInput.Type
+
 export const StudioJobKind = Schema.Literals(["presets-import", "presets-delete", "slot-set"])
 export type StudioJobKind = typeof StudioJobKind.Type
 
-// A change to Bambu Studio's own setup made through the Studio driver. It stays pending until the proof arrives: Studio's user folder for presets, the printer's AMS report for a slot.
+// A change to Bambu Studio's own setup made through the Studio driver. It stays pending until the proof arrives: Studio's user folder for presets, the printer's own report of the slot for a slot-set.
 export class StudioJob extends Schema.Class<StudioJob>("StudioJob")({
 	id: Schema.String,
 	kind: StudioJobKind,
@@ -41,6 +59,10 @@ export class StudioJob extends Schema.Class<StudioJob>("StudioJob")({
 	}),
 	slot: Schema.OptionFromNullOr(StudioSlot).annotate({
 		description: "The slot a slot-set changes. Null for the other kinds.",
+	}),
+	readBack: Schema.OptionFromNullOr(SlotReadBack).annotate({
+		description:
+			"For a slot-set, what the printer must report for the slot and what it reported since. Null for the other kinds.",
 	}),
 	error: Schema.OptionFromNullOr(DriverFailure).annotate({
 		description: "Why the job failed. Null unless failed.",

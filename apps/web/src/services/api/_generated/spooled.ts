@@ -668,6 +668,10 @@ export const DriverFailureKind = {
   PermissionMissing: 'PermissionMissing',
   DriverUnreachable: 'DriverUnreachable',
   SlotsDiffer: 'SlotsDiffer',
+  SlotUnchanged: 'SlotUnchanged',
+  SlotWrongFilament: 'SlotWrongFilament',
+  SlotColourLost: 'SlotColourLost',
+  SlotTemperaturesDiffer: 'SlotTemperaturesDiffer',
 } as const;
 
 /**
@@ -758,6 +762,30 @@ export const StudioJobEncodedSlot = {
   Ext: 'Ext',
 } as const;
 
+export interface SlotWantedEncoded {
+  /** The preset's filament id, which Studio sends to the printer as tray_info_idx. */
+  filamentId: string;
+  material: string | null;
+  nozzleMinC: number | null;
+  nozzleMaxC: number | null;
+}
+
+export interface SlotReadingEncoded {
+  material: string | null;
+  colourHex: string | null;
+  filamentId: string | null;
+  nozzleMinC: number | null;
+  nozzleMaxC: number | null;
+  at: string;
+}
+
+export interface SlotReadBackEncoded {
+  spoolId: string | null;
+  wanted: SlotWantedEncoded;
+  before: SlotReadingEncoded | null;
+  reported: SlotReadingEncoded | null;
+}
+
 export interface StudioJobEncoded {
   id: string;
   kind: StudioJobEncodedKind;
@@ -765,6 +793,7 @@ export interface StudioJobEncoded {
   /** The presets the job imports, deletes, or sets the slot to, by the name Studio shows. */
   presets: string[];
   slot: StudioJobEncodedSlot;
+  readBack: SlotReadBackEncoded | null;
   error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
@@ -7409,7 +7438,13 @@ export const StudioSetStudioSlotBodySlot = {
 
 export type StudioSetStudioSlotBody = {
   slot: StudioSetStudioSlotBodySlot;
-  preset: string;
+  /** The filament preset's name as Studio shows it. Give this or spoolId. */
+  preset?: string;
+  /**
+     * A spool from the spool list. spooled sets the slot to the spool's preset for the fitted nozzle size and records the spool in the slot. Give this or preset.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  spoolId?: string;
 };
 
 export type StudioListFailuresParams = {
@@ -10757,6 +10792,27 @@ export const studioSetStudioSlot = async (studioSetStudioSlotBody: StudioSetStud
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(studioSetStudioSlotBody)
+  }
+);}
+
+
+
+export const getStudioListStudioSlotWritesUrl = () => {
+
+
+
+
+  return `/api/studio/slots`
+}
+
+export const studioListStudioSlotWrites = async ( options?: Parameters<typeof apiFetch>[1]): Promise<StudioJobEncoded[]> => {
+
+  return apiFetch<StudioJobEncoded[]>(getStudioListStudioSlotWritesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

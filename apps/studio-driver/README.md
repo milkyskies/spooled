@@ -122,7 +122,7 @@ On 2026-12-03, during the first real delete test, the manager opened with `GENES
 4. **Choose the filament.** If AMS Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
 5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when AMS Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
 
-Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the AMS report to show that slot's `tray_info_idx` equal to the preset's `filament_id`.
+Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the slot's report to show `tray_info_idx` equal to the preset's `filament_id`, and the material and temperature range spooled holds. [Slot write-back](../../docs/specs/spools/slot-write-back.md) lists how a write fails.
 
 ## Self-check
 

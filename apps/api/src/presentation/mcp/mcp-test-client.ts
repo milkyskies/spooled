@@ -13,6 +13,7 @@ import { PrinterControlOff } from "../../domain/services/printer-control"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { PresetBundlesLive, StudioJobsLive } from "../../domain/services/studio-jobs"
+import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import { TestLive } from "../../infrastructure/db/test-database"
 import { apiKeyAuthLive } from "../http/api-key-auth"
 import { McpServerHttpLive } from "./server"
@@ -45,6 +46,7 @@ const Routes = Layer.mergeAll(McpServerHttpLive, apiKeyAuthLive("/no-frontend-he
 	Layer.provideMerge(PrinterMonitorLive),
 	Layer.provideMerge(PrinterCommandsLive),
 	Layer.provideMerge(StudioJobsLive),
+	Layer.provideMerge(TrayReadingsLive),
 	Layer.provideMerge(PresetBundlesLive),
 	Layer.provideMerge(FailureLogLive),
 	Layer.provideMerge(PrintStartsLive),
