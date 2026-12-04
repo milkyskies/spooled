@@ -31,6 +31,7 @@ const checkedFields = (dto: CheckedQueueEntry) => ({
 
 export class QueueEntry extends Data.Class<{
 	readonly id: string
+	readonly plateId: string | undefined
 	readonly plateName: string | undefined
 	readonly designSlug: string | undefined
 	readonly label: string | undefined
@@ -61,6 +62,7 @@ export class QueueEntry extends Data.Class<{
 	static fromApi(dto: QueuedEntry): QueueEntry {
 		return new QueueEntry({
 			id: dto.id,
+			plateId: dto.plateId ?? undefined,
 			plateName: dto.plateName ?? undefined,
 			designSlug: dto.designSlug ?? undefined,
 			label: dto.label ?? undefined,
