@@ -1,0 +1,73 @@
+[
+	{
+		"app": "bambu-studio",
+		"windows": [
+			{
+				"role": "frame",
+				"name": "Login",
+				"description": "",
+				"states": ["active", "enabled", "modal", "sensitive", "showing", "visible"],
+				"extents": [709, 216, 501, 648],
+				"children": [
+					{
+						"role": "filler",
+						"name": "",
+						"description": "",
+						"states": ["enabled", "sensitive", "showing", "vertical", "visible"],
+						"extents": [710, 238, 499, 625],
+						"children": [
+							{
+								"role": "panel",
+								"name": "",
+								"description": "",
+								"states": ["enabled", "sensitive", "showing", "visible"],
+								"extents": [710, 238, 499, 625],
+								"children": [
+									{
+										"role": "scroll pane",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+										"extents": [710, 238, 499, 625],
+										"children": [
+											{
+												"role": "viewport",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "showing", "visible"],
+												"extents": [710, 238, 499, 625],
+												"children": [
+													{
+														"role": "filler",
+														"name": "",
+														"description": "",
+														"states": ["transient"],
+														"extents": [710, 238, 499, 625]
+													}
+												]
+											},
+											{
+												"role": "scroll bar",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "horizontal", "sensitive", "visible"],
+												"extents": [-2147483648, -2147483648, 1, 1]
+											},
+											{
+												"role": "scroll bar",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "vertical", "visible"],
+												"extents": [-2147483648, -2147483648, 1, 1]
+											}
+										]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+]
