@@ -2,7 +2,7 @@ import { Schema } from "effect"
 import { BedType } from "./bed"
 import { FilamentWarning } from "./filament-warning"
 import { NozzleDiameterMm } from "./nozzle"
-import { OrderId } from "./order"
+import { OrderId, PlatformOrderId } from "./order"
 import { PlateId } from "./plate-id"
 import { PrintMinutes, PrintPurpose } from "./print-job"
 import { PrintJobId } from "./print-job-id"
@@ -37,6 +37,16 @@ export const runChecklist = {
 	}),
 }
 
+// A place counts from 1 for the first run waiting behind the run on the printer.
+export const PinnedPlace = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 10_000 }))
+
+// The owner's drag of a run, which the planner keeps. A place in the order, or a start no earlier than a time.
+export const QueuePin = Schema.Union([
+	Schema.Struct({ kind: Schema.Literal("place"), place: PinnedPlace }),
+	Schema.Struct({ kind: Schema.Literal("startAt"), notBefore: Schema.Date }),
+])
+export type QueuePin = typeof QueuePin.Type
+
 const PrintAnyway = Schema.Boolean.annotate({
 	description: "True when the owner said to print the run although its plate is not ready.",
 })
@@ -54,6 +64,14 @@ export class QueueEntry extends Schema.Class<QueueEntry>("QueueEntry")({
 	status: QueueStatus,
 	printJobId: Schema.OptionFromNullOr(PrintJobId),
 	printAnyway: PrintAnyway,
+	pinnedPlace: Schema.OptionFromNullOr(PinnedPlace).annotate({
+		description:
+			"The place in the order the owner dragged the run to, counting from 1 behind the run on the printer. Null when the run is not pinned to a place.",
+	}),
+	pinnedStartAt: Schema.OptionFromNullOr(Schema.Date).annotate({
+		description:
+			"The time the owner dragged the run to on the day strip. The run starts no earlier, and the planner arranges the others around it. Null when the run is not pinned to a time.",
+	}),
 	...runChecklist,
 	notes: Schema.OptionFromNullOr(Schema.String),
 	createdAt: Schema.Date,
@@ -89,17 +107,24 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 export class QueuedEntry extends CheckedQueueEntry.extend<QueuedEntry>("QueuedEntry")({
 	estimatedStartAt: Schema.Date.annotate({
 		description:
-			"When the run started, for the run on the printer, or when it would start if the printer ran the queue in order without a break after the run on it, or from now when nothing prints.",
+			"When the run started, for the run on the printer. For a queued run, the start the planner gives it: only inside the owner's hours, after the gap for clearing the plate, and no earlier than a time the owner pinned it to.",
 	}),
 	estimatedFinishAt: Schema.Date.annotate({
 		description:
-			"When the run would finish. For the run on the printer it is now plus the minutes the printer reports left, and the runs after it follow its end.",
+			"When the run would finish. For the run on the printer it is now plus the minutes the printer reports left. A run may finish outside the owner's hours.",
 	}),
 	fromLastReport: Schema.Boolean.annotate({
 		description:
 			"True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again.",
 	}),
-	late: Schema.Boolean,
+	late: Schema.Boolean.annotate({
+		description:
+			"True when estimatedFinishAt falls after the due day in Japan, because no order of the queue inside the owner's hours finishes the run in time, or because a pin holds it back.",
+	}),
+	orderNumber: Schema.OptionFromNullOr(PlatformOrderId).annotate({
+		description:
+			"The marketplace's number of the order the run is for, to name it. Null for a run for no paid order.",
+	}),
 	// True when the entry has no minutes, so it adds nothing to the estimates.
 	minutesUnknown: Schema.Boolean,
 	setupChanges: Schema.Array(SetupChange).annotate({

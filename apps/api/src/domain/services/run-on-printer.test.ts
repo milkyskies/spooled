@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { ClockTime } from "../models/alert-settings"
 import { HeldValue } from "../models/held-value"
 import { blankReading, PrinterReading, type PrinterState } from "../models/live-printer-status"
 import { PrinterJobId } from "../models/print-job"
@@ -9,6 +10,7 @@ import type { RunningPrint } from "../models/running-print"
 import { Name } from "../models/values"
 import { checkEntry } from "./check-queue-entry"
 import { unknownSetup } from "./current-setup"
+import { printerBusy } from "./printer-busy"
 import { estimateQueue } from "./queue-order"
 import { runOnPrinter } from "./run-on-printer"
 
@@ -34,6 +36,8 @@ const entry = (suffix: string, plateName: string, minutes: number, status: Queue
 		status,
 		printJobId: Option.none(),
 		printAnyway: false,
+		pinnedPlace: Option.none(),
+		pinnedStartAt: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,
@@ -111,13 +115,22 @@ const plan = (
 		readonly lastPrint?: Option.Option<PrintReport>
 	} = {},
 ) =>
-	estimateQueue(
-		entries.map((each) => checkEntry(each, Option.none())),
+	estimateQueue({
+		entries: entries.map((each) => checkEntry(each, Option.none())),
 		now,
-		runOnPrinter({ reading: printer, lastPrint, entries, running, now }),
-		{ leftDiameterMm: Option.none(), rightDiameterMm: Option.none(), bedType: Option.none() },
-		() => [],
-	).map((each) => ({
+		onPrinter: runOnPrinter({ reading: printer, lastPrint, entries, running, now }),
+		setup: {
+			leftDiameterMm: Option.none(),
+			rightDiameterMm: Option.none(),
+			bedType: Option.none(),
+		},
+		warningsFor: () => [],
+		settings: {
+			hours: { start: ClockTime.make("00:00"), end: ClockTime.make("00:00") },
+			gapMinutes: 0,
+		},
+		orderNumbers: new Map(),
+	}).entries.map((each) => ({
 		plate: Option.getOrThrow(each.plateName),
 		from: each.estimatedStartAt.toISOString(),
 		to: each.estimatedFinishAt.toISOString(),
@@ -142,18 +155,18 @@ describe("the run on the printer", () => {
 		])
 	})
 
-	it("comes first in time even when it sorts after a plate due sooner", () => {
+	it("comes first even when it sorts after a plate due sooner", () => {
 		expect(plan(reading("printing", Option.some(50)), [bellLever, rainCover])).toStrictEqual([
-			{
-				plate: "bell-lever",
-				from: "2026-12-03T15:32:00.000Z",
-				to: "2026-12-03T16:32:00.000Z",
-				fromLastReport: false,
-			},
 			{
 				plate: "rain-cover",
 				from: "2026-12-03T12:32:00.000Z",
 				to: "2026-12-03T15:32:00.000Z",
+				fromLastReport: false,
+			},
+			{
+				plate: "bell-lever",
+				from: "2026-12-03T15:32:00.000Z",
+				to: "2026-12-03T16:32:00.000Z",
 				fromLastReport: false,
 			},
 		])
@@ -270,7 +283,7 @@ describe("the run on the printer", () => {
 		).toBe(now.toISOString())
 	})
 
-	it("starts the queue now when nothing prints", () => {
+	it("starts the queue now when nothing prints, the shorter plate first", () => {
 		const queued = entry("a3", "rain-cover", 169, "queued")
 
 		expect(
@@ -280,17 +293,61 @@ describe("the run on the printer", () => {
 			]),
 		).toStrictEqual([
 			{
-				plate: "rain-cover",
+				plate: "bell-lever",
 				from: "2026-12-03T14:42:00.000Z",
-				to: "2026-12-03T17:31:00.000Z",
+				to: "2026-12-03T15:42:00.000Z",
 				fromLastReport: false,
 			},
 			{
-				plate: "bell-lever",
-				from: "2026-12-03T17:31:00.000Z",
+				plate: "rain-cover",
+				from: "2026-12-03T15:42:00.000Z",
 				to: "2026-12-03T18:31:00.000Z",
 				fromLastReport: false,
 			},
 		])
+	})
+})
+
+describe("a print from outside the queue, in the owner's hours", () => {
+	// 18:12 in Japan, with 45 minutes left, so the print ends at 18:57.
+	const reportedAt = new Date("2026-12-04T09:12:00Z")
+	const printing = new PrinterReading({
+		...blankReading({ connected: true, state: "printing", updatedAt: Option.some(reportedAt) }),
+		plate: Option.some("cable-clips"),
+		remainingMinutes: Option.some(45),
+		startedAt: Option.some(new Date("2026-12-04T08:00:00Z")),
+	})
+
+	it("starts the first queued run the plate gap after the end the busy line names", () => {
+		const entries = [bellLever]
+		const onPrinter = runOnPrinter({
+			reading: printing,
+			lastPrint: Option.none(),
+			entries,
+			running: Option.none(),
+			now: reportedAt,
+		})
+		const [first] = estimateQueue({
+			entries: entries.map((each) => checkEntry(each, Option.none())),
+			now: reportedAt,
+			onPrinter,
+			setup: {
+				leftDiameterMm: Option.none(),
+				rightDiameterMm: Option.none(),
+				bedType: Option.none(),
+			},
+			warningsFor: () => [],
+			settings: {
+				hours: { start: ClockTime.make("10:30"), end: ClockTime.make("23:30") },
+				gapMinutes: 15,
+			},
+			orderNumbers: new Map(),
+		}).entries
+
+		expect(Option.map(onPrinter, ({ endsAt }) => endsAt.toISOString())).toStrictEqual(
+			Option.some("2026-12-04T09:57:00.000Z"),
+		)
+		expect(printerBusy(printing)).toStrictEqual(Option.some("Printer busy until 18:57"))
+		expect(first?.estimatedStartAt.toISOString()).toBe("2026-12-04T10:12:00.000Z")
 	})
 })

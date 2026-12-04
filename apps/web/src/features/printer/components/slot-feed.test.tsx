@@ -67,6 +67,7 @@ const statusWith = (state: PrinterState, feeds: ReadonlyArray<NozzleFeed>) =>
 		fans: [],
 		queueEntryId: undefined,
 		slotLines: [],
+		startBlockedBy: undefined,
 		amsUnits: [],
 		feeds,
 	})

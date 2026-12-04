@@ -30,6 +30,7 @@ const statusOf = (state: PrinterState) =>
 		fans: [{ id: "part", name: "Part cooling", percent: 47 }],
 		queueEntryId: undefined,
 		slotLines: [],
+		startBlockedBy: undefined,
 		amsUnits: [],
 		feeds: [],
 	})

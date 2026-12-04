@@ -1,24 +1,25 @@
 import { Array as Arr, DateTime, Effect, Option } from "effect"
+import { OutsidePrint, QueueDay } from "../../domain/models/queue-day"
 import type { QueuedEntry } from "../../domain/models/queue-entry"
 import type { DbError } from "../../domain/repositories/db-error"
-import type { OrderRepository } from "../../domain/repositories/order-repository"
+import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import { checkEntries } from "../../domain/services/check-queue-entry"
 import { currentSetup, fittedSetups } from "../../domain/services/current-setup"
 import { filamentWarnings } from "../../domain/services/filament-warnings"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { estimateQueue } from "../../domain/services/queue-order"
 import { runOnPrinter } from "../../domain/services/run-on-printer"
+import { getSettings } from "./get-settings"
 import { readQueue } from "./read-queue"
 import { readReadinessBooks } from "./read-readiness-books"
 import type { ReadinessServices } from "./readiness-services"
 
-export const listQueue = (): Effect.Effect<
-	ReadonlyArray<QueuedEntry>,
-	DbError,
+type QueueDayServices =
 	| QueueRepository
 	| OrderRepository
 	| PlateRepository
@@ -26,7 +27,9 @@ export const listQueue = (): Effect.Effect<
 	| PrinterMonitor
 	| RunningPrintRepository
 	| PrintReportRepository
-> =>
+	| SettingRepository
+
+export const getQueueDay = (): Effect.Effect<QueueDay, DbError, QueueDayServices> =>
 	Effect.gen(function* () {
 		const plateRepository = yield* PlateRepository
 		const entries = yield* readQueue
@@ -40,14 +43,17 @@ export const listQueue = (): Effect.Effect<
 		const running = Arr.findLast(yield* (yield* RunningPrintRepository).findAll(), (print) =>
 			Option.isNone(print.ended),
 		)
+		const paid = yield* (yield* OrderRepository).findAll({ status: "paid" })
+		const settings = yield* getSettings({})
 		const now = yield* DateTime.nowAsDate
 
-		return estimateQueue(
-			checkEntries(entries, plates, books),
+		const onPrinter = runOnPrinter({ reading, lastPrint, entries, running, now })
+		const plan = estimateQueue({
+			entries: checkEntries(entries, plates, books),
 			now,
-			runOnPrinter({ reading, lastPrint, entries, running, now }),
-			currentSetup(books.fitted),
-			(entry) =>
+			onPrinter,
+			setup: currentSetup(books.fitted),
+			warningsFor: (entry) =>
 				Option.match(
 					Option.flatMap(entry.plateId, (id) => Option.fromUndefinedOr(byId.get(id))),
 					{
@@ -55,5 +61,35 @@ export const listQueue = (): Effect.Effect<
 						onSome: (plate) => filamentWarnings(plate, books.filaments, setups),
 					},
 				),
-		)
-	}).pipe(Effect.withSpan("listQueue"))
+			settings: {
+				hours: { start: settings.hoursStart, end: settings.hoursEnd },
+				gapMinutes: settings.plateGapMinutes,
+			},
+			orderNumbers: new Map(paid.map((order) => [order.id, order.platformOrderId])),
+		})
+
+		return new QueueDay({
+			entries: plan.entries,
+			idle: plan.idle,
+			outsidePrint: Option.flatMap(onPrinter, (print) =>
+				Option.isSome(print.entryId)
+					? Option.none()
+					: Option.some(
+							new OutsidePrint({
+								plate: Option.orElse(reading.plate, () =>
+									Option.flatMap(lastPrint, (report) => report.plate),
+								),
+								startedAt: print.startedAt,
+								endsAt: print.endsAt,
+								paused: reading.state === "paused",
+							}),
+						),
+			),
+			hoursStart: settings.hoursStart,
+			hoursEnd: settings.hoursEnd,
+			plateGapMinutes: settings.plateGapMinutes,
+		})
+	}).pipe(Effect.withSpan("getQueueDay"))
+
+export const listQueue = (): Effect.Effect<ReadonlyArray<QueuedEntry>, DbError, QueueDayServices> =>
+	Effect.map(getQueueDay(), (day) => day.entries)

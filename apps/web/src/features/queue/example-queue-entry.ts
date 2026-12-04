@@ -23,6 +23,8 @@ export const exampleQueueEntry = (
 		estimatedFinishAt: new Date(0),
 		fromLastReport: false,
 		late: false,
+		orderNumber: undefined,
+		pin: undefined,
 		readiness: undefined,
 		printAnyway: false,
 		plateWashed: false,

@@ -6,7 +6,7 @@ import {
 	CircleHelp,
 	Ellipsis,
 	GripVertical,
-	Play,
+	Pin,
 	TriangleAlert,
 } from "lucide-react"
 import { useId, useState } from "react"
@@ -15,17 +15,21 @@ import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { problemText } from "@/features/shared/problem-text"
 import { checkLabels, markOf, unmetChecks, unmetLabels } from "@/features/shared/readiness"
 import { Button } from "@/features/shared/ui/button"
-import { formatClock, formatDay, formatMinutes } from "@/lib/format"
+import { formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
+import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { queueRunId } from "../queue-days"
+import { lateText, pinText, rowClock } from "../run-plan-wording"
+import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
-import { StartSheet, StartStatus, useRunStart } from "./run-start"
+import { StartButton, StartSheet, StartStatus, useRunStart } from "./run-start"
 import { RunTicks } from "./run-ticks"
 
 // The header and every row share one template, so the columns line up down the day. The queue's own width picks the template, because the Now page gives it different room at each screen width.
 export const rowColumns =
-	"grid grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_4.5rem_8rem_auto] items-center gap-x-2 @3xl:grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_5rem_6rem_5.5rem_5rem_7.5rem_auto]"
+	"grid grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_6rem_8rem_auto] items-center gap-x-2 @3xl:grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_5rem_6rem_6.5rem_5rem_7.5rem_auto]"
 
 const wideOnly = "hidden @3xl:block"
 
@@ -98,6 +102,7 @@ interface RowMenuProps {
 
 function RowMenu(props: RowMenuProps) {
 	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
+	const pin = usePinQueueEntry({ optimistic: true })
 	const close = (status: "cancelled" | "done") =>
 		updateStatus.mutate({ id: props.entry.id, status })
 
@@ -108,7 +113,7 @@ function RowMenu(props: RowMenuProps) {
 					<Button
 						variant="ghost"
 						size="icon"
-						disabled={updateStatus.isPending}
+						disabled={updateStatus.isPending || pin.isPending}
 						aria-label={`More for ${props.entry.title}`}
 					/>
 				}
@@ -118,6 +123,14 @@ function RowMenu(props: RowMenuProps) {
 			<Menu.Portal>
 				<Menu.Positioner align="end" sideOffset={4} className="z-50">
 					<Menu.Popup className="flex min-w-36 flex-col rounded-md border bg-background p-1 text-sm text-foreground shadow-md outline-none">
+						{props.entry.pin && (
+							<Menu.Item
+								onClick={() => pin.mutate({ id: props.entry.id, pin: null })}
+								className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
+							>
+								Let spooled plan
+							</Menu.Item>
+						)}
 						<Menu.Item
 							onClick={() => close("done")}
 							className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
@@ -163,7 +176,9 @@ export function QueueRow(props: QueueRowProps) {
 	return (
 		<li
 			ref={sortable.ref}
+			id={queueRunId(entry.id)}
 			className={cn(
+				"scroll-mt-24 data-selected:ring-2 data-selected:ring-ring",
 				"tile",
 				entry.late && "border-l-4 border-late",
 				expanded && "ring-1 ring-foreground/20",
@@ -179,7 +194,7 @@ export function QueueRow(props: QueueRowProps) {
 						"flex h-10 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing",
 						printing && "invisible",
 					)}
-					aria-label={`Drag ${entry.title} to reorder`}
+					aria-label={`Drag ${entry.title} to pin its place`}
 				>
 					<GripVertical className="size-4" />
 				</button>
@@ -195,7 +210,15 @@ export function QueueRow(props: QueueRowProps) {
 					className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-muted"
 				>
 					<span className="min-w-0 flex-1">
-						<span className="block truncate font-medium">{entry.title}</span>
+						<span className="flex min-w-0 items-center gap-1.5 font-medium">
+							<span className="truncate">{entry.title}</span>
+							{entry.pin && (
+								<span title={pinText(entry.pin)} className="shrink-0">
+									<Pin aria-hidden className="size-3.5" />
+									<span className="sr-only">{pinText(entry.pin)}</span>
+								</span>
+							)}
+						</span>
 						<span className="block truncate text-xs text-muted-foreground">
 							{entry.designSlug ?? "outside fab"}
 							<span className="@3xl:hidden"> · {purposeText(entry)}</span>
@@ -207,29 +230,37 @@ export function QueueRow(props: QueueRowProps) {
 					/>
 				</button>
 				<span className={cn(wideOnly, "truncate text-sm")}>{purposeText(entry)}</span>
-				<span className={cn(wideOnly, "truncate text-sm", entry.late && "font-medium text-late")}>
+				<span
+					className={cn(wideOnly, "truncate text-sm", entry.late && "font-medium text-late")}
+					title={entry.late ? lateText(entry) : undefined}
+				>
 					{dueText(entry)}
 				</span>
 				<span className="text-sm tabular-nums">
-					<span className={cn("block font-medium", entry.late && "text-late")}>
-						{formatClock(entry.estimatedFinishAt)}
+					<span className="block whitespace-nowrap">
+						<span className="text-muted-foreground">{rowClock(entry).start}</span>
+						{" – "}
+						<span className={cn("font-medium", entry.late && "text-late")}>
+							{rowClock(entry).finish}
+						</span>
 					</span>
+					{entry.late && (
+						<span className="block truncate text-xs font-medium text-late">{lateText(entry)}</span>
+					)}
 					<span className="block text-xs text-muted-foreground @3xl:hidden">{timeText(entry)}</span>
 				</span>
 				<span className={cn(wideOnly, "text-sm tabular-nums")}>{timeText(entry)}</span>
 				<ReadinessCell entry={entry} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
 				<div className="flex items-center justify-end gap-1">
 					{start.startable && !start.busy && (
-						<Button
+						<StartButton
+							start={start}
 							size="sm"
 							className="h-8"
-							variant={start.failed ? "outline" : "default"}
-							aria-expanded={asking}
+							reasonOnHover
+							expanded={asking}
 							onClick={askToStart}
-						>
-							<Play />
-							{start.retrySafe ? "Retry" : "Start"}
-						</Button>
+						/>
 					)}
 					<RowMenu entry={entry} />
 				</div>
@@ -246,8 +277,9 @@ export function QueueRow(props: QueueRowProps) {
 						<RunTicks entry={entry} number={props.number} onChange={run.change} defaultOpen />
 					</div>
 					<div className="flex min-w-0 flex-col gap-2 pt-2">
+						<RunPin entry={entry} />
 						<StartStatus start={start} />
-						{asking && start.startable && (
+						{asking && start.startable && start.blockedBy === undefined && (
 							<StartSheet entry={entry} onClose={() => setAsking(false)} />
 						)}
 						{entry.notes && <p className="text-xs text-muted-foreground">{entry.notes}</p>}

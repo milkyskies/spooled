@@ -1,50 +1,44 @@
 import { describe, expect, it } from "vitest"
 import { exampleQueueEntry } from "./example-queue-entry"
-import { groupByDueDay, prioritiesAfterMove, queueClearsAt } from "./queue-days"
+import { groupByStartDay, pinAfterMove, queueClearsAt } from "./queue-days"
 
-const entry = (id: string, dueOn: string | undefined, priority = 0) =>
-	exampleQueueEntry({ id, dueOn, priority })
+const startingAt = (id: string, moment: string) =>
+	exampleQueueEntry({ id, estimatedStartAt: new Date(moment) })
 
-describe("groupByDueDay", () => {
-	it("keeps queue order and starts a new day when the due date changes", () => {
-		const days = groupByDueDay([
-			entry("a", "2026-11-29"),
-			entry("b", "2026-11-29"),
-			entry("c", "2026-12-01"),
-			entry("d", undefined),
+describe("groupByStartDay", () => {
+	it("keeps the planned order and starts a new day at midnight in Japan", () => {
+		const days = groupByStartDay([
+			startingAt("a", "2026-12-04T22:00:00+09:00"),
+			startingAt("b", "2026-12-04T23:30:00+09:00"),
+			startingAt("c", "2026-12-05T10:30:00+09:00"),
 		])
 
-		expect(days.map((day) => [day.dueOn, day.entries.map((item) => item.id)])).toEqual([
-			["2026-11-29", ["a", "b"]],
-			["2026-12-01", ["c"]],
-			[undefined, ["d"]],
+		expect(days.map((day) => [day.startsOn, day.entries.map((item) => item.id)])).toEqual([
+			["2026-12-04", ["a", "b"]],
+			["2026-12-05", ["c"]],
 		])
 	})
 })
 
-describe("prioritiesAfterMove", () => {
-	it("gives the moved order descending priorities and sends only the changed ones", () => {
+describe("pinAfterMove", () => {
+	it("pins the moved run to its place behind the run on the printer", () => {
 		const day = [
-			entry("a", "2026-11-29", 2),
-			entry("b", "2026-11-29", 1),
-			entry("c", "2026-11-29", 0),
+			exampleQueueEntry({ id: "printing", status: "printing" }),
+			exampleQueueEntry({ id: "a" }),
+			exampleQueueEntry({ id: "b" }),
 		]
 
-		expect(prioritiesAfterMove(day, 2, 0)).toEqual([
-			{ id: "c", priority: 2 },
-			{ id: "a", priority: 1 },
-			{ id: "b", priority: 0 },
-		])
+		expect(pinAfterMove(day, 0, 2, 1)).toEqual({ id: "b", pin: { kind: "place", place: 1 } })
 	})
 
-	it("changes nothing when an entry is dropped where it was", () => {
-		expect(prioritiesAfterMove([entry("a", undefined), entry("b", undefined)], 1, 1)).toEqual([])
+	it("counts the waiting runs of the earlier days", () => {
+		const day = [exampleQueueEntry({ id: "a" }), exampleQueueEntry({ id: "b" })]
+
+		expect(pinAfterMove(day, 4, 0, 1)).toEqual({ id: "a", pin: { kind: "place", place: 6 } })
 	})
 
-	it("lifts entries that all started at the default priority", () => {
-		const day = [entry("a", undefined), entry("b", undefined)]
-
-		expect(prioritiesAfterMove(day, 1, 0)).toEqual([{ id: "b", priority: 1 }])
+	it("pins nothing when the run lands where it was", () => {
+		expect(pinAfterMove([exampleQueueEntry({ id: "a" })], 0, 0, 0)).toBeUndefined()
 	})
 })
 

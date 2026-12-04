@@ -76,6 +76,8 @@ export class PrinterStatus extends Data.Class<{
 	readonly fans: ReadonlyArray<Fan>
 	readonly queueEntryId: string | undefined
 	readonly slotLines: ReadonlyArray<SlotLine>
+	// The API's own words for why no queued run can start now, which its start refusal uses too.
+	readonly startBlockedBy: string | undefined
 	readonly amsUnits: ReadonlyArray<AmsUnit>
 	// Only the nozzles the printer has reported.
 	readonly feeds: ReadonlyArray<NozzleFeed>
@@ -103,6 +105,7 @@ export class PrinterStatus extends Data.Class<{
 			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),
 			queueEntryId: dto.queueEntryId ?? undefined,
 			slotLines: dto.slotLines,
+			startBlockedBy: dto.startBlockedBy ?? undefined,
 			amsUnits: dto.amsUnits.map((unit) => ({
 				unit: unit.unit,
 				humidityPercent: unit.humidityPercent ?? undefined,

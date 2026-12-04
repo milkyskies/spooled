@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { ClockTime } from "../models/alert-settings"
 import { ListingId } from "../models/listing"
 import { OrderId, OrderRecord, type OrderStatus, PlatformOrderId } from "../models/order"
 import { PlatformId } from "../models/platform"
@@ -38,6 +39,8 @@ const entry = (
 		status: "queued",
 		printJobId: Option.none(),
 		printAnyway: false,
+		pinnedPlace: Option.none(),
+		pinnedStartAt: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,
@@ -51,6 +54,11 @@ const nothingFitted: CurrentSetup = {
 	leftDiameterMm: Option.none(),
 	rightDiameterMm: Option.none(),
 	bedType: Option.none(),
+}
+
+const anyHourNoGap = {
+	hours: { start: ClockTime.make("00:00"), end: ClockTime.make("00:00") },
+	gapMinutes: 0,
 }
 
 const labelsOf = (entries: ReadonlyArray<QueueEntryRecord>) =>
@@ -113,26 +121,33 @@ describe("queue order", () => {
 	it("adds up minutes from now and is late once a run finishes after its due day in Japan", () => {
 		// 22:00 on 1 December in Japan.
 		const now = new Date("2026-12-01T13:00:00Z")
-		const queue = estimateQueue(
-			[
+		const queue = estimateQueue({
+			entries: [
 				entry("a1", { dueOn: "2026-12-01", minutes: 119 }),
 				entry("a2", { dueOn: "2026-12-01" }),
 				entry("a3", { dueOn: "2026-12-01", minutes: 1 }),
 				entry("a4", { minutes: 60 }),
 			].map((each) => checkEntry(each, Option.none())),
 			now,
-			Option.none(),
-			nothingFitted,
-			() => [],
-		)
+			onPrinter: Option.none(),
+			setup: nothingFitted,
+			warningsFor: () => [],
+			settings: anyHourNoGap,
+			orderNumbers: new Map(),
+		}).entries
 
 		expect(
-			queue.map((each) => [each.estimatedFinishAt.toISOString(), each.late, each.minutesUnknown]),
+			queue.map((each) => [
+				Option.getOrThrow(each.label),
+				each.estimatedFinishAt.toISOString(),
+				each.late,
+				each.minutesUnknown,
+			]),
 		).toStrictEqual([
-			["2026-12-01T14:59:00.000Z", false, false],
-			["2026-12-01T14:59:00.000Z", false, true],
-			["2026-12-01T15:00:00.000Z", true, false],
-			["2026-12-01T16:00:00.000Z", false, false],
+			["a2", "2026-12-01T13:00:00.000Z", false, true],
+			["a3", "2026-12-01T13:01:00.000Z", false, false],
+			["a1", "2026-12-01T15:00:00.000Z", true, false],
+			["a4", "2026-12-01T16:00:00.000Z", false, false],
 		])
 	})
 
@@ -145,13 +160,15 @@ describe("queue order", () => {
 				bedType: Option.some("Textured PEI Plate"),
 			})
 		const changes = (record: QueueEntryRecord, setup: CurrentSetup) =>
-			estimateQueue(
-				[checkEntry(record, Option.none())],
-				new Date(0),
-				Option.none(),
+			estimateQueue({
+				entries: [checkEntry(record, Option.none())],
+				now: new Date(0),
+				onPrinter: Option.none(),
 				setup,
-				() => [],
-			)[0]?.setupChanges
+				warningsFor: () => [],
+				settings: anyHourNoGap,
+				orderNumbers: new Map(),
+			}).entries[0]?.setupChanges
 		const fitted: CurrentSetup = {
 			leftDiameterMm: Option.some(0.4),
 			rightDiameterMm: Option.some(0.6),

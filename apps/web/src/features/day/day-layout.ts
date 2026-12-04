@@ -1,6 +1,7 @@
 import {
 	addDays,
 	addHours,
+	addMinutes,
 	differenceInHours,
 	differenceInMinutes,
 	max,
@@ -9,7 +10,9 @@ import {
 	startOfHour,
 	subHours,
 } from "date-fns"
+import { japanDay } from "@/lib/format"
 import type { PrintOutcome } from "@/models/print-job"
+import type { OutsidePrint } from "@/models/queue-day"
 import type { QueueEntry } from "@/models/queue-entry"
 
 export const windowHours = 48
@@ -21,6 +24,8 @@ export const printedHours = 6
 export interface PrintedRun {
 	readonly id: string
 	readonly title: string
+	readonly plateId: string | undefined
+	readonly designSlug: string | undefined
 	readonly startedAt: Date
 	readonly finishedAt: Date
 	readonly outcome: PrintOutcome
@@ -58,15 +63,20 @@ export const recentlyPrinted = (runs: ReadonlyArray<PrintedRun>, now: Date) =>
 	runs.filter((run) => run.finishedAt > subHours(now, printedHours) && run.finishedAt <= now)
 
 // The window reaches back to the start of the plate printing now, so the strip shows how far it has come, and to the prints of the last few hours, so it shows what printed.
+// The print on the printer reaches back to its start, whether a queued run stands for it or it came from Studio.
 export const dayWindow = (
 	now: Date,
 	entries: ReadonlyArray<QueueEntry> = [],
 	printed: ReadonlyArray<PrintedRun> = [],
+	outsidePrint?: OutsidePrint,
 ): DayWindow => {
 	const end = addHours(startOfHour(now), windowHours)
-	const printingStarts = entries
-		.filter((entry) => entry.status === "printing" && entry.estimatedFinishAt > now)
-		.map((entry) => entry.estimatedStartAt)
+	const printingStarts = [
+		...entries
+			.filter((entry) => entry.status === "printing" && entry.estimatedFinishAt > now)
+			.map((entry) => entry.estimatedStartAt),
+		...(outsidePrint ? [outsidePrint.startedAt] : []),
+	]
 	const lookBack = subHours(now, printedHours)
 	const printedStarts = recentlyPrinted(printed, now).map((run) => max([run.startedAt, lookBack]))
 
@@ -133,6 +143,32 @@ export const hourTicks = (window: DayWindow, everyHours: number): ReadonlyArray<
 		(_, index) => addHours(window.start, index * everyHours),
 	)
 
+export interface OutsideBlock {
+	readonly print: OutsidePrint
+	readonly leftPercent: number
+	readonly widthPercent: number
+	readonly donePercent: number
+}
+
+export const layoutOutsidePrint = (
+	print: OutsidePrint | undefined,
+	window: DayWindow,
+	now: Date,
+): OutsideBlock | undefined => {
+	if (!print) return undefined
+
+	const left = clamp(percentOf(window, print.startedAt))
+	const right = clamp(percentOf(window, print.endsAt))
+	const done = Math.min(right, Math.max(left, clamp(percentOf(window, now)))) - left
+
+	return {
+		print,
+		leftPercent: left,
+		widthPercent: right - left,
+		donePercent: right > left ? (done / (right - left)) * 100 : 0,
+	}
+}
+
 export const layoutPrinted = (
 	runs: ReadonlyArray<PrintedRun>,
 	window: DayWindow,
@@ -145,3 +181,64 @@ export const layoutPrinted = (
 
 		return [{ run, leftPercent: left, widthPercent: right - left }]
 	})
+
+export interface TimeSpan {
+	readonly startAt: Date
+	readonly endAt: Date
+}
+
+export interface SpanBlock {
+	readonly span: TimeSpan
+	readonly leftPercent: number
+	readonly widthPercent: number
+}
+
+const japanClockOn = (day: string, clock: string) => new Date(`${day}T${clock}:00+09:00`)
+
+// The night outside the owner's hours, when the owner is away and no run starts. Both hours are HH:mm in Japan time, and an end before the start runs over midnight.
+export const awaySpans = (
+	window: DayWindow,
+	hoursStart: string,
+	hoursEnd: string,
+): ReadonlyArray<TimeSpan> => {
+	if (hoursStart === hoursEnd) return []
+
+	const days = Array.from(
+		{ length: differenceInHours(window.end, window.start) / 24 + 3 },
+		(_, index) => japanDay(addDays(window.start, index - 1)),
+	)
+	const spans = days.map((day, index) => {
+		const awayFrom = japanClockOn(day, hoursEnd)
+		const backOn = hoursStart > hoursEnd ? day : (days[index + 1] ?? day)
+
+		return { startAt: awayFrom, endAt: japanClockOn(backOn, hoursStart) }
+	})
+
+	return spans.flatMap((span) => {
+		const startAt = max([span.startAt, window.start])
+		const endAt = min([span.endAt, window.end])
+
+		return endAt > startAt ? [{ startAt, endAt }] : []
+	})
+}
+
+export const layoutSpans = (
+	spans: ReadonlyArray<TimeSpan>,
+	window: DayWindow,
+): ReadonlyArray<SpanBlock> =>
+	spans.flatMap((span) => {
+		if (span.endAt <= window.start || span.startAt >= window.end) return []
+
+		const left = clamp(percentOf(window, span.startAt))
+		const right = clamp(percentOf(window, span.endAt))
+
+		return [{ span, leftPercent: left, widthPercent: right - left }]
+	})
+
+export const momentAt = (window: DayWindow, percent: number) =>
+	addMinutes(window.start, (differenceInMinutes(window.end, window.start) * percent) / 100)
+
+const quarterMs = 15 * 60_000
+
+export const snapToQuarter = (moment: Date) =>
+	new Date(Math.round(moment.getTime() / quarterMs) * quarterMs)

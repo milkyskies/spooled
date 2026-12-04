@@ -9,7 +9,7 @@ import { PlatformId } from "../models/platform"
 import { PrintJobRecord, type PrintOutcome, type PrintPurpose } from "../models/print-job"
 import { PrintJobId } from "../models/print-job-id"
 import { Product, ProductId } from "../models/product"
-import { ElectricityYenPerKwh, PrinterWatts, Settings } from "../models/settings"
+import { defaultSettings, ElectricityYenPerKwh, PrinterWatts, Settings } from "../models/settings"
 import { ListedSpool, SpoolId } from "../models/spool"
 import { CalendarDate, FilamentKey, Grams, PositiveGrams, Sku, Slug, Yen } from "../models/values"
 import { type DesignCostBooks, designCosts } from "./design-costs"
@@ -167,6 +167,7 @@ const books: DesignCostBooks = {
 	packaging: [],
 	fees: [],
 	settings: new Settings({
+		...defaultSettings,
 		printerWatts: PrinterWatts.make(100),
 		electricityYenPerKwh: ElectricityYenPerKwh.make(50),
 	}),

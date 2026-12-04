@@ -25,6 +25,7 @@ const statusOf = (fields: Partial<ConstructorParameters<typeof PrinterStatus>[0]
 		fans: [],
 		queueEntryId: undefined,
 		slotLines: [],
+		startBlockedBy: undefined,
 		amsUnits: [],
 		feeds: [],
 		...fields,

@@ -6,6 +6,7 @@ import type { SlotName } from "../models/printer-slot"
 import type { QueueEntryId, QueueStatus } from "../models/queue-entry"
 import { SlotLine } from "../models/slot-line"
 import { deltaE76 } from "./colour-distance"
+import { printerBusy } from "./printer-busy"
 import { describeSlotLine } from "./slot-lines"
 
 // A filament of the plate with the slot spooled expects Studio to feed it from.
@@ -32,10 +33,6 @@ export type RunToStart = {
 
 export const notCleared = "The plate is not cleared"
 
-// A printer that has finished or failed rests there until the next print, so both count as free.
-const isFree = (reading: PrinterReading) =>
-	reading.state === "idle" || reading.state === "finished" || reading.state === "failed"
-
 // A short spool is the owner's call, made with print anyway. Every other line names a slot that cannot feed the plate.
 const blocksStart = (line: SlotLine, printAnyway: boolean) =>
 	!SlotLine.guards.Enough(line) && !(SlotLine.guards.Short(line) && printAnyway)
@@ -57,9 +54,9 @@ export const startRefusal = (
 		return Option.some(notCleared)
 	}
 
-	if (reading.state === "offline") return Option.some("The printer is not reporting")
+	const busy = printerBusy(reading)
 
-	if (!isFree(reading)) return Option.some("The printer is busy with another print")
+	if (Option.isSome(busy)) return busy
 
 	if (run.status !== "queued") return Option.some("The run is not waiting in the queue")
 
