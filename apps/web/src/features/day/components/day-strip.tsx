@@ -70,7 +70,7 @@ export function DayStrip() {
 			aside={`${printed.length} printed · ${blocks.length} to print${lateCount > 0 ? `, ${lateCount} late` : ""}`}
 		>
 			<div className="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-				<div className="relative min-w-[64rem] pt-6 pb-8">
+				<div className="relative min-w-[64rem] pt-12 pb-8">
 					{ticks.map((tick) => {
 						const left = percentOf(span, tick)
 						const midnight = tick.getHours() === 0
@@ -79,18 +79,23 @@ export function DayStrip() {
 							<div
 								key={tick.toISOString()}
 								className={cn(
-									"absolute top-0 bottom-0 border-l",
-									midnight ? "border-input" : "border-border",
+									"absolute bottom-0 border-l",
+									midnight ? "top-0 border-input" : "top-6 border-border",
 								)}
 								style={{ left: `${left}%` }}
 							>
+								{midnight && (
+									<span className="absolute top-0 left-1 whitespace-nowrap text-sm font-medium">
+										{format(tick, "EEE d MMM")}
+									</span>
+								)}
 								<span
 									className={cn(
-										"absolute top-0 left-1 whitespace-nowrap text-xs",
-										midnight ? "text-sm font-medium" : "text-muted-foreground",
+										"absolute left-1 whitespace-nowrap text-xs text-muted-foreground",
+										midnight ? "top-6" : "top-0",
 									)}
 								>
-									{midnight ? format(tick, "EEE d MMM") : format(tick, "HH:mm")}
+									{format(tick, "HH:mm")}
 								</span>
 							</div>
 						)
@@ -145,7 +150,7 @@ export function DayStrip() {
 						<div
 							key={pin.dueOn}
 							className={cn(
-								"absolute top-6 bottom-0 w-0",
+								"absolute top-12 bottom-0 w-0",
 								pin.late ? "text-late" : "text-foreground",
 							)}
 							style={{ left: `${pin.leftPercent}%` }}
@@ -162,7 +167,10 @@ export function DayStrip() {
 						</div>
 					))}
 
-					<div className="absolute top-4 bottom-6 w-0 text-live" style={{ left: `${nowPercent}%` }}>
+					<div
+						className="absolute top-10 bottom-6 w-0 text-live"
+						style={{ left: `${nowPercent}%` }}
+					>
 						<div className="absolute top-2 bottom-0 border-l-2 border-current" />
 						<span className="absolute top-0 left-1.5 text-sm font-medium">Now</span>
 					</div>
