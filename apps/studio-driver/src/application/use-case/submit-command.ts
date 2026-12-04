@@ -27,6 +27,7 @@ import { DriverTiming } from "../../domain/services/driver-timing"
 import { Evidence } from "../../domain/services/evidence"
 import type { PresetFiles } from "../../domain/services/preset-files"
 import type { PrintFiles } from "../../domain/services/print-file"
+import type { ScreenSession } from "../../domain/services/screen-session"
 import { setSpeed, setTemperature } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { type DevicePage, openDevicePage } from "./open-device-page"
@@ -58,6 +59,7 @@ type Work = Effect.Effect<
 	| CuaDriver
 	| AppControls
 	| TextReader
+	| ScreenSession
 	| DriverTiming
 	| PrintFiles
 	| PresetFiles

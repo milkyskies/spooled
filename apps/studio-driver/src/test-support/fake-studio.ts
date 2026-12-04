@@ -18,6 +18,7 @@ import { DriverTiming } from "../domain/services/driver-timing"
 import { Evidence } from "../domain/services/evidence"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
+import { ScreenSession } from "../domain/services/screen-session"
 import { clickPoint, TextLine } from "../domain/services/screen-text"
 import {
 	IdGeneratorLive,
@@ -220,6 +221,8 @@ export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPres
 
 export type FakeStudio = {
 	running: boolean
+	// The Mac's screen is locked, so posted clicks never reach Studio.
+	screenLocked: boolean
 	tree: string
 	// The tree the main window shows once its Device tab is clicked.
 	deviceTree: string
@@ -336,6 +339,7 @@ export type FakeStudio = {
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
 	running: true,
+	screenLocked: false,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
 	mainShot: cameraStoppedShot,
@@ -1319,6 +1323,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}),
 		Layer.succeed(PrintFiles, files),
 		Layer.succeed(AppControls, controls),
+		Layer.succeed(
+			ScreenSession,
+			ScreenSession.of({ isLocked: Effect.sync(() => studio.screenLocked) }),
+		),
 		Layer.succeed(PresetFiles, presets),
 		Layer.succeed(Evidence, evidence),
 		MemoryCommandStoreLive,

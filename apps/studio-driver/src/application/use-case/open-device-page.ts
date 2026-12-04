@@ -4,6 +4,7 @@ import { controlMissing, studioMissing } from "../../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { ScreenSession } from "../../domain/services/screen-session"
 import { clickPoint, findDeviceTab } from "../../domain/services/screen-text"
 
 export const studioBundleId = "com.bambulab.bambu-studio"
@@ -20,9 +21,15 @@ const deviceLabels = ["Pause", "Resume", "Stop", "Fan", "Load", "Unload"]
 const showsDevicePage = (elements: ReadonlyArray<AxElement>) =>
 	deviceLabels.some((label) => Option.isSome(findButton(elements, label)))
 
-// On 2026-12-04, after a slot-set confirmed Materials Setting, Studio's accessibility answered every window as the application itself. The tree then nests the application in itself and lists no window, and clicks posted to Studio no longer reached it. Clicking the Device tab cannot help then.
+// On 2026-12-04, with the Mac's screen locked, Studio's accessibility answered every window as the application itself. The tree then nests the application in itself and lists no window.
 const listsWindow = (elements: ReadonlyArray<AxElement>) =>
 	elements.some((element) => element.role === "AXWindow")
+
+const lockedScreen = () =>
+	studioMissing(
+		"The Mac's screen is locked, so macOS drops the clicks the driver sends to Studio",
+		"Unlock the Mac's screen, or set it never to lock while the driver runs",
+	)
 
 const lostWindows = () =>
 	studioMissing(
@@ -41,6 +48,8 @@ export const openDevicePage = Effect.gen(function* () {
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
 	if (Option.isNone(pid)) return yield* studioMissing("Bambu Studio is not running")
+
+	if (yield* ScreenSession.use((session) => session.isLocked)) return yield* lockedScreen()
 
 	const window = pickMainWindow(yield* driver.listWindows(pid.value))
 

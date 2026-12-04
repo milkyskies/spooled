@@ -90,6 +90,12 @@ Every failed command answers `{ state: "failed", error: { kind, message, retry, 
 
 spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
 
+### Studio's accessibility loses its windows
+
+On 2026-12-04 the Mac's screen locked while Studio was open, and the driver broke in two ways. Studio's accessibility answered every window as the application itself, so the evidence tree shows `AXApplication "Bambu Studio"` nested in itself about 25 times with only menu bars and no `AXWindow`, and slot-set and the self-check failed with "Studio did not open the Device tab". Clicks posted to Studio, and even real mouse clicks, went nowhere; key presses such as Escape still reached it. The Device tab looked normal in the screenshot.
+
+The driver now checks the lock first and fails as `StudioMissing`, "The Mac's screen is locked", with the fix to unlock it. If the tree lists no window while the screen is unlocked, it fails as `StudioMissing`, "Studio's accessibility lists none of its windows", and quitting Studio and opening it again clears that state. Whether unlocking alone brings Studio's windows back is UNVERIFIED.
+
 On every failure the driver saves a screenshot and the accessibility tree of each Studio window on screen into a folder under `STUDIO_DRIVER_EVIDENCE_PATH` (default `~/Library/Logs/spooled-studio-driver-evidence`), and names the files in `detail`. It keeps the last 50 folders.
 
 ## Filament presets
@@ -132,7 +138,7 @@ Only the printer's report proves the slot changed. spooled waits up to 20 second
 `{ kind: "slot-load" | "slot-unload", slot: "A1".."A4" | "Ext" }` loads a slot's filament into its nozzle, or unloads it, the way the owner does with the Device tab's Load and Unload buttons. Studio's AMS panel is a web view, so the slots and both buttons are buttons in the accessibility tree, seen read-only on 2026-12-04 and saved as `fixtures/device-idle.tree.md`.
 
 1. **Start clean.** The command fails when Studio shows the Send print job dialog or any other dialog.
-2. **Select the slot.** Each AMS slot shows twice in the tree: its name, such as `AXButton "A2"`, which re-reads the spool's RFID, and the slot itself below it, titled with its material, such as `AXButton "A2 PETG"`, or with the name alone when empty. The driver presses the later one. The external holder is `AXButton "Ext PLA"`, after a static text "Ext". A missing slot fails as ControlMissing.
+2. **Select the slot.** Each AMS slot shows twice in the tree: its name, such as `AXButton "A2"`, which re-reads the spool's RFID, and the slot itself below it, titled with its material, such as `AXButton "A2 PETG"`, or with the name alone when empty. The driver presses the later one. The external holder is `AXButton "Ext PLA"`, after a static text "Ext". A missing slot fails as ControlMissing. On the real Device tab that press also opened Materials Setting for a filled slot. The driver closes it with Escape, which sends nothing, and the slot stays selected with Load enabled, as seen on 2026-12-04.
 3. **Press Load or Unload.** The buttons are `AXButton "Load"` and `AXButton "Unload"`. Studio greys them out with a reason as their help text, which the driver passes on as PrinterRefused: "Choose an AMS slot then press "Load" or "Unload" button to automatically load or unload filament." with no slot selected, "The printer is busy with another print job." during a print. Studio's source (`AmsControlWeb/ViewModel.cpp`, `get_switch_info`) adds an empty slot, a slot already loaded, a slot not loaded for Unload, and an extruder already changing filament.
 4. **Answer the confirmation.** Load and Unload normally open no dialog. A filament of unknown type gets an OK-only warning, which fails the command with its text. Any dialog is answered as in "How the driver finds things".
 

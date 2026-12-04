@@ -253,6 +253,23 @@ describe("the self-check", () => {
 		}),
 	)
 
+	it.live("says the Mac's screen is locked before reading or clicking Studio", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({ screenLocked: true })
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(studio)))
+
+			expect(health.failure).toEqual(
+				Option.some(
+					expect.objectContaining({
+						kind: "StudioMissing",
+						message: expect.stringContaining("screen is locked"),
+					}),
+				),
+			)
+			expect(studio.clicks).toEqual([])
+		}),
+	)
+
 	it.live("says Studio lost its windows instead of clicking a Device tab it cannot read", () =>
 		Effect.gen(function* () {
 			const studio = makeFakeStudio({ tree: noWindowsTree })
