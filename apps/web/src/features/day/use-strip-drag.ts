@@ -41,6 +41,8 @@ interface StripDragOptions {
 export const useStripDrag = ({ track, window: span, onDrop }: StripDragOptions) => {
 	const press = useRef<Press | undefined>(undefined)
 	const [drag, setDrag] = useState<StripDrag | undefined>(undefined)
+	// The click that ends a drag must not count as a click on the run.
+	const dropped = useRef(false)
 
 	const startAtFor = (clientX: number, grabMinutes: number) => {
 		const rect = track.current?.getBoundingClientRect()
@@ -135,11 +137,12 @@ export const useStripDrag = ({ track, window: span, onDrop }: StripDragOptions) 
 
 			if (!current || current.pointerId !== event.pointerId) return
 
-			const dropped = current.lifted ? startAtFor(event.clientX, current.grabMinutes) : undefined
+			const landed = current.lifted ? startAtFor(event.clientX, current.grabMinutes) : undefined
 
+			dropped.current = current.lifted
 			release()
 
-			if (dropped && dropped.getTime() !== startAt.getTime()) onDrop(current.id, dropped)
+			if (landed && landed.getTime() !== startAt.getTime()) onDrop(current.id, landed)
 		},
 		onPointerCancel: release,
 		// A long press would otherwise open the phone's own menu over the block.
@@ -148,5 +151,13 @@ export const useStripDrag = ({ track, window: span, onDrop }: StripDragOptions) 
 		},
 	})
 
-	return { drag, handlers }
+	const endedDrag = () => {
+		const ended = dropped.current
+
+		dropped.current = false
+
+		return ended
+	}
+
+	return { drag, handlers, endedDrag }
 }

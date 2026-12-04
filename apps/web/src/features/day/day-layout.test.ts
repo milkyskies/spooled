@@ -123,6 +123,8 @@ describe("printed runs", () => {
 	const run = (id: string, startedAt: Date, finishedAt: Date) => ({
 		id,
 		title: id,
+		plateId: undefined,
+		designSlug: undefined,
 		startedAt,
 		finishedAt,
 		outcome: "success" as const,

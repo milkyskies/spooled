@@ -23,6 +23,8 @@ export const printedHours = 6
 export interface PrintedRun {
 	readonly id: string
 	readonly title: string
+	readonly plateId: string | undefined
+	readonly designSlug: string | undefined
 	readonly startedAt: Date
 	readonly finishedAt: Date
 	readonly outcome: PrintOutcome

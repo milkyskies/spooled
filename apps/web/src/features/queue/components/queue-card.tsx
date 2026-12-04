@@ -8,6 +8,7 @@ import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { queueRunId } from "../queue-days"
 import { lateText } from "../run-plan-wording"
 import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
@@ -55,7 +56,9 @@ export function QueueCard(props: QueueCardProps) {
 	return (
 		<li
 			ref={sortable.ref}
+			id={queueRunId(entry.id)}
 			className={cn(
+				"scroll-mt-24 data-selected:ring-2 data-selected:ring-ring",
 				"relative flex w-full flex-col tile",
 				entry.late && "border-l-4 border-late",
 				sortable.isDragging && "ring-2 ring-ring",

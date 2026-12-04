@@ -55,3 +55,6 @@ export const queueClearsAt = (entries: ReadonlyArray<QueueEntry>): Date | undefi
 			latest === undefined || entry.estimatedFinishAt > latest ? entry.estimatedFinishAt : latest,
 		undefined,
 	)
+
+// The element id of a run's row or card, so the day strip can point at it.
+export const queueRunId = (id: string) => `queue-run-${id}`

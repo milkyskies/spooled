@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { queueRunId } from "../queue-days"
 import { lateText, pinText, rowClock } from "../run-plan-wording"
 import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
@@ -175,7 +176,9 @@ export function QueueRow(props: QueueRowProps) {
 	return (
 		<li
 			ref={sortable.ref}
+			id={queueRunId(entry.id)}
 			className={cn(
+				"scroll-mt-24 data-selected:ring-2 data-selected:ring-ring",
 				"tile",
 				entry.late && "border-l-4 border-late",
 				expanded && "ring-1 ring-foreground/20",

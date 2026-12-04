@@ -1,7 +1,7 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
 import { format } from "date-fns"
 import { ChevronRight, Pin } from "lucide-react"
-import { useRef } from "react"
+import { type MouseEvent, useRef } from "react"
 import {
 	awaySpans,
 	dayWindow,
@@ -17,7 +17,8 @@ import {
 import { useNow } from "@/features/day/use-now"
 import { useStripDrag } from "@/features/day/use-strip-drag"
 import { RunPin } from "@/features/queue/components/run-pin"
-import { lateText, pinText } from "@/features/queue/run-plan-wording"
+import { queueRunId } from "@/features/queue/queue-days"
+import { lateText } from "@/features/queue/run-plan-wording"
 import { Panel } from "@/features/shared/components/panel"
 import { problemText } from "@/features/shared/problem-text"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
@@ -26,6 +27,7 @@ import type { PrintJob } from "@/models/print-job"
 import { getPrintJobsQueryOptions } from "@/services/api/print-job/get-print-jobs-query-options"
 import { getQueueDayQueryOptions } from "@/services/api/queue/get-queue-day-query-options"
 import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
+import { PrintedCard, RunCard, StripCard } from "./strip-card"
 
 const pinLabelPlacement = (leftPercent: number) => {
 	if (leftPercent < 8) return "left-0"
@@ -42,12 +44,29 @@ const printedRuns = (jobs: ReadonlyArray<PrintJob>): ReadonlyArray<PrintedRun> =
 					{
 						id: job.id,
 						title: job.plate ?? job.designSlug ?? "Print",
+						plateId: job.plateId,
+						designSlug: job.designSlug,
 						startedAt: job.startedAt,
 						finishedAt: job.finishedAt,
 						outcome: job.outcome,
 					},
 				],
 	)
+
+// A click with a mouse picks the run out in the queue below. A tap only opens the card, because a phone has no hover.
+const selectInQueue = (event: MouseEvent, id: string) => {
+	const native = event.nativeEvent
+
+	if ("pointerType" in native && native.pointerType !== "mouse") return
+
+	const row = document.getElementById(queueRunId(id))
+
+	if (!row) return
+
+	row.scrollIntoView({ behavior: "smooth", block: "center" })
+	row.dataset.selected = "true"
+	window.setTimeout(() => delete row.dataset.selected, 2000)
+}
 
 const outcomeWords: Record<PrintedRun["outcome"], string> = {
 	success: "printed",
@@ -66,7 +85,7 @@ export function DayStrip() {
 
 	const printed = recentlyPrinted(printedRuns(jobs.data), now)
 	const span = dayWindow(now, entries, printed)
-	const { drag, handlers } = useStripDrag({
+	const { drag, handlers, endedDrag } = useStripDrag({
 		track,
 		window: span,
 		onDrop: (id, notBefore) => pin.mutate({ id, pin: { kind: "startAt", notBefore } }),
@@ -120,38 +139,61 @@ export function DayStrip() {
 
 					<div ref={track} className="relative h-24 rounded-md bg-muted">
 						{away.map((block) => (
-							<div
+							<StripCard
 								key={block.span.startAt.toISOString()}
+								label={`You're away ${hoursEnd} to ${hoursStart}`}
 								className="@container absolute inset-y-0 flex items-end justify-end overflow-hidden bg-foreground/10 px-1.5 pb-0.5 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--color-background)_6px_7px)]"
 								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
-								title={`You're away, ${formatClock(block.span.startAt, now)} – ${formatClock(block.span.endAt, now)}`}
+								card={
+									<>
+										<p className="font-medium">
+											You're away {hoursEnd} to {hoursStart}
+										</p>
+										<p className="text-muted-foreground">
+											No run starts now. A run started before {hoursEnd} prints on.
+										</p>
+									</>
+								}
 							>
 								<span className="truncate text-xs text-muted-foreground @max-[4.5rem]:hidden">
 									you're away
 								</span>
-							</div>
+							</StripCard>
 						))}
 						{idleBlocks.map((block) => (
-							<div
+							<StripCard
 								key={block.span.startAt.toISOString()}
+								label={`Idle ${formatClock(block.span.startAt, now)} to ${formatClock(block.span.endAt, now)}`}
 								className="@container absolute top-2 bottom-2 flex items-center overflow-hidden rounded-sm border border-dashed border-input px-1.5"
 								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
-								title={`Idle ${formatClock(block.span.startAt, now)} – ${formatClock(block.span.endAt, now)}, waiting for a pinned run`}
+								card={
+									<>
+										<p className="font-medium">
+											Idle {formatClock(block.span.startAt, now)} to{" "}
+											{formatClock(block.span.endAt, now)}
+										</p>
+										<p className="text-muted-foreground">
+											The printer waits for a run pinned to a later start. No other run fits before
+											it.
+										</p>
+									</>
+								}
 							>
 								<span className="truncate text-xs text-muted-foreground @max-[3rem]:hidden">
 									idle
 								</span>
-							</div>
+							</StripCard>
 						))}
 						{printedBlocks.map((block) => (
-							<div
+							<StripCard
 								key={block.run.id}
+								label={`${block.run.title}, ${outcomeWords[block.run.outcome]} ${formatClock(block.run.finishedAt, now)}`}
 								className={cn(
 									"@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-2 border-background bg-input/40 px-2",
 									block.run.outcome !== "success" && "text-late",
 								)}
 								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
-								title={`${block.run.title}, ${outcomeWords[block.run.outcome]} ${formatClock(block.run.finishedAt, now)}`}
+								card={<PrintedCard run={block.run} now={now} />}
 							>
 								<span className="truncate text-xs font-medium @max-[4rem]:hidden">
 									{block.run.title}
@@ -159,7 +201,7 @@ export function DayStrip() {
 								<span className="truncate text-xs @max-[6rem]:hidden">
 									{outcomeWords[block.run.outcome]} {formatClock(block.run.finishedAt, now)}
 								</span>
-							</div>
+							</StripCard>
 						))}
 						{blocks.map((block) => {
 							const printing = block.entry.status === "printing"
@@ -167,9 +209,16 @@ export function DayStrip() {
 							const left = dragged ? percentOf(span, drag.startAt) : block.leftPercent
 
 							return (
-								<div
+								<StripCard
 									key={block.entry.id}
-									{...(printing ? {} : handlers(block.entry.id, block.startsAt))}
+									label={`${block.number}. ${block.entry.title}, ${formatClock(block.startsAt, now)} to ${formatClock(block.entry.estimatedFinishAt, now)}`}
+									card={<RunCard entry={block.entry} now={now} />}
+									triggerProps={{
+										...(printing ? {} : handlers(block.entry.id, block.startsAt)),
+										onClick: (event: MouseEvent) => {
+											if (!endedDrag()) selectInQueue(event, block.entry.id)
+										},
+									}}
 									className={cn(
 										"@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-2 px-2 select-none",
 										block.entry.late
@@ -179,7 +228,6 @@ export function DayStrip() {
 										dragged && "z-10 ring-2 ring-ring",
 									)}
 									style={{ left: `${left}%`, width: `${block.widthPercent}%` }}
-									title={`${block.number}. ${block.entry.title}, ${formatClock(block.startsAt, now)} – ${formatClock(block.entry.estimatedFinishAt, now)}${block.entry.pin ? `. ${pinText(block.entry.pin, now)}` : ""}${block.entry.late ? `. ${lateText(block.entry)}` : ""}`}
 								>
 									{block.donePercent > 0 ? (
 										<div
@@ -194,7 +242,7 @@ export function DayStrip() {
 									<span className="relative truncate text-xs @max-[6rem]:hidden">
 										{dragged ? `start ${formatClock(drag.startAt, now)}` : block.entry.title}
 									</span>
-								</div>
+								</StripCard>
 							)
 						})}
 					</div>
