@@ -55,7 +55,7 @@ export function PlatePicture(props: PlatePictureProps) {
 				aria-label={`Show the picture of ${props.name} large`}
 				onClick={() => dialog.current?.showModal()}
 				className={cn(
-					"shrink-0 overflow-hidden rounded-md border bg-muted hover:border-foreground",
+					"shrink-0 overflow-hidden rounded-md border bg-plate-ground hover:border-foreground",
 					sizeClass[props.size],
 				)}
 			>
@@ -71,7 +71,7 @@ export function PlatePicture(props: PlatePictureProps) {
 					<img
 						src={url}
 						alt={`Plate of ${props.name}`}
-						className="aspect-square w-full rounded-md bg-muted object-contain"
+						className="aspect-square w-full rounded-md bg-plate-ground object-contain"
 					/>
 					<Button variant="outline" onClick={() => dialog.current?.close()}>
 						Close

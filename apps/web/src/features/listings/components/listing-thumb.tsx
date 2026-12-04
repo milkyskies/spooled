@@ -17,7 +17,7 @@ export function ListingThumb(props: ListingThumbProps) {
 	return (
 		<div
 			className={cn(
-				"relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-sm bg-muted text-muted-foreground",
+				"relative flex aspect-square shrink-0 items-center justify-center overflow-hidden rounded-sm border border-swatch-edge bg-muted text-muted-foreground",
 				props.className,
 			)}
 		>

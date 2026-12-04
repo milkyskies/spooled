@@ -23,6 +23,7 @@ const print = (designSlug: string, startedAt: string) =>
 		finishedAt: undefined,
 		minutes: undefined,
 		plate: undefined,
+		plateId: undefined,
 		designSlug,
 		outcome: "success",
 		purpose: "stock",

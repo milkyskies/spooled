@@ -29,6 +29,7 @@ export class PrintJob extends Data.Class<{
 	readonly finishedAt: Date | undefined
 	readonly minutes: number | undefined
 	readonly plate: string | undefined
+	readonly plateId: string | undefined
 	readonly designSlug: string | undefined
 	readonly outcome: PrintOutcome
 	readonly purpose: JobPurpose
@@ -58,6 +59,7 @@ export class PrintJob extends Data.Class<{
 			finishedAt: dto.finishedAt === null ? undefined : new Date(dto.finishedAt),
 			minutes: dto.minutes ?? undefined,
 			plate: dto.plate ?? undefined,
+			plateId: dto.plateId ?? undefined,
 			designSlug: dto.designSlug ?? undefined,
 			outcome: dto.outcome,
 			purpose: dto.purpose,

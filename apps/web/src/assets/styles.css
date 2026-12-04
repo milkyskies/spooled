@@ -28,6 +28,8 @@
 	--color-foreground: var(--foreground);
 	--color-background: var(--background);
 	--color-selected: var(--selected);
+	--color-swatch-edge: var(--swatch-edge);
+	--color-plate-ground: var(--plate-ground);
 	--color-selected-foreground: var(--selected-foreground);
 	--color-late: var(--late);
 	--color-live: var(--live);
@@ -57,6 +59,8 @@
 	--ring: #228dc5;
 	--late: #c22b45;
 	--live: #137666;
+	--swatch-edge: #788692;
+	--plate-ground: #e3e9ed;
 	--radius: 3px;
 }
 
@@ -80,6 +84,8 @@
 	--ring: #86cdf0;
 	--late: #ff7085;
 	--live: #5fd0b9;
+	--swatch-edge: #a9b6c0;
+	--plate-ground: #dde4e9;
 }
 
 @utility tile {

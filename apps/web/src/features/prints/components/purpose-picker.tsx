@@ -27,7 +27,7 @@ export function PurposePicker(props: PurposePickerProps) {
 
 	return (
 		<div className="flex max-w-3xl flex-col gap-1">
-			<fieldset className="grid grid-cols-2 sm:grid-cols-4">
+			<fieldset className="grid grid-cols-2 @sm:grid-cols-4">
 				<legend className="pb-1 text-sm font-medium">Purpose</legend>
 				{purposes.map((purpose) => (
 					<ChoiceButton

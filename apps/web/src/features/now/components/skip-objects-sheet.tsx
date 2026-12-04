@@ -66,7 +66,7 @@ export function SkipObjectsSheet(props: SkipObjectsSheetProps) {
 				<img
 					src={plate.picture}
 					alt={`Top view of plate ${plate.plateNumber}`}
-					className="w-full max-w-xs rounded-md border"
+					className="w-full max-w-xs rounded-md border bg-plate-ground"
 				/>
 			)}
 			{plate.objects.length < 2 ? (
