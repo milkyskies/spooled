@@ -10,7 +10,7 @@ export type ProcessOutput = {
 }
 
 // Without forceKillAfter, Effect's cleanup sends SIGTERM and waits for the child to exit with no time limit, so a child that ignores SIGTERM held the Studio lock until the driver restarted.
-const killGrace = Duration.seconds(1)
+export const killGrace = Duration.seconds(1)
 
 // Stream.decodeText hands Bun's TextDecoder an options value it rejects, so the bytes are joined and decoded once.
 const readText = <E>(stream: Stream.Stream<Uint8Array, E>) =>

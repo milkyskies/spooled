@@ -57,7 +57,7 @@ A start uses the same driver with three more commands, settled on 2026-12-03 bes
 |---|---|---|
 | The driver is busy with another command | The driver's reason, or "Studio is busy with another command" | The failed command, with Retry |
 | Bambu Studio is not running, or its Device tab cannot be opened | The driver's reason, or "Bambu Studio is not running" | The failed command, with Retry |
-| The Mac with Studio is asleep or off the tailnet | "The Mac with Bambu Studio is not reachable" | The failed command, with Retry |
+| The driver's machine (the Mac or ceres) is down or unreachable | "The Studio driver is not reachable" | The failed command, with Retry |
 | The driver refuses spooled's token | "The Studio driver refused spooled's token" | The failed command |
 | Another command is pending in spooled | "Another command is still waiting for the printer" | Nothing new |
 

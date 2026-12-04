@@ -113,6 +113,25 @@ describe("the driver's HTTP contract", () => {
 		}),
 	)
 
+	it.live(
+		"answers health 200 with Studio missing on Linux, and a command 503 whose fix names ceres' session unit and not the Mac",
+		() =>
+			withServer(makeFakeStudio({ running: false, linux: true }), async (send) => {
+				const health = await send("/health")
+				const command = await send("/commands", post({ kind: "stop" }))
+				const body = Schema.decodeUnknownSync(
+					Schema.Struct({ error: Schema.Struct({ kind: Schema.String, fix: Schema.String }) }),
+				)(await command.json())
+
+				expect(health.status).toBe(200)
+				expect(await health.json()).toMatchObject({ studio: "missing", failure: null })
+				expect(command.status).toBe(503)
+				expect(body.error.kind).toBe("StudioMissing")
+				expect(body.error.fix).toContain("systemctl --user restart spooled-studio-session")
+				expect(body.error.fix).not.toContain("Mac")
+			}),
+	)
+
 	it.live("accepts a command with 202 and reports it sent without an error", () =>
 		withServer(makeFakeStudio(), async (send) => {
 			const accepted = await send("/commands", post({ kind: "pause" }))

@@ -14,7 +14,13 @@ import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { PrintFiles } from "../../domain/services/print-file"
-import { findSpeedLine, readPrinterName, type TextLine } from "../../domain/services/screen-text"
+import {
+	findFeedButton,
+	findSlotsOnScreen,
+	findSpeedLine,
+	readPrinterName,
+	type TextLine,
+} from "../../domain/services/screen-text"
 import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
@@ -37,6 +43,7 @@ const noControls: Controls = {
 	unload: "missing",
 }
 
+// On Linux the AMS slots, Load and Unload are painted, so they are found in the Device page's text.
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
 export const findControls = (
 	elements: ReadonlyArray<AxElement>,
@@ -47,6 +54,7 @@ export const findControls = (
 	const pauseResume = findButton(elements, "Pause").pipe(
 		Option.orElse(() => findButton(elements, "Resume")),
 	)
+	const drawnSlots = findSlotsOnScreen(lines)
 
 	return {
 		pause: presence(pauseResume),
@@ -54,25 +62,31 @@ export const findControls = (
 		stop: presence(findButton(elements, "Stop")),
 		print: studioInstalled ? "found" : "missing",
 		presets: presetMenus ? "found" : "missing",
-		slots: presence(
-			findSlotButton(elements, "A1").pipe(Option.orElse(() => findSlotButton(elements, "Ext"))),
-		),
+		slots:
+			Option.isSome(
+				findSlotButton(elements, "A1").pipe(Option.orElse(() => findSlotButton(elements, "Ext"))),
+			) ||
+			drawnSlots.has("A1") ||
+			drawnSlots.has("Ext")
+				? "found"
+				: "missing",
 		speed: presence(findSpeedButton(elements).pipe(Option.orElse(() => findSpeedLine(lines)))),
 		temperatures:
 			findTemperatureFields(elements).size === 4 || findHeaterRows(lines).size === 4
 				? "found"
 				: "missing",
-		load: presence(findButton(elements, "Load")),
-		unload: presence(findButton(elements, "Unload")),
+		load: presence(
+			findButton(elements, "Load").pipe(Option.orElse(() => findFeedButton(lines, "Load"))),
+		),
+		unload: presence(
+			findButton(elements, "Unload").pipe(Option.orElse(() => findFeedButton(lines, "Unload"))),
+		),
 	}
 }
 
 // Both preset commands start from these menu items, and System Events finds them without opening a menu. A missing permission is not a missing menu, so it fails the check instead.
 const hasPresetMenus = (pid: number) =>
-	AppControls.use((controls) =>
-		Effect.all([controls.hasMenuItem(pid, importMenu), controls.hasMenuItem(pid, managerMenu)]),
-	).pipe(
-		Effect.map(([importFound, managerFound]) => importFound && managerFound),
+	AppControls.use((controls) => controls.hasMenuItems(pid, [importMenu, managerMenu])).pipe(
 		Effect.catchTag("DriverError", (error) =>
 			Effect.logWarning(`Studio's preset menus could not be read: ${error.reason}`).pipe(
 				Effect.as(false),

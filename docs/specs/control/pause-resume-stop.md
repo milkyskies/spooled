@@ -52,7 +52,7 @@ After a stop, the printer runs its own cancel routine and reports the print as e
 | Failure | What the owner is told | What is kept |
 |---|---|---|
 | Printer control not set up | "Printer control is not set up" and the buttons are greyed | Nothing |
-| Bambu Studio is not running, or the Mac is unreachable | The driver's reason, or "The Mac with Bambu Studio is not reachable" | The failed command, with Retry |
+| Bambu Studio is not running, or the Mac is unreachable | The driver's reason, or "The Studio driver is not reachable" | The failed command, with Retry |
 | The printer refuses | "The printer refused the command", with its reason when it gives one | A log row. The state stays as reported |
 | No effect seen after the wait | "The printer has not changed state. Check the printer" with the state as last reported | A log row. Nothing is sent again by itself |
 | The connection is lost | "The printer is not reachable" | A log row |

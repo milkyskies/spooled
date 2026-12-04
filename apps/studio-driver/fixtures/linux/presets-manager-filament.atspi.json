@@ -1,0 +1,659 @@
+[
+	{
+		"app": "bambu-studio",
+		"windows": [
+			{
+				"role": "frame",
+				"name": "Management user presets",
+				"description": "",
+				"states": ["active", "enabled", "modal", "resizable", "sensitive", "showing", "visible"],
+				"extents": [566, 257, 788, 566],
+				"children": [
+					{
+						"role": "filler",
+						"name": "",
+						"description": "",
+						"states": ["enabled", "sensitive", "showing", "vertical", "visible"],
+						"extents": [567, 279, 786, 539],
+						"children": [
+							{
+								"role": "panel",
+								"name": "",
+								"description": "",
+								"states": ["enabled", "sensitive", "showing", "visible"],
+								"extents": [567, 279, 786, 539],
+								"children": [
+									{
+										"role": "panel",
+										"name": "",
+										"description": "",
+										"states": [
+											"enabled",
+											"focusable",
+											"focused",
+											"sensitive",
+											"showing",
+											"visible"
+										],
+										"extents": [695, 299, 529, 30],
+										"children": [
+											{
+												"role": "panel",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "showing", "visible"],
+												"extents": [707, 299, 160, 26]
+											},
+											{
+												"role": "panel",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "showing", "visible"],
+												"extents": [871, 299, 180, 26]
+											},
+											{
+												"role": "panel",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "showing", "visible"],
+												"extents": [1055, 299, 167, 26]
+											}
+										]
+									},
+									{
+										"role": "toggle button",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+										"extents": [894, 349, 132, 25],
+										"actions": ["click"]
+									},
+									{
+										"role": "panel",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "sensitive", "showing", "visible"],
+										"extents": [686, 384, 548, 25],
+										"children": [
+											{
+												"role": "text",
+												"name": "",
+												"description": "",
+												"states": [
+													"editable",
+													"enabled",
+													"focusable",
+													"sensitive",
+													"showing",
+													"single-line",
+													"visible"
+												],
+												"extents": [707, 388, 517, 17],
+												"actions": ["activate"]
+											}
+										]
+									},
+									{
+										"role": "panel",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "focusable", "sensitive"],
+										"extents": [-2147483648, -2147483648, 746, 360],
+										"children": [
+											{
+												"role": "icon",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "visible"],
+												"extents": [-2147483648, -2147483648, 188, 150]
+											},
+											{
+												"role": "label",
+												"name": "No content",
+												"description": "",
+												"states": ["enabled", "multi-line", "sensitive", "visible"],
+												"extents": [-2147483648, -2147483648, 77, 18]
+											}
+										]
+									},
+									{
+										"role": "scroll pane",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "sensitive", "showing", "visible"],
+										"extents": [587, 419, 746, 325],
+										"children": [
+											{
+												"role": "panel",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "showing", "visible"],
+												"extents": [587, 419, 746, 325],
+												"children": [
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [984, 419, 1, 325]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 425, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "GENESIS PLA+ 白",
+														"description": "GENESIS PLA+ 白",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [631, 425, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 449, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 456, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "GENESIS PLA+ 白 @BBL X2D 0.4 nozzle",
+														"description": "GENESIS PLA+ 白 @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [651, 456, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 480, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 487, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "TINMORRY マーブル PETG マーブルライトグレー",
+														"description": "TINMORRY マーブル PETG マーブルライトグレー",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [631, 487, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 511, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 518, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "TINMORRY マーブル PETG マーブルライトグレー @BBL X2D 0.4 nozzle",
+														"description": "TINMORRY マーブル PETG マーブルライトグレー @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [651, 518, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 542, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 549, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "GENESIS PLA+ 黒",
+														"description": "GENESIS PLA+ 黒",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [631, 549, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 573, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 580, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle",
+														"description": "GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [651, 580, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 604, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 611, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "eSUN ベーシック PETG クリア",
+														"description": "eSUN ベーシック PETG クリア",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [631, 611, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [607, 635, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 642, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "eSUN ベーシック PETG クリア @BBL X2D 0.4 nozzle",
+														"description": "eSUN ベーシック PETG クリア @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [651, 642, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [627, 666, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 425, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO 高速 PETG ブラック",
+														"description": "ELEGOO 高速 PETG ブラック",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1029, 425, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 449, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 456, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle",
+														"description": "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1049, 456, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 480, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 487, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO TPU 95A 半透明",
+														"description": "ELEGOO TPU 95A 半透明",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1029, 487, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 511, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 518, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO TPU 95A 半透明 @BBL X2D 0.4 nozzle",
+														"description": "ELEGOO TPU 95A 半透明 @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1049, 518, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 542, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 549, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO 高速 PETG ホワイト",
+														"description": "ELEGOO 高速 PETG ホワイト",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1029, 549, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 573, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 580, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "ELEGOO 高速 PETG ホワイト @BBL X2D 0.4 nozzle",
+														"description": "ELEGOO 高速 PETG ホワイト @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1049, 580, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 604, 337, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 611, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "spooled probe delete me",
+														"description": "spooled probe delete me",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1029, 611, 333, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1005, 635, 357, 1]
+													},
+													{
+														"role": "toggle button",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 642, 18, 18],
+														"actions": ["click"]
+													},
+													{
+														"role": "label",
+														"name": "spooled probe delete me @BBL X2D 0.4 nozzle",
+														"description": "spooled probe delete me @BBL X2D 0.4 nozzle",
+														"states": [
+															"enabled",
+															"has-tooltip",
+															"multi-line",
+															"sensitive",
+															"showing",
+															"visible"
+														],
+														"extents": [1049, 642, 268, 18]
+													},
+													{
+														"role": "panel",
+														"name": "",
+														"description": "",
+														"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+														"extents": [1025, 666, 337, 1]
+													}
+												]
+											},
+											{
+												"role": "scroll bar",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "horizontal", "sensitive", "visible"],
+												"extents": [-2147483648, -2147483648, 1, 1]
+											},
+											{
+												"role": "scroll bar",
+												"name": "",
+												"description": "",
+												"states": ["enabled", "sensitive", "vertical", "visible"],
+												"extents": [-2147483648, -2147483648, 1, 1]
+											}
+										]
+									},
+									{
+										"role": "toggle button",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "focusable", "sensitive", "showing", "visible"],
+										"extents": [607, 772, 18, 18],
+										"actions": ["click"]
+									},
+									{
+										"role": "label",
+										"name": "Select All",
+										"description": "",
+										"states": ["enabled", "multi-line", "sensitive", "showing", "visible"],
+										"extents": [633, 772, 63, 18]
+									},
+									{
+										"role": "label",
+										"name": "",
+										"description": "",
+										"states": ["enabled", "multi-line", "sensitive", "showing", "visible"],
+										"extents": [704, 772, 526, 18]
+									},
+									{
+										"role": "panel",
+										"name": "",
+										"description": "Please select the preset to be deleted",
+										"states": ["has-tooltip", "showing", "visible"],
+										"extents": [1250, 764, 63, 34]
+									}
+								]
+							}
+						]
+					}
+				]
+			}
+		]
+	}
+]

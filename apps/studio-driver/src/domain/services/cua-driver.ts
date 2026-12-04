@@ -1,7 +1,7 @@
 import { Context, Data, type Effect, type Option } from "effect"
 import type { PermissionMissing } from "../models/failure"
 import type { StudioWindow } from "../models/studio-window"
-import type { TextLine } from "./screen-text"
+import type { Region, TextLine } from "./screen-text"
 
 export class DriverError extends Data.TaggedError("DriverError")<{ readonly reason: string }> {}
 
@@ -47,5 +47,13 @@ export class CuaDriver extends Context.Service<
 
 export class TextReader extends Context.Service<
 	TextReader,
-	{ readonly read: (png: Uint8Array) => Effect.Effect<ReadonlyArray<TextLine>, DriverError> }
+	{
+		readonly read: (png: Uint8Array) => Effect.Effect<ReadonlyArray<TextLine>, DriverError>
+		// Reads one region of the screenshot enlarged by scale. The lines' boxes are in the whole screenshot's pixels.
+		readonly readRegion: (
+			png: Uint8Array,
+			region: Region,
+			scale: number,
+		) => Effect.Effect<ReadonlyArray<TextLine>, DriverError>
+	}
 >()("TextReader") {}

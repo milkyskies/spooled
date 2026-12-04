@@ -222,10 +222,12 @@ export const SystemEventsLive = Layer.effect(
 				run(`The menu item ${path.join(" > ")}`, pressMenuScript, [pid, ...path]).pipe(
 					Effect.asVoid,
 				),
-			hasMenuItem: (pid, path) =>
-				run(`Looking for ${path.join(" > ")}`, hasMenuScript, [pid, ...path]).pipe(
-					Effect.map((answer) => answer === "true"),
-				),
+			hasMenuItems: (pid, paths) =>
+				Effect.forEach(paths, (path) =>
+					run(`Looking for ${path.join(" > ")}`, hasMenuScript, [pid, ...path]).pipe(
+						Effect.map((answer) => answer === "true"),
+					),
+				).pipe(Effect.map((found) => found.every(Boolean))),
 			checkboxes: (pid, windowTitle) =>
 				run(`Reading the checkboxes of ${windowTitle}`, checkboxesScript, [pid, windowTitle]).pipe(
 					Effect.map(parseCheckboxes),
@@ -244,6 +246,8 @@ export const SystemEventsLive = Layer.effect(
 				]).pipe(Effect.map(parseFrames)),
 			closeWindow: (pid, windowTitle) =>
 				run(`Closing ${windowTitle}`, closeScript, [pid, windowTitle]).pipe(Effect.asVoid),
+			// The Mac's Device page shows every slot at any window size Studio allows.
+			fitWindow: () => Effect.void,
 			openPanel: (pid) =>
 				run("Reading the file panel", openPanelScript, [pid]).pipe(
 					Effect.map((output) => {

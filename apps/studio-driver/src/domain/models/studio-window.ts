@@ -12,12 +12,13 @@ export type StudioWindow = typeof StudioWindow.Type
 export const infoDialogTitle = "Bambu Studio info"
 export const sendDialogTitle = "Send print job"
 
-// Studio keeps its settings, send and import windows alive off screen. The main window is titled after the open project, so it is found by elimination.
+// Studio keeps its settings, send and import windows alive off screen. The main window is titled after the open project, so it is found by elimination. On Linux the Open Project chooser is larger than the main window.
 const secondaryTitles = [
 	/^Bambu ?Studio\b/u,
 	/^Send print job$/u,
 	/^Import /u,
 	/^Pre-print check$/u,
+	/^Choose one file/u,
 ]
 
 const isMainCandidate = (window: StudioWindow) =>
@@ -32,6 +33,9 @@ const byOnScreenThenArea = Order.combine(
 		(window: StudioWindow) => window.bounds.width * window.bounds.height,
 	),
 )
+
+// GTK's file chooser that Studio's File > Import > Import Configs opens on Linux.
+export const importChooserTitle = "Select profile to load:"
 
 export const pickMainWindow = (windows: ReadonlyArray<StudioWindow>) =>
 	Option.fromNullishOr(windows.filter(isMainCandidate).toSorted(byOnScreenThenArea)[0])

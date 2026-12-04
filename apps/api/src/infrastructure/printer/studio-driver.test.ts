@@ -125,7 +125,7 @@ describe("the Studio driver", () => {
 
 			expect(error.failure).toMatchObject({
 				kind: "DriverUnreachable",
-				message: "The Mac with Bambu Studio is not reachable",
+				message: "The Studio driver is not reachable",
 				retry: "safe",
 			})
 		}),

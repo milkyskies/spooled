@@ -9,9 +9,9 @@ import type { FilamentPreset } from "../../domain/services/preset-files"
 import { PresetFiles } from "../../domain/services/preset-files"
 import { dialogText, type TextLine, toClickSpace } from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
-import { openDevicePage, readElements } from "./open-device-page"
+import { openDevicePage } from "./open-device-page"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
-import { findSlotButton, pressSlot, settingTitle } from "./slot-button"
+import { findSlot, pressSlot, settingTitle } from "./slot-button"
 import { clickLine, findWindow, readWindow, waitFor, waitGone } from "./studio-steps"
 
 export const selectTitle = "Select Filament"
@@ -223,13 +223,16 @@ export const setSlot = (command: SlotSet) =>
 		const page = yield* openDevicePage
 		yield* keepCameraStopped(page)
 
-		const slot = findSlotButton(yield* readElements(pid, main.window_id), command.slot)
+		const slot = yield* findSlot(pid, page.window, command.slot)
 
 		if (Option.isNone(slot))
 			return yield* controlMissing(`Studio's Device tab shows no slot named ${command.slot}`)
 
-		if (Option.isNone(yield* pressSlot(pid, main, slot.value)))
-			yield* clickPencil(pid, main, command.slot, slot.value.title)
+		const opened = yield* pressSlot(pid, slot.value)
+
+		// The pencil is placed from the slot button's frame, which only the Mac's accessibility gives. On Linux the slot's box is the only way in.
+		if (Option.isNone(opened) && Option.isSome(slot.value.button))
+			yield* clickPencil(pid, main, command.slot, slot.value.button.value)
 
 		const setting = yield* waitForWindow(pid, settingTitle)
 

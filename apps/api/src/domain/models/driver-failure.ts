@@ -102,9 +102,9 @@ const failed = (failure: DriverFailure) => new DriverFailed({ failure })
 export const driverUnreachable = (cause: string) =>
 	failed({
 		kind: "DriverUnreachable",
-		message: "The Mac with Bambu Studio is not reachable",
+		message: "The Studio driver is not reachable",
 		retry: "safe",
-		fix: "Check that the Mac is awake and the Studio driver runs on it",
+		fix: "Check that the machine that runs the Studio driver is up and the driver runs on it",
 		detail: { cause },
 	})
 

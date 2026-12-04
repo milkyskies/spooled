@@ -49,3 +49,14 @@ export const findButton = (elements: ReadonlyArray<AxElement>, label: string) =>
 				(sameLabel(element.title, label) || sameLabel(element.help, label)),
 		),
 	)
+
+// Studio on Linux exposes its tab bar as AT-SPI panels labelled only by their tooltip, which reads as help. The first one in the tree is the tab bar's. Buttons are left out: Studio's Control panel has a Home button that homes the printer.
+export const findTab = (elements: ReadonlyArray<AxElement>, label: string) =>
+	Option.fromNullishOr(
+		elements.find(
+			(element) =>
+				element.role === "AXGroup" &&
+				Option.isSome(element.index) &&
+				sameLabel(element.help, label),
+		),
+	)
