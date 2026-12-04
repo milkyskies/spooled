@@ -25,6 +25,7 @@ const status = (state: PrinterState, connected = true) =>
 		fans: [],
 		queueEntryId: undefined,
 		slotLines: [],
+		startBlockedBy: undefined,
 		amsUnits: [],
 		feeds: [],
 	})

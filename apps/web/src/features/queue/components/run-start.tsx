@@ -8,6 +8,7 @@ import type { QueueEntry } from "@/models/queue-entry"
 import { failureOfError } from "@/services/api/api-failure"
 import { getPlateClearanceQueryOptions } from "@/services/api/printer/get-plate-clearance-query-options"
 import { getPrintStartQueryOptions } from "@/services/api/printer/get-print-start-query-options"
+import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { useClearPlate } from "@/services/api/printer/use-plate-clearance"
 import { useStartPrint } from "@/services/api/printer/use-start-print"
 
@@ -72,6 +73,7 @@ export function StartSheet(props: StartSheetProps) {
 
 export const useRunStart = (entry: QueueEntry) => {
 	const { data: latest } = useQuery(getPrintStartQueryOptions())
+	const { data: printer } = useQuery(getPrinterStatusQueryOptions())
 	const failed = latest?.queueEntryId === entry.id && latest.state === "failed"
 
 	return {
@@ -81,7 +83,47 @@ export const useRunStart = (entry: QueueEntry) => {
 		busy: isStarting(latest),
 		retrySafe: failed && latest.error !== undefined && canRetry(latest.error),
 		startable: entry.status === "queued" && entry.plateName !== undefined,
+		// Unknown until the printer status first loads, and the start then refuses with the same words anyway.
+		blockedBy: printer?.startBlockedBy,
 	}
+}
+
+interface StartButtonProps {
+	start: ReturnType<typeof useRunStart>
+	className?: string
+	size?: "sm" | "default"
+	expanded: boolean
+	controls?: string
+	// A row has no room beside the button, so the queue says the reason once above its rows.
+	reasonOnHover?: boolean
+	onClick: () => void
+}
+
+// While the printer is busy the button stays in place, disabled, with the reason on hover and beside it.
+export function StartButton(props: StartButtonProps) {
+	const { start } = props
+	const blocked = start.blockedBy !== undefined
+
+	return (
+		<span className="flex min-w-0 items-center gap-2" title={start.blockedBy}>
+			{blocked && !props.reasonOnHover && (
+				<span className="truncate text-xs text-muted-foreground">{start.blockedBy}</span>
+			)}
+			<Button
+				size={props.size}
+				className={props.className}
+				variant={start.failed ? "outline" : "default"}
+				disabled={blocked}
+				aria-expanded={props.expanded}
+				aria-controls={props.controls}
+				aria-description={start.blockedBy}
+				onClick={props.onClick}
+			>
+				<Play />
+				{start.retrySafe ? "Retry" : "Start"}
+			</Button>
+		</span>
+	)
 }
 
 interface StartStatusProps {
@@ -120,17 +162,15 @@ export function RunStart(props: RunStartProps) {
 		<div className="flex flex-col gap-2 px-3 pt-2">
 			<StartStatus start={start} />
 			{!start.busy && !asking && (
-				<Button
-					variant={start.failed ? "outline" : "default"}
-					aria-expanded={asking}
-					aria-controls={sheetId}
+				<StartButton
+					start={start}
+					className="flex-1"
+					expanded={asking}
+					controls={sheetId}
 					onClick={() => setAsking(true)}
-				>
-					<Play />
-					{start.retrySafe ? "Retry" : "Start"}
-				</Button>
+				/>
 			)}
-			{asking && (
+			{asking && start.blockedBy === undefined && (
 				<div id={sheetId}>
 					<StartSheet entry={props.entry} onClose={() => setAsking(false)} />
 				</div>

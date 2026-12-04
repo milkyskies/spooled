@@ -1,12 +1,15 @@
-import { useSuspenseQuery } from "@tanstack/react-query"
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
 import { formatClock, formatMinutes } from "@/lib/format"
+import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
 import { groupByStartDay, queueClearsAt } from "../queue-days"
 import { QueueDayGroup } from "./queue-day-group"
 
 export function QueueBoard() {
 	const { data: entries } = useSuspenseQuery(getQueueQueryOptions())
+	const { data: printer } = useQuery(getPrinterStatusQueryOptions())
+	const startable = entries.some((entry) => entry.status === "queued" && entry.plateName)
 	const days = groupByStartDay(entries)
 	const totalMinutes = entries.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0)
 	const clearsAt = queueClearsAt(entries)
@@ -33,6 +36,11 @@ export function QueueBoard() {
 					: undefined
 			}
 		>
+			{printer?.startBlockedBy && startable && (
+				<p role="status" className="text-sm text-muted-foreground">
+					Start waits: {printer.startBlockedBy}.
+				</p>
+			)}
 			{days.length === 0 ? (
 				<p className="text-sm text-muted-foreground">The rail is empty.</p>
 			) : (

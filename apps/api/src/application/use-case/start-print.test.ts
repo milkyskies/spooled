@@ -184,7 +184,7 @@ describe("starting a print", () => {
 
 				const error = yield* startPrint(run).pipe(Effect.flip)
 
-				expect(error).toMatchObject({ reason: "The printer is busy with another print" })
+				expect(error).toMatchObject({ reason: expect.stringMatching(/^Printer busy/) })
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
 			}),
 		),

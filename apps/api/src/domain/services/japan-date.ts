@@ -22,3 +22,10 @@ export const nextJapanClock = (from: Date, minuteOfDay: number): Date => {
 
 	return new Date(sameDay >= from.getTime() ? sameDay : sameDay + dayMs)
 }
+
+// The time of day in Japan, written as HH:mm.
+export const japanClock = (moment: Date): string => {
+	const minute = japanMinuteOfDay(moment)
+
+	return `${String(Math.floor(minute / 60)).padStart(2, "0")}:${String(minute % 60).padStart(2, "0")}`
+}
