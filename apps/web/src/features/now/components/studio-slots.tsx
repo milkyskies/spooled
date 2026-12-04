@@ -21,7 +21,7 @@ export function StudioSlots() {
 
 	const choose = (slot: StudioSlot, preset: string) => {
 		setPicking(undefined)
-		studio.run({ kind: "slot-set", slot, preset })
+		studio.run({ kind: "slot-set", slot, filament: { kind: "preset", preset } })
 	}
 
 	return (
@@ -37,7 +37,7 @@ export function StudioSlots() {
 								pendingLabel={pendingWords(target)}
 								state={studio.stateOf(target)}
 								onPress={() => setPicking(slot)}
-								onRetry={studio.retry}
+								onRetry={studio.retryOf(target)}
 							/>
 						</li>
 					)

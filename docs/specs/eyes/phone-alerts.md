@@ -96,7 +96,7 @@ An alert for a finished print can carry "Good" and "Needs a look" buttons. Bambu
 
 - **ntfy.** Simpler for spooled to send, shows pictures on Android, and has action buttons (up to three). It costs a second service, and spooled is reachable only at home, so its text does not reach a phone that is away unless the public server is used. Whether pictures and buttons work on an iPhone was not found in its documents. It can be added later as a second way to deliver the same alert.
 - **Let Moss or Muse pass the message on.** They already talk to the owner. It would put alerts on a third party's uptime, and nothing says they run at 02:00.
-- **The Bambu phone app.** It sends its own alerts. Whether it does so for our X2D with Developer Mode on and the cloud unused is not checked.
+- **The Bambu phone app.** It sends its own alerts. The X2D stays on the cloud with Developer Mode off, so Bambu Handy keeps sending them. Which events Handy covers for our X2D is not checked.
 - **Email.** Needs no new app, and arrives late and unseen.
 
 ## Consequences

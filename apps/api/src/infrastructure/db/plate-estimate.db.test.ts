@@ -25,6 +25,8 @@ import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts
 import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { StudioJobsLive } from "../../domain/services/studio-jobs"
+import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -155,6 +157,8 @@ const follow = ({
 					}),
 					PrinterMonitorLive,
 					PrinterCommandsLive,
+					StudioJobsLive,
+					TrayReadingsLive,
 					PrintStartsLive,
 					PrinterErrorTextsNone,
 					TestClock.layer(),

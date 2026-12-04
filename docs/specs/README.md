@@ -19,7 +19,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 ## Shape of a spec
 
 1. **Title, then an overview of two to four short paragraphs**: the background, what the feature is with one concrete example from the shop, and what spooled does today.
-2. **The metadata line**: status, what the file owns, what it needs (nothing, the printer connection, Developer Mode, a USB stick, LAN Only Liveview), size (small, medium, large).
+2. **The metadata line**: status, what the file owns, what it needs (nothing, the printer connection, the Studio driver, LAN Only Liveview), size (small, medium, large).
 3. **Decision**: what we propose and why.
 4. **Behaviour**: what the owner sees and does, step by step, on the phone first.
 5. **Edge cases**: each situation and what happens, as a table.
@@ -34,7 +34,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 ## Decided for every spec
 
 - spooled is the only record. Parts of Bambuddy are ported into spooled, and Bambuddy is neither run nor forked.
-- The owner uses Developer Mode.
+- Developer Mode is off and stays off. Every printer control goes through Bambu Studio by way of the Studio driver ([commands through Bambu Studio](control/through-studio.md)). Where Studio has no control for a job, the spec says so as an open question for the owner, and nothing is built for it.
 - Bambu Studio stays the slicer.
 - One printer, one owner, mostly on a phone.
 - Ported code keeps Bambuddy's AGPL copyright notice in a marked folder.

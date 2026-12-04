@@ -10,7 +10,7 @@ An example from the shop. The owner sees on the phone that a hook has lifted at 
 
 ## Decision
 
-The owner decided to send commands through Bambu Studio instead of Developer Mode. For pause, resume and stop, this route replaces Developer Mode in [pause, resume and stop](pause-resume-stop.md). The rest of [sending commands to the printer](printer-commands.md) still describes a Developer Mode sender that is not built.
+The owner decided to send commands through Bambu Studio instead of Developer Mode. On 2026-12-04 the owner made it the only route: Developer Mode is off and stays off, and every printer control goes through this driver. [Sending commands to the printer](printer-commands.md) owns the rules every command shares.
 
 A command is judged only by the printer's next status report. The driver's answer can fail a command, because a button it could not press was never pressed. The driver's "sent" proves only that the click went through.
 

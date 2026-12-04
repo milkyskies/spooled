@@ -6,9 +6,11 @@ Two things go wrong. The printer can forget which entry a slot points at. Bambud
 
 With this feature, spooled shows the value each slot uses, keeps the owner's calibrated value per spool and nozzle, and puts the right entry back when the printer has lost it. Example: the owner calibrated the black PETG on the left nozzle and spooled saved "black PETG, left nozzle, its value". After a power cut, slot 2 reports the default again, and spooled selects the saved entry once the printer is idle.
 
+**The Studio route.** spooled sends nothing to the printer itself, not even a read, and Developer Mode stays off. Each slot's selection and value arrive in the printer's regular reports. The printer's whole table does not: Bambuddy asks for it with a command of its own, and spooled never sends one. Bambu Studio shows the table in its Calibration tab, under Flow Dynamics, in the dialog that manages saved results. Re-selecting an entry for a slot is the slot edit dialog on Studio's Device tab, which [slot write-back](slot-write-back.md) owns. Both go through the Studio driver ([commands through Bambu Studio](../control/through-studio.md)), and no recorded tree holds either dialog yet, so both are open questions below.
+
 Today spooled reads no calibration data and stores none.
 
-**Status.** proposed, not built · **Owns.** the pressure advance value of a spool on a nozzle, the screens that show the printer's entries, and putting a lost selection back · **Needs.** the printer connection to read, and to restore. Whether Developer Mode is needed for the restore is not tested · **Size.** large
+**Status.** proposed, not built · **Owns.** the pressure advance value of a spool on a nozzle, the screens that show the printer's entries, and putting a lost selection back · **Needs.** the printer connection to read each slot's value, and the Studio driver on the owner's Mac to read the table and to restore · **Size.** large
 
 ## Decision
 
@@ -61,7 +63,7 @@ spooled does not run calibrations and does not add or delete entries in the prin
 | Failure | What the owner is told | What is kept |
 |---|---|---|
 | The table read fails | "Could not read the printer's entries" | The last table, marked with its age |
-| The selection is refused | The printer's reason, once | The saved value |
+| The selection is refused | The driver's reason, or the printer's, once | The saved value |
 | The selection is not confirmed | "Sent, not confirmed" | The saved value, tried up to three times |
 | The save fails | "Could not save" | The old saved value |
 
@@ -88,11 +90,12 @@ spooled does not run calibrations and does not add or delete entries in the prin
 - A table for one nozzle size never replaces the other's.
 - A slot that points at a real entry is never touched.
 - A slot with a lost selection gets its entry after idle, and stops after three tries.
-- On the real X2D: read the table with Developer Mode off and on, calibrate one filament, switch the printer off and on, and see what each slot reports.
+- On the real X2D through Studio: read the table in Studio's Flow Dynamics dialog, calibrate one filament, switch the printer off and on, and see what each slot reports.
 
 ## Open
 
-- Does the X2D answer the table read when Developer Mode is off? Not tested. Bambuddy sends it anyway.
+- Can the Studio driver read the printer's table from Studio's Flow Dynamics results dialog? No tree of it is recorded. If not, the screen of entries is not built, and the owner decides whether the per-slot values from the reports are enough.
+- Does Studio's slot edit dialog let the driver pick an entry by name for one nozzle side? Not recorded. Without it, Restore is not built.
 - Does the X2D drop its selections at a power cycle, as the X1 Carbon did? Not seen on ours.
 - Does the owner want the restore on? The owner decides.
 

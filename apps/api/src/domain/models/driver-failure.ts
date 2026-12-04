@@ -1,7 +1,7 @@
 import { Data, Schema } from "effect"
 import { Failure, type FailureCategory, type Retry } from "./failure"
 
-// The driver's kinds, and DriverUnreachable and SlotsDiffer, which only spooled reports.
+// The driver's kinds, and the ones only spooled reports: DriverUnreachable, SlotsDiffer, and the four ways the printer's report can disagree with a slot Studio set.
 export const DriverFailureKind = Schema.Literals([
 	"StudioMissing",
 	"Busy",
@@ -16,6 +16,10 @@ export const DriverFailureKind = Schema.Literals([
 	"PermissionMissing",
 	"DriverUnreachable",
 	"SlotsDiffer",
+	"SlotUnchanged",
+	"SlotWrongFilament",
+	"SlotColourLost",
+	"SlotTemperaturesDiffer",
 ])
 export type DriverFailureKind = typeof DriverFailureKind.Type
 
@@ -47,6 +51,10 @@ export const categoryOf = (kind: DriverFailureKind): FailureCategory => {
 			return "unavailable"
 		case "NotConfirmed":
 		case "PrinterRefused":
+		case "SlotUnchanged":
+		case "SlotWrongFilament":
+		case "SlotColourLost":
+		case "SlotTemperaturesDiffer":
 		case "FileUnavailable":
 			return "upstream"
 		case "ControlMissing":
