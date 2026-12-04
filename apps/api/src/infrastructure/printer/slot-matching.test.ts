@@ -476,15 +476,6 @@ describe("slots from the AMS report", () => {
 		}).pipe(Effect.provide(makeLive([white, black], [whiteOpen, blackOpen]))),
 	)
 
-	it.effect("keeps the slots when a printer shutting down reports every tray gone", () =>
-		Effect.gen(function* () {
-			yield* receive(full(petg(0, "FFFFFF")))
-			yield* receive({ ...full(empty(0)), ams: { ...full(empty(0)).ams, power_on_flag: false } })
-
-			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteOpen))
-		}).pipe(Effect.provide(makeLive([white], [whiteOpen]))),
-	)
-
 	it.effect("keeps the slots of an AMS that is not connected", () =>
 		Effect.gen(function* () {
 			yield* load("ams2-1", blackOpen)
@@ -673,5 +664,86 @@ describe("a held spool and the other spools of its filament", () => {
 
 			expect(yield* slotNamed("ams1-1")).toEqual(auto(whiteSealed))
 		}).pipe(Effect.provide(makeLive([white], [whiteEmpty, whiteSealed]))),
+	)
+})
+
+// The X2D's full report once the owner took every spool out of the AMS. The X2D sends power_on_flag false while it runs, and a tray it has not read reports state 20.
+const x2dAllOut = {
+	msg: 0,
+	ams: {
+		ams: [{ id: "0", tray: [{ id: "0", state: 20 }, empty(1), empty(2), empty(3)] }],
+		ams_exist_bits: "1",
+		tray_exist_bits: "0",
+		power_on_flag: false,
+	},
+}
+
+describe("an AMS the owner emptied", () => {
+	const whiteOpen = spool(1, white)
+	const blackOpen = spool(3, black)
+	const live = () => makeLive([white, black], [whiteOpen, blackOpen])
+	const emptySinceOf = (name: string) =>
+		listSlots().pipe(
+			Effect.map((slots) => slots.find((slot) => slot.slot === name)?.emptySince ?? Option.none()),
+		)
+
+	it.effect("frees a manual choice once every tray has stayed out past the wait", () =>
+		Effect.gen(function* () {
+			yield* receive(full(petg(0, "FFFFFF"), petg(1, "000000")))
+			yield* load("ams1-2", blackOpen)
+			yield* receive(x2dAllOut)
+
+			expect(Option.isSome(yield* emptySinceOf("ams1-2"))).toBe(true)
+
+			yield* emptyForLong(x2dAllOut)
+
+			expect(yield* slotNamed("ams1-2")).toEqual(manual(null))
+			expect(yield* emptySinceOf("ams1-2")).toEqual(Option.none())
+		}).pipe(Effect.provide(live())),
+	)
+
+	it.effect("frees a spool spooled set on the printer once every tray has stayed out", () =>
+		Effect.gen(function* () {
+			const written: WrittenSlot = {
+				slot: SlotName.make("ams1-2"),
+				spoolId: blackOpen.id,
+				filamentId: "GFG99",
+			}
+
+			yield* receive(full(petg(0, "FFFFFF")))
+			yield* load("ams1-2", blackOpen)
+			yield* receive(full(petg(0, "FFFFFF"), petg(1, "000000")), [written])
+
+			expect(yield* slotNamed("ams1-2")).toEqual(manual(blackOpen))
+
+			yield* receive(x2dAllOut)
+
+			expect(Option.isSome(yield* emptySinceOf("ams1-2"))).toBe(true)
+
+			yield* emptyForLong(x2dAllOut)
+
+			expect(yield* slotNamed("ams1-2")).toEqual(manual(null))
+		}).pipe(Effect.provide(live())),
+	)
+
+	it.effect("frees an automatic match and a spool nobody named", () =>
+		Effect.gen(function* () {
+			const unnamedAndWhite = full({ id: "0", state: 20 }, petg(1, "FFFFFF"))
+
+			yield* receive({ ...unnamedAndWhite, ams: { ...unnamedAndWhite.ams, tray_exist_bits: "3" } })
+
+			expect(yield* slotNamed("ams1-1")).toEqual(askedWith())
+			expect(yield* slotNamed("ams1-2")).toEqual(auto(whiteOpen))
+
+			yield* emptyForLong(x2dAllOut)
+
+			expect(yield* slotNamed("ams1-1")).toEqual(manual(null))
+			expect(yield* slotNamed("ams1-2")).toEqual(manual(null))
+			expect(
+				(yield* listSlots())
+					.filter((slot) => slot.slot === "ams1-1" || slot.slot === "ams1-2")
+					.map((slot) => Option.getOrNull(slot.reportedMaterial)),
+			).toEqual([null, null])
+		}).pipe(Effect.provide(live())),
 	)
 })
