@@ -49,3 +49,21 @@ describe("the Camera panel read without spaces", () => {
 		).toBe("stopped")
 	})
 })
+
+// On Linux the panel shows a still with a play button; moss decided on 2026-12-04 that it counts as stopped.
+describe("the Camera panel on Linux", () => {
+	const line = (text: string, y: number) => ({ text, x: 290, y, width: 135, height: 25 })
+
+	it("reads as stopped from Non-live image., with or without its space", () => {
+		expect(
+			readCamera([
+				line("Camera", 87),
+				line("Non-live image.", 133),
+				line("Printing Progress", 747),
+			]),
+		).toBe("stopped")
+		expect(
+			readCamera([line("Camera", 90), line("Non-liveimage.", 136), line("Printing Progress", 495)]),
+		).toBe("stopped")
+	})
+})

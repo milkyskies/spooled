@@ -1,7 +1,7 @@
 import { BunServices } from "@effect/platform-bun"
 import { Layer } from "effect"
 import { DriverTiming, defaultTiming } from "./domain/services/driver-timing"
-import { StudioBackend } from "./domain/services/studio-backend"
+import { linuxBackend, macBackend, StudioBackend } from "./domain/services/studio-backend"
 import { backend } from "./infrastructure/config"
 import { CuaDriverLive } from "./infrastructure/cua-driver-cli"
 import { DesktopHelperLive } from "./infrastructure/desktop-helper"
@@ -34,7 +34,7 @@ const MacDesktopLive = Layer.mergeAll(
 	StudioPrintFilesLive,
 	SystemEventsLive,
 	IoregScreenSessionLive,
-	Layer.succeed(StudioBackend, { printButton: "tree" }),
+	Layer.succeed(StudioBackend, macBackend),
 )
 
 // One helper process, linux/helper/studio_desktop.py, drives the flatpak Studio on display :77.
@@ -44,7 +44,7 @@ const LinuxDesktopLive = Layer.mergeAll(
 	LinuxPrintFilesLive,
 	LinuxAppControlsLive,
 	UnlockedScreenSessionLive,
-	Layer.succeed(StudioBackend, { printButton: "screen" }),
+	Layer.succeed(StudioBackend, linuxBackend),
 ).pipe(Layer.provide([DesktopHelperLive, TimingLive]))
 
 const DesktopLive = backend === "linux" ? LinuxDesktopLive : MacDesktopLive

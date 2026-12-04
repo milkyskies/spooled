@@ -14,6 +14,14 @@ export type TextLine = typeof TextLine.Type
 
 export type ImageSize = { readonly width: number; readonly height: number }
 
+// A rectangle of a screenshot in its own pixels, origin top left.
+export type Region = {
+	readonly x: number
+	readonly y: number
+	readonly width: number
+	readonly height: number
+}
+
 const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
 
 // RapidOCR sometimes drops a space ("Printplate") or adds one ("Prin ting Progress"), so labels match with every space and the case ignored.
@@ -162,7 +170,8 @@ export type HeaterRow = {
 	readonly targetAt: Point
 }
 
-const heaterNumbers = /(\d{1,3})\s*(?:[/|Il]\s*|\s1(?=\d{3}\b))(\d{1,3})/u
+// RapidOCR reads the edge of the target box as a second slash, as in "25  / /0".
+const heaterNumbers = /(\d{1,3})\s*(?:(?:[/|Il]\s*)+|\s1(?=\d{3}\b))(\d{1,3})/u
 
 const readHeaterRow = (row: ReadonlyArray<TextLine>): Option.Option<HeaterRow> => {
 	const pieces = row.toSorted((a, b) => a.x - b.x)
@@ -217,5 +226,82 @@ export const readHeaterRows = (lines: ReadonlyArray<TextLine>): ReadonlyArray<He
 			}
 
 			return rows.flatMap((row) => Option.toArray(readHeaterRow(row)))
+		},
+	})
+
+const area = (box: Region) => Math.max(0, box.width) * Math.max(0, box.height)
+
+const overlap = (a: Region, b: Region) =>
+	area({
+		x: Math.max(a.x, b.x),
+		y: Math.max(a.y, b.y),
+		width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
+		height: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
+	})
+
+// The union of a whole-window read and the reads of enlarged crops, all in window pixels. A line from a crop replaces a line of the whole read that it covers by half or more of that line's box.
+export const mergeReads = (
+	whole: ReadonlyArray<TextLine>,
+	crops: ReadonlyArray<ReadonlyArray<TextLine>>,
+): ReadonlyArray<TextLine> => {
+	const zoomed = crops.flat()
+	const kept = whole.filter(
+		(line) => !zoomed.some((crop) => overlap(line, crop) >= area(line) / 2 && area(line) > 0),
+	)
+
+	return [...kept, ...zoomed]
+}
+
+const clamp = (region: Region, image: ImageSize): Option.Option<Region> => {
+	const x = Math.max(0, Math.round(region.x))
+	const y = Math.max(0, Math.round(region.y))
+	const right = Math.min(image.width, Math.round(region.x + region.width))
+	const bottom = Math.min(image.height, Math.round(region.y + region.height))
+
+	return right > x && bottom > y
+		? Option.some({ x, y, width: right - x, height: bottom - y })
+		: Option.none()
+}
+
+const zoomMargin = 10
+
+// The Device page's panels that RapidOCR reads badly at scale 1: the Control panel, from its "Control" title down to the Lamp button, and below it the AMS panel, from the slot names down to the row of Auto-refill, Unload and Load. Both run to the window's right edge. A panel whose ends are not read is left out.
+export const zoomRegions = (
+	lines: ReadonlyArray<TextLine>,
+	image: ImageSize,
+): ReadonlyArray<Region> =>
+	Option.match(Option.all([findText(lines, "control"), findText(lines, "lamp")]), {
+		onNone: () => [],
+		onSome: ([control, lamp]) => {
+			const left = control.x - control.height
+			const controlBottom = lamp.y + lamp.height + zoomMargin
+			const controlPanel = clamp(
+				{
+					x: left,
+					y: control.y - zoomMargin,
+					width: image.width - left,
+					height: controlBottom - (control.y - zoomMargin),
+				},
+				image,
+			)
+			const feedRow = lines.filter(
+				(line) =>
+					["auto-refill", "load", "unload"].includes(labelKey(line.text)) && line.y > lamp.y,
+			)
+			const amsBottom = Math.max(...feedRow.map((line) => line.y + line.height + zoomMargin))
+			const amsPanel =
+				feedRow.length === 0
+					? Option.none<Region>()
+					: clamp(
+							{
+								x: left,
+								y: controlBottom,
+								width: image.width - left,
+								height: amsBottom - controlBottom,
+							},
+							image,
+						)
+
+			return [...Option.toArray(controlPanel), ...Option.toArray(amsPanel)]
 		},
 	})

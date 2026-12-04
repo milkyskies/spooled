@@ -241,6 +241,8 @@ export const SystemEventsLive = Layer.effect(
 				]).pipe(Effect.map(parseFrames)),
 			closeWindow: (pid, windowTitle) =>
 				run(`Closing ${windowTitle}`, closeScript, [pid, windowTitle]).pipe(Effect.asVoid),
+			// The Mac's Device page shows every slot at any window size Studio allows.
+			fitWindow: () => Effect.void,
 			openPanel: (pid) =>
 				run("Reading the file panel", openPanelScript, [pid]).pipe(
 					Effect.map((output) => {

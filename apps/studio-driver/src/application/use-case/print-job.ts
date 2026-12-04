@@ -32,7 +32,7 @@ import {
 	showsPrinter,
 } from "../../domain/services/send-dialog"
 import { StudioBackend } from "../../domain/services/studio-backend"
-import { pressDeviceTab, readElements, studioBundleId } from "./open-device-page"
+import { missingStudio, pressDeviceTab, readElements, studioBundleId } from "./open-device-page"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
 export type PrintResult = {
@@ -95,12 +95,12 @@ export const studioWindows = Effect.gen(function* () {
 	const driver = yield* CuaDriver
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
-	if (Option.isNone(pid)) return yield* studioMissing("Bambu Studio is not running")
+	if (Option.isNone(pid)) return yield* missingStudio("Bambu Studio is not running")
 
 	const windows = yield* driver.listWindows(pid.value)
 	const main = pickMainWindow(windows)
 
-	if (Option.isNone(main)) return yield* studioMissing("Bambu Studio has no main window open")
+	if (Option.isNone(main)) return yield* missingStudio("Bambu Studio has no main window open")
 
 	return { pid: pid.value, main: main.value, windows }
 })

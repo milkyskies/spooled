@@ -2,10 +2,17 @@ import { Effect, Option } from "effect"
 import { type AxElement, findButton, findTab, parseAxTree } from "../../domain/models/ax-element"
 import { controlMissing, studioMissing } from "../../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../../domain/models/studio-window"
+import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { ScreenSession } from "../../domain/services/screen-session"
-import { clickPoint, findDeviceTab } from "../../domain/services/screen-text"
+import {
+	clickPoint,
+	findDeviceTab,
+	mergeReads,
+	zoomRegions,
+} from "../../domain/services/screen-text"
+import { StudioBackend } from "../../domain/services/studio-backend"
 
 export const studioBundleId = "com.bambulab.bambu-studio"
 
@@ -37,6 +44,10 @@ const lostWindows = () =>
 		"Save the project in Studio, then quit Studio and open it again",
 	)
 
+// Fails as StudioMissing with the backend's way to start Studio.
+export const missingStudio = (message: string) =>
+	StudioBackend.use((backend) => Effect.fail(studioMissing(message, backend.startStudioFix)))
+
 export const readElements = (pid: number, windowId: number) =>
 	CuaDriver.use((driver) => driver.windowTree(pid, windowId)).pipe(Effect.map(parseAxTree))
 
@@ -62,19 +73,58 @@ export const pressDeviceTab = (pid: number, window: StudioWindow) =>
 		yield* driver.clickAt(pid, window.window_id, point.x, point.y)
 	})
 
+// At the session's default 1198 by 773 the AMS panel cuts off Ext, Unload and Load, so a narrower main window is set to the display's size first.
+const fitWidth = 1900
+
+const fittedMainWindow = (pid: number) =>
+	Effect.gen(function* () {
+		const driver = yield* CuaDriver
+		const window = pickMainWindow(yield* driver.listWindows(pid))
+
+		if (
+			Option.isNone(window) ||
+			window.value.bounds.width >= fitWidth ||
+			!window.value.is_on_screen
+		)
+			return window
+
+		yield* AppControls.use((controls) => controls.fitWindow(pid, window.value.window_id))
+		yield* DriverTiming.use((timing) => Effect.sleep(timing.settle))
+
+		return pickMainWindow(yield* driver.listWindows(pid))
+	})
+
+// Reads the main window's text. The Linux backend adds 2x reads of the Control and AMS panels, whose small text RapidOCR misses at scale 1.
+export const readDevicePage = (window: StudioWindow) =>
+	Effect.gen(function* () {
+		const driver = yield* CuaDriver
+		const reader = yield* TextReader
+		const { zoomReads } = yield* StudioBackend
+		const screenshot = yield* driver.screenshot(window.window_id)
+		const whole = yield* reader.read(screenshot.png)
+
+		if (!zoomReads) return { screenshot, lines: whole }
+
+		const crops = yield* Effect.forEach(zoomRegions(whole, screenshot), (region) =>
+			reader.readRegion(screenshot.png, region, 2),
+		)
+
+		return { screenshot, lines: mergeReads(whole, crops) }
+	})
+
 // Finds Studio's main window and makes sure it shows the Device page, clicking the Device tab when it does not.
 export const openDevicePage = Effect.gen(function* () {
 	const driver = yield* CuaDriver
 	const timing = yield* DriverTiming
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
-	if (Option.isNone(pid)) return yield* studioMissing("Bambu Studio is not running")
+	if (Option.isNone(pid)) return yield* missingStudio("Bambu Studio is not running")
 
 	if (yield* ScreenSession.use((session) => session.isLocked)) return yield* lockedScreen()
 
-	const window = pickMainWindow(yield* driver.listWindows(pid.value))
+	const window = yield* fittedMainWindow(pid.value)
 
-	if (Option.isNone(window)) return yield* studioMissing("Bambu Studio has no main window open")
+	if (Option.isNone(window)) return yield* missingStudio("Bambu Studio has no main window open")
 
 	const page = { pid: pid.value, window: window.value }
 	const elements = yield* readElements(page.pid, page.window.window_id)

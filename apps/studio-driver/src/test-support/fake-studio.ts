@@ -20,7 +20,7 @@ import { type FilamentPreset, PresetFiles } from "../domain/services/preset-file
 import { PrintFiles } from "../domain/services/print-file"
 import { ScreenSession } from "../domain/services/screen-session"
 import { clickPoint, TextLine } from "../domain/services/screen-text"
-import { StudioBackend } from "../domain/services/studio-backend"
+import { linuxBackend, macBackend, StudioBackend } from "../domain/services/studio-backend"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
@@ -222,6 +222,12 @@ export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPres
 
 export type FakeStudio = {
 	running: boolean
+	// The Linux backend: 2x reads, the path chooser, slots read from the screen, and its StudioMissing fix.
+	linux: boolean
+	// The main window's size, when not the saved Mac window's.
+	mainBounds: Option.Option<{ width: number; height: number }>
+	// The window ids fitWindow set to the display's size.
+	fits: Array<number>
 	// The Mac's screen is locked, so posted clicks never reach Studio.
 	screenLocked: boolean
 	tree: string
@@ -342,6 +348,9 @@ export type FakeStudio = {
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
 	running: true,
+	linux: false,
+	mainBounds: Option.none(),
+	fits: [],
 	screenLocked: false,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
@@ -1057,7 +1066,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...savedWindows.map((window) =>
 					window.window_id === sendWindowId
 						? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
-						: window,
+						: window.window_id === mainWindowId
+							? Option.match(studio.mainBounds, {
+									onNone: () => window,
+									onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
+								})
+							: window,
 				),
 				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 				...Option.toArray(Option.as(studio.manager, managerWindow)),
@@ -1289,6 +1303,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.manager = Option.none()
 			}),
+		fitWindow: (_pid, windowId) =>
+			Effect.sync(() => {
+				studio.fits.push(windowId)
+
+				if (studio.linux) studio.mainBounds = Option.some({ width: 1918, height: 1050 })
+			}),
 		openPanel: () => Effect.sync(() => studio.panel),
 		chooseFile: (_pid, fileName) =>
 			Effect.sync(() => {
@@ -1351,8 +1371,20 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			}),
 	})
 
+	const linesOf = (png: Uint8Array) => shots().find((shot) => shot.png === png)?.lines ?? []
+
 	const reader = TextReader.of({
-		read: (png) => Effect.sync(() => shots().find((shot) => shot.png === png)?.lines ?? []),
+		read: (png) => Effect.sync(() => linesOf(png)),
+		readRegion: (png, region) =>
+			Effect.sync(() =>
+				linesOf(png).filter(
+					(line) =>
+						line.x >= region.x &&
+						line.y >= region.y &&
+						line.x + line.width <= region.x + region.width &&
+						line.y + line.height <= region.y + region.height,
+				),
+			),
 	})
 
 	return Layer.mergeAll(
@@ -1375,7 +1407,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		),
 		Layer.succeed(PresetFiles, presets),
 		Layer.succeed(Evidence, evidence),
-		Layer.succeed(StudioBackend, { printButton: studio.printButtonDrawn ? "screen" : "tree" }),
+		Layer.succeed(StudioBackend, {
+			...(studio.linux ? linuxBackend : macBackend),
+			printButton: studio.printButtonDrawn ? "screen" : "tree",
+		}),
 		MemoryCommandStoreLive,
 		MemoryPreparedPrintsLive,
 		StudioLockLive,

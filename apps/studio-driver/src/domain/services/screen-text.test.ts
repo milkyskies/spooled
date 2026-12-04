@@ -7,6 +7,7 @@ import {
 	DialogAnswer,
 	findDeviceTab,
 	findSpeedLine,
+	mergeReads,
 	readHeaterRows,
 	readPrinterName,
 	type TextLine,
@@ -59,6 +60,24 @@ describe("reading Studio's screen", () => {
 			[48, 25],
 			[70, 70],
 			[30, 0],
+		])
+	})
+
+	it("reads a heater row whose target box edge RapidOCR took for a second slash", () => {
+		const panel = [
+			line("Control", 1315, 88),
+			line("25  / /0", 1370, 143),
+			line("26  /0", 1370, 187),
+			line("23  / 0", 1351, 232),
+			line("21 / 0", 1350, 275),
+			line("Fan", 1351, 321),
+		]
+
+		expect(readHeaterRows(panel).map((row) => [row.current, row.target])).toEqual([
+			[25, 0],
+			[26, 0],
+			[23, 0],
+			[21, 0],
 		])
 	})
 
@@ -179,5 +198,29 @@ describe("labels with spaces ignored", () => {
 		expect(readPrinterName([line("〉talos", 65, 166), line("Status", 79, 265)])).toEqual(
 			Option.some("talos"),
 		)
+	})
+})
+
+describe("merging the whole read with enlarged reads", () => {
+	const box = (text: string, x: number, y: number, width: number, height = 20): TextLine => ({
+		text,
+		x,
+		y,
+		width,
+		height,
+	})
+
+	it("keeps the lines the crops do not cover, and replaces the ones a crop covers by half or more", () => {
+		const whole = [box("Control", 1315, 88, 59), box("23", 1351, 232, 30), box("/0", 1374, 233, 29)]
+		const crop = [box("23  /0", 1350, 233, 52, 18)]
+
+		expect(mergeReads(whole, [crop]).map((line) => line.text)).toEqual(["Control", "23  /0"])
+	})
+
+	it("keeps a whole-read line a crop only grazes", () => {
+		const whole = [box("Load", 1835, 676, 39)]
+		const crop = [box("pa", 1860, 690, 40)]
+
+		expect(mergeReads(whole, [crop]).map((line) => line.text)).toEqual(["Load", "pa"])
 	})
 })

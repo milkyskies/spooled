@@ -3,6 +3,7 @@ import { StudioWindow } from "../domain/models/studio-window"
 import { AppControls } from "../domain/services/app-controls"
 import { CuaDriver, DriverError } from "../domain/services/cua-driver"
 import { ScreenSession } from "../domain/services/screen-session"
+import { LinuxConfig } from "./config"
 import { DesktopHelper, helperCall } from "./desktop-helper"
 import { pngSize } from "./png-size"
 
@@ -71,6 +72,7 @@ export const LinuxAppControlsLive = Layer.effect(
 	AppControls,
 	Effect.gen(function* () {
 		const helper = yield* DesktopHelper
+		const { fitWidth, fitHeight } = yield* LinuxConfig
 		const provided = <A, E>(effect: Effect.Effect<A, E, DesktopHelper>) =>
 			Effect.provideService(effect, DesktopHelper, helper)
 
@@ -91,6 +93,13 @@ export const LinuxAppControlsLive = Layer.effect(
 						reason: `the Linux backend cannot close ${windowTitle}: Studio paints its close box`,
 					}),
 				),
+			fitWindow: (_pid, windowId) =>
+				provided(
+					helperCall(
+						{ op: "fit", window_id: windowId, width: fitWidth, height: fitHeight },
+						ignored,
+					),
+				).pipe(Effect.asVoid),
 			openPanel: () => Effect.succeed(Option.none()),
 			chooseFile: () => Effect.succeed(false),
 			cancelOpenPanel: () => Effect.void,

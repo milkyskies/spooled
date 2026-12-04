@@ -389,19 +389,40 @@ def screenshot(window):
 ocr_engine = None
 
 
-def read_text(png):
+def read_text(png, crop=None, scale=1):
+    """RapidOCR's lines with their boxes in the PNG's own pixels.
+
+    With crop, only that region is read, enlarged by scale, and the boxes are mapped back to the whole PNG.
+    """
     global ocr_engine
     if ocr_engine is None:
         from rapidocr import RapidOCR
 
         ocr_engine = RapidOCR()
-    result = ocr_engine(base64.b64decode(png))
+    data = base64.b64decode(png)
+    left = top = 0
+    if crop is not None:
+        image = Image.open(io.BytesIO(data)).convert("RGB")
+        left, top = round(crop["x"]), round(crop["y"])
+        right = min(image.width, left + round(crop["width"]))
+        bottom = min(image.height, top + round(crop["height"]))
+        if right <= left or bottom <= top:
+            return []
+        region = image.crop((left, top, right, bottom))
+        if scale != 1:
+            region = region.resize((round(region.width * scale), round(region.height * scale)), Image.LANCZOS)
+        out = io.BytesIO()
+        region.save(out, format="PNG")
+        data = out.getvalue()
+    else:
+        scale = 1
+    result = ocr_engine(data)
     if result.txts is None:
         return []
     lines = []
     for text, box, score in zip(result.txts, result.boxes, result.scores):
-        xs = [float(point[0]) for point in box]
-        ys = [float(point[1]) for point in box]
+        xs = [float(point[0]) / scale + left for point in box]
+        ys = [float(point[1]) / scale + top for point in box]
         lines.append(
             {
                 "text": text,
@@ -413,6 +434,12 @@ def read_text(png):
             }
         )
     return lines
+
+
+def fit(window, width, height):
+    """Moves the window to the display's top left corner and sets its client size."""
+    xdotool("windowsize", window["window_id"], int(width), int(height))
+    xdotool("windowmove", window["window_id"], 0, 0)
 
 
 # Input
@@ -436,7 +463,10 @@ def type_text(text):
 def handle(request, app_name):
     op = request.get("op")
     if op == "ocr":
-        return read_text(request["png"])
+        return read_text(request["png"], request.get("crop"), request.get("scale", 1))
+    if op == "fit":
+        fit(find_window(request["window_id"]), request["width"], request["height"])
+        return None
     if op == "windows":
         return [
             {

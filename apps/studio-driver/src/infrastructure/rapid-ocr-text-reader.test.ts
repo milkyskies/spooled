@@ -10,7 +10,10 @@ import {
 	answerDialog,
 	DialogAnswer,
 	findLabelLine,
+	mergeReads,
+	readHeaterRows,
 	readPrinterName,
+	zoomRegions,
 } from "../domain/services/screen-text"
 import { DesktopHelperLive } from "./desktop-helper"
 import { RapidOcrTextReaderLive } from "./rapid-ocr-text-reader"
@@ -35,7 +38,53 @@ const ReaderTest = RapidOcrTextReaderLive.pipe(
 
 const read = (name: string) => TextReader.use((reader) => reader.read(png(name)))
 
+// The Device page as the Linux backend reads it: the whole window at scale 1, then the Control and AMS panels at 2x.
+const readZoomed = (name: string, size: { width: number; height: number }) =>
+	Effect.gen(function* () {
+		const reader = yield* TextReader
+		const whole = yield* reader.read(png(name))
+		const regions = zoomRegions(whole, size)
+		const crops = yield* Effect.forEach(regions, (region) =>
+			reader.readRegion(png(name), region, 2),
+		)
+
+		return { whole, regions, lines: mergeReads(whole, crops) }
+	})
+
 describe.skipIf(!helperReady)("RapidOCR through the Linux helper", () => {
+	it.live(
+		"reads all four heater rows of the page whose left nozzle reads 25  / /0, at scale 1 and with the 2x Control crop",
+		() =>
+			Effect.gen(function* () {
+				const shot = "linux/device-idle-slash.png"
+				const { whole, regions, lines } = yield* readZoomed(shot, { width: 1198, height: 773 })
+
+				expect(regions.length).toBe(2)
+				expect(readHeaterRows(whole).map((row) => [row.current, row.target])).toEqual([
+					[25, 0],
+					[26, 0],
+					[23, 0],
+					[21, 0],
+				])
+				expect(readHeaterRows(lines).map((row) => [row.current, row.target])).toEqual([
+					[25, 0],
+					[26, 0],
+					[23, 0],
+					[21, 0],
+				])
+			}).pipe(Effect.provide(ReaderTest)),
+		60_000,
+	)
+
+	it.live(
+		"reads the Linux Camera panel's Non-live image as stopped",
+		() =>
+			Effect.gen(function* () {
+				expect(readCamera(yield* read("linux/device-idle.png"))).toBe("stopped")
+			}).pipe(Effect.provide(ReaderTest)),
+		60_000,
+	)
+
 	it.live(
 		"reads Keep it On and Still turn it Off on Studio's light warning, and refuses a stop with Keep it On",
 		() =>

@@ -29,7 +29,25 @@ export type HelperRequest =
 	| { readonly op: "key"; readonly keys: ReadonlyArray<string>; readonly window_id?: number }
 	| { readonly op: "type"; readonly text: string; readonly window_id?: number }
 	| { readonly op: "screenshot"; readonly window_id: number }
-	| { readonly op: "ocr"; readonly png: string }
+	// With crop, the helper reads that region of the PNG enlarged by scale, and answers boxes in the whole PNG's pixels.
+	| {
+			readonly op: "ocr"
+			readonly png: string
+			readonly crop?: {
+				readonly x: number
+				readonly y: number
+				readonly width: number
+				readonly height: number
+			}
+			readonly scale?: number
+	  }
+	// Moves the window to the display's top left corner and sets its client size.
+	| {
+			readonly op: "fit"
+			readonly window_id: number
+			readonly width: number
+			readonly height: number
+	  }
 	| { readonly op: "frames"; readonly title: string; readonly label: string }
 	| { readonly op: "checkboxes"; readonly title: string }
 	| { readonly op: "toggle"; readonly title: string; readonly position: number }
@@ -174,16 +192,26 @@ export const DesktopHelperLive = Layer.effect(
 				)
 			}).pipe(Effect.tapError(() => stop))
 
-		// When the session unit restarts, it starts a new D-Bus and AT-SPI bus, and a helper started before keeps the old connection and never finds Studio again. So a helper that finds no Studio is replaced for the next request.
-		const replaceWhenNoStudio = (request: HelperRequest, answer: typeof Answer.Type) =>
-			request.op === "app" && answer.ok && answer.result === null ? stop : Effect.void
+		const findsNoStudio = (request: HelperRequest, answer: typeof Answer.Type) =>
+			request.op === "app" && answer.ok && answer.result === null
+
+		// When the session unit restarts, it starts a new D-Bus and AT-SPI bus, and a helper started before keeps the old connection and never finds Studio again. So a helper that finds no Studio is replaced, and the new helper is asked once more before the answer stands.
+		const exchangeFindingStudio = (request: HelperRequest) =>
+			exchange(request).pipe(
+				Effect.flatMap((answer) =>
+					findsNoStudio(request, answer)
+						? stop.pipe(
+								Effect.andThen(exchange(request)),
+								Effect.tap((again) => (findsNoStudio(request, again) ? stop : Effect.void)),
+							)
+						: Effect.succeed(answer),
+				),
+			)
 
 		return DesktopHelper.of({
 			call: (request) =>
 				lock
-					.withPermit(
-						exchange(request).pipe(Effect.tap((answer) => replaceWhenNoStudio(request, answer))),
-					)
+					.withPermit(exchangeFindingStudio(request))
 					.pipe(
 						Effect.flatMap((answer) =>
 							answer.ok

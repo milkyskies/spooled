@@ -56,6 +56,9 @@ export const LinuxConfig = Config.all({
 	flatpakId: pathOr("STUDIO_FLATPAK_ID", "com.bambulab.BambuStudio"),
 	// Studio's name on the AT-SPI bus. Its process is bambustu_main.
 	atspiApp: Config.succeed("bambu-studio"),
+	// The main window's client size that fills the session's 1920x1080 display under openbox's frame.
+	fitWidth: Config.Int("STUDIO_FIT_WIDTH").pipe(Config.withDefault(1918)),
+	fitHeight: Config.Int("STUDIO_FIT_HEIGHT").pipe(Config.withDefault(1050)),
 })
 
 // Beside the launchd agent's log, ~/Library/Logs/spooled-studio-driver.log, or in the user's state folder on Linux.

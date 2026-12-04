@@ -52,6 +52,8 @@ export class AppControls extends Context.Service<
 			label: string,
 		) => Effect.Effect<ReadonlyArray<Frame>, DriverFault>
 		readonly closeWindow: (pid: number, windowTitle: string) => Effect.Effect<void, DriverFault>
+		// Sets the main window to the display's size, so Studio's Device page shows every AMS slot and Load and Unload. A no-op on the Mac.
+		readonly fitWindow: (pid: number, windowId: number) => Effect.Effect<void, DriverFault>
 		// None when Studio shows no file panel.
 		readonly openPanel: (pid: number) => Effect.Effect<Option.Option<OpenPanel>, DriverFault>
 		// Selects the file in the panel's current folder and presses Open. False when the folder does not list it.
