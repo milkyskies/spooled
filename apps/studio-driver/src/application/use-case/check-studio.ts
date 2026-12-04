@@ -11,7 +11,13 @@ import { StudioLock } from "../../domain/repositories/command-store"
 import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { PrintFiles } from "../../domain/services/print-file"
-import { findSpeedLine, readPrinterName, type TextLine } from "../../domain/services/screen-text"
+import {
+	findFeedButton,
+	findSlotsOnScreen,
+	findSpeedLine,
+	readPrinterName,
+	type TextLine,
+} from "../../domain/services/screen-text"
 import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
@@ -34,6 +40,7 @@ const noControls: Controls = {
 	unload: "missing",
 }
 
+// On Linux the AMS slots, Load and Unload are painted, so they are found in the Device page's text.
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
 export const findControls = (
 	elements: ReadonlyArray<AxElement>,
@@ -44,6 +51,7 @@ export const findControls = (
 	const pauseResume = findButton(elements, "Pause").pipe(
 		Option.orElse(() => findButton(elements, "Resume")),
 	)
+	const drawnSlots = findSlotsOnScreen(lines)
 
 	return {
 		pause: presence(pauseResume),
@@ -51,16 +59,25 @@ export const findControls = (
 		stop: presence(findButton(elements, "Stop")),
 		print: studioInstalled ? "found" : "missing",
 		presets: presetMenus ? "found" : "missing",
-		slots: presence(
-			findSlotButton(elements, "A1").pipe(Option.orElse(() => findSlotButton(elements, "Ext"))),
-		),
+		slots:
+			Option.isSome(
+				findSlotButton(elements, "A1").pipe(Option.orElse(() => findSlotButton(elements, "Ext"))),
+			) ||
+			drawnSlots.has("A1") ||
+			drawnSlots.has("Ext")
+				? "found"
+				: "missing",
 		speed: presence(findSpeedButton(elements).pipe(Option.orElse(() => findSpeedLine(lines)))),
 		temperatures:
 			findTemperatureFields(elements).size === 4 || findHeaterRows(lines).size === 4
 				? "found"
 				: "missing",
-		load: presence(findButton(elements, "Load")),
-		unload: presence(findButton(elements, "Unload")),
+		load: presence(
+			findButton(elements, "Load").pipe(Option.orElse(() => findFeedButton(lines, "Load"))),
+		),
+		unload: presence(
+			findButton(elements, "Unload").pipe(Option.orElse(() => findFeedButton(lines, "Unload"))),
+		),
 	}
 }
 

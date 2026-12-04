@@ -10,6 +10,7 @@ import {
 	answerDialog,
 	DialogAnswer,
 	findLabelLine,
+	findSlotsOnScreen,
 	mergeReads,
 	readHeaterRows,
 	readPrinterName,

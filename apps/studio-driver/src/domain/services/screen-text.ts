@@ -1,5 +1,6 @@
 import { Data, Option, Schema } from "effect"
-import type { DeviceVerb } from "../models/command"
+import { PNG } from "pngjs"
+import { type DeviceVerb, SlotName } from "../models/command"
 import { infoDialogTitle } from "../models/studio-window"
 
 // A line of text read from a window screenshot. The box is in the screenshot's own pixels, origin top left.
@@ -305,3 +306,72 @@ export const zoomRegions = (
 			return [...Option.toArray(controlPanel), ...Option.toArray(amsPanel)]
 		},
 	})
+
+export type ScreenSlot = { readonly at: Point; readonly material: string }
+
+const slotNames: ReadonlyArray<SlotName> = SlotName.literals
+
+const centreOf = (line: TextLine): Point => ({
+	x: line.x + line.width / 2,
+	y: line.y + line.height / 2,
+})
+
+// The AMS panel on Linux is painted. Each slot's name ("A1" to "A4", or "Ext") sits above its box, and the box shows its material ("Empty" for an empty slot). The point is the box's centre and never the name: on the Mac the name button re-reads the spool's RFID, which acts on the printer. A slot whose name or box is not read is missing, never guessed from its order.
+export const findSlotsOnScreen = (
+	lines: ReadonlyArray<TextLine>,
+): ReadonlyMap<SlotName, ScreenSlot> => {
+	const found = new Map<SlotName, ScreenSlot>()
+
+	for (const slot of slotNames) {
+		for (const label of lines.filter((line) => sameLabel(line.text, slot))) {
+			const name = centreOf(label)
+			const box = lines
+				.filter((line) => {
+					const middle = centreOf(line)
+					const below = middle.y - name.y
+
+					return line !== label && below >= 40 && below <= 110 && Math.abs(middle.x - name.x) <= 30
+				})
+				.toSorted((a, b) => centreOf(a).y - centreOf(b).y)[0]
+
+			if (box === undefined || found.has(slot)) continue
+
+			found.set(slot, { at: toClickSpace(centreOf(box)), material: box.text.trim() })
+		}
+	}
+
+	return found
+}
+
+// Studio's Load and Unload buttons, read by their exact words.
+export const findFeedButton = (lines: ReadonlyArray<TextLine>, label: "Load" | "Unload") =>
+	findText(lines, label)
+
+const greyFill = 206
+const greyTolerance = 8
+const greyPadding = 8
+
+// A greyed Load or Unload is filled rgb(206, 206, 206) with grey text. The button counts as greyed when at least 60% of the pixels around its words are that fill.
+export const isGreyed = (png: Uint8Array, box: TextLine) => {
+	const image = PNG.sync.read(Buffer.from(png))
+	const left = Math.max(0, Math.floor(box.x - greyPadding))
+	const top = Math.max(0, Math.floor(box.y - greyPadding))
+	const right = Math.min(image.width, Math.ceil(box.x + box.width + greyPadding))
+	const bottom = Math.min(image.height, Math.ceil(box.y + box.height + greyPadding))
+	let grey = 0
+	let all = 0
+
+	for (let y = top; y < bottom; y++)
+		for (let x = left; x < right; x++) {
+			const offset = (y * image.width + x) * 4
+			const near = [0, 1, 2].every(
+				(channel) => Math.abs((image.data[offset + channel] ?? 0) - greyFill) <= greyTolerance,
+			)
+
+			all++
+
+			if (near) grey++
+		}
+
+	return all > 0 && grey / all >= 0.6
+}

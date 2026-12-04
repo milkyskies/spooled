@@ -1,12 +1,21 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { devicePageLines, lightDialogShot } from "../../test-support/fake-studio"
+import {
+	deviceIdleNarrowLines,
+	deviceIdleWideShot,
+	devicePageLines,
+	lightDialogShot,
+} from "../../test-support/fake-studio"
+import { paint } from "../../test-support/paint"
 import {
 	answerDialog,
 	clickPoint,
 	DialogAnswer,
 	findDeviceTab,
+	findFeedButton,
+	findSlotsOnScreen,
 	findSpeedLine,
+	isGreyed,
 	mergeReads,
 	readHeaterRows,
 	readPrinterName,
@@ -222,5 +231,70 @@ describe("merging the whole read with enlarged reads", () => {
 		const crop = [box("pa", 1860, 690, 40)]
 
 		expect(mergeReads(whole, [crop]).map((line) => line.text)).toEqual(["Load", "pa"])
+	})
+})
+
+describe("the painted AMS panel on Linux", () => {
+	const slots = (lines: ReadonlyArray<TextLine>) =>
+		[...findSlotsOnScreen(lines)].map(([slot, { material }]) => [slot, material])
+
+	it("reads each slot's material from the box below its name, on the wide window", () => {
+		expect(slots(deviceIdleWideShot.lines)).toEqual([
+			["A1", "PETG"],
+			["A2", "PETG"],
+			["A3", "Empty"],
+			["A4", "Empty"],
+			["Ext", "PLA"],
+		])
+	})
+
+	it("points at the box, never at the slot's name", () => {
+		const lines = deviceIdleWideShot.lines
+		const name = lines.find((line) => line.text === "A2")
+		const a2 = findSlotsOnScreen(lines).get("A2")
+
+		const ext = findSlotsOnScreen(lines).get("Ext")
+		// The boxes as painted in device-idle-wide.png: A2 from (1405, 551) to (1457, 630), Ext from (1723, 551) to (1775, 630). The names sit at y 515 to 535.
+		const inside = (point: { x: number; y: number } | undefined, left: number) =>
+			point !== undefined && point.x > left && point.x < left + 52 && point.y > 551 && point.y < 630
+
+		expect(inside(a2?.at, 1405)).toBe(true)
+		expect(inside(ext?.at, 1723)).toBe(true)
+		expect(name !== undefined && a2 !== undefined && a2.at.y - (name.y + name.height) > 30).toBe(
+			true,
+		)
+	})
+
+	it("reads A1 to A4 and no Ext on the narrow window, which cuts Ext off", () => {
+		expect([...findSlotsOnScreen(deviceIdleNarrowLines).keys()]).toEqual(["A1", "A2", "A3", "A4"])
+	})
+
+	it("finds no slot whose name has no box below it, and never guesses one from the order", () => {
+		const lines = deviceIdleWideShot.lines.filter((line) => line.text !== "PLA")
+		const named = deviceIdleWideShot.lines.filter((line) => line.text !== "A3")
+
+		expect(findSlotsOnScreen(lines).has("Ext")).toBe(false)
+		expect(findSlotsOnScreen(named).has("A3")).toBe(false)
+		expect(findSlotsOnScreen(named).has("A4")).toBe(true)
+	})
+
+	it("reads Load and Unload greyed out with no slot selected", () => {
+		const load = findFeedButton(deviceIdleWideShot.lines, "Load")
+		const unload = findFeedButton(deviceIdleWideShot.lines, "Unload")
+
+		expect(Option.map(load, (line) => isGreyed(deviceIdleWideShot.png, line))).toEqual(
+			Option.some(true),
+		)
+		expect(Option.map(unload, (line) => isGreyed(deviceIdleWideShot.png, line))).toEqual(
+			Option.some(true),
+		)
+	})
+
+	it("reads a Load button filled green or white as not greyed", () => {
+		const load = Option.getOrThrow(findFeedButton(deviceIdleWideShot.lines, "Load"))
+		const button = { x: 1814, y: 668, width: 82, height: 36 }
+
+		expect(isGreyed(paint(deviceIdleWideShot.png, button, [0, 174, 66]), load)).toBe(false)
+		expect(isGreyed(paint(deviceIdleWideShot.png, button, [255, 255, 255]), load)).toBe(false)
 	})
 })

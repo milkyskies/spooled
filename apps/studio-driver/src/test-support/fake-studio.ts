@@ -19,7 +19,7 @@ import { Evidence } from "../domain/services/evidence"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
 import { ScreenSession } from "../domain/services/screen-session"
-import { clickPoint, TextLine } from "../domain/services/screen-text"
+import { clickPoint, findSlotsOnScreen, TextLine } from "../domain/services/screen-text"
 import { linuxBackend, macBackend, StudioBackend } from "../domain/services/studio-backend"
 import {
 	IdGeneratorLive,
@@ -109,6 +109,17 @@ const shotFixture = (name: string): Shot => {
 }
 
 // Studio's preset windows as they looked on 2026-12-03, saved while the driver imported and deleted a throwaway preset.
+// The Linux Device page with the main window at 1918x1050, talos idle, no slot selected: Load and Unload are greyed. Its lines are the union of RapidOCR's scale 1 read and the 2x reads of the Control and AMS panels.
+export const deviceIdleWideShot: Shot = {
+	png: new Uint8Array(fixture("linux/device-idle-wide.png")),
+	width: 1918,
+	height: 1050,
+	lines: ocrFixture("linux/device-idle-wide.ocr.json"),
+}
+
+// The same page at the session's default 1198x773, which cuts off Ext, Unload and Load.
+export const deviceIdleNarrowLines = ocrFixture("linux/device-idle.ocr.json")
+
 export const managerPrinterShot = shotFixture("presets/manager-printer-tab")
 export const managerFilamentShot = shotFixture("presets/manager-filament-tab")
 export const managerFilamentTree = fixture("presets/manager-filament-tab.tree.md").toString("utf8")
@@ -228,6 +239,8 @@ export type FakeStudio = {
 	mainBounds: Option.Option<{ width: number; height: number }>
 	// The window ids fitWindow set to the display's size.
 	fits: Array<number>
+	// On Linux, a click on a slot's painted box opens Materials Setting.
+	drawnSlotOpensSetting: boolean
 	// The Mac's screen is locked, so posted clicks never reach Studio.
 	screenLocked: boolean
 	tree: string
@@ -351,6 +364,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	linux: false,
 	mainBounds: Option.none(),
 	fits: [],
+	drawnSlotOpensSetting: false,
 	screenLocked: false,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
@@ -875,6 +889,24 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	}
 
 	const clickSlots = (windowId: number, x: number, y: number) => {
+		if (windowId === mainWindowId && studio.linux) {
+			const box = [...findSlotsOnScreen(studio.mainShot.lines)].find(
+				([, slot]) => slot.at.x === x && slot.at.y === y,
+			)
+
+			if (box === undefined) return false
+
+			studio.selectedSlot = box[0]
+
+			if (studio.drawnSlotOpensSetting)
+				studio.setting = Option.some({
+					slot: box[0],
+					chosen: studio.slotFilaments.get(box[0]) ?? "",
+				})
+
+			return true
+		}
+
 		if (windowId === mainWindowId) {
 			for (const [title, frames] of studio.slotFrames) {
 				const slot = title.split(" ")[0] ?? title

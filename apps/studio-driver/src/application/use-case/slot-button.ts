@@ -2,8 +2,11 @@ import { Effect, Option } from "effect"
 import type { AxElement } from "../../domain/models/ax-element"
 import type { SlotName } from "../../domain/models/command"
 import type { StudioWindow } from "../../domain/models/studio-window"
-import { CuaDriver } from "../../domain/services/cua-driver"
+import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { findSlotsOnScreen } from "../../domain/services/screen-text"
+import { StudioBackend } from "../../domain/services/studio-backend"
+import { readDevicePage, readElements } from "./open-device-page"
 import { findWindow } from "./studio-steps"
 
 export const settingTitle = "Materials Setting"
@@ -22,13 +25,48 @@ export const findSlotButton = (elements: ReadonlyArray<AxElement>, slot: SlotNam
 
 export type SlotButton = { readonly index: number; readonly title: string }
 
-// Selects the slot. On the real Device tab on 2026-12-04, pressing a filled slot's button also opened Materials Setting, so the answer is that window when it opened.
-export const pressSlot = (pid: number, window: StudioWindow, slot: SlotButton) =>
+// A slot as the driver reaches it. On the Mac it is the accessibility button, whose title also names the button for the pencil's frame. On Linux it is the painted box read from the screenshot, which has no button title.
+export type Slot = {
+	readonly press: Effect.Effect<void, DriverError, CuaDriver>
+	readonly button: Option.Option<string>
+}
+
+export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
 	Effect.gen(function* () {
-		const driver = yield* CuaDriver
+		const { slotFinder } = yield* StudioBackend
+
+		if (slotFinder === "tree")
+			return findSlotButton(yield* readElements(pid, window.window_id), slot).pipe(
+				Option.map(
+					(button): Slot => ({
+						press: CuaDriver.use((driver) =>
+							driver.pressElement(pid, window.window_id, button.index),
+						),
+						button: Option.some(button.title),
+					}),
+				),
+			)
+
+		const { lines } = yield* readDevicePage(window)
+
+		return Option.fromNullishOr(findSlotsOnScreen(lines).get(slot)).pipe(
+			Option.map(
+				(box): Slot => ({
+					press: CuaDriver.use((driver) =>
+						driver.clickAt(pid, window.window_id, box.at.x, box.at.y),
+					),
+					button: Option.none(),
+				}),
+			),
+		)
+	})
+
+// Selects the slot. On the real Device tab on 2026-12-04, pressing a filled slot's button also opened Materials Setting, so the answer is that window when it opened.
+export const pressSlot = (pid: number, slot: Slot) =>
+	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 
-		yield* driver.pressElement(pid, window.window_id, slot.index)
+		yield* slot.press
 		yield* Effect.sleep(timing.settle)
 
 		return yield* findWindow(pid, settingTitle)
