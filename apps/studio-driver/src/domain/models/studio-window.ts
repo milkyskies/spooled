@@ -12,12 +12,13 @@ export type StudioWindow = typeof StudioWindow.Type
 export const infoDialogTitle = "Bambu Studio info"
 export const sendDialogTitle = "Send print job"
 
-// Studio keeps its settings, send and import windows alive off screen. The main window is titled after the open project, so it is found by elimination.
+// Studio keeps its settings, send and import windows alive off screen. The main window is titled after the open project, so it is found by elimination. On Linux the Open Project chooser is larger than the main window.
 const secondaryTitles = [
 	/^Bambu ?Studio\b/u,
 	/^Send print job$/u,
 	/^Import /u,
 	/^Pre-print check$/u,
+	/^Choose one file/u,
 ]
 
 const isMainCandidate = (window: StudioWindow) =>

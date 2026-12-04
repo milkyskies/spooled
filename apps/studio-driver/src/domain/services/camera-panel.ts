@@ -1,7 +1,7 @@
 import { Option } from "effect"
 import { PNG } from "pngjs"
 import type { CameraState } from "../models/health"
-import type { TextLine } from "./screen-text"
+import { labelKey, sameLabel, type TextLine } from "./screen-text"
 
 export type Region = {
 	readonly x: number
@@ -10,10 +10,8 @@ export type Region = {
 	readonly height: number
 }
 
-const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
-
 const titled = (lines: ReadonlyArray<TextLine>, title: string) =>
-	Option.fromNullishOr(lines.find((line) => normalise(line.text) === title))
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, title)))
 
 // The Camera panel runs from its "Camera" title down to the "Printing Progress" title of the panel below it.
 const panelBounds = (lines: ReadonlyArray<TextLine>) =>
@@ -29,9 +27,9 @@ export const readCamera = (lines: ReadonlyArray<TextLine>): CameraState =>
 		onSome: ({ camera, progress }) => {
 			const panel = lines.filter((line) => inPanel(line, camera, progress))
 
-			if (panel.some((line) => /^video stopped\.?$/u.test(normalise(line.text)))) return "stopped"
+			if (panel.some((line) => /^videostopped\.?$/u.test(labelKey(line.text)))) return "stopped"
 
-			if (panel.some((line) => normalise(line.text) === "live")) return "playing"
+			if (panel.some((line) => sameLabel(line.text, "live"))) return "playing"
 
 			return "unknown"
 		},

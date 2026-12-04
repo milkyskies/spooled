@@ -19,6 +19,7 @@ sed "s|__APP__|$app|g" "$here/spooled-studio-session.service" >"$units/spooled-s
 flatpak mask --user com.bambulab.BambuStudio 2>/dev/null || true
 
 if [ "${1:-}" = "--driver" ]; then
+	(cd "$app/linux/helper" && uv venv --allow-existing --python /usr/bin/python3 --system-site-packages .venv && uv sync --frozen)
 	sed "s|__APP__|$app|g" "$here/spooled-studio-driver.service" >"$units/spooled-studio-driver.service"
 fi
 

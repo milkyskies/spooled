@@ -1,4 +1,4 @@
-import { Duration, Effect, Option } from "effect"
+import { Data, Duration, Effect, Option } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
 import {
@@ -17,10 +17,10 @@ import {
 	type StudioWindow,
 } from "../../domain/models/studio-window"
 import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
-import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
+import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { PrintFiles } from "../../domain/services/print-file"
-import { dialogText, findDeviceTab, type TextLine } from "../../domain/services/screen-text"
+import { dialogText, labelKey, type TextLine } from "../../domain/services/screen-text"
 import {
 	blockingStatus,
 	findSendButton,
@@ -31,7 +31,8 @@ import {
 	sendFailed,
 	showsPrinter,
 } from "../../domain/services/send-dialog"
-import { readElements, studioBundleId } from "./open-device-page"
+import { StudioBackend } from "../../domain/services/studio-backend"
+import { pressDeviceTab, readElements, studioBundleId } from "./open-device-page"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
 export type PrintResult = {
@@ -56,10 +57,37 @@ const printButtonLabels = [
 const findPrintButton = (elements: ReadonlyArray<AxElement>) =>
 	Option.firstSomeOf(printButtonLabels.map((label) => findButton(elements, label)))
 
-const lineText = (line: TextLine) => line.text.trim().replace(/\s+/gu, " ").toLowerCase()
+const printButtonKeys = new Set(printButtonLabels.map(labelKey))
 
+// The print button as the accessibility tree lists it, or as a screenshot shows it where Studio leaves it out of the tree.
+type PrintButton = Data.TaggedEnum<{
+	Listed: { readonly element: AxElement }
+	Drawn: { readonly line: TextLine }
+}>
+const PrintButton = Data.taggedEnum<PrintButton>()
+
+const findDrawnPrintButton = (lines: ReadonlyArray<TextLine>) =>
+	Option.fromNullishOr(lines.find((line) => printButtonKeys.has(labelKey(line.text))))
+
+const showsPrintButton = (pid: number, main: StudioWindow) =>
+	Effect.gen(function* () {
+		const { printButton } = yield* StudioBackend
+
+		if (printButton === "tree")
+			return findPrintButton(yield* readElements(pid, main.window_id)).pipe(
+				Option.map((element): PrintButton => PrintButton.Listed({ element })),
+			)
+
+		const { lines } = yield* readWindow(main)
+
+		return findDrawnPrintButton(lines).pipe(
+			Option.map((line): PrintButton => PrintButton.Drawn({ line })),
+		)
+	})
+
+// Patterns read a label key, with its spaces removed.
 const findLine = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
-	Option.fromNullishOr(lines.find((line) => pattern.test(lineText(line))))
+	Option.fromNullishOr(lines.find((line) => pattern.test(labelKey(line.text))))
 
 const seconds = (duration: Duration.Duration) => Duration.toSeconds(duration)
 
@@ -101,30 +129,23 @@ export const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: St
 		)
 	})
 
-// The print button lives on Studio's Prepare and Preview tabs and is absent from the accessibility tree on the Device tab. Starting from the Device tab makes the button's appearance the sign that Studio loaded the new file and switched to Preview, and not a leftover from the project that was open before.
+// The print button lives on Studio's Prepare and Preview tabs and is absent from the Device tab. Starting from the Device tab makes the button's appearance the sign that Studio loaded the new file and switched to Preview, and not a leftover from the project that was open before.
 const leavePlater = (pid: number, main: StudioWindow) =>
 	Effect.gen(function* () {
-		if (Option.isNone(findPrintButton(yield* readElements(pid, main.window_id)))) return
+		if (Option.isNone(yield* showsPrintButton(pid, main))) return
 
 		if (!main.is_on_screen)
 			return yield* studioMissing(
 				"Studio's window is minimised or hidden, so the driver cannot switch it to the Device tab before loading the file",
-				"Show Studio's main window on the Mac's screen",
+				"Show Studio's main window on its screen: the Mac's, or display :77 on Linux",
 			)
 
-		const driver = yield* CuaDriver
-		const reader = yield* TextReader
 		const timing = yield* DriverTiming
-		const screenshot = yield* driver.screenshot(main.window_id)
-		const tab = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
 
-		if (Option.isNone(tab))
-			return yield* controlMissing("The Device tab cannot be found in Studio's window")
-
-		yield* clickLine(pid, main, tab.value)
+		yield* pressDeviceTab(pid, main)
 		yield* Effect.sleep(timing.settle)
 
-		if (Option.isSome(findPrintButton(yield* readElements(pid, main.window_id))))
+		if (Option.isSome(yield* showsPrintButton(pid, main)))
 			return yield* notConfirmed("Studio did not switch to the Device tab before loading the file")
 	})
 
@@ -149,7 +170,7 @@ const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 			)
 		}
 
-		if (/^(customized preset|modified g-codes)$/iu.test(dialog.title.trim())) {
+		if (/^(customizedpreset|modifiedg-codes)$/u.test(labelKey(dialog.title))) {
 			yield* press(/^ok$/u)
 
 			return
@@ -170,25 +191,24 @@ const loadStep = (pid: number, main: StudioWindow) =>
 		if (dialog !== undefined) {
 			yield* answerLoadDialog(pid, dialog)
 
-			return Option.none<AxElement>()
+			return Option.none<PrintButton>()
 		}
 
-		return findPrintButton(yield* readElements(pid, main.window_id))
+		return yield* showsPrintButton(pid, main)
 	})
 
-const pressPrintPlate = (pid: number, main: StudioWindow, button: AxElement) =>
+const buttonLabel = (button: PrintButton) =>
+	PrintButton.$match(button, {
+		Listed: ({ element }) =>
+			Option.getOrElse(
+				Option.orElse(element.title, () => element.help),
+				() => "",
+			).trim(),
+		Drawn: ({ line }) => line.text.trim(),
+	})
+
+const pressListedButton = (pid: number, main: StudioWindow, button: AxElement) =>
 	Effect.gen(function* () {
-		const label = Option.getOrElse(
-			Option.orElse(button.title, () => button.help),
-			() => "",
-		)
-
-		if (label.trim().toLowerCase() !== "print plate")
-			return yield* badRequest(
-				`Studio's print button is set to "${label.trim()}"`,
-				"Switch Studio's print button back to Print plate",
-			)
-
 		if (button.disabled)
 			return yield* printerRefused(
 				"Studio shows Print plate greyed out",
@@ -201,6 +221,23 @@ const pressPrintPlate = (pid: number, main: StudioWindow, button: AxElement) =>
 			return yield* controlMissing("Studio's Print plate button cannot be pressed")
 
 		yield* CuaDriver.use((driver) => driver.pressElement(pid, main.window_id, index.value))
+	})
+
+// A drawn button shows no greyed-out state the driver can read, so a grey Print plate shows up as a Send print job dialog that never opens.
+const pressPrintPlate = (pid: number, main: StudioWindow, button: PrintButton) =>
+	Effect.gen(function* () {
+		const label = buttonLabel(button)
+
+		if (labelKey(label) !== "printplate")
+			return yield* badRequest(
+				`Studio's print button is set to "${label}"`,
+				"Switch Studio's print button back to Print plate",
+			)
+
+		yield* PrintButton.$match(button, {
+			Listed: ({ element }) => pressListedButton(pid, main, element),
+			Drawn: ({ line }) => clickLine(pid, main, line),
+		})
 	})
 
 type DialogView = {
@@ -363,14 +400,14 @@ type SendStep =
 	| { readonly kind: "sent" }
 	| { readonly kind: "failed"; readonly error: CommandError }
 
-const preprintTitle = /^pre-print check$/iu
+const preprintTitle = /^pre-printcheck$/u
 
 // After Send, Studio may raise a "Pre-print check" with warnings. The owner has not seen those warnings, so the driver cancels it and reports them instead of confirming.
 const sendStep = (pid: number, dialogWindowId: number) =>
 	Effect.gen(function* () {
 		const windows = yield* listWindows(pid)
 		const preprint = windows.find(
-			(window) => window.is_on_screen && preprintTitle.test(window.title.trim()),
+			(window) => window.is_on_screen && preprintTitle.test(labelKey(window.title)),
 		)
 
 		if (preprint !== undefined) {

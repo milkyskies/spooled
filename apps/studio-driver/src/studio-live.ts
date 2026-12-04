@@ -1,33 +1,63 @@
 import { BunServices } from "@effect/platform-bun"
 import { Layer } from "effect"
 import { DriverTiming, defaultTiming } from "./domain/services/driver-timing"
+import { StudioBackend } from "./domain/services/studio-backend"
+import { backend } from "./infrastructure/config"
 import { CuaDriverLive } from "./infrastructure/cua-driver-cli"
+import { DesktopHelperLive } from "./infrastructure/desktop-helper"
 import { FolderEvidenceLive } from "./infrastructure/folder-evidence"
 import { IoregScreenSessionLive } from "./infrastructure/ioreg-screen-session"
+import {
+	LinuxAppControlsLive,
+	LinuxCuaDriverLive,
+	UnlockedScreenSessionLive,
+} from "./infrastructure/linux-desktop"
+import { LinuxPrintFilesLive } from "./infrastructure/linux-print-files"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
 	MemoryPreparedPrintsLive,
 	StudioLockLive,
 } from "./infrastructure/memory-command-store"
+import { RapidOcrTextReaderLive } from "./infrastructure/rapid-ocr-text-reader"
 import { StudioPresetFilesLive } from "./infrastructure/studio-preset-files"
 import { StudioPrintFilesLive } from "./infrastructure/studio-print-files"
 import { SystemEventsLive } from "./infrastructure/system-events"
 import { VisionTextReaderLive } from "./infrastructure/vision-text-reader"
 
-export const StudioLive = Layer.mergeAll(
+const TimingLive = Layer.succeed(DriverTiming, defaultTiming)
+
+// cua-driver, Vision and System Events drive the desktop Studio on the Mac.
+const MacDesktopLive = Layer.mergeAll(
 	CuaDriverLive,
 	VisionTextReaderLive,
+	StudioPrintFilesLive,
+	SystemEventsLive,
+	IoregScreenSessionLive,
+	Layer.succeed(StudioBackend, { printButton: "tree" }),
+)
+
+// One helper process, linux/helper/studio_desktop.py, drives the flatpak Studio on display :77.
+const LinuxDesktopLive = Layer.mergeAll(
+	LinuxCuaDriverLive,
+	RapidOcrTextReaderLive,
+	LinuxPrintFilesLive,
+	LinuxAppControlsLive,
+	UnlockedScreenSessionLive,
+	Layer.succeed(StudioBackend, { printButton: "screen" }),
+).pipe(Layer.provide([DesktopHelperLive, TimingLive]))
+
+const DesktopLive = backend === "linux" ? LinuxDesktopLive : MacDesktopLive
+
+export const StudioLive = Layer.mergeAll(
+	DesktopLive,
 	MemoryCommandStoreLive,
 	MemoryPreparedPrintsLive,
 	StudioLockLive,
 	IdGeneratorLive,
-	StudioPrintFilesLive,
 	StudioPresetFilesLive,
-	SystemEventsLive,
-	IoregScreenSessionLive,
-	Layer.succeed(DriverTiming, defaultTiming),
+	TimingLive,
 ).pipe(
-	Layer.provideMerge(FolderEvidenceLive.pipe(Layer.provide(CuaDriverLive))),
+	Layer.provideMerge(FolderEvidenceLive.pipe(Layer.provide(DesktopLive))),
 	Layer.provide(BunServices.layer),
 )

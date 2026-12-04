@@ -1,12 +1,13 @@
 import { Option } from "effect"
 import { PNG } from "pngjs"
 import type { SlotMapping } from "../models/command"
-import type { TextLine } from "./screen-text"
+import { labelKey, type TextLine } from "./screen-text"
 
 // The only printer the driver sends to. Studio lists it by its name, with "(LAN)" after it in LAN mode.
 export const printerName = "talos"
 
-const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
+// Every pattern here reads a label key, with its spaces removed.
+const normalise = labelKey
 
 // Slot labels as Studio's transition_tridid writes them: AMS slots A1 to D4 and beyond, AMS HT units HT-A to HT-H, AMS lite Q1 to Q4, the external spool Ext, Ext-L or Ext-R, a hotend rack's numbered feeds, and "-" for a filament Studio could not map.
 const slotLabel = /^(?:[a-h]\d{1,2}|ht-[a-h]|q[1-4]|ext(?:-[lr])?|\d{1,2}(?:-ext)?|[a-h]|-)$/u
@@ -20,29 +21,25 @@ const findTitled = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
 export const findSendButton = (lines: ReadonlyArray<TextLine>) => findTitled(lines, /^send$/u)
 
 export const showsPrinter = (lines: ReadonlyArray<TextLine>) =>
-	lines.some((line) =>
-		new RegExp(`^${printerName}\\s*(\\(lan\\))?$`, "u").test(normalise(line.text)),
-	)
+	lines.some((line) => new RegExp(`^${printerName}(\\(lan\\))?$`, "u").test(normalise(line.text)))
 
 // Studio shows these while it is still talking to the printer, and fills in the mapping afterwards.
-const syncing = /^(synchronizing device information|connecting to server)\b/u
+const syncing = /^(synchronizingdeviceinformation|connectingtoserver)/u
 
 export const isSyncing = (lines: ReadonlyArray<TextLine>) =>
-	lines.some(
-		(line) => syncing.test(normalise(line.text)) && !/time ?out/u.test(normalise(line.text)),
-	)
+	lines.some((line) => syncing.test(normalise(line.text)) && !/timeout/u.test(normalise(line.text)))
 
 // Statuses from Studio's PrePrintChecker that stop a send. Each is shown as the reason a send fails.
 const blocking = [
-	/time ?out/u,
-	/no login account/u,
-	/busy on other print job/u,
-	/not all filaments used in slicing are mapped/u,
-	/do not mix-use the ext with ams/u,
-	/ams is setting up/u,
-	/storage needs to be inserted/u,
-	/slicing result of the current plate is invalid/u,
-	/failed to send the print job/u,
+	/timeout/u,
+	/nologinaccount/u,
+	/busyonotherprintjob/u,
+	/notallfilamentsusedinslicingaremapped/u,
+	/donotmix-usetheextwithams/u,
+	/amsissettingup/u,
+	/storageneedstobeinserted/u,
+	/slicingresultofthecurrentplateisinvalid/u,
+	/failedtosendtheprintjob/u,
 ]
 
 export const blockingStatus = (lines: ReadonlyArray<TextLine>) =>
@@ -51,7 +48,7 @@ export const blockingStatus = (lines: ReadonlyArray<TextLine>) =>
 	).pipe(Option.map((line) => line.text.trim()))
 
 export const sendFailed = (lines: ReadonlyArray<TextLine>) =>
-	findTitled(lines, /failed to send the print job/u).pipe(Option.map((line) => line.text.trim()))
+	findTitled(lines, /failedtosendtheprintjob/u).pipe(Option.map((line) => line.text.trim()))
 
 type Colour = { readonly r: number; readonly g: number; readonly b: number }
 

@@ -20,6 +20,7 @@ import { type FilamentPreset, PresetFiles } from "../domain/services/preset-file
 import { PrintFiles } from "../domain/services/print-file"
 import { ScreenSession } from "../domain/services/screen-session"
 import { clickPoint, TextLine } from "../domain/services/screen-text"
+import { StudioBackend } from "../domain/services/studio-backend"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
@@ -243,6 +244,8 @@ export type FakeStudio = {
 	opened: Array<string>
 	// The tree the main window shows once Studio loaded a file: the Preview tab with its print button.
 	loadedTree: string
+	// Leaves the print button out of the tree and draws it, as Studio 2.9.2 does on Linux, where RapidOCR reads it without its space.
+	printButtonDrawn: boolean
 	// A dialog Studio raises while it loads the file, if any.
 	loadDialog: Option.Option<{ readonly title: string; readonly shot: Shot }>
 	// The Send print job dialog that Print plate opens, and what pressing its Send button does.
@@ -355,6 +358,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	slicedPlates: [1],
 	opened: [],
 	loadedTree: prepareTabTree,
+	printButtonDrawn: false,
 	loadDialog: Option.none(),
 	sendShot: sendReadyShot,
 	sendDialog: Option.none(),
@@ -559,7 +563,38 @@ const hits = (shot: Shot, text: string | RegExp, x: number, y: number) =>
 		return point.x === x && point.y === y
 	})
 
+export const drawnPrintPlate: TextLine = {
+	text: "Printplate",
+	x: 2400,
+	y: 140,
+	width: 180,
+	height: 40,
+}
+
+const drawnPrintShots = new WeakMap<Shot, Shot>()
+
+// The main window's screenshot with the drawn print button on it, one per screenshot so the fake reader finds its lines.
+const withDrawnPrintButton = (shot: Shot): Shot => {
+	const known = drawnPrintShots.get(shot)
+
+	if (known !== undefined) return known
+
+	const drawnShot = {
+		...shot,
+		png: new Uint8Array([...shot.png, 1]),
+		lines: [...shot.lines, drawnPrintPlate],
+	}
+
+	drawnPrintShots.set(shot, drawnShot)
+
+	return drawnShot
+}
+
 export const fakeStudioLayer = (studio: FakeStudio) => {
+	const mainShot = () =>
+		studio.printButtonDrawn && showsPrintButton(studio.tree)
+			? withDrawnPrintButton(studio.mainShot)
+			: studio.mainShot
 	const managerShot = () =>
 		Option.match(studio.manager, {
 			onNone: () => emptyShot,
@@ -578,10 +613,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === speedWindowId) return speedShot()
 
-		return studio.mainShot
+		return mainShot()
 	}
 	const shots = () => [
-		studio.mainShot,
+		mainShot(),
 		managerShot(),
 		...drawn,
 		...Option.toArray(studio.dialog),
@@ -1109,6 +1144,17 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (clickPopups(windowId, x, y)) return
 
+				if (
+					windowId === mainWindowId &&
+					studio.printButtonDrawn &&
+					showsPrintButton(studio.tree) &&
+					hits({ ...studio.mainShot, lines: [drawnPrintPlate] }, /^printplate$/iu, x, y)
+				) {
+					studio.sendDialog = Option.some(studio.sendShot)
+
+					return
+				}
+
 				if (windowId === mainWindowId && clickDrawnControls(x, y)) return
 
 				if (clickPresetWindows(windowId, x, y)) return
@@ -1329,6 +1375,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		),
 		Layer.succeed(PresetFiles, presets),
 		Layer.succeed(Evidence, evidence),
+		Layer.succeed(StudioBackend, { printButton: studio.printButtonDrawn ? "screen" : "tree" }),
 		MemoryCommandStoreLive,
 		MemoryPreparedPrintsLive,
 		StudioLockLive,

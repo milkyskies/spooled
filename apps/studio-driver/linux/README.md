@@ -1,13 +1,15 @@
 # Studio driver on ceres: the host session
 
-Handoff 1 of `docs/specs/control/studio-driver-linux.md`. This folder runs Bambu Studio for the driver under a virtual display on ceres. The Linux backend (handoff 2) is not here yet.
+Handoffs 1 and 2 of `docs/specs/control/studio-driver-linux.md`. This folder runs Bambu Studio for the driver under a virtual display on ceres (`systemd/`), and holds the Linux backend's helper (`helper/`). The driver's README, "The Linux backend", describes how the driver uses it.
 
 ## Files
 
 - `systemd/spooled-studio-session.service` and `systemd/studio-session.sh`: one private D-Bus session bus at `$XDG_RUNTIME_DIR/spooled-studio/bus`, Xvfb on `:77` at 1920x1080x24, the AT-SPI bus launcher, openbox, and the flatpak Studio. When any one of them exits, the script exits and systemd restarts all of them together after 5 seconds.
 - `systemd/studio-session-stop.sh`: the unit's ExecStopPost. It ends only processes in a `app-flatpak-com.bambulab.BambuStudio-*` scope whose DISPLAY is `:77`, in case flatpak moves Studio out of the unit's cgroup. On ceres today Studio stays in the unit's cgroup.
 - `systemd/spooled-studio-driver.service`: the driver, with `DISPLAY=:77` and the session's bus address, `EnvironmentFile=~/.config/spooled-studio-driver/env` (0600). It restarts on its own and does not stop when the session restarts. **Not installed or enabled until handoff 2.**
-- `systemd/install.sh`: copies the scripts to `~/.local/lib/spooled-studio/`, writes the units to `~/.config/systemd/user/` with `__APP__` set to this checkout's `apps/studio-driver`, masks Studio's flatpak updates, and enables and starts the session. `install.sh --driver` also installs, enables and starts the driver unit.
+- `systemd/install.sh`: copies the scripts to `~/.local/lib/spooled-studio/`, writes the units to `~/.config/systemd/user/` with `__APP__` set to this checkout's `apps/studio-driver`, masks Studio's flatpak updates, and enables and starts the session. `install.sh --driver` also makes the helper's venv and installs, enables and starts the driver unit.
+- `helper/studio_desktop.py`: the driver's helper, one long-running process spoken to over JSON lines. AT-SPI through the system's `python3-gi`, input through xdotool, one-window screenshots through `xwd -id`, text through RapidOCR. `helper/ax_tree.py` writes the AT-SPI tree in cua-driver's format; run as a script it converts a saved dump.
+- `helper/pyproject.toml` and `helper/uv.lock`: RapidOCR 3.10.0 and ONNX Runtime 1.32.0, in a venv made with `--system-site-packages` so it also sees `python3-gi` and Pillow.
 - `tools/atspi-dump.py`: dumps Studio's AT-SPI tree as JSON (role, name, description, states, actions, screen extents). It never reads the text of editable fields.
 - `tools/window-png.py`: turns `xwd -id <window>` into a PNG. It reads one window only, never the root window.
 
@@ -20,6 +22,16 @@ journalctl --user -u spooled-studio-session -f
 ```
 
 Linger is on for onesc, so the user manager and the session start at boot with no one logged in.
+
+## The helper's venv
+
+```sh
+cd apps/studio-driver/linux/helper
+uv venv --python /usr/bin/python3 --system-site-packages .venv
+uv sync --frozen
+```
+
+RapidOCR's models ship inside its wheel, so nothing downloads at run time. The driver runs `.venv/bin/python -I studio_desktop.py` with `DISPLAY` from `STUDIO_DISPLAY` and the unit's `DBUS_SESSION_BUS_ADDRESS`.
 
 ## Working on the session by hand
 
@@ -60,3 +72,11 @@ then a VNC viewer on `localhost:5977`. `-localhost` keeps x11vnc off the LAN and
 - "Login/Register" on Home is painted and not in AT-SPI. The Login window is a webview whose tree has no form fields.
 - On the Device tab with no printer, Stop is a push button with description "Stop" and a click action. Pause has no node with name or description "Pause" while it is greyed out. Check again signed in with talos idle and printing.
 - The Network Plug-in was already installed by the 2026-12-03 probe (`installed_networking = 1`, `libbambu_networking.so` in `plugins/`), so Studio did not ask for it.
+
+## Found while building the backend, 2026-12-04
+
+- Studio's main window has a 24-bit visual and its webview windows (Login) a 32-bit one; the helper reads both from `xwd`.
+- `xdotool windowraise` does not restack a client window under openbox, so the helper activates a window before its screenshot. The Login window is a modal transient of the main window (`_NET_WM_STATE_MODAL`), and openbox keeps it on top and focused while it is open.
+- RapidOCR reads the Linux windows at scale 1 in about half a second, and the first read takes about 1.5 seconds more to load the models. On the signed-out Device page it reads "> No printer" above "Status", and a one-letter icon ("L") between them, so the printer reader skips single characters and "No printer".
+- "Open Project" on the Home page is drawn text at window point (852, 124) when the window is 1198 by 773, where the 2026-12-03 probe clicked. `fixtures/linux/home-signed-in.png` is the Home page after onesc signed in, taken read-only.
+- The signed-in Device page with talos is still to be saved as a fixture. It needs a press of the Device tab, which handoff 2 was not allowed to make; the driver makes it on its first `/health` in handoff 3.

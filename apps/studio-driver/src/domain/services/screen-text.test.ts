@@ -134,3 +134,50 @@ describe("click space", () => {
 		expect(clickPoint(line("OK", 100, 50))).toEqual({ x: 150, y: 65 })
 	})
 })
+
+// RapidOCR on Linux drops or adds spaces, as in "Printplate" and "Prin ting Progress".
+describe("labels with spaces ignored", () => {
+	const line = (text: string, x: number, y = 300) => ({ text, x, y, width: 120, height: 30 })
+
+	it("confirms a stop whose button reads without its space", () => {
+		const answer = answerDialog(
+			[line("Bambu Studioinfo", 0, 0), line("StopPrinting", 100), line("Cancel", 300)],
+			"stop",
+		)
+
+		expect(
+			DialogAnswer.$match(answer, {
+				Confirm: ({ button }) => button.text,
+				Refuse: () => "",
+			}),
+		).toBe("StopPrinting")
+	})
+
+	it("closes a warning with Keep it On read as one word, and leaves the title out of its text", () => {
+		const answer = answerDialog(
+			[
+				line("BambuStudio info", 0, 0),
+				line("Turning the lights off", 50, 100),
+				line("KeepitOn", 100),
+				line("Still turn it Off", 300),
+			],
+			"pause",
+		)
+
+		expect(
+			DialogAnswer.$match(answer, {
+				Confirm: () => Option.none(),
+				Refuse: ({ text, dismiss }) => Option.map(dismiss, (button) => `${button.text}|${text}`),
+			}),
+		).toEqual(Option.some("KeepitOn|Turning the lights off KeepitOn Still turn it Off"))
+	})
+
+	it("reads no printer when the Device page says No printer, and drops the chevron before a name", () => {
+		expect(readPrinterName([line("> No printer", 48, 84), line("Status", 37, 135)])).toEqual(
+			Option.none(),
+		)
+		expect(readPrinterName([line("〉talos", 65, 166), line("Status", 79, 265)])).toEqual(
+			Option.some("talos"),
+		)
+	})
+})

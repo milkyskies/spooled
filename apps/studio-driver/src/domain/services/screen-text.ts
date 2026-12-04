@@ -16,6 +16,14 @@ export type ImageSize = { readonly width: number; readonly height: number }
 
 const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
 
+// RapidOCR sometimes drops a space ("Printplate") or adds one ("Prin ting Progress"), so labels match with every space and the case ignored.
+export const labelKey = (text: string) => text.replace(/\s+/gu, "").toLowerCase()
+
+export const sameLabel = (text: string, label: string) => labelKey(text) === labelKey(label)
+
+export const findLabelLine = (lines: ReadonlyArray<TextLine>, label: string) =>
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, label)))
+
 const center = (line: TextLine) => ({ x: line.x + line.width / 2, y: line.y + line.height / 2 })
 
 // The tab bar is drawn by Studio, not exposed to accessibility, so the Device tab is found by its text along the top of the window. The tab's icon reads as a stray letter in front of the word.
@@ -26,9 +34,14 @@ export const findDeviceTab = (lines: ReadonlyArray<TextLine>, image: ImageSize) 
 			.toSorted((a, b) => a.y - b.y)[0],
 	)
 
-// The selected printer's name sits just above the Status entry of the Device page's side list.
+// Studio draws a chevron before the name, which RapidOCR reads as "〉" or ">". Signed out, the name's place says "No printer".
+const printerChevron = /^[\s>›〉»<‹〈«]+/u
+
+const noPrinter = (name: string) => labelKey(name) === "noprinter"
+
+// The selected printer's name sits just above the Status entry of the Device page's side list. Single characters are icons read as letters.
 export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
-	const status = lines.find((line) => normalise(line.text) === "status")
+	const status = lines.find((line) => sameLabel(line.text, "status"))
 
 	if (status === undefined) return Option.none<string>()
 
@@ -36,6 +49,7 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 		.filter(
 			(line) =>
 				line !== status &&
+				labelKey(line.text).length > 1 &&
 				line.y < status.y &&
 				status.y - line.y < status.height * 5 &&
 				line.x < status.x + status.width * 3,
@@ -43,8 +57,8 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 		.toSorted((a, b) => b.y - a.y)[0]
 
 	return Option.fromNullishOr(above).pipe(
-		Option.map((line) => line.text.trim()),
-		Option.filter((name) => name !== ""),
+		Option.map((line) => line.text.replace(printerChevron, "").trim()),
+		Option.filter((name) => name !== "" && !noPrinter(name)),
 	)
 }
 
@@ -66,18 +80,19 @@ export type DialogAnswer = Data.TaggedEnum<{
 }>
 export const DialogAnswer = Data.taggedEnum<DialogAnswer>()
 
+// Each pattern reads a label key, with its spaces removed.
 const commandWords = (kind: DeviceVerb): RegExp => {
 	switch (kind) {
 		case "pause":
-			return /^pause( print(ing)?)?$/u
+			return /^pause(print(ing)?)?$/u
 		case "resume":
-			return /^resume( print(ing)?)?$/u
+			return /^resume(print(ing)?)?$/u
 		case "stop":
-			return /^stop( print(ing)?)?$/u
+			return /^stop(print(ing)?)?$/u
 		case "load":
-			return /^load( filament)?$/u
+			return /^load(filament)?$/u
 		case "unload":
-			return /^unload( filament)?$/u
+			return /^unload(filament)?$/u
 		default: {
 			const _exhaustive: never = kind
 
@@ -88,23 +103,25 @@ const commandWords = (kind: DeviceVerb): RegExp => {
 
 // OK, Yes and Confirm carry out the command only beside a way out. A dialog with OK alone is a message, such as an error.
 const genericConfirm = /^(ok|yes|confirm)$/u
-const wayOut = /^(cancel|no|keep it (on|off))$/u
-const dismissal = /^(ok|cancel|close|no|keep it (on|off))$/u
+const wayOut = /^(cancel|no|keepit(on|off))$/u
+const dismissal = /^(ok|cancel|close|no|keepit(on|off))$/u
+
+const isTitle = (line: TextLine) => sameLabel(line.text, infoDialogTitle)
 
 // The dialog's words without its title. Single characters are icons read as letters.
 export const dialogText = (lines: ReadonlyArray<TextLine>) =>
 	lines
-		.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
+		.filter((line) => !isTitle(line))
 		.map((line) => line.text.trim())
 		.filter((text) => text.length > 1)
 		.join(" ")
 
 export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): DialogAnswer => {
-	const body = lines.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
+	const body = lines.filter((line) => !isTitle(line))
 	const word = commandWords(kind)
-	const hasWayOut = body.some((line) => wayOut.test(normalise(line.text)))
+	const hasWayOut = body.some((line) => wayOut.test(labelKey(line.text)))
 	const button = body.find((line) => {
-		const text = normalise(line.text)
+		const text = labelKey(line.text)
 
 		return word.test(text) || (hasWayOut && genericConfirm.test(text))
 	})
@@ -113,14 +130,14 @@ export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): 
 
 	return DialogAnswer.Refuse({
 		text: dialogText(lines),
-		dismiss: Option.fromNullishOr(body.find((line) => dismissal.test(normalise(line.text)))),
+		dismiss: Option.fromNullishOr(body.find((line) => dismissal.test(labelKey(line.text)))),
 	})
 }
 
 const middleY = (line: TextLine) => line.y + line.height / 2
 
 const findText = (lines: ReadonlyArray<TextLine>, text: string) =>
-	Option.fromNullishOr(lines.find((line) => normalise(line.text) === text))
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, text)))
 
 const sameRow = (a: TextLine, b: TextLine) =>
 	Math.abs(middleY(a) - middleY(b)) < Math.max(a.height, b.height) / 2

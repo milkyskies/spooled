@@ -39,3 +39,13 @@ describe("Studio's Camera panel", () => {
 		expect(buttonIn(cameraStoppedShot)).toEqual(buttonIn(cameraPlayingShot))
 	})
 })
+
+describe("the Camera panel read without spaces", () => {
+	const line = (text: string, y: number) => ({ text, x: 100, y, width: 200, height: 30 })
+
+	it("reads as stopped from VideoStopped. between Camera and Prin ting Progress", () => {
+		expect(
+			readCamera([line("Camera", 0), line("VideoStopped.", 400), line("Prin ting Progress", 500)]),
+		).toBe("stopped")
+	})
+})

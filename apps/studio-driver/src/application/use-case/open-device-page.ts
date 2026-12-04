@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { type AxElement, findButton, parseAxTree } from "../../domain/models/ax-element"
+import { type AxElement, findButton, findTab, parseAxTree } from "../../domain/models/ax-element"
 import { controlMissing, studioMissing } from "../../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver, TextReader } from "../../domain/services/cua-driver"
@@ -40,10 +40,31 @@ const lostWindows = () =>
 export const readElements = (pid: number, windowId: number) =>
 	CuaDriver.use((driver) => driver.windowTree(pid, windowId)).pipe(Effect.map(parseAxTree))
 
+// Studio on Linux lists the Device tab in AT-SPI as a panel described "Device". On macOS the tab is drawn, and the driver reads the word "Device" along the top of a screenshot.
+export const pressDeviceTab = (pid: number, window: StudioWindow) =>
+	Effect.gen(function* () {
+		const driver = yield* CuaDriver
+		const tab = findTab(yield* readElements(pid, window.window_id), "Device").pipe(
+			Option.flatMap((element) => element.index),
+		)
+
+		if (Option.isSome(tab)) return yield* driver.pressElement(pid, window.window_id, tab.value)
+
+		const reader = yield* TextReader
+		const screenshot = yield* driver.screenshot(window.window_id)
+		const drawn = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
+
+		if (Option.isNone(drawn))
+			return yield* controlMissing("The Device tab cannot be found in Studio's window")
+
+		const point = clickPoint(drawn.value)
+
+		yield* driver.clickAt(pid, window.window_id, point.x, point.y)
+	})
+
 // Finds Studio's main window and makes sure it shows the Device page, clicking the Device tab when it does not.
 export const openDevicePage = Effect.gen(function* () {
 	const driver = yield* CuaDriver
-	const reader = yield* TextReader
 	const timing = yield* DriverTiming
 	const pid = yield* driver.findRunningApp(studioBundleId)
 
@@ -65,18 +86,10 @@ export const openDevicePage = Effect.gen(function* () {
 	if (!page.window.is_on_screen)
 		return yield* studioMissing(
 			"Studio's window is minimised or hidden, so the Device tab cannot be opened",
-			"Show Studio's main window on the Mac's screen",
+			"Show Studio's main window on its screen: the Mac's, or display :77 on Linux",
 		)
 
-	const screenshot = yield* driver.screenshot(page.window.window_id)
-	const tab = findDeviceTab(yield* reader.read(screenshot.png), screenshot)
-
-	if (Option.isNone(tab))
-		return yield* controlMissing("The Device tab cannot be found in Studio's window")
-
-	const point = clickPoint(tab.value)
-
-	yield* driver.clickAt(page.pid, page.window.window_id, point.x, point.y)
+	yield* pressDeviceTab(page.pid, page.window)
 	yield* Effect.sleep(timing.settle)
 
 	const opened = yield* readElements(page.pid, page.window.window_id)
