@@ -59,3 +59,18 @@ export const findOtherDialogs = (windows: ReadonlyArray<StudioWindow>, mainWindo
 			window.title.trim() !== "" &&
 			window.title !== sendDialogTitle,
 	)
+
+// The progress window Studio shows while it opens a file. Its Cancel aborts the load, so the driver never answers it.
+export const loadingTitle = /^Loading\.{3}$/u
+
+export const isLoadingWindow = (window: StudioWindow) => loadingTitle.test(window.title.trim())
+
+// The dialog Slice plate opens first on a two-nozzle printer on Linux. OK slices with the grouping it shows; Cancel slices nothing.
+export const groupingTitle = "Filament grouping"
+
+// Untitled windows on screen, such as the "Successfully synchronized Printer information" toast Studio shows after a load.
+export const findToasts = (windows: ReadonlyArray<StudioWindow>, mainWindowId: number) =>
+	windows.filter(
+		(window) =>
+			window.is_on_screen && window.window_id !== mainWindowId && window.title.trim() === "",
+	)

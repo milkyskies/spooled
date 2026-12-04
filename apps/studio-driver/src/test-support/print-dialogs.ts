@@ -134,6 +134,7 @@ export const unsavedProjectShot = messageShot([
 // The note Studio shows when a 3MF carries its own printer or filament presets.
 export const customizedPresetShot = messageShot([
 	line("The 3mf has following customized filament or printer presets:", 60, 80, 800),
+	line("Don't show again", 100, 300, 200),
 	line("OK", 900, 300, 40),
 ])
 

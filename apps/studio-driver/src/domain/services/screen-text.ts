@@ -424,3 +424,110 @@ export const isGreyed = (png: Uint8Array, box: TextLine) => {
 
 	return all > 0 && grey / all >= 0.6
 }
+
+export type Colour = { readonly r: number; readonly g: number; readonly b: number }
+
+// The most common colour inside a box: the background, because the text drawn on it is thin.
+export const dominantColour = (image: PNG, box: TextLine): Option.Option<Colour> => {
+	const counts = new Map<number, number>()
+	const left = Math.max(0, Math.round(box.x))
+	const top = Math.max(0, Math.round(box.y))
+	const right = Math.min(image.width, Math.round(box.x + box.width))
+	const bottom = Math.min(image.height, Math.round(box.y + box.height))
+
+	for (let y = top; y < bottom; y++)
+		for (let x = left; x < right; x++) {
+			const offset = (y * image.width + x) * 4
+			const key =
+				((image.data[offset] ?? 0) << 16) |
+				((image.data[offset + 1] ?? 0) << 8) |
+				(image.data[offset + 2] ?? 0)
+
+			counts.set(key, (counts.get(key) ?? 0) + 1)
+		}
+
+	const top1 = [...counts.entries()].toSorted((a, b) => b[1] - a[1])[0]
+
+	if (top1 === undefined) return Option.none()
+
+	const [key] = top1
+
+	return Option.some({ r: (key >> 16) & 255, g: (key >> 8) & 255, b: key & 255 })
+}
+
+export const hex = ({ r, g, b }: Colour) =>
+	`#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`
+
+// Studio fills an enabled button, such as Send, Slice plate or Print plate, with its green, and a disabled one with grey.
+const isGreen = ({ r, g, b }: Colour) => g - r > 40 && g - b > 40
+
+const greenIn = (image: PNG, line: TextLine) => Option.exists(dominantColour(image, line), isGreen)
+
+export const isPaintedGreen = (png: Uint8Array, line: TextLine) =>
+	greenIn(PNG.sync.read(Buffer.from(png)), line)
+
+// The labels Studio's print button takes. Its drop-down relabels it, and only "Print plate" opens the Send print job dialog for the current plate; "Send" saves the file to the printer's storage instead.
+export const printButtonLabels = [
+	"Print plate",
+	"Print all",
+	"Send",
+	"Send all",
+	"Export plate sliced file",
+	"Export all sliced file",
+	"Send to BFMC",
+	"Send to Multi-device",
+]
+
+const printButtonKeys = new Set(printButtonLabels.map(labelKey))
+
+// The print button as a screenshot shows it, where Studio leaves it out of the tree. RapidOCR reads "Print plate" as "Printplate".
+export const findPrintLine = (lines: ReadonlyArray<TextLine>) =>
+	Option.fromNullishOr(lines.find((line) => printButtonKeys.has(labelKey(line.text))))
+
+const sliceButtonKeys = new Set(["sliceplate", "sliceall"])
+
+// The slice button left of the print button. Its drop-down sets it to Slice plate or Slice all.
+export const findSliceButton = (lines: ReadonlyArray<TextLine>) =>
+	Option.fromNullishOr(lines.find((line) => sliceButtonKeys.has(labelKey(line.text))))
+
+const sliceProgress = /slicing|\d+%/iu
+
+// What the plate shows: sliced, slicing, ready to slice, or neither button.
+export type SliceStatus = Data.TaggedEnum<{
+	// Print plate green.
+	Sliced: Record<never, never>
+	// Slice plate not green, or a line of Studio's progress.
+	Slicing: Record<never, never>
+	// Slice plate green, Print plate grey, and no progress.
+	Idle: { readonly slice: TextLine }
+	// Neither button read.
+	Unknown: Record<never, never>
+}>
+export const SliceStatus = Data.taggedEnum<SliceStatus>()
+
+export const sliceStatus = (lines: ReadonlyArray<TextLine>, png: Uint8Array): SliceStatus => {
+	const print = findPrintLine(lines)
+	const slice = findSliceButton(lines)
+
+	if (Option.isNone(print) && Option.isNone(slice)) return SliceStatus.Unknown()
+
+	const image = PNG.sync.read(Buffer.from(png))
+
+	if (Option.exists(print, (line) => greenIn(image, line))) return SliceStatus.Sliced()
+
+	if (lines.some((line) => sliceProgress.test(line.text))) return SliceStatus.Slicing()
+
+	if (Option.isSome(slice) && greenIn(image, slice.value))
+		return SliceStatus.Idle({ slice: slice.value })
+
+	return SliceStatus.Slicing()
+}
+
+// Where the 3D canvas starts, as a fraction of the main window's width. On prepare-unsliced.png the sidebar ends at about x 505 of 1918, and the Linux backend fits the main window to 1918 x 1050.
+export const canvasLeft = 0.27
+
+// The words drawn on the 3D canvas, such as a slicing error: the lines right of the sidebar and below the slice button.
+export const canvasText = (lines: ReadonlyArray<TextLine>, width: number, slice: TextLine) =>
+	dialogText(
+		lines.filter((line) => line.x >= canvasLeft * width && line.y > slice.y + slice.height),
+	)

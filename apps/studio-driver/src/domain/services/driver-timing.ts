@@ -13,6 +13,10 @@ export class DriverTiming extends Context.Service<
 		readonly loadWait: Duration.Duration
 		// How long Studio gets to send a print job and close its dialog after Send is pressed.
 		readonly sendWait: Duration.Duration
+		// How long Studio gets to slice a plate it opened unsliced, from the Slice plate click until Print plate is green.
+		readonly sliceWait: Duration.Duration
+		// How long the plate may show ready to slice, with no progress, before the driver takes the slice as failed.
+		readonly sliceIdle: Duration.Duration
 		// The limit for a whole print or preset command, which downloads a file and waits for Studio more than once.
 		readonly printTimeout: Duration.Duration
 		// How long the self-check waits for a running command to let go of Studio before it answers Busy.
@@ -28,7 +32,10 @@ export const defaultTiming = {
 	commandTimeout: Duration.seconds(30),
 	loadWait: Duration.seconds(60),
 	sendWait: Duration.seconds(90),
-	printTimeout: Duration.minutes(3),
+	sliceWait: Duration.minutes(4),
+	sliceIdle: Duration.seconds(5),
+	// A print-prepare that slices: download, a 60 s load, the toast wait, a 4 min slice and a 60 s Send dialog.
+	printTimeout: Duration.minutes(8),
 	lockWait: Duration.seconds(3),
 	healthTimeout: Duration.seconds(30),
 }

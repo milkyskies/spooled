@@ -7,7 +7,7 @@ import { CuaDriver, DriverError } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
 import { ScreenSession } from "../domain/services/screen-session"
 import { LinuxConfig } from "./config"
-import { DesktopHelper, helperCall } from "./desktop-helper"
+import { DesktopHelper, type HelperRequest, helperCall } from "./desktop-helper"
 import { pngSize } from "./png-size"
 
 const RunningApp = Schema.NullOr(Schema.Struct({ pid: Schema.Number }))
@@ -23,6 +23,10 @@ const Frames = Schema.Array(
 const Checkboxes = Schema.Array(Schema.Struct({ label: Schema.String, ticked: Schema.Boolean }))
 
 const ignored = Schema.Unknown
+
+// A key with a window id goes to that window, which the helper activates first. Without one it goes to the focused window.
+const keyRequest = (keys: ReadonlyArray<string>, windowId: number | undefined): HelperRequest =>
+	windowId === undefined ? { op: "key", keys } : { op: "key", keys, window_id: windowId }
 
 // Display :77 belongs to the driver, so input needs no grant and Studio's windows are all of the display's windows.
 export const LinuxCuaDriverLive = Layer.effect(
@@ -57,8 +61,10 @@ export const LinuxCuaDriverLive = Layer.effect(
 				),
 			clickAt: (_pid, windowId, x, y) =>
 				call({ op: "click", window_id: windowId, x, y }, ignored).pipe(Effect.asVoid),
-			pressKey: (_pid, key) => call({ op: "key", keys: [key] }, ignored).pipe(Effect.asVoid),
-			hotkey: (_pid, keys) => call({ op: "key", keys }, ignored).pipe(Effect.asVoid),
+			pressKey: (_pid, key, windowId) =>
+				call(keyRequest([key], windowId), ignored).pipe(Effect.asVoid),
+			hotkey: (_pid, keys, windowId) =>
+				call(keyRequest(keys, windowId), ignored).pipe(Effect.asVoid),
 			typeText: (_pid, text) => call({ op: "type", text }, ignored).pipe(Effect.asVoid),
 		})
 	}),
