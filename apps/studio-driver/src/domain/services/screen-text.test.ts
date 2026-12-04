@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
+	deviceA2BlackShot,
 	deviceAllEmptyShot,
 	deviceIdleNarrowLines,
 	deviceIdleWideShot,
@@ -311,6 +312,23 @@ describe("the painted AMS panel on Linux", () => {
 			),
 		).toEqual(Option.some("PETG HF"))
 		expect(Option.isNone(partNear(line, 1600))).toBe(true)
+	})
+
+	it("puts each filled slot's pencil where device-slot-set-a2.png paints it, and gives an empty slot none", () => {
+		const found = findSlotsOnScreen(deviceA2BlackShot.lines)
+		// The pencils' pixels as painted in device-slot-set-a2.png, the evidence of both slot-sets on A2 at 17:21 on 2026-12-04: A2 (white on black) from (1426, 602) to (1436, 614), A3 from (1489, 603) to (1499, 614), Ext from (1744, 603) to (1754, 614).
+		const onPencil = (slot: "A2" | "A3" | "Ext", left: number, top: number) =>
+			Option.exists(
+				Option.flatMap(Option.fromNullishOr(found.get(slot)), (box) => box.pencil),
+				(point) => point.x >= left && point.x <= left + 10 && point.y >= top && point.y <= 614,
+			)
+
+		expect(onPencil("A2", 1426, 602)).toBe(true)
+		expect(onPencil("A3", 1489, 603)).toBe(true)
+		expect(onPencil("Ext", 1744, 603)).toBe(true)
+		expect(found.get("A1")?.material).toBe("Empty")
+		expect(found.get("A1")?.pencil).toEqual(Option.none())
+		expect(found.get("A4")?.pencil).toEqual(Option.none())
 	})
 
 	it("knows an empty slot by Studio's word Empty", () => {

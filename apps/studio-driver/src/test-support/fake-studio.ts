@@ -126,6 +126,14 @@ export const deviceAllEmptyShot: Shot = {
 	lines: ocrFixture("linux/device-slot-set-empty.ocr.json"),
 }
 
+// The Linux Device page on 2026-12-04 at 17:21, black PETG in A2 (selected) and white PETG in A3, saved as evidence of the first live slot-set on ceres: clicking A2's box selected it and opened nothing.
+export const deviceA2BlackShot: Shot = {
+	png: new Uint8Array(fixture("linux/device-slot-set-a2.png")),
+	width: 1918,
+	height: 1050,
+	lines: ocrFixture("linux/device-slot-set-a2.ocr.json"),
+}
+
 // The same page at the session's default 1198x773, which cuts off Ext, Unload and Load.
 export const deviceIdleNarrowLines = ocrFixture("linux/device-idle.ocr.json")
 
@@ -909,7 +917,21 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				([, slot]) => slot.at.x === x && slot.at.y === y,
 			)
 
-			if (box === undefined) return false
+			if (box === undefined) {
+				const pencil = [...findSlotsOnScreen(studio.mainShot.lines)].find(([, slot]) =>
+					Option.exists(slot.pencil, (point) => point.x === x && point.y === y),
+				)
+
+				if (pencil === undefined) return false
+
+				if (studio.pencilOpens && studio.selectedSlot === pencil[0])
+					studio.setting = Option.some({
+						slot: pencil[0],
+						chosen: studio.slotFilaments.get(pencil[0]) ?? "",
+					})
+
+				return true
+			}
 
 			studio.selectedSlot = box[0]
 
