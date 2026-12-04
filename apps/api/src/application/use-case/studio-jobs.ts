@@ -25,6 +25,7 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { requestPresetSync } from "../../domain/services/preset-sync"
 import {
 	type DriverCommand,
+	type DriverProgress,
 	type PresetToCompare,
 	PrinterControl,
 } from "../../domain/services/printer-control"
@@ -32,6 +33,7 @@ import {
 	giveUp,
 	judgeReading,
 	ReadBackVerdict,
+	reportShows,
 	type SlotWrite,
 } from "../../domain/services/slot-read-back"
 import { studioFilamentsOf } from "../../domain/services/studio-filament"
@@ -240,7 +242,7 @@ const wantedOfFilament = (filament: Filament) =>
 		nozzleMaxC: Option.map(filament.limits, ({ nozzleMaxC }) => nozzleMaxC),
 	})
 
-type Resolved = {
+export type Resolved = {
 	readonly preset: string
 	readonly wanted: SlotWanted
 	readonly spoolId: Option.Option<SpoolId>
@@ -377,12 +379,32 @@ const noteReported = (id: string, reading: SlotReading) =>
 		),
 	)
 
+// An automatic set meets Busy when another Studio command is running, which ends within seconds, so it waits and tries again before it shows the failure.
+const busyPause = "5 seconds"
+
+export const automaticBusyRetries = 3
+
+const answeredBusy = (reached: Option.Option<DriverProgress>) =>
+	Option.exists(reached, (each) => each._tag === "Failed" && each.failure.kind === "Busy")
+
 // Only the printer's own report of the slot proves the write, as with pause and resume: Studio closing its popup says nothing about what the printer stored. Reports count from the moment the write began, and the window starts when Studio closed the popup.
-const followSlot = (job: StudioJob, write: SlotWrite) =>
+const followSlot = (job: StudioJob, write: SlotWrite, busyRetries: number) =>
 	Effect.gen(function* () {
 		const readings = yield* TrayReadings
 		const command: DriverCommand = { kind: "slot-set", slot: write.slot, preset: write.preset }
-		const reached = yield* runOnDriver(command).pipe(Effect.timeoutOption(presetsWindow))
+		const reached = yield* runOnDriver(command).pipe(
+			Effect.timeoutOption(presetsWindow),
+			Effect.retry({
+				while: ({ failure }) => failure.kind === "Busy",
+				schedule: Schedule.spaced(busyPause),
+				times: busyRetries,
+			}),
+			Effect.repeat({
+				while: answeredBusy,
+				schedule: Schedule.spaced(busyPause),
+				times: busyRetries,
+			}),
+		)
 
 		if (Option.isNone(reached))
 			return yield* failJob(
@@ -454,6 +476,43 @@ const resolveTarget = (target: SlotTarget) => {
 	}
 }
 
+const waitForOtherJob =
+	(retries: number) =>
+	<A, R>(begin: Effect.Effect<A, StudioJobWaiting, R>) =>
+		begin.pipe(Effect.retry({ schedule: Schedule.spaced(busyPause), times: retries }))
+
+const startSlotWrite = (
+	slot: StudioSlot,
+	resolved: Resolved,
+	before: Option.Option<SlotReading>,
+	busyRetries: number,
+	beginRetries: number,
+) =>
+	Effect.gen(function* () {
+		const readBack = new SlotReadBack({
+			spoolId: resolved.spoolId,
+			wanted: resolved.wanted,
+			before,
+			reported: Option.none(),
+		})
+		const job = yield* beginJob(
+			"slot-set",
+			[resolved.preset],
+			Option.some(slot),
+			Option.some(readBack),
+		).pipe(waitForOtherJob(beginRetries))
+
+		yield* Effect.forkDetach(
+			followSlot(
+				job,
+				{ slot, preset: resolved.preset, wanted: resolved.wanted, before },
+				busyRetries,
+			),
+		)
+
+		return job
+	})
+
 // Sets a slot's filament through Studio and reads it back from the printer. A spool named for the slot is also recorded as the slot's manual choice, so spooled, Studio and the printer agree.
 export const setStudioSlot = (slot: StudioSlot, target: SlotTarget) =>
 	Effect.gen(function* () {
@@ -468,25 +527,97 @@ export const setStudioSlot = (slot: StudioSlot, target: SlotTarget) =>
 		if (Option.isSome(resolved.spoolId))
 			yield* recordSpoolChoice(slotNameOf(slot), resolved.spoolId.value)
 
-		const readBack = new SlotReadBack({
-			spoolId: resolved.spoolId,
-			wanted: resolved.wanted,
-			before,
-			reported: Option.none(),
-		})
-		const job = yield* beginJob(
-			"slot-set",
-			[resolved.preset],
-			Option.some(slot),
-			Option.some(readBack),
-		)
-
-		yield* Effect.forkDetach(
-			followSlot(job, { slot, preset: resolved.preset, wanted: resolved.wanted, before }),
-		)
-
-		return job
+		return yield* startSlotWrite(slot, resolved, before, 0, 0)
 	}).pipe(Effect.withSpan("setStudioSlot"))
+
+// What assigning a spool to a slot asks of the printer: nothing when the slot already reports the spool's preset, a write when it reports something else, or a refusal spooled shows on the slot when no write can name the spool.
+export type SpoolWritePlan =
+	| { readonly kind: "matches" }
+	| {
+			readonly kind: "write"
+			readonly resolved: Resolved
+			readonly before: Option.Option<SlotReading>
+	  }
+	| { readonly kind: "refused"; readonly reason: string }
+
+export const planSpoolWrite = (slot: StudioSlot, spoolId: SpoolId) =>
+	Effect.gen(function* () {
+		const resolved = yield* spoolTarget(spoolId)
+		const before = yield* readingBefore(slot)
+
+		if (holdsNoSpool(slot, before))
+			return {
+				kind: "refused",
+				reason: `${slot} holds no spool, so there is nothing to name on the printer`,
+			} satisfies SpoolWritePlan
+
+		if (Option.exists(before, (reading) => reportShows(resolved.wanted, reading)))
+			return { kind: "matches" } satisfies SpoolWritePlan
+
+		return { kind: "write", resolved, before } satisfies SpoolWritePlan
+	}).pipe(
+		Effect.catchTag("StudioJobRefused", ({ reason }) =>
+			Effect.succeed<SpoolWritePlan>({ kind: "refused", reason }),
+		),
+	)
+
+const refusedFailure = (reason: string): DriverFailure => ({
+	kind: "BadRequest",
+	message: reason,
+	retry: "after-fix",
+	fix: "Fix it in spooled, then choose the spool for the slot again",
+})
+
+const beginSpoolWrite = (slot: StudioSlot, plan: SpoolWritePlan, beginRetries: number) =>
+	Effect.gen(function* () {
+		switch (plan.kind) {
+			case "matches":
+				return
+			case "write":
+				yield* startSlotWrite(slot, plan.resolved, plan.before, automaticBusyRetries, beginRetries)
+
+				return
+			case "refused": {
+				const job = yield* beginJob("slot-set", [], Option.some(slot)).pipe(
+					waitForOtherJob(beginRetries),
+				)
+
+				yield* settleJob(job.id, Option.some(refusedFailure(plan.reason)))
+
+				return
+			}
+			default: {
+				const _exhaustive: never = plan
+
+				return _exhaustive
+			}
+		}
+	})
+
+const otherJobKeptRunning = (slot: StudioSlot, plan: SpoolWritePlan) =>
+	recordDriverFailure(
+		{ kind: "slot-set", slot, preset: plan.kind === "write" ? plan.resolved.preset : "" },
+		{
+			kind: "Busy",
+			message: `Another Studio job kept running, so spooled did not set ${slot} on the printer`,
+			retry: "safe",
+			fix: `Set ${slot} again with SetStudioSlot once Studio is free`,
+		},
+	)
+
+// Starts the write a plan asks for, after the spool is already recorded in the slot, so the slot shows Setting as soon as the answer arrives. A refusal becomes a failed write, so the slot shows why the printer was not told. Another Studio job running is waited out a few seconds apart in the background; past that, the failure log keeps it.
+export const startSpoolWrite = (slot: StudioSlot, plan: SpoolWritePlan) =>
+	beginSpoolWrite(slot, plan, 0).pipe(
+		Effect.catchTag("StudioJobWaiting", () =>
+			Effect.forkDetach(
+				beginSpoolWrite(slot, plan, automaticBusyRetries).pipe(
+					Effect.catchTag("StudioJobWaiting", () => otherJobKeptRunning(slot, plan)),
+				),
+			),
+		),
+		Effect.asVoid,
+		Effect.withSpan("startSpoolWrite"),
+	)
 
 export const setStudioSlotFrom = ({ slot, preset, spoolId }: SetStudioSlotInput) => {
 	if (preset !== undefined && spoolId === undefined)

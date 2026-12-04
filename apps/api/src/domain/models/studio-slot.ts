@@ -1,4 +1,4 @@
-import { Schema } from "effect"
+import { Option, Schema } from "effect"
 import { SlotName } from "./printer-slot"
 
 // The AMS slots and the external spool holder as Studio's Device tab names them.
@@ -24,3 +24,7 @@ export const slotNameOf = (slot: StudioSlot): SlotName => {
 		}
 	}
 }
+
+// Studio's name for a slot spooled stores, or none for a slot Studio's Device tab does not show, such as the second external holder.
+export const studioSlotOfName = (name: SlotName): Option.Option<StudioSlot> =>
+	Option.fromNullishOr(StudioSlot.literals.find((slot) => slotNameOf(slot) === name))
