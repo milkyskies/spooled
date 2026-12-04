@@ -24481,18 +24481,147 @@
 										]
 									},
 									"preset": {
-										"type": "string"
+										"type": "string",
+										"description": "The filament preset's name as Studio shows it. Give this or spoolId."
+									},
+									"spoolId": {
+										"type": "string",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+										"format": "uuid",
+										"description": "A spool from the spool list. spooled sets the slot to the spool's preset for the fitted nozzle size and records the spool in the slot. Give this or preset."
 									}
 								},
 								"required": [
-									"slot",
-									"preset"
+									"slot"
 								],
 								"additionalProperties": false
 							}
 						}
 					},
 					"required": true
+				}
+			},
+			"get": {
+				"tags": [
+					"studio"
+				],
+				"operationId": "studio.listStudioSlotWrites",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/StudioJobEncoded"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
 				}
 			}
 		},
@@ -29107,7 +29236,11 @@
 							"DriverCrashed",
 							"PermissionMissing",
 							"DriverUnreachable",
-							"SlotsDiffer"
+							"SlotsDiffer",
+							"SlotUnchanged",
+							"SlotWrongFilament",
+							"SlotColourLost",
+							"SlotTemperaturesDiffer"
 						]
 					},
 					"message": {
@@ -29261,6 +29394,16 @@
 							}
 						]
 					},
+					"readBack": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/SlotReadBackEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"error": {
 						"anyOf": [
 							{
@@ -29291,9 +29434,170 @@
 					"state",
 					"presets",
 					"slot",
+					"readBack",
 					"error",
 					"requestedAt",
 					"settledAt"
+				],
+				"additionalProperties": false
+			},
+			"SlotReadBackEncoded": {
+				"type": "object",
+				"properties": {
+					"spoolId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"wanted": {
+						"$ref": "#/components/schemas/SlotWantedEncoded"
+					},
+					"before": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/SlotReadingEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"reported": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/SlotReadingEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"spoolId",
+					"wanted",
+					"before",
+					"reported"
+				],
+				"additionalProperties": false
+			},
+			"SlotReadingEncoded": {
+				"type": "object",
+				"properties": {
+					"material": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"colourHex": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"filamentId": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleMinC": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleMaxC": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"at": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"material",
+					"colourHex",
+					"filamentId",
+					"nozzleMinC",
+					"nozzleMaxC",
+					"at"
+				],
+				"additionalProperties": false
+			},
+			"SlotWantedEncoded": {
+				"type": "object",
+				"properties": {
+					"filamentId": {
+						"type": "string",
+						"description": "The preset's filament id, which Studio sends to the printer as tray_info_idx."
+					},
+					"material": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleMinC": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"nozzleMaxC": {
+						"anyOf": [
+							{
+								"type": "number"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"filamentId",
+					"material",
+					"nozzleMinC",
+					"nozzleMaxC"
 				],
 				"additionalProperties": false
 			},

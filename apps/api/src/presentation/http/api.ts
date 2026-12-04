@@ -138,7 +138,7 @@ import { SpoolImportPreview, SpoolImportResult } from "../../domain/models/spool
 import { CorrectedSpoolPurchase, PurchaseEffect } from "../../domain/models/spool-purchase"
 import { ProductStock, StockMovement } from "../../domain/models/stock"
 import { StudioFilament } from "../../domain/models/studio-filament"
-import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
+import { SetStudioSlotInput, StudioJob, StudioPresets } from "../../domain/models/studio-job"
 import { Task, TaskId } from "../../domain/models/task"
 import {
 	UpkeepLogEntry,
@@ -838,8 +838,11 @@ const StudioGroup = HttpApiGroup.make("studio").add(
 		success: StudioJob,
 	}),
 	HttpApiEndpoint.post("setStudioSlot", "/studio/slots", {
-		payload: Schema.Struct({ slot: StudioSlot, preset: Schema.String }),
+		payload: SetStudioSlotInput,
 		success: StudioJob,
+	}),
+	HttpApiEndpoint.get("listStudioSlotWrites", "/studio/slots", {
+		success: Schema.Array(StudioJob),
 	}),
 	HttpApiEndpoint.get("getStudioJob", "/studio/job", {
 		success: Schema.OptionFromNullOr(StudioJob),

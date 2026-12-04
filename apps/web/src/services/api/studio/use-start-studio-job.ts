@@ -14,7 +14,11 @@ const call = (order: StudioOrder) => {
 		case "presets-delete":
 			return studioDeleteStudioPresets({ names: [order.name] })
 		case "slot-set":
-			return studioSetStudioSlot({ slot: order.slot, preset: order.preset })
+			return studioSetStudioSlot(
+				order.filament.kind === "preset"
+					? { slot: order.slot, preset: order.filament.preset }
+					: { slot: order.slot, spoolId: order.filament.spoolId },
+			)
 		default: {
 			const _exhaustive: never = order
 
@@ -28,5 +32,10 @@ export const startStudioJob = async (order: StudioOrder): Promise<StudioJob> =>
 
 export const useStartStudioJob = createMutationHook<StudioJob, StudioOrder>({
 	mutationFn: startStudioJob,
-	invalidateKeys: () => [studioKeys.job(), studioKeys.connection(), studioKeys.presetSync()],
+	invalidateKeys: () => [
+		studioKeys.job(),
+		studioKeys.slotWrites(),
+		studioKeys.connection(),
+		studioKeys.presetSync(),
+	],
 })

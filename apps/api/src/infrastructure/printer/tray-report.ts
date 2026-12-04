@@ -1,6 +1,6 @@
 import { Option, Result, Schema } from "effect"
 import type { SlotName } from "../../domain/models/printer-slot"
-import { type AmsReport, TrayReport } from "../../domain/models/tray-report"
+import { type AmsReport, type NozzleRange, TrayReport } from "../../domain/models/tray-report"
 import { slotOfTray } from "../../domain/services/spool-of-tray"
 
 const Raw = Schema.Record(Schema.String, Schema.Unknown)
@@ -59,6 +59,18 @@ const colour = (raw: string): Option.Option<string> =>
 		Option.map((rgb) => `#${rgb.toLowerCase()}`),
 	)
 
+// The printer writes both temperatures as strings, and 0 for a tray nobody has named.
+const nozzleRangeOf = (tray: Raw): Option.Option<Option.Option<NozzleRange>> => {
+	if (tray.nozzle_temp_min === undefined && tray.nozzle_temp_max === undefined) return Option.none()
+
+	const range = Option.all({
+		minC: decodeNumber(tray.nozzle_temp_min),
+		maxC: decodeNumber(tray.nozzle_temp_max),
+	}).pipe(Option.filter(({ minC, maxC }) => minC > 0 && maxC > 0))
+
+	return Option.some(range)
+}
+
 type Fields = Omit<Extract<TrayReport, { _tag: "Filled" }>, "_tag" | "slot">
 
 // Only the fields this tray object carries.
@@ -66,11 +78,13 @@ const fieldsOf = (tray: Raw): Fields => {
 	const material = text(tray.tray_type)
 	const colourHex = text(tray.tray_color).pipe(Option.map(Option.flatMap(colour)))
 	const presetId = text(tray.tray_info_idx)
+	const nozzleRange = nozzleRangeOf(tray)
 
 	return {
 		...(Option.isSome(material) ? { material: material.value } : {}),
 		...(Option.isSome(colourHex) ? { colourHex: colourHex.value } : {}),
 		...(Option.isSome(presetId) ? { presetId: presetId.value } : {}),
+		...(Option.isSome(nozzleRange) ? { nozzleRange: nozzleRange.value } : {}),
 	}
 }
 

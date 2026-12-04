@@ -6,7 +6,9 @@ An example from the shop. The hook coupon plate is running and shows "Finishes 1
 
 spooled today has a finish estimate for the queue. It adds the minutes of every run ahead, counted from the moment of looking, and compares the last finish with the due date. It ignores how far the running print already is, ignores planned pauses, and ignores the speed mode. It has no start at a set time, and it sends no command. Every command here goes through [sending commands to the printer](printer-commands.md).
 
-**Status.** proposed, not built, and the estimate is partly built · **Owns.** the finish time of the running print and of each queued run, the start at a set time, and the planned pauses of a file · **Needs.** the printer's reports for the running print. Developer Mode and the stored file for a timed start and for planned pauses · **Size.** medium for the times, large for the timed start
+**The Studio route.** Finish times and planned pauses send nothing: they come from the printer's reports and the stored sliced file. A timed start is the same start as [starting a print](start-print.md), through Bambu Studio by way of the Studio driver: at the set time spooled asks the driver for print-prepare, compares the slots, and asks for print-send. Studio's Send print job dialog has no start time of its own, so spooled holds the time. Developer Mode stays off.
+
+**Status.** proposed, not built, and the estimate is partly built · **Owns.** the finish time of the running print and of each queued run, the start at a set time, and the planned pauses of a file · **Needs.** the printer's reports for the running print. The stored file for planned pauses. The Studio driver on the owner's Mac and the stored file for a timed start · **Size.** medium for the times, large for the timed start
 
 ## Decision
 
@@ -50,7 +52,7 @@ Proposal: planned pauses come from the sliced file. spooled shows them in the fi
 | The owner takes hours to resume a planned pause | The finish moves later while the printer is paused. The queue shows the new times |
 | A timed start falls during another print | The start is not sent. The log says "printer busy", and the owner is told |
 | A timed start falls while the server is down | On the next start spooled finds it overdue and does not start. It tells the owner "The 22:00 start was missed". It never starts late by itself |
-| A timed start falls while Developer Mode is off | Nothing is sent and the owner is told |
+| A timed start falls while the Studio driver is unreachable or Studio is not running | Nothing is sent and the owner is told with the driver's reason. Nothing is retried |
 | The plate is not cleared at the time | The start is cancelled with "Plate not cleared" |
 | The connection is lost at the time | Nothing is sent. The owner is told. Nothing is retried |
 | Two phones set different times for one run | The later one replaces the first, and the log shows both |
@@ -98,7 +100,7 @@ Proposal: planned pauses come from the sliced file. spooled shows them in the fi
 - A timed start with a failed check sends nothing and tells the owner.
 - A server restart across the start time starts nothing late.
 - A planned pause shows its heads-up once, also across a restart.
-- On the real X2D with Developer Mode on: how long clearing a plate takes, whether the printer's remaining time is trustworthy across speed modes, and whether the planned pause lines in our files behave as Bambuddy expects. None of this has been seen.
+- On the real X2D through Studio: how long clearing a plate takes, whether the printer's remaining time is trustworthy across speed modes, and whether the planned pause lines in our files behave as Bambuddy expects. None of this has been seen.
 
 ## Open
 

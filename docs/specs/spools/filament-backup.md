@@ -6,9 +6,11 @@ This matters to spooled because it records grams per spool. A 400 g print that s
 
 With this feature, spooled shows whether the printer's backup setting is on, lets the owner switch it, splits a print's grams between the spools that really fed it, and says which slot the printer waits for when it pauses. Example: the white PETG in slot 1 runs dry at layer 120 of 300, the printer continues from the second white PETG in slot 3, and the job records 40 percent on the first spool and 60 percent on the second.
 
+**The Studio route.** Reading the setting and splitting the grams send nothing: both come from the printer's reports. Switching the setting goes through Bambu Studio by way of the Studio driver ([commands through Bambu Studio](../control/through-studio.md)). Studio's Device tab has an "Auto-refill" button and an "AMS Settings" button under the AMS panel; both are in the recorded tree `apps/studio-driver/fixtures/device-printing.tree.md`. The backup switch itself is inside the dialog one of them opens, and no recorded tree holds that dialog yet. Developer Mode stays off.
+
 Today spooled neither reads the setting nor follows which slot feeds a print. It charges each filament of the sliced file to the slot the file's mapping names.
 
-**Status.** proposed, not built · **Owns.** the backup setting, and how a print's grams are split when the printer switches spools · **Needs.** the printer connection to read and to split, Developer Mode to switch the setting · **Size.** medium
+**Status.** proposed, not built · **Owns.** the backup setting, and how a print's grams are split when the printer switches spools · **Needs.** the printer connection to read and to split, the Studio driver on the owner's Mac to switch the setting · **Size.** medium
 
 ## Decision
 
@@ -49,7 +51,8 @@ When the switch is missed (a restart, a lost connection), the job is stored for 
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| Developer Mode off, or the printer refuses | "The printer refused the change" and its reason | The old setting is shown |
+| The Studio driver cannot press the switch, or Studio is not running | The driver's reason | The old setting is shown |
+| The printer's report does not show the change | "The printer did not take the change" | The old setting is shown |
 | No report confirms the change within a minute | "Could not confirm" | The last reported setting |
 | The slot changes cannot be saved | Nothing during the print. The job is marked for review at the end | What was saved before |
 
@@ -80,6 +83,7 @@ When the switch is missed (a restart, a lost connection), the job is stored for 
 
 ## Open
 
+- Which dialog holds the backup switch, "Auto-refill" or "AMS Settings", and what the switch is called there. Nobody has opened either on the real Studio. Until a tree of the dialog is recorded, switching is not built and the card only reads the setting.
 - Does the owner want the setting on? The owner decides.
 - Is a split by layers close enough, or should the sliced file's grams per layer be used? [Grams by layer](../records/grams-by-layer.md) decides.
 
