@@ -40,11 +40,11 @@ export function PrinterSettings(props: PrinterSettingsProps) {
 			{printing && (
 				<fieldset className="flex flex-col gap-1">
 					<legend className="text-xs text-muted-foreground">Speed</legend>
-					<div className="flex flex-wrap gap-2">
+					<div className="grid grid-cols-2 gap-2">
 						{speedLevels.map((level) => (
 							<Button
 								key={level}
-								size="sm"
+								className="h-12 px-4 text-base"
 								variant={status.speed === level ? "default" : "outline"}
 								aria-pressed={status.speed === level}
 								disabled={props.disabled || status.speed === level}
@@ -67,8 +67,14 @@ export function PrinterSettings(props: PrinterSettingsProps) {
 						finish time changes with the speed.
 					</p>
 					<div className="flex gap-2">
-						<Button onClick={() => setAsking(undefined)}>Keep the speed</Button>
-						<Button variant="outline" onClick={() => go({ kind: "speed", level: asking.level })}>
+						<Button className="h-12 px-4 text-base" onClick={() => setAsking(undefined)}>
+							Keep the speed
+						</Button>
+						<Button
+							className="h-12 px-4 text-base"
+							variant="outline"
+							onClick={() => go({ kind: "speed", level: asking.level })}
+						>
 							Print at {speedWords[asking.level]}
 						</Button>
 					</div>
@@ -128,13 +134,13 @@ function HeaterControl(props: HeaterControlProps) {
 	return (
 		<li className="flex flex-col gap-1 text-sm">
 			<div className="flex items-center gap-2">
-				<label htmlFor={`target-${props.name}`} className="flex-1">
+				<label htmlFor={`target-${props.name}`} className="flex-1 text-base">
 					{label} {Math.round(props.heater.current)}°
 					{heating ? ` of ${Math.round(props.heater.target ?? 0)}°` : ""}
 				</label>
 				<Input
 					id={`target-${props.name}`}
-					className="w-20"
+					className="h-12 w-24 text-base"
 					inputMode="numeric"
 					placeholder="°C"
 					value={target}
@@ -144,7 +150,7 @@ function HeaterControl(props: HeaterControlProps) {
 					}}
 				/>
 				<Button
-					size="sm"
+					className="h-12 px-4 text-base"
 					variant="outline"
 					disabled={props.disabled || !valid}
 					onClick={() => (wanted === 0 ? heat() : setAsking(true))}
@@ -153,7 +159,7 @@ function HeaterControl(props: HeaterControlProps) {
 				</Button>
 				{heating && (
 					<Button
-						size="sm"
+						className="h-12 px-4 text-base"
 						variant="ghost"
 						disabled={props.disabled}
 						onClick={() => props.send({ kind: "temperature", heater: props.name, targetC: 0 })}
@@ -177,10 +183,15 @@ function HeaterControl(props: HeaterControlProps) {
 						The {label.toLowerCase()} heats to {wanted} °C and stays hot until someone turns it off.
 					</p>
 					<div className="flex gap-2">
-						<Button size="sm" onClick={() => setAsking(false)}>
+						<Button className="h-12 px-4 text-base" onClick={() => setAsking(false)}>
 							Keep it cold
 						</Button>
-						<Button size="sm" variant="outline" disabled={props.disabled} onClick={heat}>
+						<Button
+							className="h-12 px-4 text-base"
+							variant="outline"
+							disabled={props.disabled}
+							onClick={heat}
+						>
 							Heat to {wanted} °C
 						</Button>
 					</div>

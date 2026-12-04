@@ -61,7 +61,9 @@ function PrinterBody(props: PrinterBodyProps) {
 						{status.plate ??
 							(status.connected ? "No plate on the bed" : "No report from the printer")}
 					</p>
-					{status.stage && <p className="mt-1 text-sm font-medium">{status.stage}</p>}
+					{status.stage !== undefined && status.stage !== stateLabel[status.state] && (
+						<p className="mt-1 text-sm font-medium">{status.stage}</p>
+					)}
 				</div>
 				{progress !== undefined && <p className="type-figure">{progress}%</p>}
 			</div>

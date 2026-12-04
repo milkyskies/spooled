@@ -9,6 +9,7 @@ import {
 	feedQuestion,
 	pendingFeed,
 } from "@/features/printer/slot-feed-wording"
+import { slotTiles } from "@/features/printer/slot-state"
 import { Sheet } from "@/features/shared/components/sheet"
 import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
@@ -207,7 +208,7 @@ function SpoolPicker(props: SpoolPickerProps) {
 											? " · in this slot"
 											: elsewhere === undefined
 												? ""
-												: ` · in ${elsewhere}`}
+												: ` · in ${slotTiles([]).find((tile) => tile.name === elsewhere)?.title ?? elsewhere}`}
 									</span>
 								</span>
 							</Button>
