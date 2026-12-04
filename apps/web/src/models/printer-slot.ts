@@ -9,6 +9,8 @@ export class PrinterSlot extends Data.Class<{
 	readonly filamentKey: string | undefined
 	readonly reportedMaterial: string | undefined
 	readonly reportedColourHex: string | undefined
+	// The filament id the printer reports for the slot, which Studio sets from the preset's own id.
+	readonly reportedPresetId: string | undefined
 	// True while the printer reports the slot empty and spooled still keeps its spool, in case the AMS is only rereading.
 	readonly checking: boolean
 	readonly assignment: SlotAssignment
@@ -21,6 +23,7 @@ export class PrinterSlot extends Data.Class<{
 			filamentKey: dto.filamentKey ?? undefined,
 			reportedMaterial: dto.reportedMaterial ?? undefined,
 			reportedColourHex: dto.reportedColourHex ?? undefined,
+			reportedPresetId: dto.reportedPresetId ?? undefined,
 			checking: dto.emptySince !== null,
 			assignment: dto.assignment,
 			candidateSpoolIds: dto.candidateSpoolIds,

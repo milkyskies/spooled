@@ -5,6 +5,7 @@ import { SkipObjectsSheet } from "@/features/now/components/skip-objects-sheet"
 import {
 	canSkip,
 	failedCommand,
+	isPrintOrder,
 	notSetUp,
 	pendingCommand,
 	pendingWords,
@@ -17,14 +18,10 @@ import type { PrinterStatus } from "@/models/printer-status"
 import { failureOfError } from "@/services/api/api-failure"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
 import { useSendPrinterCommand } from "@/services/api/printer/use-send-printer-command"
-import { PrinterSettings } from "./printer-settings"
 
 const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
-
-// These show their pending words on their own button. Every other command shows them in a status line.
-const buttonKinds: ReadonlySet<string> = new Set(["pause", "resume", "stop", "skip-objects"])
 
 type Asking = "stop" | "skip" | undefined
 
@@ -40,7 +37,8 @@ export function PrinterControls(props: PrinterControlsProps) {
 
 	const state = props.status.state
 	const pending = pendingCommand(control)
-	const failed = failedCommand(control, state)
+	const offered = failedCommand(control, state)
+	const failed = offered !== undefined && isPrintOrder(offered.order) ? offered : undefined
 	const setUp = control?.setUp ?? false
 	const busy = pending !== undefined || send.isPending
 	const disabled = !setUp || busy
@@ -82,12 +80,6 @@ export function PrinterControls(props: PrinterControlsProps) {
 				)}
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
-			<PrinterSettings status={props.status} disabled={disabled} send={go} />
-			{pending !== undefined && !buttonKinds.has(pending.order.kind) && (
-				<p role="status" className="text-sm text-muted-foreground">
-					{pendingWords(pending)}
-				</p>
-			)}
 			{asking === "stop" && (
 				<div role="alertdialog" aria-label="Stop the print" className="flex flex-col gap-2">
 					<p className="text-sm">

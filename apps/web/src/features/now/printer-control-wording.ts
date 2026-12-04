@@ -99,6 +99,16 @@ export const isOffered = (order: PrinterOrder, state: PrinterState): boolean => 
 	}
 }
 
+// The orders the print card sends, apart from the device's own settings and the slots' loads.
+export const isPrintOrder = (order: PrinterOrder) =>
+	order.kind === "pause" ||
+	order.kind === "resume" ||
+	order.kind === "stop" ||
+	order.kind === "skip-objects"
+
+export const isDeviceOrder = (order: PrinterOrder) =>
+	order.kind === "speed" || order.kind === "temperature"
+
 export const pendingCommand = (control: PrinterControl | undefined) =>
 	control?.command?.state === "pending" ? control.command : undefined
 

@@ -35,16 +35,14 @@ export function PrinterDetails(props: PrinterDetailsProps) {
 	const temperatures = heaters(status)
 	const factLine = [
 		status.doorOpen === undefined ? undefined : status.doorOpen ? "Door open" : "Door closed",
-		...status.fans.map((fan) => `${fan.name} fan ${fan.percent}%`),
 	].filter((fact) => fact !== undefined)
 	const seen = status.updatedAt
 	const old = seen !== undefined && differenceInSeconds(new Date(), seen) > staleAfterSeconds
 
-	if (!status.stage && temperatures.length === 0 && factLine.length === 0) return null
+	if (temperatures.length === 0 && factLine.length === 0) return null
 
 	return (
 		<div className={cn("flex flex-col gap-2", !status.connected && "opacity-60")}>
-			{status.stage && <p className="text-sm font-medium">{status.stage}</p>}
 			{temperatures.length > 0 && (
 				<dl className="grid grid-cols-3 gap-2">
 					{temperatures.map((temperature) => (
@@ -62,7 +60,7 @@ export function PrinterDetails(props: PrinterDetailsProps) {
 			)}
 			<details className="group" onToggle={(event) => setOpen(event.currentTarget.open)}>
 				<summary className="flex min-h-11 cursor-pointer items-center text-sm text-muted-foreground">
-					Door, fans and temperature chart
+					Door and temperature chart
 				</summary>
 				<div className="flex flex-col gap-3 pb-1">
 					{factLine.length > 0 && <p className="text-sm">{factLine.join(" · ")}</p>}
