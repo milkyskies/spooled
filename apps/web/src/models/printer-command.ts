@@ -20,9 +20,13 @@ export type ObjectIds = readonly [number, ...Array<number>]
 export type PrinterOrder =
 	| { readonly kind: ButtonKind }
 	| { readonly kind: "skip-objects"; readonly objectIds: ObjectIds }
-	| { readonly kind: FeedCommandKind; readonly slot: StudioSlot }
+	| { readonly kind: "slot-load"; readonly slot: StudioSlot }
+	| { readonly kind: "slot-unload"; readonly slot: StudioSlot }
 	| { readonly kind: "speed"; readonly level: SpeedLevel }
 	| { readonly kind: "temperature"; readonly heater: HeaterName; readonly targetC: number }
+
+// The orders the app sends. A load is never sent from the app, because a print loads the slot it needs by itself; an assistant's load still shows as a PrinterOrder.
+export type SentOrder = Exclude<PrinterOrder, { readonly kind: "slot-load" }>
 
 export interface PrinterCommand {
 	readonly order: PrinterOrder

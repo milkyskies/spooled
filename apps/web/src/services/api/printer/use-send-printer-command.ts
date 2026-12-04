@@ -1,11 +1,10 @@
 import { createMutationHook } from "@/lib/query/create-mutation-hook"
 import {
 	type PrinterCommand,
-	type PrinterOrder,
 	printerCommandFromApi,
+	type SentOrder,
 } from "@/models/printer-command"
 import {
-	printerLoadSlot,
 	printerPausePrint,
 	printerResumePrint,
 	printerSetPrinterTemperature,
@@ -16,7 +15,7 @@ import {
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
 
-const call = (order: PrinterOrder) => {
+const call = (order: SentOrder) => {
 	switch (order.kind) {
 		case "pause":
 			return printerPausePrint()
@@ -29,8 +28,6 @@ const call = (order: PrinterOrder) => {
 
 			return printerSkipObjects({ objectIds: [first, ...rest] })
 		}
-		case "slot-load":
-			return printerLoadSlot({ slot: order.slot })
 		case "slot-unload":
 			return printerUnloadSlot({ slot: order.slot })
 		case "speed":
@@ -44,10 +41,10 @@ const call = (order: PrinterOrder) => {
 	}
 }
 
-export const sendPrinterCommand = async (order: PrinterOrder): Promise<PrinterCommand> =>
+export const sendPrinterCommand = async (order: SentOrder): Promise<PrinterCommand> =>
 	printerCommandFromApi(await call(order))
 
-export const useSendPrinterCommand = createMutationHook<PrinterCommand, PrinterOrder>({
+export const useSendPrinterCommand = createMutationHook<PrinterCommand, SentOrder>({
 	mutationFn: sendPrinterCommand,
 	invalidateKeys: () => [printerKeys.control(), printerKeys.status(), printerKeys.objects()],
 })

@@ -5,6 +5,7 @@ import { SkipObjectsSheet } from "@/features/now/components/skip-objects-sheet"
 import {
 	canSkip,
 	failedCommand,
+	isPrintOrder,
 	notSetUp,
 	pendingCommand,
 	pendingWords,
@@ -12,19 +13,15 @@ import {
 } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
 import { canRetry, failureText } from "@/models/failure"
-import type { PrinterOrder } from "@/models/printer-command"
+import type { SentOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
 import { failureOfError } from "@/services/api/api-failure"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
 import { useSendPrinterCommand } from "@/services/api/printer/use-send-printer-command"
-import { PrinterSettings } from "./printer-settings"
 
 const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
-
-// These show their pending words on their own button. Every other command shows them in a status line.
-const buttonKinds: ReadonlySet<string> = new Set(["pause", "resume", "stop", "skip-objects"])
 
 type Asking = "stop" | "skip" | undefined
 
@@ -40,14 +37,17 @@ export function PrinterControls(props: PrinterControlsProps) {
 
 	const state = props.status.state
 	const pending = pendingCommand(control)
-	const failed = failedCommand(control, state)
+	const offered = failedCommand(control, state)
+	const failedOrder =
+		offered !== undefined && isPrintOrder(offered.order) ? offered.order : undefined
+	const failed = failedOrder === undefined ? undefined : offered
 	const setUp = control?.setUp ?? false
 	const busy = pending !== undefined || send.isPending
 	const disabled = !setUp || busy
 
 	if (state === "offline") return null
 
-	const go = (order: PrinterOrder) => {
+	const go = (order: SentOrder) => {
 		setAsking(undefined)
 		send.mutate(order)
 	}
@@ -82,12 +82,6 @@ export function PrinterControls(props: PrinterControlsProps) {
 				)}
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
-			<PrinterSettings status={props.status} disabled={disabled} send={go} />
-			{pending !== undefined && !buttonKinds.has(pending.order.kind) && (
-				<p role="status" className="text-sm text-muted-foreground">
-					{pendingWords(pending)}
-				</p>
-			)}
 			{asking === "stop" && (
 				<div role="alertdialog" aria-label="Stop the print" className="flex flex-col gap-2">
 					<p className="text-sm">
@@ -111,12 +105,12 @@ export function PrinterControls(props: PrinterControlsProps) {
 					onClose={() => setAsking(undefined)}
 				/>
 			)}
-			{failed !== undefined && !busy && (
+			{failed !== undefined && failedOrder !== undefined && !busy && (
 				<div role="alert" className="flex flex-col items-start gap-1 text-sm text-late">
 					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
 					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
 					{failed.error !== undefined && canRetry(failed.error) && (
-						<Button size="sm" variant="outline" onClick={() => go(failed.order)}>
+						<Button size="sm" variant="outline" onClick={() => go(failedOrder)}>
 							Retry
 						</Button>
 					)}

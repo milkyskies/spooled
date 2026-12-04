@@ -1,7 +1,12 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useEffect, useRef } from "react"
 import { failureText } from "@/models/failure"
-import { orderOfJob, type StudioOrder, type StudioTarget } from "@/models/studio-job"
+import {
+	orderOfJob,
+	type StudioOrder,
+	type StudioSlot,
+	type StudioTarget,
+} from "@/models/studio-job"
 import { failureOfError } from "@/services/api/api-failure"
 import { printerSlotKeys } from "@/services/api/printer-slot/printer-slot-keys"
 import { getStudioConnectionQueryOptions } from "@/services/api/studio/get-studio-connection-query-options"
@@ -47,6 +52,12 @@ export function useStudio() {
 		connection,
 		job,
 		stateOf: (target: StudioTarget) => buttonState(target, snapshot),
+		// The slot's latest write, and whether the app is sending one to it right now.
+		writeOf: (slot: StudioSlot) => ({
+			job: jobOf({ kind: "slot-set", slot }, snapshot),
+			sending:
+				start.variables?.kind === "slot-set" && start.variables.slot === slot && start.isPending,
+		}),
 		run: (order: StudioOrder) => start.mutate(order),
 		retry: () => {
 			const order = job == null ? undefined : orderOfJob(job)

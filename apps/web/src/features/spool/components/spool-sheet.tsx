@@ -2,13 +2,10 @@ import { useSuspenseQueries } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { ChevronLeft } from "lucide-react"
 import { useState } from "react"
+import { SlotOnPrinter } from "@/features/printer/components/slot-on-printer"
 import { Panel } from "@/features/shared/components/panel"
-import { StudioButton } from "@/features/shared/components/studio-button"
 import { problemText } from "@/features/shared/problem-text"
-import { pendingWords, slotTitle } from "@/features/shared/studio-wording"
 import { Button } from "@/features/shared/ui/button"
-import { useStudio } from "@/features/shared/use-studio"
-import { SetOnPrinter } from "@/features/spool/components/set-on-printer"
 import { SpoolChanges } from "@/features/spool/components/spool-changes"
 import { needsAsking, type SlotChoice, slotChoice } from "@/features/spool/slot-choice"
 import { formatDate, formatYen } from "@/lib/format"
@@ -169,7 +166,7 @@ export function SpoolSheet(props: SpoolSheetProps) {
 						))}
 					</ul>
 				)}
-				{holding !== undefined && <SetOnPrinter slotName={holding.slot} spoolId={spool.id} />}
+				{holding !== undefined && <SlotOnPrinter slot={holding} filament={filament} />}
 			</Panel>
 		</div>
 	)

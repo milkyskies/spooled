@@ -24,7 +24,7 @@ The tick comes first and stands alone. The camera check may clear the plate late
 
 1. The print ends. The card shows "Finished" and "Plate not cleared" with a button, Plate cleared, and a failed print adds "Remove all plastic from the plate".
 2. The owner removes the parts and taps Plate cleared. The card shows "Plate cleared at 14:32".
-3. The tap needs no confirmation. A tap by mistake is undone with "Not cleared", shown beside the state for as long as no print has started.
+3. The tap needs no confirmation. A tap by mistake is undone with an Undo button, shown beside "Plate cleared at 14:02" for as long as no print has started. A check mark in the success colour leads the cleared line, so the Undo button never reads as a label.
 4. The Start sheet shows the state. Not cleared or not known fails the check, and the line's Plate cleared button sets the same state.
 5. The button is hidden while a print runs, because nothing is ready to clear.
 
@@ -44,7 +44,7 @@ The state lives in spooled's database, in the `plate_clearance` table. Each chan
 | Two phones tap Plate cleared | The state is the same. The log keeps both rows |
 | An assistant asks to mark the plate cleared | No tool does it. A plate being clear is a fact about the room, and only the owner's tap can say it today |
 | An assistant asks to start a print while the plate is not cleared | Refused with "The plate is not cleared" |
-| The owner taps by mistake | "Not cleared" undoes it until the next print starts |
+| The owner taps by mistake | Undo takes the tap back until the next print starts |
 | A cancelled print leaves the plate with a half-printed part | The same: not cleared until the owner says so |
 | A run is queued for a plate other than the one on the bed | Outside this feature. The "Right plate on" tick covers it |
 | The printer's build plate code is shared by several plates | The camera check cannot tell the plates apart by code. The reference pictures must be kept per plate type, not per code |
@@ -90,7 +90,7 @@ Not built. When the owner has LAN live view on, an agent can judge one picture o
 
 ## How we know it works
 
-- Tests: the state is not known before anything is recorded, the owner's tap clears it with the owner as the kind, Not cleared undoes the tap, a second undo is refused, and a print that starts sets it in use with the sender "printer" and leaves nothing to undo.
+- Tests: the state is not known before anything is recorded, the owner's tap clears it with the owner as the kind, Undo takes back the tap, a second undo is refused, and a print that starts sets it in use with the sender "printer" and leaves nothing to undo.
 - Tests of starting a print: a start while the plate is not cleared is refused.
 - A finished print makes the card say "Plate not cleared". Not tried on the real printer.
 - A restart of the server keeps the state, because it is a row in the database.

@@ -6,7 +6,7 @@ An example from the shop. The owner is at work and a PETG print is at layer 90. 
 
 The chamber light is left out by the owner's choice. The owner removed spooled's light command on purpose (PR #137), and this feature does not bring it back.
 
-The fans are shown and never set, by the owner's choice on 2026-12-04. The printer card shows each fan's percent from the printer's reports: part cooling, left auxiliary, right auxiliary and exhaust. Neither the card nor the assistants can change a fan.
+The fans are shown and never set, by the owner's choice on 2026-12-04. The Printer tab shows each fan's percent from the printer's reports: part cooling, left auxiliary, right auxiliary and exhaust. Neither the tab nor the assistants can change a fan.
 
 Every command here goes through Bambu Studio by way of the Studio driver, the same route as pause, resume and stop ([commands through Bambu Studio](through-studio.md)). The X2D's Developer Mode stays off.
 
@@ -72,7 +72,7 @@ Studio 02.09 draws its Device tab's controls as a web page, so the speed button 
 
 ## Consequences
 
-- The card gains speed buttons during a print and the heaters outside a print. The fans stay a reading.
+- The Printer tab's Device panel holds the speed buttons during a print and the heaters outside a print. The fans stay a reading. The print card on Now holds none of them.
 - A heater set from the phone stays hot until someone turns it off. The card shows Off while it heats.
 - The finish time on the card is less certain whenever the speed is other than Standard.
 - The assistants can heat a nozzle. The tool description says to turn a heater off when the owner is done.

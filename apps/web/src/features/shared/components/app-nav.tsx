@@ -3,6 +3,7 @@ import { useEffect, useRef } from "react"
 
 const screens = [
 	{ to: "/", label: "Now" },
+	{ to: "/printer", label: "Printer" },
 	{ to: "/day", label: "Day strip" },
 	{ to: "/prints", label: "Prints" },
 	{ to: "/shelf", label: "Shelf" },

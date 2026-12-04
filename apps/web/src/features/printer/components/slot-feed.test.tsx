@@ -2,10 +2,10 @@
 import { cleanup, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { SlotFeeds } from "@/features/now/components/slot-feeds"
 import { type NozzleFeed, type PrinterState, PrinterStatus } from "@/models/printer-status"
 import type { PrinterCommandEncoded } from "@/services/api/_generated/spooled"
 import { renderWithApi } from "@/test/render-with-api"
+import { SlotFeed } from "./slot-sheet"
 
 vi.mock("@/config/env", () => ({ env: { VITE_API_URL: "" } }))
 
@@ -33,7 +33,7 @@ class FakeControlApi {
 		this.posted.push({ path, body })
 		this.command = {
 			id: "command-1",
-			order: { kind: path.endsWith("/load") ? "slot-load" : "slot-unload", slot: body.slot },
+			order: { kind: "slot-unload", slot: body.slot },
 			state: "pending",
 			error: null,
 			requestedAt: new Date().toISOString(),
@@ -88,25 +88,49 @@ afterEach(() => {
 	vi.unstubAllGlobals()
 })
 
-describe("Load and unload", () => {
-	it("shows which nozzle a slot is loaded on, with Unload for it and Load for the others", async () => {
-		renderWithApi(<SlotFeeds status={a2OnLeft} />)
+const pendingLoad = (slot: "A1" | "A2" | "A3"): PrinterCommandEncoded => ({
+	id: "command-0",
+	order: { kind: "slot-load", slot },
+	state: "pending",
+	error: null,
+	requestedAt: new Date().toISOString(),
+	settledAt: null,
+})
 
-		expect(await screen.findByText("Loaded on the left nozzle")).toBeDefined()
-		expect(screen.getByRole("button", { name: "Unload A2" })).toBeDefined()
-		expect(screen.getByRole("button", { name: "Load A1" })).toBeDefined()
-		expect(screen.getByRole("button", { name: "Load External spool" })).toBeDefined()
+describe("Unload in a slot's sheet", () => {
+	it("offers Unload for the slot a nozzle is loaded from", async () => {
+		renderWithApi(<SlotFeed slot="A2" status={a2OnLeft} />)
+
+		expect(await screen.findByRole("button", { name: "Unload A2" })).toBeDefined()
+		expect(screen.getByText("Loaded on the left nozzle")).toBeDefined()
+	})
+
+	it("shows no button for a slot no nozzle is loaded from", async () => {
+		renderWithApi(<SlotFeed slot="A3" status={a2OnLeft} />)
+
+		expect(await screen.findByText("Not loaded")).toBeDefined()
+		expect(screen.queryByRole("button")).toBeNull()
+	})
+
+	it("shows an assistant's load in progress for a slot that is not loaded", async () => {
+		api.command = pendingLoad("A3")
+		renderWithApi(<SlotFeed slot="A3" status={a2OnLeft} />)
+
+		expect(await screen.findByRole("status")).toHaveProperty("textContent", "Loading A3…")
+		expect(screen.queryByRole("button")).toBeNull()
 	})
 
 	it("asks once, saying the nozzle heats, and sends nothing when cancelled", async () => {
-		renderWithApi(<SlotFeeds status={a2OnLeft} />)
+		renderWithApi(<SlotFeed slot="A2" status={a2OnLeft} />)
 
 		await waitFor(() =>
-			expect(screen.getByRole("button", { name: "Load A3" }).hasAttribute("disabled")).toBe(false),
+			expect(screen.getByRole("button", { name: "Unload A2" }).hasAttribute("disabled")).toBe(
+				false,
+			),
 		)
-		await userEvent.click(screen.getByRole("button", { name: "Load A3" }))
+		await userEvent.click(screen.getByRole("button", { name: "Unload A2" }))
 
-		const question = screen.getByRole("alertdialog", { name: "Load A3" })
+		const question = screen.getByRole("alertdialog", { name: "Unload A2" })
 
 		expect(question.textContent).toContain("The printer heats the nozzle")
 
@@ -117,7 +141,7 @@ describe("Load and unload", () => {
 	})
 
 	it("sends the unload after the question and shows it pending", async () => {
-		renderWithApi(<SlotFeeds status={a2OnLeft} />)
+		renderWithApi(<SlotFeed slot="A2" status={a2OnLeft} />)
 
 		await waitFor(() =>
 			expect(screen.getByRole("button", { name: "Unload A2" }).hasAttribute("disabled")).toBe(
@@ -134,17 +158,18 @@ describe("Load and unload", () => {
 		expect(await screen.findByRole("button", { name: "Unloading A2…" })).toBeDefined()
 	})
 
-	it("turns every button off while a print runs", async () => {
-		renderWithApi(<SlotFeeds status={statusWith("printing", [])} />)
+	it("turns Unload off while a print runs", async () => {
+		const printing = statusWith("printing", [{ nozzle: "left-nozzle", slot: "ams1-2" }])
+		renderWithApi(<SlotFeed slot="A2" status={printing} />)
 
 		expect(await screen.findByText("A print is running")).toBeDefined()
-		expect(screen.getByRole("button", { name: "Load A1" }).hasAttribute("disabled")).toBe(true)
+		expect(screen.getByRole("button", { name: "Unload A2" }).hasAttribute("disabled")).toBe(true)
 	})
 
 	it("offers Retry only for a failure that is safe to repeat", async () => {
 		api.command = {
 			id: "command-1",
-			order: { kind: "slot-load", slot: "A1" },
+			order: { kind: "slot-unload", slot: "A2" },
 			state: "failed",
 			error: {
 				kind: "NotConfirmed",
@@ -155,7 +180,7 @@ describe("Load and unload", () => {
 			requestedAt: new Date().toISOString(),
 			settledAt: new Date().toISOString(),
 		}
-		renderWithApi(<SlotFeeds status={a2OnLeft} />)
+		renderWithApi(<SlotFeed slot="A2" status={a2OnLeft} />)
 
 		expect(await screen.findByText("The printer did not report the filament moved")).toBeDefined()
 		expect(screen.queryByRole("button", { name: "Retry" })).toBeNull()

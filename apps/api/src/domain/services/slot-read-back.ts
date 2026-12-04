@@ -32,6 +32,14 @@ const showsFilament = (wanted: SlotWanted, reading: SlotReading) =>
 	Option.exists(reading.filamentId, (id) => sameText(id, wanted.filamentId)) &&
 	!differs(wanted.material, reading.material, sameText)
 
+// The slot already reports the filament spooled would write, so a write would change nothing. Unlike the read-back, a material spooled knows must be reported, not merely not contradicted.
+export const reportShows = (wanted: SlotWanted, reading: SlotReading) =>
+	Option.exists(reading.filamentId, (id) => sameText(id, wanted.filamentId)) &&
+	Option.match(wanted.material, {
+		onNone: () => true,
+		onSome: (material) => Option.exists(reading.material, (each) => sameText(each, material)),
+	})
+
 const lostColour = (before: Option.Option<SlotReading>, reading: SlotReading) =>
 	Option.exists(
 		Option.flatMap(before, ({ colourHex }) => colourHex),

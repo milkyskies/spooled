@@ -1,3 +1,4 @@
+import { slotDisplayName } from "@/models/printer-slot"
 import type { SlotLine } from "@/models/slot-line"
 
 const grams = (value: number) => `${Math.round(value * 10) / 10} g`
@@ -8,11 +9,11 @@ export const slotWarning = (line: SlotLine): string | undefined => {
 		case "Enough":
 			return undefined
 		case "Short":
-			return `${line.slot}, ${line.filamentName}: ${grams(line.leftGrams)} left, ${grams(line.neededGrams)} needed`
+			return `${slotDisplayName(line.slot)}, ${line.filamentName}: ${grams(line.leftGrams)} left, ${grams(line.neededGrams)} needed`
 		case "NoSpool":
 			return line.waiting
-				? `${line.slot} waits for someone to say which spool it holds`
-				: `${line.slot} holds no spool spooled knows`
+				? `${slotDisplayName(line.slot)} waits for someone to say which spool it holds`
+				: `${slotDisplayName(line.slot)} holds no spool spooled knows`
 		case "NoSlot":
 			return `${line.filamentName}: no slot holds it, ${grams(line.neededGrams)} needed`
 		case "Unknown":

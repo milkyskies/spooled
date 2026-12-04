@@ -4,7 +4,7 @@ import { TestClock } from "effect/testing"
 import { unzipSync } from "fflate"
 import type { DriverFailure } from "../../domain/models/driver-failure"
 import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
-import type { SpoolId } from "../../domain/models/spool"
+import { ListedSpool, type SpoolId } from "../../domain/models/spool"
 import { type NozzleRange, TrayReport } from "../../domain/models/tray-report"
 import { BedRepository } from "../../domain/repositories/bed-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
@@ -13,6 +13,7 @@ import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import { TrayProfileRepository } from "../../domain/repositories/tray-profile-repository"
 import { exampleFilament } from "../../domain/services/example-filament"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
@@ -26,6 +27,8 @@ import {
 } from "../../domain/services/studio-jobs"
 import { TrayReadings, TrayReadingsLive } from "../../domain/services/tray-readings"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
+import { applyTrayReport } from "./apply-tray-report"
+import { assignSpool } from "./assign-spool"
 import { exampleSpool } from "./example-records"
 import { memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
@@ -81,6 +84,8 @@ type World = {
 	readonly emptySince: Ref.Ref<Option.Option<Date>>
 	readonly logged: Ref.Ref<ReadonlyArray<FailureEntry>>
 	readonly chosen: Ref.Ref<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>
+	readonly learned: Ref.Ref<number>
+	readonly saved: Ref.Ref<number>
 }
 
 const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
@@ -90,9 +95,11 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 		const emptySince = yield* Ref.make(Option.none<Date>())
 		const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
 		const chosen = yield* Ref.make<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>([])
+		const learned = yield* Ref.make(0)
+		const saved = yield* Ref.make(0)
 		let next = 0
 
-		return yield* test({ driver, reported, emptySince, logged, chosen }).pipe(
+		return yield* test({ driver, reported, emptySince, logged, chosen, learned, saved }).pipe(
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
@@ -100,8 +107,13 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 					TrayReadingsLive,
 					PresetBundlesLive,
 					Layer.succeed(Transactor, { run: (effect) => effect }),
+					Layer.succeed(TrayProfileRepository, {
+						find: () => Effect.succeed(Option.none()),
+						save: () => Ref.update(learned, (count) => count + 1),
+					}),
 					Layer.succeed(SpoolRepository, {
-						findAll: unused,
+						findAll: () =>
+							Effect.succeed([new ListedSpool({ ...spool, filamentKey: filament.key })]),
 						findById: (id) => Effect.succeed(id === spool.id ? Option.some(spool) : Option.none()),
 						findForUpdate: (id) =>
 							Effect.succeed(id === spool.id ? Option.some(spool) : Option.none()),
@@ -154,7 +166,7 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 							Ref.update(chosen, (all) => [...all, [slot, spoolId] as const]).pipe(
 								Effect.as(slotRow(Option.none())),
 							),
-						save: unused,
+						save: () => Ref.update(saved, (count) => count + 1),
 					}),
 				),
 			),
@@ -530,6 +542,148 @@ describe("setting a slot and reading it back", () => {
 				}).pipe(Effect.flip)
 
 				expect(error._tag).toBe("StudioJobRefused")
+			}),
+		),
+	)
+})
+
+const busy: DriverFailure = {
+	kind: "Busy",
+	message: "Another Studio command is still running",
+	retry: "safe",
+}
+
+const assignToA2 = assignSpool({ slot: slotA2, spoolId: Option.some(spool.id) })
+
+const slotSetsSent = (driver: FakeDriver) =>
+	Ref.get(driver.sent).pipe(Effect.map((sent) => sent.filter(({ kind }) => kind === "slot-set")))
+
+describe("assigning a spool sets the slot on the printer by itself", () => {
+	it.effect(
+		"sends the slot-set when the slot's report differs, and records the spool without learning the tray",
+		() =>
+			withStudio(({ driver, chosen, learned }) =>
+				Effect.gen(function* () {
+					yield* printerReports(blackPla)
+					yield* assignToA2
+					yield* TestClock.adjust("1 second")
+
+					expect(yield* slotSetsSent(driver)).toStrictEqual([
+						{ kind: "slot-set", slot: "A2", preset: listedName },
+					])
+					expect(yield* Ref.get(chosen)).toStrictEqual([[slotA2, Option.some(spool.id)]])
+					expect(yield* Ref.get(learned)).toBe(0)
+
+					yield* Ref.set(driver.progress, DriverProgress.Sent())
+					yield* printerReports(spooledPetg)
+					yield* TestClock.adjust("2 seconds")
+
+					expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+				}),
+			),
+	)
+
+	it.effect(
+		"sends nothing when the slot already reports the spool's filament id and material",
+		() =>
+			withStudio(({ driver, chosen }) =>
+				Effect.gen(function* () {
+					yield* printerReports(spooledPetg)
+					yield* assignToA2
+					yield* TestClock.adjust("30 seconds")
+
+					expect(yield* slotSetsSent(driver)).toStrictEqual([])
+					expect(yield* latestJob).toStrictEqual(Option.none())
+					expect(yield* Ref.get(chosen)).toStrictEqual([[slotA2, Option.some(spool.id)]])
+				}),
+			),
+	)
+
+	it.effect("waits out a Busy driver a few seconds apart, then sets the slot", () =>
+		withStudio(({ driver }) =>
+			Effect.gen(function* () {
+				yield* printerReports(blackPla)
+				yield* Ref.set(driver.progress, DriverProgress.Failed({ failure: busy }))
+				yield* assignToA2
+				yield* TestClock.adjust("1 second")
+
+				expect(yield* slotSetsSent(driver)).toHaveLength(1)
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+				yield* TestClock.adjust("5 seconds")
+
+				expect(yield* slotSetsSent(driver)).toHaveLength(2)
+
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("5 seconds")
+
+				expect(yield* slotSetsSent(driver)).toHaveLength(3)
+
+				yield* printerReports(spooledPetg)
+				yield* TestClock.adjust("2 seconds")
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+			}),
+		),
+	)
+
+	it.effect("shows Busy as a retry-safe failure once the retries run out", () =>
+		withStudio(({ driver }) =>
+			Effect.gen(function* () {
+				yield* printerReports(blackPla)
+				yield* Ref.set(driver.progress, DriverProgress.Failed({ failure: busy }))
+				yield* assignToA2
+				yield* TestClock.adjust("30 seconds")
+
+				expect(yield* slotSetsSent(driver)).toHaveLength(4)
+				expect(yield* failureOfLatest).toStrictEqual(Option.some(busy))
+			}),
+		),
+	)
+
+	it.effect("shows why when the spool cannot be named on the printer", () =>
+		withStudio(({ driver }) =>
+			Effect.gen(function* () {
+				yield* TrayReadings.use((readings) =>
+					readings.record(
+						{ trays: [TrayReport.Empty({ slot: slotA2 })], vacated: [] },
+						new Date(0),
+					),
+				)
+				yield* assignToA2
+				yield* TestClock.adjust("1 second")
+
+				expect(yield* slotSetsSent(driver)).toStrictEqual([])
+				expect(yield* failureOfLatest).toMatchObject(
+					Option.some({
+						kind: "BadRequest",
+						message: "A2 holds no spool, so there is nothing to name on the printer",
+						retry: "after-fix",
+					}),
+				)
+			}),
+		),
+	)
+
+	it.effect("sends nothing for a spool the listener matched from the printer's own report", () =>
+		withStudio(({ driver, saved }) =>
+			Effect.gen(function* () {
+				yield* applyTrayReport({
+					trays: [
+						TrayReport.Filled({
+							slot: slotA2,
+							material: Option.some("PETG"),
+							colourHex: Option.some("#0a2989"),
+							presetId: Option.some(filament.studioId),
+						}),
+					],
+					vacated: [],
+				})
+				yield* TestClock.adjust("30 seconds")
+
+				expect(yield* Ref.get(saved)).toBeGreaterThan(0)
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+				expect(yield* latestJob).toStrictEqual(Option.none())
 			}),
 		),
 	)

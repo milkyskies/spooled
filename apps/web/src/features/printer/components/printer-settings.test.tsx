@@ -34,7 +34,7 @@ const statusOf = (state: PrinterState) =>
 		feeds: [],
 	})
 
-describe("the printer card's settings", () => {
+describe("the Printer tab's settings", () => {
 	it("asks before Sport", async () => {
 		const send = vi.fn()
 		render(<PrinterSettings status={statusOf("printing")} disabled={false} send={send} />)

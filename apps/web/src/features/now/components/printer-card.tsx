@@ -1,20 +1,16 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { Panel } from "@/features/shared/components/panel"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatClock, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
-import { AmsHumidity } from "./ams-humidity"
-import { AmsStrip } from "./ams-strip"
 import { PlateClearanceLine } from "./plate-clearance-line"
 import { PrinterCamera } from "./printer-camera"
 import { PrinterControls } from "./printer-controls"
-import { PrinterDetails } from "./printer-details"
 import { PrinterFaults } from "./printer-faults"
 import { PrintingWarning } from "./printing-warning"
-import { SlotFeeds } from "./slot-feeds"
-import { StudioSlots } from "./studio-slots"
 
 const stateLabel: Record<PrinterState, string> = {
 	offline: "Offline",
@@ -65,6 +61,9 @@ function PrinterBody(props: PrinterBodyProps) {
 						{status.plate ??
 							(status.connected ? "No plate on the bed" : "No report from the printer")}
 					</p>
+					{status.stage !== undefined && status.stage !== stateLabel[status.state] && (
+						<p className="mt-1 text-sm font-medium">{status.stage}</p>
+					)}
 				</div>
 				{progress !== undefined && <p className="type-figure">{progress}%</p>}
 			</div>
@@ -112,14 +111,12 @@ export function PrinterCard() {
 				<PrinterControls status={status} />
 				<PlateClearanceLine printer={status.state} />
 				<PrinterCamera connected={status.connected} />
-				<PrinterDetails status={status} />
 				<SlotWarning lines={status.slotLines} />
 				<PrinterFaults status={status} />
 				<PrintingWarning />
-				<AmsHumidity status={status} />
-				<AmsStrip />
-				<SlotFeeds status={status} />
-				<StudioSlots />
+				<Link to="/printer" className="flex min-h-11 items-center text-sm font-medium underline">
+					Slots, temperatures and speed are on the Printer tab
+				</Link>
 			</div>
 		</Panel>
 	)
