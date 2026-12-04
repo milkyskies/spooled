@@ -846,6 +846,30 @@
 		}
 	},
 	{
+		"status": 503,
+		"failure": {
+			"kind": "PlateObjectsUnavailable",
+			"message": "The object list is not available for this print: no print is running",
+			"retry": "after-fix",
+			"fix": "spooled needs its own copy of the printing plate's sliced file. Store the file on the plate, or start the print from spooled",
+			"detail": {
+				"reason": "no print is running"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "SkipNotAllowed",
+			"message": "something went wrong",
+			"retry": "after-fix",
+			"fix": "Read the plate's objects again and choose from the ones still printing",
+			"detail": {
+				"reason": "something went wrong"
+			}
+		}
+	},
+	{
 		"status": 404,
 		"failure": {
 			"kind": "ProductNotFound",
@@ -875,7 +899,9 @@
 			"message": "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates: SHRIMP-HOTEL-S.",
 			"retry": "after-fix",
 			"detail": {
-				"productSkus": ["SHRIMP-HOTEL-S"]
+				"productSkus": [
+					"SHRIMP-HOTEL-S"
+				]
 			}
 		}
 	},
@@ -1066,7 +1092,9 @@
 			"retry": "after-fix",
 			"fix": "Send a JPEG, PNG or WebP picture",
 			"detail": {
-				"supported": ["image/png"]
+				"supported": [
+					"image/png"
+				]
 			}
 		}
 	},

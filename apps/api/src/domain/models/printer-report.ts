@@ -38,6 +38,8 @@ export type PrinterStatus = {
 	readonly exhaustFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
+	// The objects the printer skipped in this print, by the identify_id of the sliced file's slice_info.config.
+	readonly skippedObjects?: ReadonlyArray<number>
 }
 
 export type PrinterEvent = Data.TaggedEnum<{

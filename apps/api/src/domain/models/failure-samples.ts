@@ -61,6 +61,7 @@ import { PlateHasPrintJobs } from "./plate-has-print-jobs"
 import { PlateInUse } from "./plate-in-use"
 import { PlateNotFound } from "./plate-not-found"
 import { PlateNotReady } from "./plate-not-ready"
+import { PlateObjectsUnavailable, SkipNotAllowed } from "./plate-objects"
 import { PlateSetQuantityMismatch } from "./plate-set-quantity-mismatch"
 import { PlateVersionNotFound } from "./plate-version-not-found"
 import { PlateVersionPictureNotFound } from "./plate-version-picture-not-found"
@@ -275,6 +276,8 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	sample(PrinterControlNotSetUp, "PrinterControlNotSetUp", {}),
 	sample(PrinterCommandWaiting, "PrinterCommandWaiting", {}),
 	sample(PrinterCommandNotAllowed, "PrinterCommandNotAllowed", { reason: "something went wrong" }),
+	sample(PlateObjectsUnavailable, "PlateObjectsUnavailable", { reason: "no print is running" }),
+	sample(SkipNotAllowed, "SkipNotAllowed", { reason: "something went wrong" }),
 	sample(ProductNotFound, "ProductNotFound", { sku: "SHRIMP-HOTEL-S" }),
 	sample(QueueEntryNotFound, "QueueEntryNotFound", { id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10" }),
 	sample(SetResultLocked, "SetResultLocked", { productSkus: ["SHRIMP-HOTEL-S"] }),

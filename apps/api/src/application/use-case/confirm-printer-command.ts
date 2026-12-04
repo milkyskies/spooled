@@ -11,7 +11,9 @@ export const confirmPrinterCommand = (reading: PrinterReading) =>
 		const latest = yield* commands.latest
 		const confirmed = Option.filter(
 			latest,
-			(command) => command.state === "pending" && reportShows(orderOf(command), reading),
+			(command) =>
+				command.state === "pending" &&
+				Option.exists(orderOf(command), (order) => reportShows(order, reading)),
 		)
 
 		if (Option.isNone(confirmed)) return

@@ -1,15 +1,18 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { getPlateClearance } from "../../application/use-case/get-plate-clearance"
+import { getPlateObjects } from "../../application/use-case/get-plate-objects"
 import { getPrintStart } from "../../application/use-case/get-print-start"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
 import type { ReadinessServices } from "../../application/use-case/readiness-services"
 import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
+import { SkipObjectsInput, skipObjects } from "../../application/use-case/skip-objects"
 import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Failure } from "../../domain/models/failure"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { PlateClearance } from "../../domain/models/plate-clearance"
+import { PlateObjects } from "../../domain/models/plate-objects"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
 import { QueueEntryId } from "../../domain/models/queue-entry"
@@ -59,6 +62,28 @@ const StopPrintTool = Tool.make("StopPrint", {
 	failure: Failure,
 }).annotate(Tool.Destructive, true)
 
+// The picture is a data: URL for the phone, too large to be worth an assistant's context.
+const PlateObjectList = Schema.Struct({
+	plate: PlateObjects.fields.plate,
+	plateNumber: PlateObjects.fields.plateNumber,
+	objects: PlateObjects.fields.objects,
+})
+
+const GetPlateObjectsTool = Tool.make("GetPlateObjects", {
+	description:
+		"Read the objects of the plate printing now, from spooled's own copy of its sliced file: each object's id, its name, and whether the printer reports it skipped. Copies of one part share a name, so tell them apart by id and order. Fails with PlateObjectsUnavailable when no print runs or spooled holds no copy of the plate's file from before the print started, which is usual for a print sent from Studio by hand.",
+	success: PlateObjectList,
+	failure: Failure,
+}).annotate(Tool.Readonly, true)
+
+const SkipObjectsTool = Tool.make("SkipObjects", {
+	description:
+		"Skip objects of the running print, by the ids GetPlateObjects gives, so the printer stops printing them and finishes the rest. A skip cannot be undone, so only skip when the owner has asked for it and named the objects. Refused when no print runs, an id is not on the plate, the printer already skipped every one, or no object would be left, which is a stop. The skip goes through Bambu Studio on the owner's Mac. The result is the command, pending until a printer report lists every asked object as skipped. Read GetPrinterCommand a few seconds later: confirmed means the printer's report shows the skip, and failed carries error: { kind, message, retry, fix, detail }. Send it again only when retry is safe. A skip no report confirms fails after 2 minutes with kind NotConfirmed, because Studio first downloads the plate's files from the printer. One command waits at a time.",
+	parameters: SkipObjectsInput,
+	success: PrinterCommand,
+	failure: Failure,
+}).annotate(Tool.Destructive, true)
+
 const StartPrintTool = Tool.make("StartPrint", {
 	description:
 		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries error: { kind, message, retry, fix, detail }, such as kind NotConfirmed with "The printer did not start" when no report shows it within 60 seconds of Send. Start again only when retry is safe.',
@@ -93,6 +118,8 @@ export const PrinterToolkit = Toolkit.make(
 	PausePrintTool,
 	ResumePrintTool,
 	StopPrintTool,
+	GetPlateObjectsTool,
+	SkipObjectsTool,
 	GetPrinterCommandTool,
 	StartPrintTool,
 	GetPrintStartTool,
@@ -126,6 +153,12 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			PausePrint: () => sendPrinterCommand({ kind: "pause" }).pipe(answerTool(services)),
 			ResumePrint: () => sendPrinterCommand({ kind: "resume" }).pipe(answerTool(services)),
 			StopPrint: () => sendPrinterCommand({ kind: "stop" }).pipe(answerTool(services)),
+			GetPlateObjects: () =>
+				getPlateObjects.pipe(
+					Effect.map(({ plate, plateNumber, objects }) => ({ plate, plateNumber, objects })),
+					answerTool(services),
+				),
+			SkipObjects: (input) => skipObjects(input).pipe(answerTool(services)),
 			GetPrinterCommand: () => getPrinterControl.pipe(answerTool(services)),
 			StartPrint: ({ queueEntryId }) => startQueuedRun(queueEntryId).pipe(answerTool(services)),
 			GetPrintStart: () => getPrintStart.pipe(answerTool(services)),

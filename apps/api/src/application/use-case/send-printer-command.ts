@@ -1,6 +1,7 @@
-import { DateTime, Effect, Option, Schedule } from "effect"
+import { DateTime, type Duration, Effect, Option, Schedule } from "effect"
 import { type DriverFailure, notConfirmed } from "../../domain/models/driver-failure"
 import {
+	type ButtonKind,
 	PrinterCommand,
 	PrinterCommandNotAllowed,
 	PrinterCommandWaiting,
@@ -10,7 +11,7 @@ import {
 import { IdGenerator } from "../../domain/services/id-generator"
 import { refusalOf } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
-import { PrinterControl } from "../../domain/services/printer-control"
+import { type DriverCommand, PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { recordDriverFailure } from "./failure-log"
 
@@ -28,7 +29,7 @@ export const notThroughFailure = notConfirmed(
 
 const driverPoll = "1 second"
 
-const fail = (id: string, order: PrinterOrder, failure: DriverFailure) =>
+const fail = (id: string, command: DriverCommand, failure: DriverFailure) =>
 	Effect.gen(function* () {
 		const commands = yield* PrinterCommands
 		const settledAt = yield* DateTime.nowAsDate
@@ -43,13 +44,13 @@ const fail = (id: string, order: PrinterOrder, failure: DriverFailure) =>
 				}),
 		)
 
-		if (Option.isSome(settled)) yield* recordDriverFailure(order, failure)
+		if (Option.isSome(settled)) yield* recordDriverFailure(command, failure)
 
 		return settled
 	})
 
 // The driver's answer can only fail a command. A command the driver sent still waits for the printer's report. A check that cannot reach the driver is tried again, since the report may still come.
-const followDriver = (driverId: string, commandId: string, order: PrinterOrder) =>
+const followDriver = (driverId: string, commandId: string, command: DriverCommand) =>
 	Effect.gen(function* () {
 		const control = yield* PrinterControl
 		const progress = yield* control.progress(driverId).pipe(
@@ -60,13 +61,18 @@ const followDriver = (driverId: string, commandId: string, order: PrinterOrder) 
 			}),
 		)
 
-		if (progress._tag === "Failed") yield* fail(commandId, order, progress.failure)
-	}).pipe(Effect.timeoutOption(commandWindow), Effect.asVoid)
+		if (progress._tag === "Failed") yield* fail(commandId, command, progress.failure)
+	}).pipe(Effect.asVoid)
 
-const expire = (commandId: string, order: PrinterOrder) =>
-	Effect.sleep(commandWindow).pipe(Effect.andThen(fail(commandId, order, notThroughFailure)))
+const expire = (commandId: string, command: DriverCommand, window: Duration.Input) =>
+	Effect.sleep(window).pipe(Effect.andThen(fail(commandId, command, notThroughFailure)))
 
-export const sendPrinterCommand = (order: PrinterOrder) =>
+// The driver command carries what the printer's report cannot, such as the plate's objects a skip picks from.
+export const sendToPrinter = (
+	order: PrinterOrder,
+	toDriver: DriverCommand,
+	window: Duration.Input = commandWindow,
+) =>
 	Effect.gen(function* () {
 		const control = yield* PrinterControl
 		const commands = yield* PrinterCommands
@@ -84,6 +90,7 @@ export const sendPrinterCommand = (order: PrinterOrder) =>
 		const command = new PrinterCommand({
 			id: yield* ids.nextId(),
 			kind: order.kind,
+			objectIds: order.kind === "skip-objects" ? order.objectIds : [],
 			state: "pending",
 			error: Option.none(),
 			requestedAt: yield* DateTime.nowAsDate,
@@ -92,16 +99,21 @@ export const sendPrinterCommand = (order: PrinterOrder) =>
 
 		if (!(yield* commands.begin(command))) return yield* new PrinterCommandWaiting()
 
-		const sent = yield* control.send(order).pipe(Effect.result)
+		const sent = yield* control.send(toDriver).pipe(Effect.result)
 
 		if (sent._tag === "Failure") {
-			const failed = yield* fail(command.id, order, sent.failure.failure)
+			const failed = yield* fail(command.id, toDriver, sent.failure.failure)
 
 			return Option.getOrElse(failed, () => command)
 		}
 
-		yield* Effect.forkDetach(followDriver(sent.success, command.id, order))
-		yield* Effect.forkDetach(expire(command.id, order))
+		yield* Effect.forkDetach(
+			followDriver(sent.success, command.id, toDriver).pipe(Effect.timeoutOption(window)),
+		)
+		yield* Effect.forkDetach(expire(command.id, toDriver, window))
 
 		return command
-	}).pipe(Effect.withSpan("sendPrinterCommand"))
+	}).pipe(Effect.withSpan("sendToPrinter", { attributes: { "command.kind": order.kind } }))
+
+export const sendPrinterCommand = (order: { readonly kind: ButtonKind }) =>
+	sendToPrinter(order, order).pipe(Effect.withSpan("sendPrinterCommand"))

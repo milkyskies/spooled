@@ -60,6 +60,7 @@ import { SetPlatformFeeDetails } from "../../application/use-case/set-platform-f
 import { SetPlatformRulesChanges } from "../../application/use-case/set-platform-rules"
 import { SetProductPackagingDetails } from "../../application/use-case/set-product-packaging"
 import { SetStockTargetDetails } from "../../application/use-case/set-stock-target"
+import { SkipObjectsInput } from "../../application/use-case/skip-objects"
 import { UpdateAlertSettingsChanges } from "../../application/use-case/update-alert-settings"
 import { UpdateBedChanges } from "../../application/use-case/update-bed"
 import { UpdateDesignChanges } from "../../application/use-case/update-design"
@@ -108,6 +109,7 @@ import { PackagingItem, ProductPackaging } from "../../domain/models/packaging"
 import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
+import { PlateObjects } from "../../domain/models/plate-objects"
 import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PresetSyncStatus } from "../../domain/models/preset-sync"
@@ -799,6 +801,13 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.get("getPlateObjects", "/printer/objects", {
+		success: PlateObjects,
+	}),
+	HttpApiEndpoint.post("skipObjects", "/printer/control/skip", {
+		payload: SkipObjectsInput,
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("startPrint", "/printer/start", {
