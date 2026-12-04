@@ -718,6 +718,10 @@ const SlicedFilesGroup = HttpApiGroup.make("slicedFiles").add(
 		params: { id: SlicedFileId },
 		success: SlicedFileBytes,
 	}),
+	HttpApiEndpoint.get("getPlatePicture", "/plates/:id/picture", {
+		params: { id: PlateId },
+		success: PictureBytes,
+	}),
 	HttpApiEndpoint.get("getPrintJobSlicedFile", "/print-jobs/:id/sliced-file", {
 		params: { id: PrintJobId },
 		success: Schema.OptionFromNullOr(SlicedFileInfo),

@@ -1,6 +1,7 @@
 import { useSortable } from "@dnd-kit/react/sortable"
 import { GripVertical } from "lucide-react"
 import { useRunChanges } from "@/features/queue/use-run-changes"
+import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
@@ -75,9 +76,12 @@ export function QueueCard(props: QueueCardProps) {
 					</button>
 				</div>
 			</div>
-			<div className="px-3 pb-2">
-				<h3 className="type-title break-words">{entry.title}</h3>
-				<p className="text-xs text-muted-foreground">{entry.designSlug ?? "outside fab"}</p>
+			<div className="flex items-start gap-3 px-3 pb-2">
+				<PlatePicture plateId={entry.plateId} name={entry.title} size="card" />
+				<div className="min-w-0">
+					<h3 className="type-title break-words">{entry.title}</h3>
+					<p className="text-xs text-muted-foreground">{entry.designSlug ?? "outside fab"}</p>
+				</div>
 			</div>
 			<RunReadiness entry={entry} onChange={run.change} />
 			<dl className="px-3">
