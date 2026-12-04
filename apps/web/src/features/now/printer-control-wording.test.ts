@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { canRetry, type Failure } from "@/models/failure"
-import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
+import { orderOf, type PrinterCommand, type PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
 	pendingCommand,
@@ -10,6 +10,7 @@ import {
 
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
 	kind: "pause",
+	objectIds: [],
 	state: "pending",
 	error: undefined,
 	...overrides,
@@ -53,5 +54,19 @@ describe("printer control wording", () => {
 		expect(canRetry(failure("safe"))).toBe(true)
 		expect(canRetry(failure("after-fix"))).toBe(false)
 		expect(canRetry(failure("never"))).toBe(false)
+	})
+
+	it("keeps a failed skip in view while a print runs or waits, and names its objects for Retry", () => {
+		const failed = control(
+			command({ kind: "skip-objects", objectIds: [75], state: "failed", error: failure("safe") }),
+		)
+
+		expect(failedCommand(failed, "paused")?.kind).toBe("skip-objects")
+		expect(failedCommand(failed, "idle")).toBeUndefined()
+		expect(orderOf(command({ kind: "skip-objects", objectIds: [75] }))).toEqual({
+			kind: "skip-objects",
+			objectIds: [75],
+		})
+		expect(orderOf(command({ kind: "skip-objects", objectIds: [] }))).toBeUndefined()
 	})
 })

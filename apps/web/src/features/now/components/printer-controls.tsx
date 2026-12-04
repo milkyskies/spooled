@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Pause, Play, Square } from "lucide-react"
+import { ListX, Pause, Play, Square } from "lucide-react"
 import { useState } from "react"
+import { SkipObjectsSheet } from "@/features/now/components/skip-objects-sheet"
 import {
+	canSkip,
 	failedCommand,
 	notSetUp,
 	pendingCommand,
@@ -20,7 +22,7 @@ const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
 
-type Asking = "stop" | undefined
+type Asking = "stop" | "skip" | undefined
 
 interface PrinterControlsProps {
 	status: PrinterStatus
@@ -41,6 +43,7 @@ export function PrinterControls(props: PrinterControlsProps) {
 
 	if (state === "offline") return null
 
+	const retry = failed === undefined ? undefined : orderOf(failed)
 	const go = (order: PrinterOrder) => {
 		setAsking(undefined)
 		send.mutate(order)
@@ -64,6 +67,16 @@ export function PrinterControls(props: PrinterControlsProps) {
 						</Button>
 					)
 				})}
+				{canSkip(state) && (
+					<Button
+						variant="outline"
+						disabled={disabled}
+						onClick={() => setAsking(asking === "skip" ? undefined : "skip")}
+					>
+						<ListX />
+						{pending?.kind === "skip-objects" ? pendingWords(pending) : "Skip objects"}
+					</Button>
+				)}
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
 			{asking === "stop" && (
@@ -83,12 +96,18 @@ export function PrinterControls(props: PrinterControlsProps) {
 					</div>
 				</div>
 			)}
+			{asking === "skip" && !disabled && (
+				<SkipObjectsSheet
+					onSkip={(objectIds) => go({ kind: "skip-objects", objectIds })}
+					onClose={() => setAsking(undefined)}
+				/>
+			)}
 			{failed !== undefined && !busy && (
 				<div role="alert" className="flex flex-col items-start gap-1 text-sm text-late">
 					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
 					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
-					{failed.error !== undefined && canRetry(failed.error) && (
-						<Button size="sm" variant="outline" onClick={() => go(orderOf(failed))}>
+					{failed.error !== undefined && canRetry(failed.error) && retry !== undefined && (
+						<Button size="sm" variant="outline" onClick={() => go(retry)}>
 							Retry
 						</Button>
 					)}
