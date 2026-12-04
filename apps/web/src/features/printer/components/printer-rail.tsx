@@ -1,11 +1,15 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { Link, useLocation } from "@tanstack/react-router"
 import { Check } from "lucide-react"
+import { PlateClearanceLine } from "@/features/now/components/plate-clearance-line"
 import { PrinterCamera } from "@/features/now/components/printer-camera"
 import { PrinterControls } from "@/features/now/components/printer-controls"
+import { PrinterFaults } from "@/features/now/components/printer-faults"
+import { PrintingWarning } from "@/features/now/components/printing-warning"
 import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
 import { lowGrams, type TileView, useTileViews } from "@/features/printer/use-tile-views"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatMinutes } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import { cn } from "@/lib/utils"
@@ -131,8 +135,12 @@ function RailPrinter() {
 	return (
 		<div className="flex flex-col gap-4">
 			<RailState status={status} />
+			<PrinterFaults status={status} />
 			<PrinterCamera connected={status.connected} thumbnail />
 			<PrinterControls status={status} />
+			<PlateClearanceLine printer={status.state} />
+			<SlotWarning lines={status.slotLines} />
+			<PrintingWarning />
 		</div>
 	)
 }
@@ -154,18 +162,23 @@ function RailHeading() {
 
 // The printer at a glance on every desktop page, after Bambu Studio's Device tab: what prints, the camera, the print buttons and the spools.
 export function PrinterRail() {
+	// The Printer tab draws every slot as a tile to act on, so the chips would show the same spools twice.
+	const onPrinterTab = useLocation({ select: (location) => location.pathname === "/printer" })
+
 	return (
 		<section aria-label="Printer" className="flex flex-col gap-4 p-4">
 			<PanelBoundary>
 				<RailHeading />
 				<RailPrinter />
 			</PanelBoundary>
-			<PanelBoundary>
-				<section aria-label="AMS" className="flex flex-col gap-2">
-					<h2 className="type-heading border-b pb-1">AMS</h2>
-					<RailSlots />
-				</section>
-			</PanelBoundary>
+			{!onPrinterTab && (
+				<PanelBoundary>
+					<section aria-label="AMS" className="flex flex-col gap-2">
+						<h2 className="type-heading border-b pb-1">AMS</h2>
+						<RailSlots />
+					</section>
+				</PanelBoundary>
+			)}
 		</section>
 	)
 }

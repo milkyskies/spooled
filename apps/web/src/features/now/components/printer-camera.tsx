@@ -91,14 +91,14 @@ function Picture(props: PictureProps) {
 
 interface PrinterCameraProps {
 	connected: boolean
-	// A thumbnail for the rail: a tap opens the live view, and the Watch live and Stop buttons stay on the Now page.
+	// A thumbnail for the rail: a tap on it opens the live view, so only Stop watching shows under it.
 	thumbnail?: boolean
 }
 
 export function PrinterCamera(props: PrinterCameraProps) {
 	const camera = useSharedCamera()
 	const mode = camera.mode
-	const showButtons = props.connected && props.thumbnail !== true
+	const showButtons = props.connected && (props.thumbnail !== true || mode.kind === "live")
 
 	if (mode.kind === "closed" && !props.connected) return null
 
@@ -140,7 +140,7 @@ export function PrinterCamera(props: PrinterCameraProps) {
 					{mode.kind === "live" ? (
 						<Button variant="outline" onClick={camera.stop}>
 							<Square aria-hidden />
-							Stop
+							Stop watching
 						</Button>
 					) : (
 						<Button variant="outline" onClick={camera.watchLive}>

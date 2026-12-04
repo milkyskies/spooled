@@ -15,17 +15,19 @@ export const Route = createFileRoute("/_layout/")({
 	component: NowPage,
 })
 
-// The day across the top, then the print, the queue and what waits on the owner, side by side on a desktop and stacked on a phone.
+// The day across the top, then the queue and what waits on the owner. The printer lives in the rail, so the print shows here only on a screen too narrow for the rail.
 function NowPage() {
 	return (
 		<div className="flex flex-col gap-8">
 			<PanelBoundary>
 				<DayStrip />
 			</PanelBoundary>
-			<div className="grid items-start gap-8 lg:grid-cols-2 min-[87.5rem]:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(0,1fr)] min-[87.5rem]:gap-6">
-				<PanelBoundary>
-					<PrintingNow />
-				</PanelBoundary>
+			<div className="grid items-start gap-8 lg:grid-cols-2 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+				<div className="xl:hidden">
+					<PanelBoundary>
+						<PrintingNow />
+					</PanelBoundary>
+				</div>
 				<Panel title="Next up">
 					<PanelBoundary>
 						<NextUp />
@@ -37,7 +39,7 @@ function NowPage() {
 						<OwedPanel />
 					</PanelBoundary>
 				</Panel>
-				<Panel title="Needs you" className="gap-6 lg:col-span-2 min-[87.5rem]:col-span-1">
+				<Panel title="Needs you" className="gap-6 lg:col-span-2 xl:col-span-1">
 					<PanelBoundary>
 						<ActionsNeedingYou />
 					</PanelBoundary>
