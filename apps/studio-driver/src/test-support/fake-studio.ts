@@ -118,6 +118,14 @@ export const deviceIdleWideShot: Shot = {
 	lines: ocrFixture("linux/device-idle-wide.ocr.json"),
 }
 
+// The Linux Device page on 2026-12-04 at 17:01, all four AMS slots empty and A2 selected, saved as evidence of a slot-set that found no A2. RapidOCR reads A2's and A3's boxes as one line, "Empty Empty".
+export const deviceAllEmptyShot: Shot = {
+	png: new Uint8Array(fixture("linux/device-slot-set-empty.png")),
+	width: 1918,
+	height: 1050,
+	lines: ocrFixture("linux/device-slot-set-empty.ocr.json"),
+}
+
 // The same page at the session's default 1198x773, which cuts off Ext, Unload and Load.
 export const deviceIdleNarrowLines = ocrFixture("linux/device-idle.ocr.json")
 

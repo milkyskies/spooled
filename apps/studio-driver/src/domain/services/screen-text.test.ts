@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import {
+	deviceAllEmptyShot,
 	deviceIdleNarrowLines,
 	deviceIdleWideShot,
 	devicePageLines,
@@ -15,8 +16,10 @@ import {
 	findFeedButton,
 	findSlotsOnScreen,
 	findSpeedLine,
+	isEmptySlot,
 	isGreyed,
 	mergeReads,
+	partNear,
 	readHeaterRows,
 	readPrinterName,
 	type TextLine,
@@ -267,6 +270,52 @@ describe("the painted AMS panel on Linux", () => {
 
 	it("reads A1 to A4 and no Ext on the narrow window, which cuts Ext off", () => {
 		expect([...findSlotsOnScreen(deviceIdleNarrowLines).keys()]).toEqual(["A1", "A2", "A3", "A4"])
+	})
+
+	it("splits a line RapidOCR read across two boxes, as Empty Empty across A2 and A3 with every slot empty", () => {
+		const lines = deviceAllEmptyShot.lines
+		const found = findSlotsOnScreen(lines)
+		// The boxes as painted in device-slot-set-empty.png: A2 from (1405, 551) to (1457, 630), A3 from (1468, 551) to (1520, 630).
+		const inside = (slot: "A2" | "A3", left: number) => {
+			const point = found.get(slot)?.at
+
+			return (
+				point !== undefined &&
+				point.x > left &&
+				point.x < left + 52 &&
+				point.y > 551 &&
+				point.y < 630
+			)
+		}
+
+		expect(lines.some((line) => line.text === "Empty Empty")).toBe(true)
+		expect(slots(lines)).toEqual([
+			["A1", "Empty"],
+			["A2", "Empty"],
+			["A3", "Empty"],
+			["A4", "Empty"],
+			["Ext", "PLA"],
+		])
+		expect(inside("A2", 1405)).toBe(true)
+		expect(inside("A3", 1468)).toBe(true)
+	})
+
+	it("keeps a material of two words whole when the line sits in one slot's column", () => {
+		const line = { text: "PETG HF", x: 1405, y: 582, width: 52, height: 20 }
+
+		expect(Option.map(partNear(line, 1431), (part) => part.text)).toEqual(Option.some("PETG HF"))
+		expect(
+			Option.map(
+				partNear({ ...line, text: "PETG HF Empty", width: 117 }, 1431),
+				(part) => part.text,
+			),
+		).toEqual(Option.some("PETG HF"))
+		expect(Option.isNone(partNear(line, 1600))).toBe(true)
+	})
+
+	it("knows an empty slot by Studio's word Empty", () => {
+		expect(isEmptySlot("Empty")).toBe(true)
+		expect(isEmptySlot("PETG")).toBe(false)
 	})
 
 	it("finds no slot whose name has no box below it, and never guesses one from the order", () => {

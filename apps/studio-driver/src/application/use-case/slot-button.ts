@@ -29,6 +29,8 @@ export type SlotButton = { readonly index: number; readonly title: string }
 export type Slot = {
 	readonly press: Effect.Effect<void, DriverError, CuaDriver>
 	readonly button: Option.Option<string>
+	// What the slot's box shows, read from the screen on Linux. The Mac's tree titles an empty slot and a slot it has not read alike, so there it is none.
+	readonly material: Option.Option<string>
 }
 
 export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
@@ -43,6 +45,7 @@ export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
 							driver.pressElement(pid, window.window_id, button.index),
 						),
 						button: Option.some(button.title),
+						material: Option.none(),
 					}),
 				),
 			)
@@ -56,6 +59,7 @@ export const findSlot = (pid: number, window: StudioWindow, slot: SlotName) =>
 						driver.clickAt(pid, window.window_id, box.at.x, box.at.y),
 					),
 					button: Option.none(),
+					material: Option.some(box.material),
 				}),
 			),
 		)

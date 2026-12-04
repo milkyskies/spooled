@@ -4,7 +4,11 @@ import { parseAxTree } from "../../domain/models/ax-element"
 import type { Command, CommandStatus } from "../../domain/models/command"
 import type { Failure } from "../../domain/models/failure"
 import type { FilamentPreset } from "../../domain/services/preset-files"
+import { findSlotsOnScreen } from "../../domain/services/screen-text"
 import {
+	deviceAllEmptyShot,
+	deviceIdleTree,
+	deviceIdleWideShot,
 	deviceSlotSetTree,
 	type FakeStudio,
 	fakeStudioLayer,
@@ -223,6 +227,55 @@ describe("the self-check's slot and preset controls", () => {
 			expect(health.controls.slots).toBe("found")
 			expect(health.controls.presets).toBe("found")
 			expect(studio.clicks).toEqual([])
+		})
+	})
+})
+
+// The Linux Device page is painted, so slot-set finds the slot's box and its material from the screenshot.
+describe("a slot-set command on Linux", () => {
+	const linuxStudio = (overrides: Partial<FakeStudio> = {}) =>
+		slotStudio({
+			linux: true,
+			mainBounds: Option.some({ width: 1918, height: 1050 }),
+			tree: deviceIdleTree,
+			deviceTree: deviceIdleTree,
+			mainShot: deviceIdleWideShot,
+			...overrides,
+		})
+
+	it.live(
+		"fails as PrinterRefused, with nothing clicked or pressed, when Studio shows the slot empty, as A2 on 2026-12-04",
+		() => {
+			const studio = linuxStudio({ mainShot: deviceAllEmptyShot })
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, setA2)
+
+				expect(errorOf(status)).toMatchObject({
+					kind: "PrinterRefused",
+					retry: "after-fix",
+					message: "Studio shows A2 empty, so its filament cannot be set",
+					fix: "Put a spool in A2 first, then set its filament again",
+				})
+				expect(studio.clicks).toEqual([])
+				expect(studio.presses).toEqual([])
+				expect(studio.slotsSent).toEqual([])
+			})
+		},
+	)
+
+	it.live("clicks the box of a slot that holds a spool, never its name", () => {
+		const studio = linuxStudio()
+		const at = Option.getOrThrow(
+			Option.fromNullishOr(findSlotsOnScreen(deviceIdleWideShot.lines).get("A2")),
+		).at
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, setA2)
+
+			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing" })
+			expect(studio.clicks).toEqual([{ windowId: mainWindowId, x: at.x, y: at.y }])
+			expect(studio.presses).toEqual([])
 		})
 	})
 })

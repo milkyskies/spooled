@@ -102,6 +102,28 @@ describe.skipIf(!helperReady)("RapidOCR through the Linux helper", () => {
 	)
 
 	it.live(
+		"reads all four slots empty, A2 and A3 included, from the Device page saved by the failed slot-set of 2026-12-04",
+		() =>
+			Effect.gen(function* () {
+				const { lines } = yield* readZoomed("linux/device-slot-set-empty.png", {
+					width: 1918,
+					height: 1050,
+				})
+
+				expect(
+					[...findSlotsOnScreen(lines)].map(([slot, { material }]) => [slot, material]),
+				).toEqual([
+					["A1", "Empty"],
+					["A2", "Empty"],
+					["A3", "Empty"],
+					["A4", "Empty"],
+					["Ext", "PLA"],
+				])
+			}).pipe(Effect.provide(ReaderTest)),
+		60_000,
+	)
+
+	it.live(
 		"reads the Linux Camera panel's Non-live image as stopped",
 		() =>
 			Effect.gen(function* () {

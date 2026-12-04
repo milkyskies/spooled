@@ -316,6 +316,35 @@ const centreOf = (line: TextLine): Point => ({
 	y: line.y + line.height / 2,
 })
 
+// How far a box's centre may sit left or right of its slot name's centre. The boxes are 63 px apart.
+const slotColumn = 30
+
+// RapidOCR reads two neighbouring boxes on one row as one line when their words are close, as "Empty Empty" across A2 and A3 on 2026-12-04. Each word gets its share of the line's width by its characters, and the words whose centres lie in the slot's column make the slot's part of the line.
+export const partNear = (line: TextLine, x: number): Option.Option<TextLine> => {
+	const near = (part: TextLine) => Math.abs(centreOf(part).x - x) <= slotColumn
+
+	if (near(line)) return Option.some(line)
+
+	const perChar = line.text.length > 0 ? line.width / line.text.length : 0
+	const words = Array.from(line.text.matchAll(/\S+/gu), (match) => ({
+		...line,
+		text: match[0],
+		x: line.x + (match.index ?? 0) * perChar,
+		width: match[0].length * perChar,
+	})).filter(near)
+	const first = words[0]
+	const last = words.at(-1)
+
+	if (first === undefined || last === undefined) return Option.none()
+
+	return Option.some({
+		...line,
+		text: words.map((word) => word.text).join(" "),
+		x: first.x,
+		width: last.x + last.width - first.x,
+	})
+}
+
 // The AMS panel on Linux is painted. Each slot's name ("A1" to "A4", or "Ext") sits above its box, and the box shows its material ("Empty" for an empty slot). The point is the box's centre and never the name: on the Mac the name button re-reads the spool's RFID, which acts on the printer. A slot whose name or box is not read is missing, never guessed from its order.
 export const findSlotsOnScreen = (
 	lines: ReadonlyArray<TextLine>,
@@ -327,11 +356,11 @@ export const findSlotsOnScreen = (
 			const name = centreOf(label)
 			const box = lines
 				.filter((line) => {
-					const middle = centreOf(line)
-					const below = middle.y - name.y
+					const below = centreOf(line).y - name.y
 
-					return line !== label && below >= 40 && below <= 110 && Math.abs(middle.x - name.x) <= 30
+					return line !== label && below >= 40 && below <= 110
 				})
+				.flatMap((line) => Option.toArray(partNear(line, name.x)))
 				.toSorted((a, b) => centreOf(a).y - centreOf(b).y)[0]
 
 			if (box === undefined || found.has(slot)) continue
@@ -342,6 +371,9 @@ export const findSlotsOnScreen = (
 
 	return found
 }
+
+// Studio writes "Empty" in a slot that holds no spool.
+export const isEmptySlot = (material: string) => sameLabel(material, "Empty")
 
 // Studio's Load and Unload buttons, read by their exact words.
 export const findFeedButton = (lines: ReadonlyArray<TextLine>, label: "Load" | "Unload") =>
