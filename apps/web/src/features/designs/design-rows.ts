@@ -10,6 +10,7 @@ export interface DesignRow {
 	readonly costs: DesignCosts | undefined
 	readonly plateCount: number
 	readonly lastPrintedAt: Date | undefined
+	readonly picturePlateId: string | undefined
 }
 
 const lowest = (amounts: ReadonlyArray<number | undefined>) => {
@@ -47,18 +48,22 @@ export const stockCount = (costs: DesignCosts | undefined) => {
 export const statusRank = (design: Design) => boardOrder.indexOf(design.status)
 
 const lastPrintBySlug = (prints: ReadonlyArray<PrintJob>) => {
-	const latest = new Map<string, Date>()
+	const latest = new Map<string, PrintJob>()
 
 	for (const print of prints) {
 		if (print.designSlug === undefined) continue
 
 		const known = latest.get(print.designSlug)
 
-		if (!known || print.startedAt > known) latest.set(print.designSlug, print.startedAt)
+		if (!known || print.startedAt > known.startedAt) latest.set(print.designSlug, print)
 	}
 
 	return latest
 }
+
+// The plate printed last has the newest sliced file, so its picture is the newest; a design never printed shows its first plate.
+const picturePlate = (plates: ReadonlyArray<Plate>, lastPrint: PrintJob | undefined) =>
+	(plates.find((plate) => plate.name === lastPrint?.plate) ?? plates[0])?.id
 
 export const designRows = (
 	designs: ReadonlyArray<Design>,
@@ -69,12 +74,18 @@ export const designRows = (
 	const arranged = arrangeDesigns(designs)
 	const lastPrinted = lastPrintBySlug(prints)
 
-	return [...arranged.current, ...arranged.retired].map((design) => ({
-		design,
-		costs: costs.find((entry) => entry.designSlug === design.slug),
-		plateCount: plates.filter((plate) => plate.designSlug === design.slug).length,
-		lastPrintedAt: lastPrinted.get(design.slug),
-	}))
+	return [...arranged.current, ...arranged.retired].map((design) => {
+		const designPlates = plates.filter((plate) => plate.designSlug === design.slug)
+		const lastPrint = lastPrinted.get(design.slug)
+
+		return {
+			design,
+			costs: costs.find((entry) => entry.designSlug === design.slug),
+			plateCount: designPlates.length,
+			lastPrintedAt: lastPrint?.startedAt,
+			picturePlateId: picturePlate(designPlates, lastPrint),
+		}
+	})
 }
 
 const matchesStatus = (design: Design, status: DesignsSearch["status"]) => {

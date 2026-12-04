@@ -28,6 +28,7 @@ import {
 import { useFilamentName } from "@/features/designs/use-filament-name"
 import { DataTable, type TableColumn } from "@/features/shared/components/data-table"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import { Input } from "@/features/shared/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-select"
@@ -61,6 +62,12 @@ const designColumns = (
 	now: Date,
 ): ReadonlyArray<TableColumn<DesignRow>> => [
 	{
+		key: "picture",
+		header: "Plate",
+		className: "w-14",
+		cell: (row) => <PlatePicture plateId={row.picturePlateId} name={row.design.name} size="row" />,
+	},
+	{
 		key: "name",
 		header: "Name",
 		sortValue: (row) => row.design.name.toLowerCase(),
@@ -77,7 +84,7 @@ const designColumns = (
 		key: "status",
 		header: "Status",
 		sortValue: (row) => statusRank(row.design),
-		className: "w-24",
+		className: "w-22",
 		cell: (row) => (
 			<span className={cn(row.design.status === "retired" && "text-muted-foreground")}>
 				{statusLabels[row.design.status]}
@@ -90,7 +97,7 @@ const designColumns = (
 		align: "end",
 		firstDirection: "desc",
 		sortValue: (row) => row.plateCount,
-		className: "w-18",
+		className: "w-16",
 		cell: (row) => (row.plateCount === 0 ? muted("0") : row.plateCount),
 	},
 	{
@@ -99,7 +106,7 @@ const designColumns = (
 		align: "end",
 		firstDirection: "desc",
 		sortValue: (row) => row.lastPrintedAt?.getTime(),
-		className: "w-28",
+		className: "w-26",
 		cell: (row) =>
 			row.lastPrintedAt === undefined ? muted("Never") : printedWording(row.lastPrintedAt, now),
 	},
@@ -109,7 +116,7 @@ const designColumns = (
 		align: "end",
 		firstDirection: "desc",
 		sortValue: (row) => row.design.openTaskCount,
-		className: "w-18",
+		className: "w-16",
 		cell: (row) => (row.design.openTaskCount === 0 ? muted("0") : row.design.openTaskCount),
 	},
 	{
@@ -272,7 +279,7 @@ export function DesignsList(props: DesignsListProps) {
 		<div
 			className={cn(
 				"grid items-start gap-6",
-				selected !== undefined && "grid-cols-[minmax(0,1fr)_clamp(22rem,36%,32rem)]",
+				selected !== undefined && "grid-cols-[minmax(0,1fr)_clamp(20rem,34%,32rem)]",
 			)}
 		>
 			<div className="flex min-w-0 flex-col gap-3">
