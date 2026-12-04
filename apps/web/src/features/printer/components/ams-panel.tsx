@@ -110,6 +110,7 @@ const useTileViews = () => {
 
 interface TileButtonProps {
 	view: TileView
+	selected: boolean
 	onOpen: () => void
 }
 
@@ -122,7 +123,11 @@ function TileButton(props: TileButtonProps) {
 		<button
 			type="button"
 			aria-label={`${view.tile.title}: ${view.label}`}
-			className="flex min-h-40 w-full min-w-0 flex-col gap-1.5 rounded-lg border bg-card p-2.5 text-left active:bg-muted"
+			aria-expanded={props.selected}
+			className={cn(
+				"flex h-full min-h-40 w-full min-w-0 cursor-pointer flex-col gap-1.5 rounded-lg border bg-card p-2.5 text-left transition-colors hover:border-foreground/40 hover:bg-muted/60 active:bg-muted lg:p-3",
+				props.selected && "border-accent ring-2 ring-accent",
+			)}
 			onClick={props.onOpen}
 		>
 			<span className="flex items-baseline justify-between gap-2">
@@ -169,6 +174,44 @@ function TileButton(props: TileButtonProps) {
 	)
 }
 
+interface TileListProps {
+	label: string
+	views: ReadonlyArray<TileView>
+	open: string | undefined
+	onOpen: (name: string) => void
+}
+
+// Tailwind sees only whole class names, so each count of tiles has its own.
+const growByTiles: Readonly<Record<number, string>> = {
+	1: "lg:flex-[1_1_0%]",
+	2: "lg:flex-[2_1_0%]",
+	3: "lg:flex-[3_1_0%]",
+	4: "lg:flex-[4_1_0%]",
+}
+
+// Two tiles a row on a phone. On a desktop every tile stands in one row as in Studio's Device tab, so each list grows by its number of tiles and all tiles keep one width.
+function TileList(props: TileListProps) {
+	return (
+		<ul
+			aria-label={props.label}
+			className={cn(
+				"grid grid-cols-2 gap-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-none lg:gap-3",
+				growByTiles[props.views.length],
+			)}
+		>
+			{props.views.map((view) => (
+				<li key={view.tile.name} className="min-w-0">
+					<TileButton
+						view={view}
+						selected={props.open === view.tile.name}
+						onOpen={() => props.onOpen(view.tile.name)}
+					/>
+				</li>
+			))}
+		</ul>
+	)
+}
+
 export function AmsPanel() {
 	const { views, status, studio } = useTileViews()
 	const [open, setOpen] = useState<string | undefined>(undefined)
@@ -181,32 +224,24 @@ export function AmsPanel() {
 
 	return (
 		<Panel title="AMS">
-			<ul aria-label="AMS slots" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-				{ams.map((view) => (
-					<li key={view.tile.name} className="min-w-0">
-						<TileButton view={view} onOpen={() => setOpen(view.tile.name)} />
-					</li>
+			<div className="flex flex-col gap-2 lg:flex-row lg:gap-3">
+				<TileList label="AMS slots" views={ams} open={open} onOpen={setOpen} />
+				<TileList label="External holders" views={holders} open={open} onOpen={setOpen} />
+			</div>
+			<div className="grid gap-2 lg:grid-cols-2">
+				{failures.map(({ view, state }) => (
+					<SlotFailure
+						key={view.tile.name}
+						title={view.tile.title}
+						failure={state.failure}
+						onRetry={
+							state.retry && view.tile.studio !== undefined
+								? studio.retryOf({ kind: "slot-set", slot: view.tile.studio })
+								: undefined
+						}
+					/>
 				))}
-			</ul>
-			<ul aria-label="External holders" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-				{holders.map((view) => (
-					<li key={view.tile.name} className="min-w-0">
-						<TileButton view={view} onOpen={() => setOpen(view.tile.name)} />
-					</li>
-				))}
-			</ul>
-			{failures.map(({ view, state }) => (
-				<SlotFailure
-					key={view.tile.name}
-					title={view.tile.title}
-					failure={state.failure}
-					onRetry={
-						state.retry && view.tile.studio !== undefined
-							? studio.retryOf({ kind: "slot-set", slot: view.tile.studio })
-							: undefined
-					}
-				/>
-			))}
+			</div>
 			<AmsHumidity status={status} />
 			{openView !== undefined && (
 				<SlotSheet view={openView} status={status} onClose={() => setOpen(undefined)} />

@@ -9,14 +9,13 @@ import {
 	feedQuestion,
 	pendingFeed,
 } from "@/features/printer/slot-feed-wording"
-import { slotTiles } from "@/features/printer/slot-state"
-import { Sheet } from "@/features/shared/components/sheet"
 import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { useStudio } from "@/features/shared/use-studio"
 import { swatchBackground } from "@/lib/swatch-background"
 import { canRetry, failureText } from "@/models/failure"
 import type { FeedCommandKind, PrinterOrder } from "@/models/printer-command"
+import { slotDisplayName } from "@/models/printer-slot"
 import type { PrinterStatus } from "@/models/printer-status"
 import type { StudioSlot } from "@/models/studio-job"
 import { failureOfError } from "@/services/api/api-failure"
@@ -27,6 +26,7 @@ import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-pri
 import { useLoadSpool } from "@/services/api/printer-slot/use-load-spool"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
 import type { TileView } from "./ams-panel"
+import { SlotPanel } from "./slot-panel"
 import { SlotFailure, StateLine } from "./slot-state-view"
 
 interface SlotSheetProps {
@@ -40,13 +40,18 @@ export function SlotSheet(props: SlotSheetProps) {
 	const studio = useStudio()
 
 	return (
-		<Sheet label={`${view.tile.title}: ${view.label}`}>
+		<SlotPanel label={`${view.tile.title}: ${view.label}`} onClose={props.onClose}>
 			<div className="flex items-start justify-between gap-3">
 				<div className="min-w-0">
 					<h3 className="type-heading">{view.tile.title}</h3>
 					<p className="text-sm break-words text-muted-foreground">{view.label}</p>
 				</div>
-				<Button variant="outline" className="h-12 shrink-0 px-5 text-base" onClick={props.onClose}>
+				<Button
+					variant="outline"
+					autoFocus
+					className="h-12 shrink-0 px-5 text-base lg:h-9 lg:px-3 lg:text-sm"
+					onClick={props.onClose}
+				>
 					Close
 				</Button>
 			</div>
@@ -63,7 +68,7 @@ export function SlotSheet(props: SlotSheetProps) {
 			)}
 			{view.tile.studio !== undefined && <SlotFeed slot={view.tile.studio} status={props.status} />}
 			<SpoolPicker view={view} onPicked={props.onClose} />
-		</Sheet>
+		</SlotPanel>
 	)
 }
 
@@ -93,7 +98,7 @@ export function SlotFeed(props: SlotFeedProps) {
 		<section aria-label="Load and unload" className="flex flex-col gap-2">
 			<Button
 				variant="outline"
-				className="h-14 w-full text-base"
+				className="h-14 w-full text-base lg:h-10 lg:text-sm"
 				disabled={blocked !== undefined || busy}
 				onClick={() => setAsking(kind)}
 			>
@@ -108,12 +113,15 @@ export function SlotFeed(props: SlotFeedProps) {
 				>
 					<p className="text-sm">{feedQuestion(asking, props.slot)}</p>
 					<div className="grid grid-cols-2 gap-2">
-						<Button className="h-14 text-base" onClick={() => setAsking(undefined)}>
+						<Button
+							className="h-14 text-base lg:h-10 lg:text-sm"
+							onClick={() => setAsking(undefined)}
+						>
 							Cancel
 						</Button>
 						<Button
 							variant="outline"
-							className="h-14 text-base"
+							className="h-14 text-base lg:h-10 lg:text-sm"
 							onClick={() => go({ kind: asking, slot: props.slot })}
 						>
 							{feedLabel(asking, props.slot)}
@@ -126,7 +134,11 @@ export function SlotFeed(props: SlotFeedProps) {
 					<p className="font-medium">{failed.error.message}</p>
 					{failed.error.fix !== undefined && <p>{failed.error.fix}</p>}
 					{canRetry(failed.error) && retry !== undefined && blocked === undefined && (
-						<Button variant="outline" className="h-14 w-full text-base" onClick={() => go(retry)}>
+						<Button
+							variant="outline"
+							className="h-14 w-full text-base lg:h-10 lg:text-sm"
+							onClick={() => go(retry)}
+						>
 							Retry
 						</Button>
 					)}
@@ -189,13 +201,13 @@ function SpoolPicker(props: SpoolPickerProps) {
 						<li key={spool.id}>
 							<Button
 								variant="outline"
-								className="h-auto min-h-14 w-full justify-start gap-3 py-2 text-left text-base whitespace-normal"
+								className="h-auto min-h-14 w-full cursor-pointer justify-start gap-3 py-2 text-left text-base whitespace-normal lg:min-h-11 lg:py-1.5 lg:text-sm"
 								disabled={spool.id === here || load.isPending}
 								onClick={() => pick(spool.id)}
 							>
 								<span
 									aria-hidden
-									className="size-8 shrink-0 rounded-md border border-foreground/20"
+									className="size-8 shrink-0 rounded-md lg:size-6 border border-foreground/20"
 									style={{
 										background: swatchBackground(filament?.colourHex, filament?.speckleColourHex),
 									}}
@@ -208,7 +220,7 @@ function SpoolPicker(props: SpoolPickerProps) {
 											? " · in this slot"
 											: elsewhere === undefined
 												? ""
-												: ` · in ${slotTiles([]).find((tile) => tile.name === elsewhere)?.title ?? elsewhere}`}
+												: ` · in ${slotDisplayName(elsewhere)}`}
 									</span>
 								</span>
 							</Button>

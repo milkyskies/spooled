@@ -37,10 +37,13 @@ export function DevicePanel() {
 			title="Device"
 			aside={status.updatedAt ? `report ${formatAge(status.updatedAt)}` : "no report yet"}
 		>
-			<PrinterDetails status={status} />
-			{status.state !== "offline" && (
-				<PrinterSettings status={status} disabled={!setUp || busy} send={go} />
-			)}
+			<div className={status.connected ? undefined : "opacity-60"}>
+				<PrinterSettings
+					status={status}
+					disabled={!setUp || busy || status.state === "offline"}
+					send={go}
+				/>
+			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
 			{pending !== undefined && isDeviceOrder(pending.order) && (
 				<p role="status" className="text-sm text-muted-foreground">
@@ -54,7 +57,7 @@ export function DevicePanel() {
 					{failed.error !== undefined && canRetry(failed.error) && (
 						<Button
 							variant="outline"
-							className="h-14 w-full text-base"
+							className="h-14 w-full text-base lg:h-9 lg:w-auto lg:self-start lg:text-sm"
 							onClick={() => go(failed.order)}
 						>
 							Retry
@@ -62,6 +65,7 @@ export function DevicePanel() {
 					)}
 				</div>
 			)}
+			<PrinterDetails status={status} />
 			{send.isError && (
 				<p role="alert" className="text-sm font-medium text-late">
 					{failureText(failureOfError(send.error))}

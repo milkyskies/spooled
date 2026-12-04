@@ -9,7 +9,7 @@ export const Route = createFileRoute("/_layout/printer")({
 
 function PrinterPage() {
 	return (
-		<div className="mx-auto flex w-full max-w-3xl flex-col gap-8">
+		<div className="flex flex-col gap-8 [&_button:enabled]:cursor-pointer">
 			<PanelBoundary>
 				<AmsPanel />
 			</PanelBoundary>

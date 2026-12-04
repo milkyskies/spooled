@@ -1,6 +1,6 @@
 import { canRetry, type Failure } from "@/models/failure"
 import type { Filament } from "@/models/filament"
-import type { PrinterSlot } from "@/models/printer-slot"
+import { type PrinterSlot, slotDisplayName } from "@/models/printer-slot"
 import { type StudioJob, type StudioSlot, studioSlotOf } from "@/models/studio-job"
 
 // One place on the printer the Printer tab draws: an AMS slot or an external holder.
@@ -14,15 +14,13 @@ export interface SlotTile {
 
 const amsAndExternal: ReadonlyArray<string> = ["ams1-1", "ams1-2", "ams1-3", "ams1-4", "external"]
 
-const titleOf = (name: string) => (name === "external2" ? "Ext 2" : (studioSlotOf(name) ?? name))
-
 // A1 to A4 and Ext always, and Ext 2 only once the printer has reported the second holder.
 export const slotTiles = (slots: ReadonlyArray<PrinterSlot>): ReadonlyArray<SlotTile> => {
 	const names = slots.some((slot) => slot.slot === "external2")
 		? [...amsAndExternal, "external2"]
 		: amsAndExternal
 
-	return names.map((name) => ({ name, title: titleOf(name), studio: studioSlotOf(name) }))
+	return names.map((name) => ({ name, title: slotDisplayName(name), studio: studioSlotOf(name) }))
 }
 
 const sameText = (one: string, other: string) => one.toLowerCase() === other.toLowerCase()

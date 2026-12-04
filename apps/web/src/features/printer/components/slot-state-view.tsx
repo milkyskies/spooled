@@ -66,7 +66,11 @@ export function SlotFailure(props: SlotFailureProps) {
 			</p>
 			{props.failure.fix !== undefined && <p>{props.failure.fix}</p>}
 			{props.onRetry !== undefined && (
-				<Button variant="outline" className="mt-1 h-14 w-full text-base" onClick={props.onRetry}>
+				<Button
+					variant="outline"
+					className="mt-1 h-14 w-full text-base lg:h-10 lg:w-auto lg:self-start lg:text-sm"
+					onClick={props.onRetry}
+				>
 					Retry{props.title === undefined ? "" : ` ${props.title}`}
 				</Button>
 			)}
