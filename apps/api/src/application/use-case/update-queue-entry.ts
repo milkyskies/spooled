@@ -2,13 +2,15 @@ import { Effect, Option, Schema, Struct } from "effect"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
 import {
 	type CheckedQueueEntry,
+	PinnedPlace,
 	QueueEntryId,
+	type QueuePin,
 	QueuePriority,
 	QueueStatus,
 	runChecklist,
 } from "../../domain/models/queue-entry"
 import { QueueEntryNotFound } from "../../domain/models/queue-entry-not-found"
-import { CalendarDate } from "../../domain/models/values"
+import { CalendarDate, Moment } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -20,7 +22,10 @@ import type { ReadinessServices } from "./readiness-services"
 
 export const UpdateQueueEntryChanges = Schema.Struct({
 	priority: Schema.optionalKey(
-		QueuePriority.annotate({ description: "Higher prints first among entries due the same day." }),
+		QueuePriority.annotate({
+			description:
+				"Higher wins a tie between runs the planner would place alike. To put a run at a place in the order, pin it.",
+		}),
 	),
 	dueOn: Schema.optionalKey(
 		Schema.OptionFromNullOr(
@@ -49,6 +54,27 @@ export const UpdateQueueEntryChanges = Schema.Struct({
 				"Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it.",
 		}),
 	),
+	pin: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			Schema.Union([
+				Schema.Struct({
+					kind: Schema.Literal("place"),
+					place: PinnedPlace.annotate({
+						description: "The place in the order, counting from 1 behind the run on the printer.",
+					}),
+				}),
+				Schema.Struct({
+					kind: Schema.Literal("startAt"),
+					notBefore: Moment.annotate({
+						description: "The run starts no earlier than this, and only inside the owner's hours.",
+					}),
+				}),
+			]).annotate({
+				description:
+					"Pin the run where the owner dragged it, and the planner arranges every other run around it. Pass null to remove the pin and let spooled plan the run. Omit to keep it. Pin only when the owner says where a run goes.",
+			}),
+		),
+	),
 	plateWashed: Schema.optionalKey(runChecklist.plateWashed),
 	rightPlateOn: Schema.optionalKey(runChecklist.rightPlateOn),
 	levelingOn: Schema.optionalKey(runChecklist.levelingOn),
@@ -60,6 +86,15 @@ export const UpdateQueueEntryInput = Schema.Struct({
 	...UpdateQueueEntryChanges.fields,
 })
 export type UpdateQueueEntryInput = typeof UpdateQueueEntryInput.Type
+
+const pinColumns = (pin: Option.Option<QueuePin>) =>
+	Option.match(pin, {
+		onNone: () => ({ pinnedPlace: Option.none(), pinnedStartAt: Option.none() }),
+		onSome: (pinned) =>
+			pinned.kind === "place"
+				? { pinnedPlace: Option.some(pinned.place), pinnedStartAt: Option.none() }
+				: { pinnedPlace: Option.none(), pinnedStartAt: Option.some(pinned.notBefore) },
+	})
 
 // Runs inside one transaction under the queue lock, so a print job recorded at the same moment cannot be overwritten.
 const storeChanges = (input: UpdateQueueEntryInput) =>
@@ -87,7 +122,8 @@ const storeChanges = (input: UpdateQueueEntryInput) =>
 
 		yield* queue.update(input.id, {
 			...(requeued ? untickedRun : {}),
-			...Struct.omit(input, ["id"]),
+			...Struct.omit(input, ["id", "pin"]),
+			...(input.pin === undefined ? {} : pinColumns(input.pin)),
 			...(reopened ? { printJobId: Option.none() } : {}),
 		})
 	})

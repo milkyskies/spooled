@@ -1,15 +1,16 @@
-import { Effect, Schema } from "effect"
+import { Effect } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { listOwedPrints, OwedPrints } from "../../application/use-case/list-owed-prints"
-import { listQueue } from "../../application/use-case/list-queue"
+import { getQueueDay } from "../../application/use-case/list-queue"
 import { PlanQueueResult, planQueue } from "../../application/use-case/plan-queue"
 import {
 	UpdateQueueEntryInput,
 	updateQueueEntry,
 } from "../../application/use-case/update-queue-entry"
 import { Failure } from "../../domain/models/failure"
-import { CheckedQueueEntry, QueuedEntry } from "../../domain/models/queue-entry"
+import { QueueDay } from "../../domain/models/queue-day"
+import { CheckedQueueEntry } from "../../domain/models/queue-entry"
 import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { FittedRepository } from "../../domain/repositories/fitted-repository"
@@ -22,6 +23,7 @@ import type { PrinterSlotRepository } from "../../domain/repositories/printer-sl
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
 import type { TaskRepository } from "../../domain/repositories/task-repository"
@@ -62,8 +64,8 @@ const UpdateQueueEntryTool = Tool.make("UpdateQueueEntry", {
 
 const ListQueueTool = Tool.make("ListQueue", {
 	description:
-		"Read the queued and printing runs in the order to print them: by due date with undated runs last, then priority, then age. The run on the printer keeps its real start as estimatedStartAt and ends at now plus the minutes the printer reports left. The other runs follow it without a break, from its end, or from now when nothing prints. A print started in Studio or on the printer holds the queue the same way, until the end the printer reports. fromLastReport is true when the print is paused or the printer is not reporting, so the times rest on its last report. late is true when estimatedFinishAt falls after the due day in Japan. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. filamentWarnings lists the filaments of a queued run that have no limits, or have no passed current test on what is fitted. readiness says whether the run's plate is ready to print now, with the reason for each check that does not pass, and is null for a run without a plate. readyToStart is true when plateWashed, rightPlateOn and levelingOn are ticked, and the plate is ready or printAnyway is set. A run without a plate needs only the three ticks. Nothing here stops a print started in Bambu Studio or on the printer, so tell the owner what does not pass.",
-	success: Schema.Struct({ entries: Schema.Array(QueuedEntry) }),
+		"Read the queued and printing runs in the order they print, as spooled plans them. The run on the printer comes first, keeps its real start as estimatedStartAt and ends at now plus the minutes the printer reports left. A print started in Studio or on the printer holds the queue the same way, until the end the printer reports. The owner clears every plate and starts every run by hand, so the planner starts a queued run only inside the owner's hours (hoursStart to hoursEnd, Japan time) and plateGapMinutes after the run before it ends. A run may print and finish outside the hours. The planner orders the runs itself: due dates first, so no run finishes after its due date when some order avoids it, then the longest run that keeps every due date takes the last start before the hours end, and shorter runs go in the day. A run the owner pinned keeps its pin: pinnedPlace holds it at that place behind the run on the printer, and pinnedStartAt holds its start at or after that time. idle lists time inside the hours when the printer waits for a pinned run. fromLastReport is true when the print is paused or the printer is not reporting, so the times rest on its last report. late is true when estimatedFinishAt falls after the due day in Japan, and orderNumber names the order. minutesUnknown marks a run with no minutes, which adds nothing to the estimates. setupChanges lists the nozzles and the build plate to change before a queued run, because what is on the printer differs from what its plate was sliced for. filamentWarnings lists the filaments of a queued run that have no limits, or have no passed current test on what is fitted. readiness says whether the run's plate is ready to print now, with the reason for each check that does not pass, and is null for a run without a plate. readyToStart is true when plateWashed, rightPlateOn and levelingOn are ticked, and the plate is ready or printAnyway is set. A run without a plate needs only the three ticks. Nothing here stops a print started in Bambu Studio or on the printer, so tell the owner what does not pass.",
+	success: QueueDay,
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
@@ -96,6 +98,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 			| PrinterMonitor
 			| RunningPrintRepository
 			| PrintReportRepository
+			| SettingRepository
 		>()
 
 		return {
@@ -103,11 +106,7 @@ export const QueueToolHandlersLive = QueueToolkit.toLayer(
 			PlanQueue: () => planQueue().pipe(answerTool(services)),
 			AddQueueEntry: (input) => addQueueEntry(input).pipe(answerTool(services)),
 			UpdateQueueEntry: (input) => updateQueueEntry(input).pipe(answerTool(services)),
-			ListQueue: () =>
-				listQueue().pipe(
-					Effect.map((entries) => ({ entries })),
-					answerTool(services),
-				),
+			ListQueue: () => getQueueDay().pipe(answerTool(services)),
 		}
 	}),
 )

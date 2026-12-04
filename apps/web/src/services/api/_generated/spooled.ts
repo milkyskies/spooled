@@ -1392,6 +1392,8 @@ export interface CheckedQueueEntry {
   printJobId: string | null;
   /** True when the owner said to print the run although its plate is not ready. */
   printAnyway: boolean;
+  pinnedPlace: number | null;
+  pinnedStartAt: string | null;
   /** The build plate has been washed. */
   plateWashed: boolean;
   /** The build plate the plate was sliced for is on the printer. */
@@ -1484,6 +1486,14 @@ export const QueuedEntryReadinessChecksItemState = {
   pass: 'pass',
   fail: 'fail',
   unknown: 'unknown',
+} as const;
+
+export type QueuedEntryFilamentWarningsItemUntestedOnItemPosition = typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition[keyof typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition];
+
+
+export const QueuedEntryFilamentWarningsItemUntestedOnItemPosition = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
 } as const;
 
 export type QueuedEntryReadinessChecksItem = {
@@ -1602,14 +1612,6 @@ export type QueuedEntrySetupChangesItem = {
   neededBedType: 'Cool Plate' | 'Engineering Plate' | 'High Temp Plate' | 'Textured PEI Plate' | 'Supertack Plate' | '3D Effect Plate';
 };
 
-export type QueuedEntryFilamentWarningsItemUntestedOnItemPosition = typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition[keyof typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition];
-
-
-export const QueuedEntryFilamentWarningsItemUntestedOnItemPosition = {
-  'left-nozzle': 'left-nozzle',
-  'right-nozzle': 'right-nozzle',
-} as const;
-
 export type QueuedEntryFilamentWarningsItemUntestedOnItem = {
   position: QueuedEntryFilamentWarningsItemUntestedOnItemPosition;
   /**
@@ -1673,6 +1675,8 @@ export interface QueuedEntry {
   printJobId: string | null;
   /** True when the owner said to print the run although its plate is not ready. */
   printAnyway: boolean;
+  pinnedPlace: number | null;
+  pinnedStartAt: string | null;
   /** The build plate has been washed. */
   plateWashed: boolean;
   /** The build plate the plate was sliced for is on the printer. */
@@ -1697,12 +1701,35 @@ export interface QueuedEntry {
   estimatedFinishAt: string;
   /** True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again. */
   fromLastReport: boolean;
+  /** True when estimatedFinishAt falls after the due day in Japan, because no order of the queue inside the owner's hours finishes the run in time, or because a pin holds it back. */
   late: boolean;
+  orderNumber: string | null;
   minutesUnknown: boolean;
   /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known. */
   setupChanges: QueuedEntrySetupChangesItem[];
   /** The filaments of the plate that have no limits, or are not tested on what is fitted. An unknown or contradicted nozzle or build plate gives no test warning. The temperatures and tested checks of readiness cover the same filaments. */
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
+}
+
+export interface IdleTimeEncoded {
+  startAt: string;
+  endAt: string;
+}
+
+export interface QueueDayEncoded {
+  /** The run on the printer first, then the queued runs in the order they print. */
+  entries: QueuedEntry[];
+  /** Time inside the owner's hours when the printer waits although it could print, because a run is pinned to a later start. */
+  idle: IdleTimeEncoded[];
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  hoursStart: string;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  hoursEnd: string;
+  /**
+     * @minimum 0
+     * @maximum 240
+     */
+  plateGapMinutes: number;
 }
 
 /**
@@ -3458,6 +3485,15 @@ export interface SettingsEncoded {
      * @maximum 1000
      */
   electricityYenPerKwh: number;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  hoursStart: string;
+  /** @pattern ^([01]\d|2[0-3]):[0-5]\d$ */
+  hoursEnd: string;
+  /**
+     * @minimum 0
+     * @maximum 240
+     */
+  plateGapMinutes: number;
 }
 
 export type PrintJobEditEncodedChangesItem = {
@@ -6149,6 +6185,22 @@ export type SettingsUpdateSettingsBody = {
      * @maximum 1000
      */
   electricityYenPerKwh?: number;
+  /**
+     * When the owner's hours begin, in Japan time, such as 10:30. The queue starts runs only inside the owner's hours, because the owner clears every plate and starts every run by hand.
+     * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+     */
+  hoursStart?: string;
+  /**
+     * When the owner's hours end, in Japan time, such as 23:30. A run may still start at this minute and print through the night. An end equal to the start means any hour.
+     * @pattern ^([01]\d|2[0-3]):[0-5]\d$
+     */
+  hoursEnd?: string;
+  /**
+     * Minutes the owner needs to clear the plate between two runs, such as 15.
+     * @minimum 0
+     * @maximum 240
+     */
+  plateGapMinutes?: number;
 };
 
 /**
@@ -7495,9 +7547,26 @@ export const QueueUpdateQueueEntryBodyStatus = {
   cancelled: 'cancelled',
 } as const;
 
+export type QueueUpdateQueueEntryBodyPin = {
+  kind: 'place';
+  /**
+     * The place in the order, counting from 1 behind the run on the printer.
+     * @minimum 1
+     * @maximum 10000
+     */
+  place: number;
+} | {
+  kind: 'startAt';
+  /**
+     * A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.
+     * @pattern ^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?(Z|[+-]\d{2}:\d{2})$
+     */
+  notBefore: string;
+} | null;
+
 export type QueueUpdateQueueEntryBody = {
   /**
-     * Higher prints first among entries due the same day.
+     * Higher wins a tie between runs the planner would place alike. To put a run at a place in the order, pin it.
      * @minimum -2147483648
      * @maximum 2147483647
      */
@@ -7508,6 +7577,7 @@ export type QueueUpdateQueueEntryBody = {
   notes?: string | null;
   /** Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it. */
   printAnyway?: boolean;
+  pin?: QueueUpdateQueueEntryBodyPin;
   /** The build plate has been washed. */
   plateWashed?: boolean;
   /** The build plate the plate was sliced for is on the printer. */
@@ -10608,6 +10678,27 @@ export const queueAddQueueEntry = async (queueAddQueueEntryBody: QueueAddQueueEn
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(queueAddQueueEntryBody)
+  }
+);}
+
+
+
+export const getQueueGetQueueDayUrl = () => {
+
+
+
+
+  return `/api/queue/day`
+}
+
+export const queueGetQueueDay = async ( options?: Parameters<typeof apiFetch>[1]): Promise<QueueDayEncoded> => {
+
+  return apiFetch<QueueDayEncoded>(getQueueGetQueueDayUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
   }
 );}
 

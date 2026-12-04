@@ -1,43 +1,51 @@
-import type { QueueEntry } from "@/models/queue-entry"
-import type { PriorityChange } from "@/services/api/queue/use-reorder-queue"
+import { japanDay } from "@/lib/format"
+import type { QueueEntry, QueuePin } from "@/models/queue-entry"
 
 export interface QueueDay {
-	readonly dueOn: string | undefined
+	// The day in Japan on which the runs are planned to start.
+	readonly startsOn: string
 	readonly entries: ReadonlyArray<QueueEntry>
 }
 
-// The API orders the queue by due date before priority, so a drag can only reorder entries that share a due date.
-export const groupByDueDay = (entries: ReadonlyArray<QueueEntry>): ReadonlyArray<QueueDay> =>
+// The API lists the queue in the order it prints, so a new day starts where the planned start crosses midnight in Japan.
+export const groupByStartDay = (entries: ReadonlyArray<QueueEntry>): ReadonlyArray<QueueDay> =>
 	entries.reduce<Array<QueueDay>>((days, entry) => {
+		const startsOn = japanDay(entry.estimatedStartAt)
 		const last = days.at(-1)
 
-		if (last && last.dueOn === entry.dueOn) {
-			days[days.length - 1] = { dueOn: last.dueOn, entries: [...last.entries, entry] }
+		if (last && last.startsOn === startsOn) {
+			days[days.length - 1] = { startsOn, entries: [...last.entries, entry] }
 
 			return days
 		}
 
-		days.push({ dueOn: entry.dueOn, entries: [entry] })
+		days.push({ startsOn, entries: [entry] })
 
 		return days
 	}, [])
 
-export const prioritiesAfterMove = (
+export interface PinChange {
+	readonly id: string
+	readonly pin: QueuePin
+}
+
+// A drag pins the run to its new place in the whole queue. Places count from 1 behind the run on the printer, which is why the waiting runs of the earlier days are passed in.
+export const pinAfterMove = (
 	entries: ReadonlyArray<QueueEntry>,
+	waitingBefore: number,
 	fromIndex: number,
 	toIndex: number,
-): ReadonlyArray<PriorityChange> => {
+): PinChange | undefined => {
 	const moved = entries[fromIndex]
 
-	if (!moved || fromIndex === toIndex) return []
+	if (!moved || fromIndex === toIndex) return undefined
 
-	const reordered = entries.filter((_, index) => index !== fromIndex)
-	reordered.splice(toIndex, 0, moved)
+	const ahead = entries
+		.filter((_, index) => index !== fromIndex)
+		.slice(0, toIndex)
+		.filter((entry) => entry.status !== "printing").length
 
-	return reordered
-		.map((entry, index) => ({ entry, priority: reordered.length - 1 - index }))
-		.filter((item) => item.entry.priority !== item.priority)
-		.map((item) => ({ id: item.entry.id, priority: item.priority }))
+	return { id: moved.id, pin: { kind: "place", place: waitingBefore + ahead + 1 } }
 }
 
 // The plate on the printer can sort after the plates that follow it, so the queue clears when the last finish falls, not at the last entry.

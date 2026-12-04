@@ -2,18 +2,25 @@ import { useSuspenseQuery } from "@tanstack/react-query"
 import { Panel } from "@/features/shared/components/panel"
 import { formatClock, formatMinutes } from "@/lib/format"
 import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
-import { groupByDueDay, queueClearsAt } from "../queue-days"
+import { groupByStartDay, queueClearsAt } from "../queue-days"
 import { QueueDayGroup } from "./queue-day-group"
 
 export function QueueBoard() {
 	const { data: entries } = useSuspenseQuery(getQueueQueryOptions())
-	const days = groupByDueDay(entries)
+	const days = groupByStartDay(entries)
 	const totalMinutes = entries.reduce((sum, entry) => sum + (entry.minutes ?? 0), 0)
 	const clearsAt = queueClearsAt(entries)
 	const estimate = entries.some((entry) => entry.fromLastReport) ? " (estimate)" : ""
 
 	const firstNumbers = days.map((_, index) =>
 		days.slice(0, index).reduce((count, day) => count + day.entries.length, 1),
+	)
+	const waitingBefore = days.map(
+		(_, index) =>
+			days
+				.slice(0, index)
+				.flatMap((day) => day.entries)
+				.filter((entry) => entry.status !== "printing").length,
 	)
 
 	return (
@@ -32,9 +39,10 @@ export function QueueBoard() {
 				<div className="flex flex-col gap-6">
 					{days.map((day, index) => (
 						<QueueDayGroup
-							key={day.dueOn ?? "no-date"}
+							key={day.startsOn}
 							day={day}
 							firstNumber={firstNumbers[index] ?? 1}
+							waitingBefore={waitingBefore[index] ?? 0}
 						/>
 					))}
 				</div>

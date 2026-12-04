@@ -127,6 +127,7 @@ import { HeaterName, SpeedLevel, TargetC } from "../../domain/models/printer-set
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
 import { ProductCostBreakdown } from "../../domain/models/product-cost"
+import { QueueDay } from "../../domain/models/queue-day"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { Settings } from "../../domain/models/settings"
@@ -770,6 +771,9 @@ const PlateVersionsGroup = HttpApiGroup.make("plateVersions").add(
 const QueueGroup = HttpApiGroup.make("queue").add(
 	HttpApiEndpoint.get("listQueue", "/queue", {
 		success: Schema.Array(QueuedEntry),
+	}),
+	HttpApiEndpoint.get("getQueueDay", "/queue/day", {
+		success: QueueDay,
 	}),
 	HttpApiEndpoint.get("listOwedPrints", "/queue/owed", {
 		success: OwedPrints,

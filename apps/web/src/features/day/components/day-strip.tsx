@@ -1,23 +1,31 @@
 import { useSuspenseQueries } from "@tanstack/react-query"
 import { format } from "date-fns"
-import { ChevronRight } from "lucide-react"
+import { ChevronRight, Pin } from "lucide-react"
+import { useRef } from "react"
 import {
+	awaySpans,
 	dayWindow,
 	hourTicks,
 	layoutBlocks,
 	layoutPins,
 	layoutPrinted,
+	layoutSpans,
 	type PrintedRun,
 	percentOf,
 	recentlyPrinted,
 } from "@/features/day/day-layout"
 import { useNow } from "@/features/day/use-now"
+import { useStripDrag } from "@/features/day/use-strip-drag"
+import { RunPin } from "@/features/queue/components/run-pin"
+import { lateText, pinText } from "@/features/queue/run-plan-wording"
 import { Panel } from "@/features/shared/components/panel"
+import { problemText } from "@/features/shared/problem-text"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrintJob } from "@/models/print-job"
 import { getPrintJobsQueryOptions } from "@/services/api/print-job/get-print-jobs-query-options"
-import { getQueueQueryOptions } from "@/services/api/queue/get-queue-query-options"
+import { getQueueDayQueryOptions } from "@/services/api/queue/get-queue-day-query-options"
+import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
 
 const pinLabelPlacement = (leftPercent: number) => {
 	if (leftPercent < 8) return "left-0"
@@ -49,14 +57,23 @@ const outcomeWords: Record<PrintedRun["outcome"], string> = {
 
 export function DayStrip() {
 	const [queue, jobs] = useSuspenseQueries({
-		queries: [getQueueQueryOptions(), getPrintJobsQueryOptions()],
+		queries: [getQueueDayQueryOptions(), getPrintJobsQueryOptions()],
 	})
-	const entries = queue.data
+	const { entries, idle, hoursStart, hoursEnd } = queue.data
 	const now = useNow(60_000)
+	const track = useRef<HTMLDivElement>(null)
+	const pin = usePinQueueEntry()
 
 	const printed = recentlyPrinted(printedRuns(jobs.data), now)
 	const span = dayWindow(now, entries, printed)
+	const { drag, handlers } = useStripDrag({
+		track,
+		window: span,
+		onDrop: (id, notBefore) => pin.mutate({ id, pin: { kind: "startAt", notBefore } }),
+	})
 	const blocks = layoutBlocks(entries, span, now)
+	const away = layoutSpans(awaySpans(span, hoursStart, hoursEnd), span)
+	const idleBlocks = layoutSpans(idle, span)
 	const printedBlocks = layoutPrinted(printed, span)
 	const pins = layoutPins(entries, span)
 	const ticks = hourTicks(span, 3)
@@ -101,7 +118,31 @@ export function DayStrip() {
 						)
 					})}
 
-					<div className="relative h-24 rounded-md bg-muted">
+					<div ref={track} className="relative h-24 rounded-md bg-muted">
+						{away.map((block) => (
+							<div
+								key={block.span.startAt.toISOString()}
+								className="@container absolute inset-y-0 flex items-end justify-end overflow-hidden bg-foreground/10 px-1.5 pb-0.5 bg-[repeating-linear-gradient(135deg,transparent_0_6px,var(--color-background)_6px_7px)]"
+								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
+								title={`You're away, ${formatClock(block.span.startAt, now)} – ${formatClock(block.span.endAt, now)}`}
+							>
+								<span className="truncate text-xs text-muted-foreground @max-[4.5rem]:hidden">
+									you're away
+								</span>
+							</div>
+						))}
+						{idleBlocks.map((block) => (
+							<div
+								key={block.span.startAt.toISOString()}
+								className="@container absolute top-2 bottom-2 flex items-center overflow-hidden rounded-sm border border-dashed border-input px-1.5"
+								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
+								title={`Idle ${formatClock(block.span.startAt, now)} – ${formatClock(block.span.endAt, now)}, waiting for a pinned run`}
+							>
+								<span className="truncate text-xs text-muted-foreground @max-[3rem]:hidden">
+									idle
+								</span>
+							</div>
+						))}
 						{printedBlocks.map((block) => (
 							<div
 								key={block.run.id}
@@ -120,30 +161,42 @@ export function DayStrip() {
 								</span>
 							</div>
 						))}
-						{blocks.map((block) => (
-							<div
-								key={block.entry.id}
-								className={cn(
-									"@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-2 px-2",
-									block.entry.late
-										? "border-background bg-late text-background"
-										: "border-input bg-background",
-								)}
-								style={{ left: `${block.leftPercent}%`, width: `${block.widthPercent}%` }}
-								title={`${block.number}. ${block.entry.title}, finish ${formatClock(block.entry.estimatedFinishAt, now)}`}
-							>
-								{block.donePercent > 0 ? (
-									<div
-										className="absolute inset-y-0 left-0 bg-input"
-										style={{ width: `${block.donePercent}%` }}
-									/>
-								) : null}
-								<span className="relative type-title">{block.number}</span>
-								<span className="relative truncate text-xs @max-[6rem]:hidden">
-									{block.entry.title}
-								</span>
-							</div>
-						))}
+						{blocks.map((block) => {
+							const printing = block.entry.status === "printing"
+							const dragged = drag?.id === block.entry.id
+							const left = dragged ? percentOf(span, drag.startAt) : block.leftPercent
+
+							return (
+								<div
+									key={block.entry.id}
+									{...(printing ? {} : handlers(block.entry.id, block.startsAt))}
+									className={cn(
+										"@container absolute top-2 bottom-2 flex min-w-0 flex-col justify-center overflow-hidden border-l-2 px-2 select-none",
+										block.entry.late
+											? "border-background bg-late text-background"
+											: "border-input bg-background",
+										!printing && "cursor-grab active:cursor-grabbing",
+										dragged && "z-10 ring-2 ring-ring",
+									)}
+									style={{ left: `${left}%`, width: `${block.widthPercent}%` }}
+									title={`${block.number}. ${block.entry.title}, ${formatClock(block.startsAt, now)} – ${formatClock(block.entry.estimatedFinishAt, now)}${block.entry.pin ? `. ${pinText(block.entry.pin, now)}` : ""}${block.entry.late ? `. ${lateText(block.entry)}` : ""}`}
+								>
+									{block.donePercent > 0 ? (
+										<div
+											className="absolute inset-y-0 left-0 bg-input"
+											style={{ width: `${block.donePercent}%` }}
+										/>
+									) : null}
+									<span className="relative flex items-center gap-1">
+										<span className="type-title">{block.number}</span>
+										{block.entry.pin && <Pin aria-hidden className="size-3.5 shrink-0" />}
+									</span>
+									<span className="relative truncate text-xs @max-[6rem]:hidden">
+										{dragged ? `start ${formatClock(drag.startAt, now)}` : block.entry.title}
+									</span>
+								</div>
+							)
+						})}
 					</div>
 
 					{pins.map((pin) => (
@@ -177,6 +230,18 @@ export function DayStrip() {
 				</div>
 			</div>
 
+			{blocks.some((block) => block.entry.status !== "printing") && (
+				<p className="text-xs text-muted-foreground">
+					Drag a run to pin its start. On a phone, hold it first. Runs start only in your hours.
+				</p>
+			)}
+
+			{pin.isError && (
+				<p role="alert" className="text-sm font-medium text-late">
+					{problemText("The run did not move", pin.error)}
+				</p>
+			)}
+
 			{fromLastReport ? (
 				<p className="text-sm text-muted-foreground">
 					The printer is paused or not reporting, so these times are estimates from its last report.
@@ -196,7 +261,10 @@ export function DayStrip() {
 					</summary>
 					<ol className="flex flex-col divide-y">
 						{blocks.map((block) => (
-							<li key={block.entry.id} className="flex items-baseline gap-3 py-2 text-sm">
+							<li
+								key={block.entry.id}
+								className="flex flex-wrap items-baseline gap-x-3 py-2 text-sm"
+							>
 								<span className="w-6 shrink-0 type-heading">{block.number}</span>
 								<span className="min-w-0 flex-1 truncate font-medium">{block.entry.title}</span>
 								<span className="hidden shrink-0 text-muted-foreground sm:inline">
@@ -212,7 +280,13 @@ export function DayStrip() {
 								>
 									{formatClock(block.startsAt, now)} –{" "}
 									{formatClock(block.entry.estimatedFinishAt, now)}
+									{block.entry.late && ` · ${lateText(block.entry)}`}
 								</span>
+								{block.entry.pin && (
+									<div className="basis-full pt-1 pl-9">
+										<RunPin entry={block.entry} />
+									</div>
+								)}
 							</li>
 						))}
 					</ol>

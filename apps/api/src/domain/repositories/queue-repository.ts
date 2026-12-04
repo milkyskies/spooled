@@ -34,6 +34,8 @@ export type QueueEntryPatch = Partial<
 		| "printJobId"
 		| "notes"
 		| "printAnyway"
+		| "pinnedPlace"
+		| "pinnedStartAt"
 		| "plateWashed"
 		| "rightPlateOn"
 		| "levelingOn"

@@ -30,14 +30,14 @@ const GetDesignCostsTool = Tool.make("GetDesignCosts", {
 
 const GetSettingsTool = Tool.make("GetSettings", {
 	description:
-		"Read the settings used to price electricity: printerWatts and electricityYenPerKwh. A setting that was never changed shows its default.",
+		"Read the settings: printerWatts and electricityYenPerKwh, which price electricity, and the owner's hours (hoursStart and hoursEnd, in Japan time) and plateGapMinutes, which plan the queue. A setting that was never changed shows its default.",
 	success: Settings,
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
 const UpdateSettingsTool = Tool.make("UpdateSettings", {
 	description:
-		"Change the settings used to price electricity. Only the fields you pass change. Costs are worked out when read, so a change also reprices every job already recorded.",
+		"Change the settings. Only the fields you pass change. printerWatts and electricityYenPerKwh price electricity, and costs are worked out when read, so a change also reprices every job already recorded. hoursStart, hoursEnd and plateGapMinutes are the owner's hours and the minutes to clear a plate, and the queue plans every start inside those hours. Change them only when the owner says so.",
 	parameters: UpdateSettingsInput,
 	success: Settings,
 	failure: Failure,

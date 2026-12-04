@@ -10190,6 +10190,22 @@
 										"maximum": 1000,
 										"multipleOf": 0.01,
 										"description": "The price of one kilowatt hour of electricity in yen, such as 31."
+									},
+									"hoursStart": {
+										"type": "string",
+										"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+										"description": "When the owner's hours begin, in Japan time, such as 10:30. The queue starts runs only inside the owner's hours, because the owner clears every plate and starts every run by hand."
+									},
+									"hoursEnd": {
+										"type": "string",
+										"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$",
+										"description": "When the owner's hours end, in Japan time, such as 23:30. A run may still start at this minute and print through the night. An end equal to the start means any hour."
+									},
+									"plateGapMinutes": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 240,
+										"description": "Minutes the owner needs to clear the plate between two runs, such as 15."
 									}
 								},
 								"additionalProperties": false
@@ -21828,6 +21844,128 @@
 				}
 			}
 		},
+		"/api/queue/day": {
+			"get": {
+				"tags": [
+					"queue"
+				],
+				"operationId": "queue.getQueueDay",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "QueueDay",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/QueueDayEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/queue/owed": {
 			"get": {
 				"tags": [
@@ -22337,7 +22475,7 @@
 										"type": "integer",
 										"minimum": -2147483648,
 										"maximum": 2147483647,
-										"description": "Higher prints first among entries due the same day."
+										"description": "Higher wins a tie between runs the planner would place alike. To put a run at a place in the order, pin it."
 									},
 									"dueOn": {
 										"anyOf": [
@@ -22376,6 +22514,62 @@
 									"printAnyway": {
 										"type": "boolean",
 										"description": "Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it."
+									},
+									"pin": {
+										"anyOf": [
+											{
+												"anyOf": [
+													{
+														"type": "object",
+														"properties": {
+															"kind": {
+																"type": "string",
+																"enum": [
+																	"place"
+																]
+															},
+															"place": {
+																"type": "integer",
+																"minimum": 1,
+																"maximum": 10000,
+																"description": "The place in the order, counting from 1 behind the run on the printer."
+															}
+														},
+														"required": [
+															"kind",
+															"place"
+														],
+														"additionalProperties": false
+													},
+													{
+														"type": "object",
+														"properties": {
+															"kind": {
+																"type": "string",
+																"enum": [
+																	"startAt"
+																]
+															},
+															"notBefore": {
+																"type": "string",
+																"description": "A moment with its timezone offset, such as 2026-11-29T14:30:00+09:00.",
+																"pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(Z|[+-]\\d{2}:\\d{2})$",
+																"format": "date-time"
+															}
+														},
+														"required": [
+															"kind",
+															"notBefore"
+														],
+														"additionalProperties": false
+													}
+												],
+												"description": "Pin the run where the owner dragged it, and the planner arranges every other run around it. Pass null to remove the pin and let spooled plan the run. Omit to keep it. Pin only when the owner says where a run goes."
+											},
+											{
+												"type": "null"
+											}
+										]
 									},
 									"plateWashed": {
 										"type": "boolean",
@@ -31661,6 +31855,28 @@
 						"type": "boolean",
 						"description": "True when the owner said to print the run although its plate is not ready."
 					},
+					"pinnedPlace": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"pinnedStartAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"plateWashed": {
 						"type": "boolean",
 						"description": "The build plate has been washed."
@@ -32020,6 +32236,8 @@
 					"status",
 					"printJobId",
 					"printAnyway",
+					"pinnedPlace",
+					"pinnedStartAt",
 					"plateWashed",
 					"rightPlateOn",
 					"levelingOn",
@@ -32034,6 +32252,62 @@
 					"readiness",
 					"readyToStart",
 					"slotLines"
+				],
+				"additionalProperties": false
+			},
+			"QueueDayEncoded": {
+				"type": "object",
+				"properties": {
+					"entries": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/QueuedEntry"
+						},
+						"description": "The run on the printer first, then the queued runs in the order they print."
+					},
+					"idle": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/IdleTimeEncoded"
+						},
+						"description": "Time inside the owner's hours when the printer waits although it could print, because a run is pinned to a later start."
+					},
+					"hoursStart": {
+						"type": "string",
+						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+					},
+					"hoursEnd": {
+						"type": "string",
+						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+					},
+					"plateGapMinutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 240
+					}
+				},
+				"required": [
+					"entries",
+					"idle",
+					"hoursStart",
+					"hoursEnd",
+					"plateGapMinutes"
+				],
+				"additionalProperties": false
+			},
+			"IdleTimeEncoded": {
+				"type": "object",
+				"properties": {
+					"startAt": {
+						"type": "string"
+					},
+					"endAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"startAt",
+					"endAt"
 				],
 				"additionalProperties": false
 			},
@@ -32145,6 +32419,28 @@
 					"printAnyway": {
 						"type": "boolean",
 						"description": "True when the owner said to print the run although its plate is not ready."
+					},
+					"pinnedPlace": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": 1,
+								"maximum": 10000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"pinnedStartAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"plateWashed": {
 						"type": "boolean",
@@ -32503,7 +32799,21 @@
 						"description": "True when the print on the printer is paused or the printer is not reporting, so the times rest on its last report and move once it runs again."
 					},
 					"late": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "True when estimatedFinishAt falls after the due day in Japan, because no order of the queue inside the owner's hours finishes the run in time, or because a pin holds it back."
+					},
+					"orderNumber": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"minutesUnknown": {
 						"type": "boolean"
@@ -32685,6 +32995,8 @@
 					"status",
 					"printJobId",
 					"printAnyway",
+					"pinnedPlace",
+					"pinnedStartAt",
 					"plateWashed",
 					"rightPlateOn",
 					"levelingOn",
@@ -32703,6 +33015,7 @@
 					"estimatedFinishAt",
 					"fromLastReport",
 					"late",
+					"orderNumber",
 					"minutesUnknown",
 					"setupChanges",
 					"filamentWarnings"
@@ -36621,11 +36934,27 @@
 						"minimum": 0,
 						"maximum": 1000,
 						"multipleOf": 0.01
+					},
+					"hoursStart": {
+						"type": "string",
+						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+					},
+					"hoursEnd": {
+						"type": "string",
+						"pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+					},
+					"plateGapMinutes": {
+						"type": "integer",
+						"minimum": 0,
+						"maximum": 240
 					}
 				},
 				"required": [
 					"printerWatts",
-					"electricityYenPerKwh"
+					"electricityYenPerKwh",
+					"hoursStart",
+					"hoursEnd",
+					"plateGapMinutes"
 				],
 				"additionalProperties": false
 			},

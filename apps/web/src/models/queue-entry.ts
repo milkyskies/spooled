@@ -7,6 +7,18 @@ export type QueuePurpose = "stock" | "personal" | "test" | "gift"
 
 export type QueueStatus = "queued" | "printing" | "done" | "cancelled"
 
+// The owner's drag of a run, which the planner keeps. A place counts from 1 behind the run on the printer.
+export type QueuePin =
+	| { readonly kind: "place"; readonly place: number }
+	| { readonly kind: "startAt"; readonly notBefore: Date }
+
+const pinOf = (dto: QueuedEntry): QueuePin | undefined => {
+	if (dto.pinnedStartAt) return { kind: "startAt", notBefore: new Date(dto.pinnedStartAt) }
+	if (dto.pinnedPlace) return { kind: "place", place: dto.pinnedPlace }
+
+	return undefined
+}
+
 export type RunTick = "plateWashed" | "rightPlateOn" | "levelingOn" | "firstLayerWatched"
 
 // What the owner changes on one run. A field left out keeps its value.
@@ -48,6 +60,9 @@ export class QueueEntry extends Data.Class<{
 	// True while the print on the printer is paused or the printer is not reporting, so the times rest on its last report.
 	readonly fromLastReport: boolean
 	readonly late: boolean
+	// The marketplace's number of the order the run is for.
+	readonly orderNumber: string | undefined
+	readonly pin: QueuePin | undefined
 	// Undefined for a run without a plate, which has nothing to check.
 	readonly readiness: Readiness | undefined
 	readonly printAnyway: boolean
@@ -78,6 +93,8 @@ export class QueueEntry extends Data.Class<{
 			estimatedFinishAt: new Date(dto.estimatedFinishAt),
 			fromLastReport: dto.fromLastReport,
 			late: dto.late,
+			orderNumber: dto.orderNumber ?? undefined,
+			pin: pinOf(dto),
 			...checkedFields(dto),
 		})
 	}

@@ -1355,6 +1355,8 @@ export const queueEntryTable = pgTable(
 		status: text("status").notNull(),
 		printJobId: uuid("print_job_id").references(() => printJobTable.id, { onDelete: "set null" }),
 		printAnyway: boolean("print_anyway").notNull().default(false),
+		pinnedPlace: integer("pinned_place"),
+		pinnedStartAt: timestamp("pinned_start_at", { withTimezone: true, mode: "date" }),
 		plateWashed: boolean("plate_washed").notNull().default(false),
 		rightPlateOn: boolean("right_plate_on").notNull().default(false),
 		levelingOn: boolean("leveling_on").notNull().default(false),
@@ -1369,6 +1371,11 @@ export const queueEntryTable = pgTable(
 			"queue_entry_subject_check",
 			sql`${table.plateId} is not null or ${table.label} is not null`,
 		),
+		check(
+			"queue_entry_one_pin_check",
+			sql`${table.pinnedPlace} is null or ${table.pinnedStartAt} is null`,
+		),
+		check("queue_entry_pinned_place_check", sql`${table.pinnedPlace} >= 1`),
 	],
 )
 

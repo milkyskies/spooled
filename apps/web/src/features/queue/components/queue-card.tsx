@@ -8,6 +8,8 @@ import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { lateText } from "../run-plan-wording"
+import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
 import { RunStart } from "./run-start"
 import { RunTicks } from "./run-ticks"
@@ -62,7 +64,7 @@ export function QueueCard(props: QueueCardProps) {
 			<div className="flex items-start justify-between gap-2 px-3 pt-3">
 				<span className="type-sheet">{props.number}</span>
 				<div className="flex items-center gap-2">
-					{entry.late && <span className="text-sm font-medium text-late">Late</span>}
+					{entry.late && <span className="text-sm font-medium text-late">{lateText(entry)}</span>}
 					{printing && <span className="text-sm font-medium text-live">On the bed</span>}
 					{/* The handle stays mounted while printing because dnd-kit turns a card without one into a disabled button around its ticks. */}
 					<button
@@ -70,7 +72,7 @@ export function QueueCard(props: QueueCardProps) {
 						ref={sortable.handleRef}
 						hidden={printing}
 						className="-mr-2 -mt-1 flex size-11 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing"
-						aria-label={`Drag ${entry.title} to reorder`}
+						aria-label={`Drag ${entry.title} to pin its place`}
 					>
 						<GripVertical className="size-5" />
 					</button>
@@ -87,12 +89,18 @@ export function QueueCard(props: QueueCardProps) {
 			<dl className="px-3">
 				<CardRow label="For" value={entry.orderId ? "order" : entry.purpose} />
 				<CardRow label="Due" value={entry.dueOn ? formatDay(entry.dueOn) : "—"} late={entry.late} />
+				<CardRow label="Start" value={formatClock(entry.estimatedStartAt)} />
 				<CardRow label="Finish" value={formatClock(entry.estimatedFinishAt)} late={entry.late} />
 				<CardRow
 					label="Time"
 					value={entry.minutes === undefined ? "unknown" : formatMinutes(entry.minutes)}
 				/>
 			</dl>
+			{entry.pin && (
+				<div className="px-3 pt-2">
+					<RunPin entry={entry} />
+				</div>
+			)}
 			{entry.notes && <p className="px-3 pt-1 text-xs text-muted-foreground">{entry.notes}</p>}
 			<RunTicks entry={entry} number={props.number} onChange={run.change} />
 			<RunStart entry={entry} />

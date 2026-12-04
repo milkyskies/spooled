@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { ClockTime } from "../models/alert-settings"
 import { HeldValue } from "../models/held-value"
 import { blankReading, PrinterReading, type PrinterState } from "../models/live-printer-status"
 import { PrinterJobId } from "../models/print-job"
@@ -34,6 +35,8 @@ const entry = (suffix: string, plateName: string, minutes: number, status: Queue
 		status,
 		printJobId: Option.none(),
 		printAnyway: false,
+		pinnedPlace: Option.none(),
+		pinnedStartAt: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,
@@ -111,13 +114,22 @@ const plan = (
 		readonly lastPrint?: Option.Option<PrintReport>
 	} = {},
 ) =>
-	estimateQueue(
-		entries.map((each) => checkEntry(each, Option.none())),
+	estimateQueue({
+		entries: entries.map((each) => checkEntry(each, Option.none())),
 		now,
-		runOnPrinter({ reading: printer, lastPrint, entries, running, now }),
-		{ leftDiameterMm: Option.none(), rightDiameterMm: Option.none(), bedType: Option.none() },
-		() => [],
-	).map((each) => ({
+		onPrinter: runOnPrinter({ reading: printer, lastPrint, entries, running, now }),
+		setup: {
+			leftDiameterMm: Option.none(),
+			rightDiameterMm: Option.none(),
+			bedType: Option.none(),
+		},
+		warningsFor: () => [],
+		settings: {
+			hours: { start: ClockTime.make("00:00"), end: ClockTime.make("00:00") },
+			gapMinutes: 0,
+		},
+		orderNumbers: new Map(),
+	}).entries.map((each) => ({
 		plate: Option.getOrThrow(each.plateName),
 		from: each.estimatedStartAt.toISOString(),
 		to: each.estimatedFinishAt.toISOString(),
@@ -142,18 +154,18 @@ describe("the run on the printer", () => {
 		])
 	})
 
-	it("comes first in time even when it sorts after a plate due sooner", () => {
+	it("comes first even when it sorts after a plate due sooner", () => {
 		expect(plan(reading("printing", Option.some(50)), [bellLever, rainCover])).toStrictEqual([
-			{
-				plate: "bell-lever",
-				from: "2026-12-03T15:32:00.000Z",
-				to: "2026-12-03T16:32:00.000Z",
-				fromLastReport: false,
-			},
 			{
 				plate: "rain-cover",
 				from: "2026-12-03T12:32:00.000Z",
 				to: "2026-12-03T15:32:00.000Z",
+				fromLastReport: false,
+			},
+			{
+				plate: "bell-lever",
+				from: "2026-12-03T15:32:00.000Z",
+				to: "2026-12-03T16:32:00.000Z",
 				fromLastReport: false,
 			},
 		])
@@ -270,7 +282,7 @@ describe("the run on the printer", () => {
 		).toBe(now.toISOString())
 	})
 
-	it("starts the queue now when nothing prints", () => {
+	it("starts the queue now when nothing prints, the shorter plate first", () => {
 		const queued = entry("a3", "rain-cover", 169, "queued")
 
 		expect(
@@ -280,14 +292,14 @@ describe("the run on the printer", () => {
 			]),
 		).toStrictEqual([
 			{
-				plate: "rain-cover",
+				plate: "bell-lever",
 				from: "2026-12-03T14:42:00.000Z",
-				to: "2026-12-03T17:31:00.000Z",
+				to: "2026-12-03T15:42:00.000Z",
 				fromLastReport: false,
 			},
 			{
-				plate: "bell-lever",
-				from: "2026-12-03T17:31:00.000Z",
+				plate: "rain-cover",
+				from: "2026-12-03T15:42:00.000Z",
 				to: "2026-12-03T18:31:00.000Z",
 				fromLastReport: false,
 			},

@@ -4,17 +4,31 @@ A queue of prints is a plan for the day, and the plan needs times. When will the
 
 An example from the shop. The hook coupon plate is running and shows "Finishes 16:40". Behind it wait two more runs. The queue shows "Second run finishes 20:15, third run 23:50", and the third run is marked "after the due date" for an order due tomorrow morning. The owner moves a shorter run ahead of the long one, and the times shift at once.
 
-spooled today has a finish estimate for the queue. It adds the minutes of every run ahead, counted from the moment of looking, and compares the last finish with the due date. It ignores how far the running print already is, ignores planned pauses, and ignores the speed mode. It has no start at a set time, and it sends no command. Every command here goes through [sending commands to the printer](printer-commands.md).
+spooled plans the queue around the owner's hours. A queued run starts only inside those hours, after a gap for clearing the plate, and spooled picks the order itself. Each queued run shows its planned start and finish, the same numbers on the day strip and in the queue. It still ignores planned pauses and the speed mode. It has no start at a set time, and it sends no command. Every command here goes through [sending commands to the printer](printer-commands.md).
 
 **The Studio route.** Finish times and planned pauses send nothing: they come from the printer's reports and the stored sliced file. A timed start is the same start as [starting a print](start-print.md), through Bambu Studio by way of the Studio driver: at the set time spooled asks the driver for print-prepare, compares the slots, and asks for print-send. Studio's Send print job dialog has no start time of its own, so spooled holds the time. Developer Mode stays off.
 
-**Status.** proposed, not built, and the estimate is partly built · **Owns.** the finish time of the running print and of each queued run, the start at a set time, and the planned pauses of a file · **Needs.** the printer's reports for the running print. The stored file for planned pauses. The Studio driver on the owner's Mac and the stored file for a timed start · **Size.** medium for the times, large for the timed start
+**Status.** the plate gap, the owner's hours, the planned order and the finish times of queued runs are built. The timed start is not built, and the owner does not want it. Planned pauses and the speed mode are not built · **Owns.** the finish time of the running print and of each queued run, the start at a set time, and the planned pauses of a file · **Needs.** the printer's reports for the running print. The stored file for planned pauses. The Studio driver on the owner's Mac and the stored file for a timed start · **Size.** medium for the times, large for the timed start
 
 ## Decision
 
+Decided by the owner on 2026-12-04. The queue planned runs back to back with no gap, so the day strip showed starts at 02:00. A print can run while the owner sleeps, but only the owner can clear the plate and start the next one. In the owner's words: "I am NOT going to go get stuff at 2am".
+
+1. **The gap.** Runs are planned with a gap between them for clearing the plate. The gap is a setting, 15 minutes to start with. Built.
+2. **The owner's hours.** 10:30 to 23:30, Japan time. A run may only start inside the hours. It may run and finish outside them. A start on 23:30 itself is still inside. Built.
+3. **Automatic order.** spooled orders the queue itself. Due dates come first: no run finishes after its due date when some order would avoid it. Then each night is filled: the last start before 23:30 goes to the longest run that still keeps every due date, and the short runs fall in the daytime. A run that no order inside the hours can finish in time is marked late, with its order named. Built.
+4. **The owner's drags win.** Dragging a run in the queue pins it to that place in the order. Dragging a run on the day strip pins its start to "not before" the time it was dropped on, snapped to 15 minutes. The planner arranges every unpinned run around the pins. A pinned run shows a pin, and "Let spooled plan" removes the pin. A drag on the strip works with a mouse, and with a long press on a phone. Built.
+5. **Settings.** The owner changes the hours and the gap in Settings. An assistant changes them through the UpdateSettings MCP tool. Both live in the settings record. Built.
+6. **The day strip** shades the night outside the owner's hours as "you're away", and shows time inside the hours that the printer waits for a pinned run as an empty "idle" block. Built.
+7. **No timed start.** The owner does not want the printer starting itself, so the timed start below stays a proposal and is not built.
+
+The planner is one pure function in apps/api/src/domain/services/queue-planner.ts. Its tests hold the owner's cases: six 1 h 35 m runs from 17:55 never start between 23:30 and 10:30, a 7 h run takes the last start before 23:30, a run due tomorrow is never pushed late to fill a night, a run pinned on the strip at 14:00 starts at 14:00, and a print that ends at 01:00 makes the next start 10:30.
+
+The proposals below came before the decision.
+
 Proposal: every run in the queue and the running print show a finish time. The running print takes its finish from the printer's own remaining time. A queued run starts counting at the finish of the run before it, plus a gap for clearing the plate. The estimate states the planned pauses it knows of and says when it does not.
 
-Proposal: the gap between two runs is a setting, not a guess. Its first value is 15 minutes, a placeholder the owner replaces with a real figure after clearing a few plates. No such figure has been measured here.
+Proposal: the gap between two runs is a setting, not a guess. Its first value is 15 minutes, a placeholder the owner replaces with a real figure after clearing a few plates. No such figure has been measured here. Built on 2026-12-04.
 
 Proposal: a start at a set time is a separate switch for each run, off by default. The owner chooses a run, and a time, and confirms on the same sheet as [starting a print](start-print.md), with a stronger line: "The printer will heat and move at 22:00 while you may be away." It is the one case where spooled starts a print without a tap at that moment. The tap is the switch, and the sheet says so.
 
@@ -26,7 +40,7 @@ Proposal: planned pauses come from the sliced file. spooled shows them in the fi
 
 **Finish of the running print.** The card shows the printer's remaining minutes added to the time of the report. The printer rescales its estimate when the speed mode changes, and Bambuddy treats a figure worked out from the slicer's numbers as valid only in Standard mode ([speed and temperatures](speed-and-temperatures.md)). When the mode is not Standard, spooled uses only the printer's number and marks it "estimate changes with speed". A paused print has no finish: the card says "Paused at 14:20".
 
-**Finish of queued runs.** Each run's finish is the previous finish plus the gap plus the run's own minutes. The first queued run counts from the running print's finish, and from now when nothing runs. A run's own minutes come from its sliced plate, as today. When the previous run is a repeat after a failure, the sheet counts the repeat, not the failed one.
+**Finish of queued runs.** Built on 2026-12-04, inside the owner's hours. Each run's finish is the previous finish plus the gap plus the run's own minutes, moved to the next opening of the owner's hours when the gap ends outside them. The first queued run counts from the running print's finish, and from now when nothing runs. A run's own minutes come from its sliced plate, as today. When the previous run is a repeat after a failure, the sheet counts the repeat, not the failed one.
 
 **Due dates.** A run whose finish falls after the order's due date is marked late. The wording is the owner's own ("after the due date"), with the order named. The plan that adds runs for missing items belongs to [owed prints](../records/orders-owed-prints.md).
 
@@ -104,7 +118,7 @@ Proposal: planned pauses come from the sliced file. spooled shows them in the fi
 
 ## Open
 
-- Whether a timed start is wanted at all. The owner decides, and this is the one decision that matters most here.
+- Whether a timed start is wanted at all. The owner said no on 2026-12-04, so it stays unbuilt.
 - The value of the plate gap. The owner measures it.
 - The heads-up before a planned pause, five minutes. The owner decides.
 - Whether a timed start may begin before the owner has ticked the plate cleared, if a camera check says the plate is empty. This spec says no.

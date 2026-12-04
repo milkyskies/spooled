@@ -2,8 +2,10 @@ import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { listQueue } from "../../application/use-case/list-queue"
+import { ClockTime } from "../../domain/models/alert-settings"
 import { PrintReport } from "../../domain/models/print-report"
 import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
+import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
@@ -51,6 +53,13 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the stored print report, agains
 			() =>
 				Effect.gen(function* () {
 					yield* emptyDatabase
+
+					// Hours that never close and no plate gap, so the next run starts the moment the print ends, whatever the time of the test.
+					yield* (yield* SettingRepository).save({
+						hoursStart: ClockTime.make("00:00"),
+						hoursEnd: ClockTime.make("00:00"),
+						plateGapMinutes: 0,
+					})
 
 					const reportedAt = new Date()
 

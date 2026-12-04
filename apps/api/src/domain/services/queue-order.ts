@@ -1,9 +1,10 @@
-import { DateTime, Option, Order } from "effect"
+import { Option, Order } from "effect"
 import type { FilamentWarning } from "../models/filament-warning"
-import type { OrderRecord } from "../models/order"
+import type { OrderId, OrderRecord, PlatformOrderId } from "../models/order"
 import { type CheckedQueueEntry, QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
 import { type CurrentSetup, setupChanges } from "./current-setup"
 import { japanDate } from "./japan-date"
+import { type IdleBlock, type OwnerHours, type PlanPin, planQueueTimes } from "./queue-planner"
 import type { RunOnPrinter } from "./run-on-printer"
 import { shipByOf } from "./ship-by"
 
@@ -43,52 +44,79 @@ export const inQueueOrder = (
 	entries: ReadonlyArray<QueueEntryRecord>,
 ): ReadonlyArray<QueueEntryRecord> => entries.toSorted(queueOrder)
 
-const addMinutes = (moment: Date, minutes: number) =>
-	DateTime.toDateUtc(DateTime.add(DateTime.fromDateUnsafe(moment), { minutes }))
+export type QueueTimesSettings = {
+	readonly hours: OwnerHours
+	readonly gapMinutes: number
+}
 
-// Takes entries already in queue order. The run on the printer keeps the times the printer gives it, and the other runs follow it in order without a break, from its end or from now. A print from outside the queue holds the printer the same way.
-export const estimateQueue = (
-	entries: ReadonlyArray<CheckedQueueEntry>,
-	now: Date,
-	onPrinter: Option.Option<RunOnPrinter>,
-	setup: CurrentSetup,
-	warningsFor: (entry: CheckedQueueEntry) => ReadonlyArray<FilamentWarning>,
-): ReadonlyArray<QueuedEntry> => {
+const pinOf = (entry: CheckedQueueEntry): Option.Option<PlanPin> =>
+	Option.orElse(
+		Option.map(entry.pinnedStartAt, (notBefore): PlanPin => ({ kind: "startAt", notBefore })),
+		() => Option.map(entry.pinnedPlace, (place): PlanPin => ({ kind: "place", place })),
+	)
+
+// Takes entries already in queue order, which settles ties. The run on the printer keeps the times the printer gives it, and the planner places the other runs inside the owner's hours after it, or from now. A print from outside the queue holds the printer the same way. The entries come back in the order they print.
+export const estimateQueue = (input: {
+	readonly entries: ReadonlyArray<CheckedQueueEntry>
+	readonly now: Date
+	readonly onPrinter: Option.Option<RunOnPrinter>
+	readonly setup: CurrentSetup
+	readonly warningsFor: (entry: CheckedQueueEntry) => ReadonlyArray<FilamentWarning>
+	readonly settings: QueueTimesSettings
+	readonly orderNumbers: ReadonlyMap<OrderId, PlatformOrderId>
+}): { readonly entries: ReadonlyArray<QueuedEntry>; readonly idle: ReadonlyArray<IdleBlock> } => {
+	const { entries, now, onPrinter, setup, warningsFor, settings, orderNumbers } = input
 	const fromLastReport = Option.exists(onPrinter, ({ live }) => !live)
-	let freeAt = Option.match(onPrinter, {
-		onNone: () => now,
-		onSome: ({ endsAt }) => (endsAt > now ? endsAt : now),
+	const isOnPrinter = (entry: CheckedQueueEntry) =>
+		Option.exists(onPrinter, ({ entryId }) => Option.contains(entryId, entry.id))
+	const plan = planQueueTimes({
+		now,
+		busyUntil: Option.map(onPrinter, ({ endsAt }) => endsAt),
+		runs: entries
+			.filter((entry) => !isOnPrinter(entry))
+			.map((entry) => ({
+				id: entry.id,
+				minutes: Option.getOrElse(entry.minutes, () => 0),
+				dueOn: entry.dueOn,
+				pin: pinOf(entry),
+			})),
+		hours: settings.hours,
+		gapMinutes: settings.gapMinutes,
 	})
-
-	return entries.map((entry) => {
-		const times = Option.match(
-			Option.filter(onPrinter, ({ entryId }) => Option.contains(entryId, entry.id)),
+	const byId = new Map(entries.map((entry) => [entry.id, entry]))
+	const printing = entries.flatMap((entry) =>
+		Option.match(
+			Option.filter(onPrinter, () => isOnPrinter(entry)),
 			{
-				onSome: ({ startedAt, endsAt }) => ({ startAt: startedAt, finishAt: endsAt }),
-				onNone: () => {
-					const startAt = freeAt
-
-					freeAt = addMinutes(
-						startAt,
-						Option.getOrElse(entry.minutes, () => 0),
-					)
-
-					return { startAt, finishAt: freeAt }
-				},
+				onNone: () => [],
+				onSome: ({ startedAt, endsAt }) => [{ entry, startAt: startedAt, finishAt: endsAt }],
 			},
-		)
+		),
+	)
+	const planned = plan.runs.flatMap((times) => {
+		const entry = byId.get(times.id)
 
-		return new QueuedEntry({
-			...entry,
-			estimatedStartAt: times.startAt,
-			estimatedFinishAt: times.finishAt,
-			fromLastReport,
-			// Finishing on the due day is still in time.
-			late: Option.exists(entry.dueOn, (dueOn) => japanDate(times.finishAt) > dueOn),
-			minutesUnknown: Option.isNone(entry.minutes),
-			// A run that has started can no longer be given another setup.
-			setupChanges: entry.status === "queued" ? setupChanges(entry, setup) : [],
-			filamentWarnings: entry.status === "queued" ? warningsFor(entry) : [],
-		})
+		return entry === undefined ? [] : [{ entry, startAt: times.startAt, finishAt: times.finishAt }]
 	})
+
+	const queued = [...printing, ...planned].map(
+		({ entry, startAt, finishAt }) =>
+			new QueuedEntry({
+				...entry,
+				estimatedStartAt: startAt,
+				estimatedFinishAt: finishAt,
+				fromLastReport,
+				// Finishing on the due day is still in time.
+				late: Option.exists(entry.dueOn, (dueOn) => japanDate(finishAt) > dueOn),
+				orderNumber: Option.flatMap(entry.orderId, (id) =>
+					Option.fromUndefinedOr(orderNumbers.get(id)),
+				),
+				minutesUnknown: Option.isNone(entry.minutes),
+				// A run that has started can no longer be given another setup.
+				setupChanges: entry.status === "queued" ? setupChanges(entry, setup) : [],
+				filamentWarnings: entry.status === "queued" ? warningsFor(entry) : [],
+			}),
+	)
+
+	return { entries: queued, idle: plan.idle }
 }

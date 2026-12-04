@@ -1,6 +1,7 @@
 import {
 	addDays,
 	addHours,
+	addMinutes,
 	differenceInHours,
 	differenceInMinutes,
 	max,
@@ -9,6 +10,7 @@ import {
 	startOfHour,
 	subHours,
 } from "date-fns"
+import { japanDay } from "@/lib/format"
 import type { PrintOutcome } from "@/models/print-job"
 import type { QueueEntry } from "@/models/queue-entry"
 
@@ -145,3 +147,64 @@ export const layoutPrinted = (
 
 		return [{ run, leftPercent: left, widthPercent: right - left }]
 	})
+
+export interface TimeSpan {
+	readonly startAt: Date
+	readonly endAt: Date
+}
+
+export interface SpanBlock {
+	readonly span: TimeSpan
+	readonly leftPercent: number
+	readonly widthPercent: number
+}
+
+const japanClockOn = (day: string, clock: string) => new Date(`${day}T${clock}:00+09:00`)
+
+// The night outside the owner's hours, when the owner is away and no run starts. Both hours are HH:mm in Japan time, and an end before the start runs over midnight.
+export const awaySpans = (
+	window: DayWindow,
+	hoursStart: string,
+	hoursEnd: string,
+): ReadonlyArray<TimeSpan> => {
+	if (hoursStart === hoursEnd) return []
+
+	const days = Array.from(
+		{ length: differenceInHours(window.end, window.start) / 24 + 3 },
+		(_, index) => japanDay(addDays(window.start, index - 1)),
+	)
+	const spans = days.map((day, index) => {
+		const awayFrom = japanClockOn(day, hoursEnd)
+		const backOn = hoursStart > hoursEnd ? day : (days[index + 1] ?? day)
+
+		return { startAt: awayFrom, endAt: japanClockOn(backOn, hoursStart) }
+	})
+
+	return spans.flatMap((span) => {
+		const startAt = max([span.startAt, window.start])
+		const endAt = min([span.endAt, window.end])
+
+		return endAt > startAt ? [{ startAt, endAt }] : []
+	})
+}
+
+export const layoutSpans = (
+	spans: ReadonlyArray<TimeSpan>,
+	window: DayWindow,
+): ReadonlyArray<SpanBlock> =>
+	spans.flatMap((span) => {
+		if (span.endAt <= window.start || span.startAt >= window.end) return []
+
+		const left = clamp(percentOf(window, span.startAt))
+		const right = clamp(percentOf(window, span.endAt))
+
+		return [{ span, leftPercent: left, widthPercent: right - left }]
+	})
+
+export const momentAt = (window: DayWindow, percent: number) =>
+	addMinutes(window.start, (differenceInMinutes(window.end, window.start) * percent) / 100)
+
+const quarterMs = 15 * 60_000
+
+export const snapToQuarter = (moment: Date) =>
+	new Date(Math.round(moment.getTime() / quarterMs) * quarterMs)

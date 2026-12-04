@@ -5,7 +5,7 @@ import { FilamentId } from "../models/filament"
 import { type PlateFilament, PlateRecord } from "../models/plate"
 import { PlateId } from "../models/plate-id"
 import { ProductId } from "../models/product"
-import { ElectricityYenPerKwh, PrinterWatts, Settings } from "../models/settings"
+import { defaultSettings, ElectricityYenPerKwh, PrinterWatts, Settings } from "../models/settings"
 import { ListedSpool, SpoolId } from "../models/spool"
 import { CalendarDate, FilamentKey, Grams, PositiveGrams, Sku, Slug, Yen } from "../models/values"
 import { type EstimateBooks, estimatedUnitCost, plateCost, roundEstimate } from "./plate-cost"
@@ -76,6 +76,7 @@ const plate = ({
 const books: EstimateBooks = {
 	spools: [spool("d1", "2026-10-01", 1800), spool("d2", "2026-03-01", 2400)],
 	settings: new Settings({
+		...defaultSettings,
 		printerWatts: PrinterWatts.make(100),
 		electricityYenPerKwh: ElectricityYenPerKwh.make(50),
 	}),

@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest"
 import { exampleQueueEntry } from "@/features/queue/example-queue-entry"
-import { dayWindow, layoutBlocks, layoutPins, layoutPrinted, recentlyPrinted } from "./day-layout"
+import {
+	awaySpans,
+	dayWindow,
+	layoutBlocks,
+	layoutPins,
+	layoutPrinted,
+	recentlyPrinted,
+	snapToQuarter,
+} from "./day-layout"
 
 const now = new Date(2026, 10, 30, 0, 30)
 
@@ -143,5 +151,50 @@ describe("printed runs", () => {
 
 		expect(recentlyPrinted(printed, morning)).toEqual([])
 		expect(dayWindow(morning, [], printed).start).toEqual(new Date(2026, 11, 4, 10, 0))
+	})
+})
+
+describe("awaySpans", () => {
+	it("shades each night from the end of the owner's hours to their start, in Japan time", () => {
+		const window = {
+			start: new Date("2026-12-04T18:00:00+09:00"),
+			end: new Date("2026-12-06T18:00:00+09:00"),
+		}
+
+		expect(awaySpans(window, "10:30", "23:30")).toEqual([
+			{
+				startAt: new Date("2026-12-04T23:30:00+09:00"),
+				endAt: new Date("2026-12-05T10:30:00+09:00"),
+			},
+			{
+				startAt: new Date("2026-12-05T23:30:00+09:00"),
+				endAt: new Date("2026-12-06T10:30:00+09:00"),
+			},
+		])
+	})
+
+	it("cuts a night that began before the window at its start", () => {
+		const window = {
+			start: new Date("2026-12-05T02:00:00+09:00"),
+			end: new Date("2026-12-05T12:00:00+09:00"),
+		}
+
+		expect(awaySpans(window, "10:30", "23:30")).toEqual([
+			{
+				startAt: new Date("2026-12-05T02:00:00+09:00"),
+				endAt: new Date("2026-12-05T10:30:00+09:00"),
+			},
+		])
+	})
+})
+
+describe("snapToQuarter", () => {
+	it("rounds a drop to the nearest 15 minutes", () => {
+		expect(snapToQuarter(new Date("2026-12-04T14:07:00+09:00"))).toEqual(
+			new Date("2026-12-04T14:00:00+09:00"),
+		)
+		expect(snapToQuarter(new Date("2026-12-04T14:08:00+09:00"))).toEqual(
+			new Date("2026-12-04T14:15:00+09:00"),
+		)
 	})
 })
