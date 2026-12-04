@@ -51,6 +51,14 @@ export type HelperRequest =
 	| { readonly op: "frames"; readonly title: string; readonly label: string }
 	| { readonly op: "checkboxes"; readonly title: string }
 	| { readonly op: "toggle"; readonly title: string; readonly position: number }
+	// Opens path[0], the main window's painted menu title, with the pointer, hovers each submenu and clicks the last item. Without click it answers { found } for every path, looked for in one opening, and closes the menu.
+	| {
+			readonly op: "menu"
+			readonly window_id: number
+			readonly path?: ReadonlyArray<string>
+			readonly paths?: ReadonlyArray<ReadonlyArray<string>>
+			readonly click: boolean
+	  }
 
 // One long-running helper process that speaks one JSON request and one JSON answer per line.
 export class DesktopHelper extends Context.Service<

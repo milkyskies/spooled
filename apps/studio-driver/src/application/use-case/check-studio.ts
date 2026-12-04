@@ -83,10 +83,7 @@ export const findControls = (
 
 // Both preset commands start from these menu items, and System Events finds them without opening a menu. A missing permission is not a missing menu, so it fails the check instead.
 const hasPresetMenus = (pid: number) =>
-	AppControls.use((controls) =>
-		Effect.all([controls.hasMenuItem(pid, importMenu), controls.hasMenuItem(pid, managerMenu)]),
-	).pipe(
-		Effect.map(([importFound, managerFound]) => importFound && managerFound),
+	AppControls.use((controls) => controls.hasMenuItems(pid, [importMenu, managerMenu])).pipe(
 		Effect.catchTag("DriverError", (error) =>
 			Effect.logWarning(`Studio's preset menus could not be read: ${error.reason}`).pipe(
 				Effect.as(false),

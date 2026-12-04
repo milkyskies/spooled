@@ -41,6 +41,7 @@ export const dialogWindowId = 31600
 // Studio's own Send print job window, hidden in windows.json until a print opens it.
 export const sendWindowId = 31427
 export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
+export const presetDownloadPath = "/tmp/spooled/spooled.bbsflmt"
 
 export const devicePrintingTree = fixture("device-printing.tree.md").toString("utf8")
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
@@ -241,6 +242,8 @@ export type FakeStudio = {
 	fits: Array<number>
 	// On Linux, a click on a slot's painted box opens Materials Setting.
 	drawnSlotOpensSetting: boolean
+	// What the file panel was given to open: a file name on the Mac, an absolute path on Linux.
+	chosen: Array<string>
 	// The Mac's screen is locked, so posted clicks never reach Studio.
 	screenLocked: boolean
 	tree: string
@@ -365,6 +368,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	mainBounds: Option.none(),
 	fits: [],
 	drawnSlotOpensSetting: false,
+	chosen: [],
 	screenLocked: false,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
@@ -1301,9 +1305,11 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					})
 
 				if (path.join(">") === importMenu.join(">"))
-					studio.panel = Option.some({ folder: "prints", files: ["holder.3mf"] })
+					studio.panel = Option.some(
+						studio.linux ? { folder: "", files: [] } : { folder: "prints", files: ["holder.3mf"] },
+					)
 			}),
-		hasMenuItem: () => Effect.succeed(true),
+		hasMenuItems: () => Effect.succeed(true),
 		checkboxes: () =>
 			Option.match(studio.manager, {
 				onNone: () => Effect.fail(new DriverError({ reason: "no such window" })),
@@ -1344,7 +1350,13 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		openPanel: () => Effect.sync(() => studio.panel),
 		chooseFile: (_pid, fileName) =>
 			Effect.sync(() => {
-				if (!Option.exists(studio.panel, (panel) => panel.files.includes(fileName))) return false
+				studio.chosen.push(fileName)
+
+				const takes = studio.linux
+					? Option.isSome(studio.panel) && fileName === presetDownloadPath
+					: Option.exists(studio.panel, (panel) => panel.files.includes(fileName))
+
+				if (!takes) return false
 
 				studio.panel = Option.none()
 
@@ -1368,7 +1380,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				? Effect.fail(
 						fileUnavailable("The preset file could not be fetched: the link answered 404"),
 					)
-				: Effect.succeed({ path: "/tmp/spooled/spooled.bbsflmt", presets: studio.bundle }),
+				: Effect.succeed({ path: presetDownloadPath, presets: studio.bundle }),
 		placeForPanel: (_path, folderName) =>
 			Effect.sync(() => {
 				if (!studio.panelFolders.includes(folderName)) return Option.none()
@@ -1464,3 +1476,57 @@ const sendFailedLines = (shot: Shot): Shot => ({
 		},
 	],
 })
+
+type AtspiNode = {
+	readonly role: string
+	readonly name: string
+	readonly states: ReadonlyArray<string>
+	readonly children: ReadonlyArray<AtspiNode>
+}
+
+const atspiNode = (value: unknown): AtspiNode => {
+	const record: Record<string, unknown> =
+		typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
+	const text = (key: string) => {
+		const field = record[key]
+
+		return typeof field === "string" ? field : ""
+	}
+	const list = (key: string): ReadonlyArray<unknown> => {
+		const field = record[key]
+
+		return Array.isArray(field) ? field : []
+	}
+
+	return {
+		role: text("role"),
+		name: text("name"),
+		states: list("states").filter((state): state is string => typeof state === "string"),
+		children: list("children").map(atspiNode),
+	}
+}
+
+const showingNodes = (node: AtspiNode): ReadonlyArray<AtspiNode> =>
+	node.states.includes("showing") ? [node, ...node.children.flatMap(showingNodes)] : []
+
+// The Filament presets tab as the Linux helper reads it from fixtures/linux/presets-manager-filament.atspi.json: each toggle button the next node names with a label.
+export const linuxManagerRows = (): Array<Checkbox> => {
+	const dump = Schema.decodeUnknownSync(
+		Schema.Array(Schema.Struct({ windows: Schema.Array(Schema.Unknown) })),
+	)(JSON.parse(fixture("linux/presets-manager-filament.atspi.json").toString("utf8")))
+	const window = dump[0]?.windows[0]
+	const nodes = window === undefined ? [] : showingNodes(atspiNode(window))
+
+	return nodes.flatMap((node, index) => {
+		const after = nodes[index + 1]
+
+		return node.role === "toggle button" && after?.role === "label"
+			? [
+					{
+						label: after.name.replace(/\s+/gu, " ").trim(),
+						ticked: node.states.includes("checked"),
+					},
+				]
+			: []
+	})
+}

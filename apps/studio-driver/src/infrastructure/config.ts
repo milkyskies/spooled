@@ -89,6 +89,12 @@ const studioSupport = onLinux
 export const PresetsConfig = Config.all({
 	userPresetsPath: pathOr("STUDIO_USER_PRESETS_PATH", join(studioSupport, "user")),
 	systemPresetsPath: pathOr("STUDIO_SYSTEM_PRESETS_PATH", join(studioSupport, "system", "BBL")),
-	downloadPath: pathOr("STUDIO_DRIVER_DOWNLOAD_PATH", join(homedir(), "Downloads", "spooled")),
+	// The flatpak Studio reads the home folder, so on Linux the bundle waits under ~/.cache, as sliced files do, and the chooser takes its absolute path.
+	downloadPath: pathOr(
+		"STUDIO_DRIVER_DOWNLOAD_PATH",
+		onLinux
+			? join(homedir(), ".cache", "spooled-studio-driver", "presets")
+			: join(homedir(), "Downloads", "spooled"),
+	),
 	studioConfigPath: pathOr("STUDIO_CONFIG_PATH", join(studioSupport, "BambuStudio.conf")),
 })

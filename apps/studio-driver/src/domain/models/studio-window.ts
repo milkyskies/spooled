@@ -34,6 +34,9 @@ const byOnScreenThenArea = Order.combine(
 	),
 )
 
+// GTK's file chooser that Studio's File > Import > Import Configs opens on Linux.
+export const importChooserTitle = "Select profile to load:"
+
 export const pickMainWindow = (windows: ReadonlyArray<StudioWindow>) =>
 	Option.fromNullishOr(windows.filter(isMainCandidate).toSorted(byOnScreenThenArea)[0])
 

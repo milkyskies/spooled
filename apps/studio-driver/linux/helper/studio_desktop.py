@@ -25,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 gi.require_version("Atspi", "2.0")
 from ax_tree import clean, tree_markdown  # noqa: E402
 from gi.repository import Atspi  # noqa: E402
+from menu_walk import Clock, MenuError, labelled_toggles, walk_menus  # noqa: E402
 from PIL import Image  # noqa: E402
 
 OFF_SCREEN = -2147483648
@@ -336,24 +337,97 @@ def button_frames(app, title, label):
     return frames
 
 
-def checkboxes(app, title):
+def manager_rows(app, title):
+    """Studio's preset manager draws each row's box as an unnamed toggle button and names it with the label after it."""
     _window, found = window_elements(app, title)
-    return [
-        {"label": clean(accessible.get_name()), "ticked": "checked" in states(accessible)}
+    nodes = [
+        {"role": accessible.get_role_name() or "", "name": accessible.get_name() or "", "states": states(accessible), "accessible": accessible}
         for accessible in found
-        if accessible.get_role_name() == "check box"
     ]
+    return labelled_toggles(nodes)
+
+
+def checkboxes(app, title):
+    return [{"label": row["label"], "ticked": row["ticked"]} for row in manager_rows(app, title)]
 
 
 def toggle_checkbox(app, title, position):
-    _window, found = window_elements(app, title)
-    boxes = [accessible for accessible in found if accessible.get_role_name() == "check box"]
-    if position < 0 or position >= len(boxes):
+    """The box's own click action, which ticks it without opening anything (measured 2026-12-04)."""
+    rows = manager_rows(app, title)
+    if position < 0 or position >= len(rows):
         raise HelperError(f"{title} has no checkbox {position}")
-    names = action_names(boxes[position])
-    if not names:
-        raise HelperError(f"checkbox {position} of {title} has no action")
-    boxes[position].get_action_iface().do_action(0)
+    box = rows[position]["node"]["accessible"]
+    names = action_names(box)
+    if "click" not in names:
+        raise HelperError(f"checkbox {position} of {title} has no click action")
+    if not box.get_action_iface().do_action(names.index("click")):
+        raise HelperError(f"Studio refused to toggle checkbox {position} of {title}")
+
+
+# Menus
+
+
+def walk(accessible):
+    yield accessible
+    for child in children(accessible):
+        yield from walk(child)
+
+
+class StudioMenus(Clock):
+    """Studio's painted menu bar and its GTK popups, which AT-SPI lists as app > window > menu > menu item only while open."""
+
+    def __init__(self, app, window):
+        self.app = app
+        self.window = window
+
+    def title_point(self, title):
+        shot = screenshot(self.window)
+        box = self.window["box"]
+        lines = read_text(shot["png"], {"x": 0, "y": 0, "width": box["width"], "height": 30}, 2)
+        wanted = re.sub(r"\s+", "", title).lower()
+        line = next((each for each in lines if re.sub(r"\s+", "", each["text"]).lower().endswith(wanted)), None)
+        if line is None:
+            return None
+        return box["x"] + line["x"] + line["width"] / 2, box["y"] + line["y"] + line["height"] / 2
+
+    def menu_nodes(self):
+        nodes = []
+        for top in children(self.app):
+            if top.get_role_name() != "window":
+                continue
+            for accessible in walk(top):
+                role = accessible.get_role_name() or ""
+                if role not in ("menu", "menu item", "check menu item", "radio menu item"):
+                    continue
+                if "showing" not in states(accessible):
+                    continue
+                extents = screen_extents(accessible)
+                if extents is None:
+                    continue
+                nodes.append({"role": role, "name": clean(accessible.get_name()), "x": extents.x, "y": extents.y, "width": extents.width, "height": extents.height})
+        return nodes
+
+    def move(self, x, y):
+        xdotool("mousemove", "--sync", round(x), round(y))
+
+    def click(self, x, y):
+        xdotool("mousemove", "--sync", round(x), round(y))
+        xdotool("click", "1")
+
+    def escape(self):
+        xdotool("key", "Escape")
+
+
+def menu(app, request):
+    window = find_window(request["window_id"])
+    paths = request.get("paths") or [request["path"]]
+    try:
+        found = walk_menus(StudioMenus(app, window), paths, bool(request.get("click")))
+    except MenuError as error:
+        raise HelperError(str(error)) from error
+    if request.get("click"):
+        return {}
+    return {"found": all(found)}
 
 
 # Screenshots and text
@@ -511,6 +585,8 @@ def handle(request, app_name):
     if op == "toggle":
         toggle_checkbox(app, request["title"], request["position"])
         return None
+    if op == "menu":
+        return menu(app, request)
     raise HelperError(f"unknown request {op!r}")
 
 

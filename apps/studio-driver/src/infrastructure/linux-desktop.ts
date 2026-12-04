@@ -1,7 +1,10 @@
-import { Effect, Layer, Option, Schema } from "effect"
-import { StudioWindow } from "../domain/models/studio-window"
-import { AppControls } from "../domain/services/app-controls"
+import { Duration, Effect, Layer, Option, Schema } from "effect"
+import { waitFor } from "../application/use-case/studio-steps"
+import { findButton, parseAxTree } from "../domain/models/ax-element"
+import { importChooserTitle, pickMainWindow, StudioWindow } from "../domain/models/studio-window"
+import { AppControls, type OpenPanel } from "../domain/services/app-controls"
 import { CuaDriver, DriverError } from "../domain/services/cua-driver"
+import { DriverTiming } from "../domain/services/driver-timing"
 import { ScreenSession } from "../domain/services/screen-session"
 import { LinuxConfig } from "./config"
 import { DesktopHelper, helperCall } from "./desktop-helper"
@@ -61,24 +64,76 @@ export const LinuxCuaDriverLive = Layer.effect(
 	}),
 )
 
-const paintedMenus = () =>
-	new DriverError({
-		reason:
-			"Studio on Linux paints its menus, which are not in AT-SPI, so the driver cannot open File menu items there",
-	})
+const Found = Schema.Struct({ found: Schema.Boolean })
 
-// Studio's menus are painted on Linux, so the preset commands, which start from the File menu, are macOS only. Frames and checkboxes come from AT-SPI.
+// How long a window closed with Escape gets to go.
+const closeWait = Duration.seconds(3)
+
+// Studio paints its menu bar on Linux, so the helper opens the File menu with the pointer and never calls an AT-SPI action on a menu item, which once blocked Studio's main thread for good. The preset manager's rows are AT-SPI toggle buttons, and Import Configs opens GTK's file chooser, which takes a path.
 export const LinuxAppControlsLive = Layer.effect(
 	AppControls,
 	Effect.gen(function* () {
 		const helper = yield* DesktopHelper
+		const timing = yield* DriverTiming
 		const { fitWidth, fitHeight } = yield* LinuxConfig
-		const provided = <A, E>(effect: Effect.Effect<A, E, DesktopHelper>) =>
-			Effect.provideService(effect, DesktopHelper, helper)
+		const provided = <A, E>(effect: Effect.Effect<A, E, DesktopHelper | DriverTiming>) =>
+			effect.pipe(
+				Effect.provideService(DesktopHelper, helper),
+				Effect.provideService(DriverTiming, timing),
+			)
+		const windows = helperCall({ op: "windows" }, Schema.Array(StudioWindow))
+		const mainWindow = windows.pipe(
+			Effect.flatMap((shown) =>
+				Option.match(pickMainWindow(shown), {
+					onNone: () => Effect.fail(new DriverError({ reason: "Studio has no main window" })),
+					onSome: Effect.succeed,
+				}),
+			),
+		)
+		const titled = (title: string) =>
+			windows.pipe(
+				Effect.map((shown) =>
+					Option.fromNullishOr(
+						shown.find((window) => window.is_on_screen && window.title === title),
+					),
+				),
+			)
+		const pressButton = (window: StudioWindow, label: string) =>
+			helperCall({ op: "tree", window_id: window.window_id }, Schema.String).pipe(
+				Effect.map((tree) =>
+					findButton(parseAxTree(tree), label).pipe(Option.flatMap((button) => button.index)),
+				),
+				Effect.flatMap(
+					Option.match({
+						onNone: () => Effect.succeed(false),
+						onSome: (index) =>
+							helperCall({ op: "press", window_id: window.window_id, index }, ignored).pipe(
+								Effect.as(true),
+							),
+					}),
+				),
+			)
+		const chooser = titled(importChooserTitle)
 
 		return AppControls.of({
-			pressMenuItem: () => Effect.fail(paintedMenus()),
-			hasMenuItem: () => Effect.succeed(false),
+			pressMenuItem: (_pid, path) =>
+				provided(
+					mainWindow.pipe(
+						Effect.flatMap((main) =>
+							helperCall({ op: "menu", window_id: main.window_id, path, click: true }, ignored),
+						),
+						Effect.asVoid,
+					),
+				),
+			hasMenuItems: (_pid, paths) =>
+				provided(
+					mainWindow.pipe(
+						Effect.flatMap((main) =>
+							helperCall({ op: "menu", window_id: main.window_id, paths, click: false }, Found),
+						),
+						Effect.map(({ found }) => found),
+					),
+				),
 			checkboxes: (_pid, windowTitle) =>
 				provided(helperCall({ op: "checkboxes", title: windowTitle }, Checkboxes)),
 			toggleCheckbox: (_pid, windowTitle, position) =>
@@ -87,10 +142,30 @@ export const LinuxAppControlsLive = Layer.effect(
 				),
 			buttonFrames: (_pid, windowTitle, label) =>
 				provided(helperCall({ op: "frames", title: windowTitle, label }, Frames)),
+			// Studio paints its close box, so the window is raised and closed with Escape, and has to be gone within 3 seconds.
 			closeWindow: (_pid, windowTitle) =>
-				Effect.fail(
-					new DriverError({
-						reason: `the Linux backend cannot close ${windowTitle}: Studio paints its close box`,
+				provided(
+					Effect.gen(function* () {
+						const window = yield* titled(windowTitle)
+
+						if (Option.isNone(window)) return
+
+						yield* helperCall(
+							{ op: "key", keys: ["escape"], window_id: window.value.window_id },
+							ignored,
+						)
+
+						const gone = yield* waitFor(
+							titled(windowTitle).pipe(
+								Effect.map((still) => (Option.isNone(still) ? Option.some(true) : Option.none())),
+							),
+							closeWait,
+						)
+
+						if (Option.isNone(gone))
+							return yield* new DriverError({
+								reason: `${windowTitle} stayed open after Escape`,
+							})
 					}),
 				),
 			fitWindow: (_pid, windowId) =>
@@ -100,9 +175,40 @@ export const LinuxAppControlsLive = Layer.effect(
 						ignored,
 					),
 				).pipe(Effect.asVoid),
-			openPanel: () => Effect.succeed(Option.none()),
-			chooseFile: () => Effect.succeed(false),
-			cancelOpenPanel: () => Effect.void,
+			openPanel: () =>
+				provided(chooser).pipe(
+					Effect.map(Option.map((): OpenPanel => ({ folder: "", files: [] }))),
+				),
+			// Ctrl+L opens the chooser's location field, which takes the absolute path, as print-prepare's chooser does.
+			chooseFile: (_pid, path) =>
+				provided(
+					Effect.gen(function* () {
+						const shown = yield* chooser
+
+						if (Option.isNone(shown)) return false
+
+						const id = shown.value.window_id
+
+						yield* helperCall({ op: "key", keys: ["ctrl", "l"], window_id: id }, ignored)
+						yield* helperCall({ op: "type", text: path, window_id: id }, ignored)
+
+						return yield* pressButton(shown.value, "Open")
+					}),
+				),
+			cancelOpenPanel: () =>
+				provided(
+					Effect.gen(function* () {
+						const shown = yield* chooser
+
+						if (Option.isNone(shown)) return
+
+						if (!(yield* pressButton(shown.value, "Cancel")))
+							yield* helperCall(
+								{ op: "key", keys: ["escape"], window_id: shown.value.window_id },
+								ignored,
+							)
+					}),
+				),
 		})
 	}),
 )

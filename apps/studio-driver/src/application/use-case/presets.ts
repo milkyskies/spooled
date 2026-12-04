@@ -14,11 +14,16 @@ import {
 	PresetNotFound,
 	type PresetsToCompare,
 } from "../../domain/models/preset"
-import { findOtherDialogs, type StudioWindow } from "../../domain/models/studio-window"
+import {
+	findOtherDialogs,
+	importChooserTitle,
+	type StudioWindow,
+} from "../../domain/models/studio-window"
 import { AppControls, type Checkbox } from "../../domain/services/app-controls"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { checkImport, PresetFiles } from "../../domain/services/preset-files"
 import { dialogText, type TextLine } from "../../domain/services/screen-text"
+import { StudioBackend } from "../../domain/services/studio-backend"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
@@ -76,7 +81,7 @@ const closedAfter = (pid: number, dialog: StudioWindow) =>
 const importStep = (pid: number, main: StudioWindow) =>
 	Effect.gen(function* () {
 		const dialog = findOtherDialogs(yield* listWindows(pid), main.window_id).find(
-			(window) => window.title !== "Open",
+			(window) => window.title !== "Open" && window.title !== importChooserTitle,
 		)
 
 		if (dialog === undefined) return Option.none<string>()
@@ -154,12 +159,32 @@ const chooseInPanel = (pid: number, downloaded: string) =>
 		return placed.value
 	})
 
+// GTK's chooser on Linux takes the bundle's absolute path, and the flatpak Studio reads the download folder, so nothing is copied.
+const chooseByPath = (pid: number, downloaded: string) =>
+	Effect.gen(function* () {
+		const controls = yield* AppControls
+		const timing = yield* DriverTiming
+		const chooser = yield* waitFor(controls.openPanel(pid), timing.loadWait)
+
+		if (Option.isNone(chooser))
+			return yield* controlMissing(
+				`Studio did not open its file chooser "${importChooserTitle}" for Import Configs`,
+			)
+
+		if (!(yield* controls.chooseFile(pid, downloaded))) {
+			yield* controls.cancelOpenPanel(pid).pipe(Effect.ignore)
+
+			return yield* controlMissing(`Studio's file chooser "${importChooserTitle}" shows no Open`)
+		}
+	})
+
 // Imports the .bbsflmt through File > Import > Import Configs and answers Studio's questions so the file's presets replace any of the same name. Done means Studio's user folder holds every preset of the file with the file's settings.
 export const importPresets = (command: PresetsImport) =>
 	Effect.gen(function* () {
 		const controls = yield* AppControls
 		const files = yield* PresetFiles
 		const timing = yield* DriverTiming
+		const { fileChooser } = yield* StudioBackend
 		const { pid, main, windows } = yield* studioWindows
 
 		yield* refuseOpenDialogs(windows, main)
@@ -168,11 +193,21 @@ export const importPresets = (command: PresetsImport) =>
 
 		yield* controls.pressMenuItem(pid, importMenu)
 
-		const placed = yield* chooseInPanel(pid, download.path).pipe(
-			Effect.tapError(() => controls.cancelOpenPanel(pid).pipe(Effect.ignore)),
-		)
+		const placed =
+			fileChooser === "folder-panel"
+				? Option.some(
+						yield* chooseInPanel(pid, download.path).pipe(
+							Effect.tapError(() => controls.cancelOpenPanel(pid).pipe(Effect.ignore)),
+						),
+					)
+				: yield* chooseByPath(pid, download.path).pipe(
+						Effect.tapError(() => controls.cancelOpenPanel(pid).pipe(Effect.ignore)),
+						Effect.as(Option.none<string>()),
+					)
 		const result = yield* waitFor(importStep(pid, main), timing.loadWait).pipe(
-			Effect.ensuring(files.removePlaced(placed)),
+			Effect.ensuring(
+				Option.match(placed, { onNone: () => Effect.void, onSome: files.removePlaced }),
+			),
 		)
 
 		if (Option.isNone(result))

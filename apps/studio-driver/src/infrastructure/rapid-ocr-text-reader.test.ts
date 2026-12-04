@@ -78,6 +78,30 @@ describe.skipIf(!helperReady)("RapidOCR through the Linux helper", () => {
 	)
 
 	it.live(
+		"reads every slot's material, and Ext, Load and Unload, from the wide Device page through the 2x AMS crop",
+		() =>
+			Effect.gen(function* () {
+				const { lines } = yield* readZoomed("linux/device-idle-wide.png", {
+					width: 1918,
+					height: 1050,
+				})
+
+				expect(
+					[...findSlotsOnScreen(lines)].map(([slot, { material }]) => [slot, material]),
+				).toEqual([
+					["A1", "PETG"],
+					["A2", "PETG"],
+					["A3", "Empty"],
+					["A4", "Empty"],
+					["Ext", "PLA"],
+				])
+				expect(Option.isSome(findLabelLine(lines, "Load"))).toBe(true)
+				expect(Option.isSome(findLabelLine(lines, "Unload"))).toBe(true)
+			}).pipe(Effect.provide(ReaderTest)),
+		60_000,
+	)
+
+	it.live(
 		"reads the Linux Camera panel's Non-live image as stopped",
 		() =>
 			Effect.gen(function* () {

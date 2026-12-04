@@ -219,10 +219,12 @@ export const SystemEventsLive = Layer.effect(
 				run(`The menu item ${path.join(" > ")}`, pressMenuScript, [pid, ...path]).pipe(
 					Effect.asVoid,
 				),
-			hasMenuItem: (pid, path) =>
-				run(`Looking for ${path.join(" > ")}`, hasMenuScript, [pid, ...path]).pipe(
-					Effect.map((answer) => answer === "true"),
-				),
+			hasMenuItems: (pid, paths) =>
+				Effect.forEach(paths, (path) =>
+					run(`Looking for ${path.join(" > ")}`, hasMenuScript, [pid, ...path]).pipe(
+						Effect.map((answer) => answer === "true"),
+					),
+				).pipe(Effect.map((found) => found.every(Boolean))),
 			checkboxes: (pid, windowTitle) =>
 				run(`Reading the checkboxes of ${windowTitle}`, checkboxesScript, [pid, windowTitle]).pipe(
 					Effect.map(parseCheckboxes),

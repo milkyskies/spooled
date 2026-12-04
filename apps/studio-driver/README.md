@@ -124,6 +124,14 @@ spooled builds a `.bbsflmt`, a zip of preset JSON files, from the studio filamen
 5. **Delete.** The driver presses the drawn Delete. Studio asks "N Filament Preset will be deleted." in a modal over the manager. The driver presses Cancel and fails as SelectionMismatch when N is not the number of names. Otherwise it presses Delete, and presses again only while the dialog stays open: on 2026-12-03 it ignored the first posted click and took the second.
 6. **Check the folder.** `sent` only once the named presets' files are gone. A preset the command did not name that disappeared too fails the command as DriverCrashed with `detail.lost`.
 
+### On Linux
+
+Studio on Linux paints its menu bar, so the helper (`linux/helper/menu_walk.py`) clicks the painted "File" it reads in the top 30 px of the main window, waits up to 3 s for each AT-SPI menu item, hovers a submenu's extents and clicks the last item's. It never calls an AT-SPI action on a menu item: on 2026-12-04 the click action on "Batch Preset Management" left Studio's main thread blocked for good. `/health` reports `presets: found` when both items show in one opening of the menu, which it then closes with Escape.
+
+- **Import.** The bundle downloads to `~/.cache/spooled-studio-driver/presets/`, which the flatpak Studio reads. Import Configs opens GTK's chooser "Select profile to load:", which takes the bundle's absolute path: Ctrl+L, the path, and Open pressed over AT-SPI. Nothing is copied into a remembered folder. The dialogs and the folder check are the Mac's.
+- **Delete.** The manager's row boxes are unnamed AT-SPI toggle buttons, each named by the label after it, with the state `checked` when ticked. The driver reads and toggles them with the box's own click action. It closes the manager with Escape and fails if it stays open 3 s.
+- Preset files are never written by hand and Studio is never restarted for presets: Studio uploads a new user preset to Bambu Cloud and downloads a synced one again at its next start, so only its own import and delete keep the cloud in step.
+
 On 2026-12-03, during the first real delete test, the manager opened with `GENESIS PLA+ 黒 @BBL X2D 0.4 nozzle` ticked, and that preset was lost from Studio. Re-importing fab's bundle restored it. The tests keep that case: a window that opens with another preset ticked deletes only the named one.
 
 ## slot-set
@@ -190,7 +198,7 @@ Every control is found by its label, never by position, so a moved button keeps 
 
 Studio's Device tab has a Camera panel that plays the printer's camera. While it plays, the printer answers spooled's own camera busy. The driver keeps Studio on the Device tab, so it keeps the panel stopped: the self-check and every command look at the panel and stop it when it plays.
 
-- **Playing** shows a "Live" badge on the video. **Stopped** shows "Video Stopped." in the bar under the video. Anything else reads as `unknown`, as does a window that is minimised or hidden, because a screenshot needs it on screen.
+- **Playing** shows a "Live" badge on the video. **Stopped** shows "Video Stopped." in the bar under the video. On Linux the panel shows a still with a play button, "Non-live image.", which also counts as stopped. Anything else reads as `unknown`, as does a window that is minimised or hidden, because a screenshot needs it on screen.
 - The play and stop button is an unlabelled round icon at the left end of that bar, absent from the accessibility tree. The driver finds it in the screenshot between the "Camera" title and the "Printing Progress" title below: the leftmost roughly square shape about one line of text tall that stands out from the bar, in the light theme or the dark one.
 
 Text is read with macOS Vision through the small Swift helper in `ocr/`. Vision ships with macOS, so the Mac needs nothing from Homebrew, and Vision reads Studio's small anti-aliased interface text reliably and returns a box for every line, which the click needs. Tesseract would add a dependency and misreads small interface text more often.
@@ -225,8 +233,12 @@ The production driver runs on ceres, under the virtual display `:77`, beside its
 - **The tree.** Only nodes AT-SPI marks "showing" are written, because Studio keeps its hidden pages in the tree. A node's AT-SPI name becomes its title, its description its help, a label's text its value, and a button that is not enabled and sensitive is `DISABLED`. The text of a password field, and of any field in the Login window, is never read.
 - **Screenshots.** One window at a time, never the whole screen, which shows Studio's dialogs black. Xvfb keeps no pixels of a covered window, so the helper activates the window first; openbox then focuses a modal dialog over it, as macOS keeps Studio's modal dialog the key window.
 - **Pause and Resume.** Signed in with talos idle (2026-12-04, `fixtures/linux/device-idle.*`), Pause and Stop are push buttons with descriptions "Pause" and "Stop" and a click action, both disabled, so `/health` reports `pause`, `resume` and `stop` as found. With no printer the greyed-out Pause was an unlabelled button. Whether Pause keeps its description while a print runs, and turns to "Resume" when paused, is UNVERIFIED.
-- **AMS slots.** Signed in, the AMS slot buttons (A1 to A4) and Load and Unload are not in AT-SPI at all: Studio paints them. `/health` reports `slots`, `load` and `unload` as `missing`, and slot-set, slot-load and slot-unload, which find the slot by its label, fail as ControlMissing on Linux.
-- **Not on Linux.** Studio paints its menus there, so presets-import and presets-delete fail ("Studio on Linux paints its menus") and `/health` reports `presets: missing`. slot-set's pencil frame comes from AT-SPI extents at scale 1 and is UNVERIFIED on Linux, as are speed, temperatures and skip-objects, which read Studio's web panels.
+- **Window size.** At the session's default 1198x773 the AMS panel cuts off Ext, Unload and Load, so opening the Device page sets a main window narrower than 1900 px to 1918x1050 at (0, 0) (helper op `fit`, `STUDIO_FIT_WIDTH` and `STUDIO_FIT_HEIGHT`).
+- **Reading the Device page.** RapidOCR misses small text at scale 1: slot names, and a heater row's target box read as a second slash (`25  / /0`). So the page is read whole at scale 1, then the Control panel (from "Control" to "Lamp") and the AMS panel below it (down to the Auto-refill, Unload and Load row) are read again cropped and enlarged 2x, both to the window's right edge. A crop's line replaces a whole-window line it covers by half or more. Heater rows take one or more separators.
+- **AMS slots, Load and Unload** are painted, not in AT-SPI. A slot is a line reading exactly A1 to A4 or Ext, and its box is the line 40 to 110 px below it within 30 px of its centre, which reads the material ("Empty" when empty). The driver clicks the box's centre, never the name, and a slot whose name or box is not read is ControlMissing. Load and Unload are their exact words; one whose fill around its words is at least 60% rgb(206, 206, 206) is greyed and fails as PrinterRefused, "Studio shows Load greyed out for A2", without a press. slot-set has no pencil fallback on Linux, and its Materials Setting and Select Filament steps are UNVERIFIED there.
+- **Presets.** See "Filament presets", On Linux.
+- **StudioMissing** tells the owner to restart the session unit on ceres, not to start Studio on the Mac. The first check after a session restart asks a new helper before it reports Studio missing.
+- **UNVERIFIED** on Linux: speed and skip-objects, which read Studio's web panels.
 - **The screen lock** does not exist on Xvfb, so that check always passes.
 
 ## A Linux version
