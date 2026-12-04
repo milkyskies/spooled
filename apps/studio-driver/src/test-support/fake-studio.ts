@@ -44,6 +44,10 @@ export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
 // The Device page of 2026-12-04 with the printer idle after a print and no slot selected, so Load and Unload are greyed out.
 export const deviceIdleTree = fixture("device-idle.tree.md").toString("utf8")
 
+// The printing Device page of 2026-12-04 as Studio really listed it: WebKit filled in the Control panel only down to the right nozzle, so the bed, chamber, fan and speed are missing from the tree.
+export const devicePartialTree = fixture("device-printing-partial.tree.md").toString("utf8")
+export const devicePartialLines = ocrFixture("device-printing-partial.ocr.json")
+
 // The printing Device page with the Parts Skip button that Studio's source puts after Stop. Made by hand from device-printing.tree.md, because no print with several objects ran while the driver learned the skip; the real tree is UNVERIFIED.
 export const deviceSkipTree = fixture("device-printing-skip.tree.md").toString("utf8")
 export const skipButtonIndex = 3
@@ -73,6 +77,14 @@ export const cameraStoppedShot: Shot = {
 	width: 1880,
 	height: 1140,
 	lines: ocrFixture("camera-stopped.ocr.json"),
+}
+
+// The fake reader finds a shot's lines by its PNG, so the recorded page gets bytes of its own. Only its text was kept.
+export const devicePartialShot: Shot = {
+	png: new Uint8Array([7, 7, 7]),
+	width: 2984,
+	height: 1858,
+	lines: devicePartialLines,
 }
 
 // The confirmation Studio opened when Lamp was pressed during a print, the only "Bambu Studio info" dialog seen so far.
@@ -120,6 +132,8 @@ const textLine = (text: string, x: number, y: number, width: number, height = 28
 	width,
 	height,
 })
+
+const heaterTarget = /([/|]\s*)\d{1,3}/u
 
 const blankPng = (() => {
 	const image = new PNG({ width: 700, height: 500 })
@@ -279,6 +293,10 @@ export type FakeStudio = {
 	// What each temperature field holds, by element index, once typed into.
 	fieldText: Map<number, string>
 	focusedField: number | undefined
+	// The heater row clicked on a page whose tree lists no temperature fields.
+	focusedRow: TextLine | undefined
+	// The heater rows' words when Enter went to the printer.
+	rowsSent: Array<string>
 	selectedAll: boolean
 	temperaturesSent: Array<{ index: number; value: string }>
 	// The line Studio's page shows under a field after Enter, such as its limit warning.
@@ -357,6 +375,8 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	speedsSent: [],
 	fieldText: new Map(),
 	focusedField: undefined,
+	focusedRow: undefined,
+	rowsSent: [],
 	selectedAll: false,
 	temperaturesSent: [],
 	fieldWarning: Option.none(),
@@ -634,6 +654,44 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 
 		return false
+	}
+
+	// Studio's speed button and heater fields as the screenshot shows them, for a page whose tree does not list them.
+	const clickDrawnControls = (x: number, y: number) => {
+		if (/AXButton "\d{1,3}%"/u.test(studio.tree)) return false
+
+		if (hits(studio.mainShot, /^\d{1,3}\s?%$/u, x, y)) {
+			studio.speedPopup = true
+
+			return true
+		}
+
+		const row = studio.mainShot.lines.find(
+			(line) =>
+				heaterTarget.test(line.text) &&
+				x >= line.x &&
+				x <= line.x + line.width &&
+				y >= line.y &&
+				y <= line.y + line.height,
+		)
+
+		if (row === undefined) return false
+
+		studio.focusedRow = row
+
+		return true
+	}
+
+	const typeInRow = (row: TextLine, text: string) => {
+		const typed = studio.typingDoubles ? `${text}${text}` : text
+		const retyped = { ...row, text: row.text.replace(heaterTarget, `$1${typed.slice(0, 3)}`) }
+
+		studio.focusedRow = retyped
+		studio.mainShot = {
+			...studio.mainShot,
+			png: new Uint8Array([...studio.mainShot.png, 0]),
+			lines: studio.mainShot.lines.map((line) => (line === row ? retyped : line)),
+		}
 	}
 
 	const temperatureTree = () => {
@@ -1026,6 +1084,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (clickPopups(windowId, x, y)) return
 
+				if (windowId === mainWindowId && clickDrawnControls(x, y)) return
+
 				if (clickPresetWindows(windowId, x, y)) return
 
 				if (clickSlots(windowId, x, y)) return
@@ -1062,6 +1122,9 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					studio.selectedAll = false
 				}
 
+				if (key === "return" && studio.focusedRow !== undefined)
+					studio.rowsSent.push(studio.focusedRow.text)
+
 				if (key === "return" && field !== undefined) {
 					studio.temperaturesSent.push({ index: field, value: fieldValue(field) })
 
@@ -1077,6 +1140,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			}),
 		typeText: (_pid, text) =>
 			Effect.sync(() => {
+				if (studio.focusedRow !== undefined) {
+					typeInRow(studio.focusedRow, text)
+
+					return
+				}
+
 				const field = studio.focusedField
 
 				if (field === undefined) return

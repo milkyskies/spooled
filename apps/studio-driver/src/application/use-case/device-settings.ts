@@ -1,5 +1,5 @@
 import { Effect, Option } from "effect"
-import { type AxElement, findButton } from "../../domain/models/ax-element"
+import type { AxElement } from "../../domain/models/ax-element"
 import type { HeaterName, SpeedLevel, SpeedSet, TemperatureSet } from "../../domain/models/command"
 import {
 	badRequest,
@@ -10,7 +10,14 @@ import {
 import type { StudioWindow } from "../../domain/models/studio-window"
 import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
-import { clickPoint, dialogText, type TextLine } from "../../domain/services/screen-text"
+import {
+	clickPoint,
+	dialogText,
+	findSpeedLine,
+	type HeaterRow,
+	readHeaterRows,
+	type TextLine,
+} from "../../domain/services/screen-text"
 import { type DevicePage, readElements } from "./open-device-page"
 import { refuseOpenDialog } from "./press-control"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
@@ -142,19 +149,87 @@ const heaterWords: Readonly<Record<HeaterName, string>> = {
 	chamber: "chamber",
 }
 
-const fieldOf = (pid: number, windowId: number, heater: HeaterName) =>
-	readElements(pid, windowId).pipe(
-		Effect.flatMap((elements) =>
-			Option.match(Option.fromNullishOr(findTemperatureFields(elements).get(heater)), {
-				onNone: () =>
-					controlMissing(`Studio's Device page shows no field for the ${heaterWords[heater]}`),
-				onSome: Effect.succeed,
-			}),
+const heaterOrder: ReadonlyArray<HeaterName> = ["left-nozzle", "right-nozzle", "bed", "chamber"]
+
+// The screenshot names no heater, so the rows are told apart by their order, which holds only when all four are read.
+export const findHeaterRows = (
+	lines: ReadonlyArray<TextLine>,
+): ReadonlyMap<HeaterName, HeaterRow> => {
+	const rows = readHeaterRows(lines)
+
+	if (rows.length !== heaterOrder.length) return new Map()
+
+	return new Map(
+		heaterOrder.flatMap((heater, place) =>
+			Option.toArray(Option.fromNullishOr(rows[place])).map((row) => [heater, row] as const),
 		),
 	)
+}
+
+const noHeater = (heater: HeaterName) =>
+	controlMissing(`Studio's Device page shows no field for the ${heaterWords[heater]}`)
+
+const axFieldOf = (pid: number, windowId: number, heater: HeaterName) =>
+	readElements(pid, windowId).pipe(
+		Effect.map((elements) => Option.fromNullishOr(findTemperatureFields(elements).get(heater))),
+	)
+
+const drawnRowOf = (page: DevicePage, heater: HeaterName) =>
+	readWindow(page.window).pipe(
+		Effect.map(({ lines }) => Option.fromNullishOr(findHeaterRows(lines).get(heater))),
+	)
+
+// A heater's field as the driver reaches it: through accessibility when Studio's tree lists it, and otherwise by its place in the screenshot.
+const heaterField = (page: DevicePage, heater: HeaterName) =>
+	Effect.gen(function* () {
+		const driver = yield* CuaDriver
+		const windowId = page.window.window_id
+		const element = yield* axFieldOf(page.pid, windowId, heater)
+
+		if (Option.isSome(element)) {
+			const index = yield* pressable(element.value, `${heaterWords[heater]} temperature`)
+
+			return {
+				earlier: Option.getOrElse(element.value.value, () => "0"),
+				press: driver.pressElement(page.pid, windowId, index),
+				typed: axFieldOf(page.pid, windowId, heater).pipe(
+					Effect.map(Option.flatMap((field) => field.value)),
+				),
+				drawn: false,
+			}
+		}
+
+		const row = yield* drawnRowOf(page, heater)
+
+		if (Option.isNone(row)) return yield* noHeater(heater)
+
+		return {
+			earlier: String(row.value.target),
+			press: driver.clickAt(page.pid, windowId, row.value.targetAt.x, row.value.targetAt.y),
+			typed: drawnRowOf(page, heater).pipe(Effect.map(Option.map((typed) => String(typed.target)))),
+			drawn: true,
+		}
+	})
 
 // Studio's page refuses a target above the printer's limit with a line of text under the field, not a dialog.
 const limitWarning = /temperature (cannot exceed|should not be less)/u
+
+const findLimitWarning = (page: DevicePage, drawn: boolean) =>
+	Effect.gen(function* () {
+		const element = (yield* readElements(page.pid, page.window.window_id)).find((element) =>
+			Option.exists(element.value, (text) => limitWarning.test(text.toLowerCase())),
+		)
+
+		if (element !== undefined) return element.value
+
+		if (!drawn) return Option.none<string>()
+
+		const { lines } = yield* readWindow(page.window)
+
+		return Option.fromNullishOr(lines.find((line) => limitWarning.test(normalise(line.text)))).pipe(
+			Option.map((line) => line.text.trim()),
+		)
+	})
 
 const replaceText = (pid: number, text: string) =>
 	Effect.gen(function* () {
@@ -169,27 +244,24 @@ const replaceText = (pid: number, text: string) =>
 export const setTemperature = (command: TemperatureSet, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
-		const windowId = page.window.window_id
 
 		yield* refuseOpenDialog(page.pid)
 
-		const field = yield* fieldOf(page.pid, windowId, command.heater)
-		const index = yield* pressable(field, `${heaterWords[command.heater]} temperature`)
-		const earlier = Option.getOrElse(field.value, () => "0")
+		const field = yield* heaterField(page, command.heater)
 		const wanted = String(command.targetC)
 
-		yield* driver.pressElement(page.pid, windowId, index)
+		yield* field.press
 		yield* replaceText(page.pid, wanted)
 
-		const typed = yield* fieldOf(page.pid, windowId, command.heater)
+		const typed = yield* field.typed
 
-		if (!Option.contains(typed.value, wanted)) {
-			yield* replaceText(page.pid, earlier)
+		if (!Option.contains(typed, wanted)) {
+			yield* replaceText(page.pid, field.earlier)
 			yield* driver.pressKey(page.pid, "return")
 
 			return yield* notConfirmed(
-				`Studio's ${heaterWords[command.heater]} field showed ${Option.getOrElse(typed.value, () => "nothing")} instead of ${wanted}, so nothing was sent`,
-				{ field: Option.getOrElse(typed.value, () => "") },
+				`Studio's ${heaterWords[command.heater]} field showed ${Option.getOrElse(typed, () => "nothing")} instead of ${wanted}, so nothing was sent`,
+				{ field: Option.getOrElse(typed, () => "") },
 			)
 		}
 
@@ -205,13 +277,11 @@ export const setTemperature = (command: TemperatureSet, page: DevicePage) =>
 			return yield* refuseDialog(page.pid, dialog.value, lines)
 		}
 
-		const warning = (yield* readElements(page.pid, windowId)).find((element) =>
-			Option.exists(element.value, (text) => limitWarning.test(text.toLowerCase())),
-		)
+		const warning = yield* findLimitWarning(page, field.drawn)
 
-		if (warning !== undefined)
+		if (Option.isSome(warning))
 			return yield* printerRefused(
-				`Studio answered: ${Option.getOrElse(warning.value, () => "")}`,
+				`Studio answered: ${warning.value}`,
 				"Choose a temperature inside the printer's limit",
 			)
 	})
@@ -233,7 +303,7 @@ const levelOfPercent: ReadonlyMap<number, SpeedLevel> = new Map([
 	[166, "ludicrous"],
 ])
 
-const percentLabel = /^(\d{1,3})%$/u
+const percentLabel = /^(\d{1,3})\s?%$/u
 
 export const findSpeedButton = (elements: ReadonlyArray<AxElement>) =>
 	Option.fromNullishOr(
@@ -248,6 +318,28 @@ export const findSpeedButton = (elements: ReadonlyArray<AxElement>) =>
 		),
 	)
 
+// The speed button as the driver reaches it: through accessibility when Studio's tree lists it, and otherwise by its percent in the screenshot.
+const speedControl = (page: DevicePage) =>
+	Effect.gen(function* () {
+		const button = findSpeedButton(yield* readElements(page.pid, page.window.window_id))
+
+		if (Option.isSome(button))
+			return {
+				label: Option.getOrElse(
+					Option.orElse(button.value.title, () => button.value.help),
+					() => "",
+				),
+				press: pressButton(page, button.value, "speed"),
+			}
+
+		const line = findSpeedLine((yield* readWindow(page.window)).lines)
+
+		if (Option.isNone(line))
+			return yield* controlMissing("Studio's Device page shows no speed button")
+
+		return { label: line.value.text, press: clickLine(page.pid, page.window, line.value) }
+	})
+
 // Studio's speed popup is one drawn bar. A click on the bar beside the thumb moves one level that way and sends that level at once; the thumb sits on the current level, so the driver clicks halfway between the current level's name and the next one's.
 export const setSpeed = (command: SpeedSet, page: DevicePage) =>
 	Effect.gen(function* () {
@@ -256,15 +348,8 @@ export const setSpeed = (command: SpeedSet, page: DevicePage) =>
 
 		yield* refuseOpenDialog(page.pid)
 
-		const elements = yield* readElements(page.pid, page.window.window_id)
-		const button = yield* Option.match(findSpeedButton(elements), {
-			onNone: () => controlMissing("Studio's Device page shows no speed button"),
-			onSome: Effect.succeed,
-		})
-		const label = Option.getOrElse(
-			Option.orElse(button.title, () => button.help),
-			() => "",
-		)
+		const control = yield* speedControl(page)
+		const label = control.label
 		const current = Option.fromNullishOr(
 			levelOfPercent.get(Number(percentLabel.exec(label.trim())?.[1])),
 		)
@@ -282,7 +367,7 @@ export const setSpeed = (command: SpeedSet, page: DevicePage) =>
 
 		const before = yield* onScreenIds(page.pid)
 
-		yield* pressButton(page, button, "speed")
+		yield* control.press
 
 		const popup = yield* waitForNewWindow(page.pid, before)
 

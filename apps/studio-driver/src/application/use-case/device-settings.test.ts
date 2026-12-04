@@ -5,16 +5,21 @@ import type { Command } from "../../domain/models/command"
 import type { Failure } from "../../domain/models/failure"
 import {
 	deviceIndex,
+	devicePartialLines,
+	devicePartialShot,
+	devicePartialTree,
 	devicePrintingTree,
 	dialogWindowId,
 	type FakeStudio,
 	fakeStudioLayer,
+	mainWindowId,
 	makeFakeStudio,
 	type Shot,
 	speedWindowId,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
-import { findTemperatureFields } from "./device-settings"
+import { findControls } from "./check-studio"
+import { findHeaterRows, findSpeedButton, findTemperatureFields } from "./device-settings"
 import { submitCommand } from "./submit-command"
 
 const run = (studio: FakeStudio, command: Command) =>
@@ -26,6 +31,80 @@ const run = (studio: FakeStudio, command: Command) =>
 
 const failureOf = (status: { readonly error: Option.Option<Failure> }) =>
 	Option.getOrUndefined(status.error)
+
+const partialStudio = () =>
+	makeFakeStudio({
+		tree: devicePartialTree,
+		deviceTree: devicePartialTree,
+		mainShot: devicePartialShot,
+	})
+
+describe("the Device page Studio really showed on 2026-12-04", () => {
+	const elements = parseAxTree(devicePartialTree)
+
+	it("lists only the nozzle fields and no speed button in its tree", () => {
+		expect([...findTemperatureFields(elements).keys()]).toEqual(["left-nozzle", "right-nozzle"])
+		expect(findSpeedButton(elements)).toEqual(Option.none())
+	})
+
+	it("shows the four heaters' targets in its screenshot, top to bottom", () => {
+		expect(
+			Object.fromEntries(
+				[...findHeaterRows(devicePartialLines)].map(([heater, row]) => [heater, row.target]),
+			),
+		).toEqual({ "left-nozzle": 245, "right-nozzle": 25, bed: 70, chamber: 0 })
+	})
+
+	it("counts the speed and the temperatures as found", () => {
+		const controls = findControls(elements, true, true, devicePartialLines)
+
+		expect(controls.speed).toBe("found")
+		expect(controls.temperatures).toBe("found")
+	})
+
+	it.live("sets the bed by clicking its target in the screenshot", () =>
+		Effect.gen(function* () {
+			const studio = partialStudio()
+			const status = yield* run(studio, { kind: "temperature", heater: "bed", targetC: 55 })
+			const bed = findHeaterRows(devicePartialLines).get("bed")
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks).toEqual([{ windowId: mainWindowId, ...bed?.targetAt }])
+			expect(studio.rowsSent).toEqual(["|55"])
+			expect(studio.keys).toEqual(["cmd+a", "delete", "return"])
+		}),
+	)
+
+	it.live("puts the chamber's earlier target back when the screenshot shows other digits", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({
+				tree: devicePartialTree,
+				deviceTree: devicePartialTree,
+				mainShot: devicePartialShot,
+				typingDoubles: true,
+			})
+			const status = yield* run(studio, { kind: "temperature", heater: "chamber", targetC: 21 })
+
+			expect(failureOf(status)).toMatchObject({
+				kind: "NotConfirmed",
+				message: "Studio's chamber field showed 212 instead of 21, so nothing was sent",
+			})
+			expect(studio.rowsSent).toEqual(["31 /00"])
+		}),
+	)
+
+	it.live("opens the speed levels by clicking the percent in the screenshot", () =>
+		Effect.gen(function* () {
+			const studio = partialStudio()
+			const status = yield* run(studio, { kind: "speed", level: "sport" })
+
+			expect(status.state).toBe("sent")
+			expect(studio.presses).toEqual([])
+			expect(studio.speedsSent).toEqual([2])
+			expect(studio.speedPopup).toBe(false)
+		}),
+	)
+})
 
 describe("the temperature fields", () => {
 	it("tells the nozzles by their L and R, and the bed and chamber by their order", () => {

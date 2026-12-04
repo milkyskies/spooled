@@ -6,6 +6,8 @@ import {
 	clickPoint,
 	DialogAnswer,
 	findDeviceTab,
+	findSpeedLine,
+	readHeaterRows,
 	readPrinterName,
 	type TextLine,
 } from "./screen-text"
@@ -29,6 +31,35 @@ describe("reading Studio's screen", () => {
 		expect(
 			Option.map(findDeviceTab(devicePageLines, { width: 3022, height: 1896 }), (tab) => tab.text),
 		).toEqual(Option.some("E Device"))
+	})
+
+	it("reads the heater targets and the speed off the Control panel, whose slash Vision reads as a bar", () => {
+		expect(readHeaterRows(devicePageLines).map((row) => row.target)).toEqual([245, 25, 70, 0])
+		expect(Option.map(findSpeedLine(devicePageLines), (line) => line.text)).toEqual(
+			Option.some("100%"),
+		)
+	})
+
+	it("reads a heater's slash that Vision took for a 1", () => {
+		const panel = [
+			line("Control", 1765, 178),
+			line("262", 1869, 285),
+			line("1245 °C", 1939, 286),
+			line("48", 1869, 377),
+			line("/25", 1926, 377),
+			line("70", 1830, 463),
+			line("/70", 1878, 463),
+			line("30", 1830, 554),
+			line("/0", 1869, 554),
+			line("Fan", 1835, 650),
+		]
+
+		expect(readHeaterRows(panel).map((row) => [row.current, row.target])).toEqual([
+			[262, 245],
+			[48, 25],
+			[70, 70],
+			[30, 0],
+		])
 	})
 
 	it("reads the selected printer above the Status entry", () => {
