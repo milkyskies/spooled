@@ -23,7 +23,7 @@ import {
 	PresetBundles,
 	PresetBundlesLive,
 	StudioJobs,
-	StudioJobsLive,
+	StudioJobsInMemory,
 } from "../../domain/services/studio-jobs"
 import { TrayReadings, TrayReadingsLive } from "../../domain/services/tray-readings"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
@@ -103,7 +103,7 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
-					StudioJobsLive,
+					StudioJobsInMemory,
 					TrayReadingsLive,
 					PresetBundlesLive,
 					Layer.succeed(Transactor, { run: (effect) => effect }),

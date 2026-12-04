@@ -66,7 +66,7 @@ Load and Unload open no confirmation in Studio's source. A filament of unknown t
 | The printer raises a fault while loading, such as filament that does not reach the nozzle | The command fails with the fault's code and Bambu's sentence. Faults already listed before the press do not count |
 | No report shows the change within 5 minutes | "The printer did not report the filament moved", with no Retry |
 | The Mac with Studio is asleep | "The Mac with Bambu Studio is not reachable", with Retry |
-| spooled restarts during a load | The pending command is forgotten. The slot lines follow the printer's next report |
+| spooled restarts during a load | The pending command is settled as failed with kind ServerRestarted and retry never, since the load may still run. The slot lines follow the printer's next report |
 | The owner loads on the printer's screen | The slot lines follow the report. No command record changes |
 | The printer reports a tray spooled cannot name | That nozzle shows as not loaded from any listed slot |
 

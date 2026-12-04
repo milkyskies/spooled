@@ -1,25 +1,27 @@
 import { Context, Effect, Layer, Option, Ref } from "effect"
 import type { PrintStart } from "../models/print-start"
+import type { DbError } from "../repositories/db-error"
 
-// Holds the latest start in memory. A restart forgets a start in progress, and the printer's next report shows whether the print runs.
+// The latest print start. The server keeps it in Postgres, and a start a restart caught in progress is settled as failed when the server starts again.
 export class PrintStarts extends Context.Service<
 	PrintStarts,
 	{
-		readonly latest: Effect.Effect<Option.Option<PrintStart>>
+		readonly latest: Effect.Effect<Option.Option<PrintStart>, DbError>
 		// False when another start is still in progress, and then nothing changes.
-		readonly begin: (start: PrintStart) => Effect.Effect<boolean>
+		readonly begin: (start: PrintStart) => Effect.Effect<boolean, DbError>
 		// Changes the start only while it is the latest one and still in progress.
 		readonly update: (
 			id: string,
 			change: (current: PrintStart) => PrintStart,
-		) => Effect.Effect<Option.Option<PrintStart>>
+		) => Effect.Effect<Option.Option<PrintStart>, DbError>
 	}
 >()("PrintStarts") {}
 
 export const isInProgress = (start: PrintStart) =>
 	start.state === "preparing" || start.state === "starting"
 
-export const PrintStartsLive = Layer.effect(
+// For tests that run without Postgres.
+export const PrintStartsInMemory = Layer.effect(
 	PrintStarts,
 	Effect.gen(function* () {
 		const held = yield* Ref.make(Option.none<PrintStart>())

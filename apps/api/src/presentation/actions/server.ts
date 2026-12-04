@@ -1,6 +1,6 @@
 import { Effect, Layer, Schedule } from "effect"
+import { keepFailures } from "../../application/use-case/failure-log"
 import { runDueActions } from "../../application/use-case/run-due-actions"
-import { keepFailures } from "../background/keep-failures"
 
 // How long a new action can wait before a worker sees it.
 const runInterval = "2 seconds"

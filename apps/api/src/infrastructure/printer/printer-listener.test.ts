@@ -91,14 +91,14 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { PrintStartsLive } from "../../domain/services/print-starts"
-import { PrinterCommandsLive } from "../../domain/services/printer-commands"
+import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { productCost } from "../../domain/services/product-cost"
-import { StudioJobsLive } from "../../domain/services/studio-jobs"
+import { StudioJobsInMemory } from "../../domain/services/studio-jobs"
 import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import recordedFitted from "./fixtures/x2d-fitted.json"
 import recorded from "./fixtures/x2d-running.json"
@@ -392,10 +392,10 @@ const makeTestLive = (
 		PrinterErrorTextsNone,
 		Layer.succeed(PrinterFeed, { events: feed }),
 		recordingMonitor(store.readings),
-		PrinterCommandsLive,
-		StudioJobsLive,
+		PrinterCommandsInMemory,
+		StudioJobsInMemory,
 		TrayReadingsLive,
-		PrintStartsLive,
+		PrintStartsInMemory,
 		Layer.unwrap(makePlateClearance.pipe(Effect.map(({ live }) => live))),
 		Layer.succeed(PrinterFiles, {
 			slicedLayers: () =>

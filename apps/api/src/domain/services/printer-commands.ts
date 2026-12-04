@@ -1,25 +1,27 @@
 import { Context, Effect, Layer, Option, Ref } from "effect"
 import type { PrinterCommand } from "../models/printer-command"
+import type { DbError } from "../repositories/db-error"
 
-// Holds the latest command in memory. A restart forgets a pending command, and the printer's next report shows what happened to it.
+// The latest printer command. The server keeps it in Postgres, and a command a restart caught pending is settled as failed when the server starts again.
 export class PrinterCommands extends Context.Service<
 	PrinterCommands,
 	{
-		readonly latest: Effect.Effect<Option.Option<PrinterCommand>>
+		readonly latest: Effect.Effect<Option.Option<PrinterCommand>, DbError>
 		// False when another command is still pending, and then nothing changes.
-		readonly begin: (command: PrinterCommand) => Effect.Effect<boolean>
+		readonly begin: (command: PrinterCommand) => Effect.Effect<boolean, DbError>
 		// Changes the command only while it is the latest one and still pending.
 		readonly settle: (
 			id: string,
 			settled: (pending: PrinterCommand) => PrinterCommand,
-		) => Effect.Effect<Option.Option<PrinterCommand>>
+		) => Effect.Effect<Option.Option<PrinterCommand>, DbError>
 	}
 >()("PrinterCommands") {}
 
 const isPending = (command: Option.Option<PrinterCommand>) =>
 	Option.exists(command, ({ state }) => state === "pending")
 
-export const PrinterCommandsLive = Layer.effect(
+// For tests that run without Postgres.
+export const PrinterCommandsInMemory = Layer.effect(
 	PrinterCommands,
 	Effect.gen(function* () {
 		const held = yield* Ref.make(Option.none<PrinterCommand>())

@@ -1,21 +1,22 @@
 import { Context, Effect, HashMap, Layer, Option, Ref } from "effect"
 import type { StudioJob } from "../models/studio-job"
 import type { StudioSlot } from "../models/studio-slot"
+import type { DbError } from "../repositories/db-error"
 
-// Holds the latest Studio job in memory, as PrinterCommands holds the latest printer command, and the latest slot-set of each slot. A restart forgets them, and Studio's folder or the printer's report shows what happened.
+// The latest Studio job, and the latest slot-set of each slot. The server keeps them in Postgres, and a job a restart caught pending is settled as failed when the server starts again.
 export class StudioJobs extends Context.Service<
 	StudioJobs,
 	{
-		readonly latest: Effect.Effect<Option.Option<StudioJob>>
+		readonly latest: Effect.Effect<Option.Option<StudioJob>, DbError>
 		// The latest slot-set of each slot that had one, ordered by slot, so a later import does not hide how a slot's write ended.
-		readonly slotWrites: Effect.Effect<ReadonlyArray<StudioJob>>
+		readonly slotWrites: Effect.Effect<ReadonlyArray<StudioJob>, DbError>
 		// False when another job is still pending, and then nothing changes.
-		readonly begin: (job: StudioJob) => Effect.Effect<boolean>
+		readonly begin: (job: StudioJob) => Effect.Effect<boolean, DbError>
 		// Changes the job only while it is the latest one and still pending.
 		readonly settle: (
 			id: string,
 			settled: (pending: StudioJob) => StudioJob,
-		) => Effect.Effect<Option.Option<StudioJob>>
+		) => Effect.Effect<Option.Option<StudioJob>, DbError>
 	}
 >()("StudioJobs") {}
 
@@ -35,7 +36,8 @@ const holding = (held: Held, job: StudioJob): Held => ({
 	}),
 })
 
-export const StudioJobsLive = Layer.effect(
+// For tests that run without Postgres.
+export const StudioJobsInMemory = Layer.effect(
 	StudioJobs,
 	Effect.gen(function* () {
 		const held = yield* Ref.make<Held>({ latest: Option.none(), bySlot: HashMap.empty() })

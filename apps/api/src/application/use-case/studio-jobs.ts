@@ -17,6 +17,7 @@ import {
 	StudioPresetsUnreadable,
 } from "../../domain/models/studio-job"
 import { type StudioSlot, slotNameOf } from "../../domain/models/studio-slot"
+import type { DbError } from "../../domain/repositories/db-error"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -41,7 +42,7 @@ import { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
 import { buildPreset, presetFileName } from "../../domain/services/studio-preset-bundle"
 import { emptyAt, TrayReadings } from "../../domain/services/tray-readings"
 import type { WrittenSlot } from "./apply-tray-report"
-import { recordDriverFailure } from "./failure-log"
+import { forkNoted, recordDriverFailure } from "./failure-log"
 import { recordSpoolChoice } from "./load-spool"
 import { readFitted } from "./read-fitted"
 import { runOnDriver } from "./run-on-driver"
@@ -124,7 +125,7 @@ export const settleByDriver = (
 	job: StudioJob,
 	command: DriverCommand,
 	window: Duration.Input,
-): Effect.Effect<Option.Option<DriverFailure>, never, StudioJobs | PrinterControl> =>
+): Effect.Effect<Option.Option<DriverFailure>, DbError, StudioJobs | PrinterControl> =>
 	Effect.gen(function* () {
 		const reached = yield* runOnDriver(command).pipe(Effect.timeoutOption(window))
 
@@ -204,10 +205,9 @@ export const importStudioPresets = Effect.gen(function* () {
 	const fileUrl = yield* links.signPresetBundle(job.id)
 
 	// A check after the import records the presets as in sync, or names what still differs.
-	yield* Effect.forkDetach(
-		settleByDriver(job, { kind: "presets-import", fileUrl }, presetsWindow).pipe(
-			Effect.andThen(requestPresetSync("manual")),
-		),
+	yield* settleByDriver(job, { kind: "presets-import", fileUrl }, presetsWindow).pipe(
+		Effect.andThen(requestPresetSync("manual")),
+		forkNoted("driver", "follow a presets import"),
 	)
 
 	return job
@@ -228,7 +228,9 @@ export const deleteStudioPresets = (names: readonly [string, ...Array<string>]) 
 
 		const job = yield* beginJob("presets-delete", names, Option.none())
 
-		yield* Effect.forkDetach(settleByDriver(job, { kind: "presets-delete", names }, commandWindow))
+		yield* settleByDriver(job, { kind: "presets-delete", names }, commandWindow).pipe(
+			forkNoted("driver", "follow a presets delete"),
+		)
 
 		return job
 	}).pipe(Effect.withSpan("deleteStudioPresets"))
@@ -481,8 +483,14 @@ const resolveTarget = (target: SlotTarget) => {
 
 const waitForOtherJob =
 	(retries: number) =>
-	<A, R>(begin: Effect.Effect<A, StudioJobWaiting, R>) =>
-		begin.pipe(Effect.retry({ schedule: Schedule.spaced(busyPause), times: retries }))
+	<A, E, R>(begin: Effect.Effect<A, E, R>) =>
+		begin.pipe(
+			Effect.retry({
+				while: (error) => error instanceof StudioJobWaiting,
+				schedule: Schedule.spaced(busyPause),
+				times: retries,
+			}),
+		)
 
 const startSlotWrite = (
 	slot: StudioSlot,
@@ -505,13 +513,11 @@ const startSlotWrite = (
 			Option.some(readBack),
 		).pipe(waitForOtherJob(beginRetries))
 
-		yield* Effect.forkDetach(
-			followSlot(
-				job,
-				{ slot, preset: resolved.preset, wanted: resolved.wanted, before },
-				busyRetries,
-			),
-		)
+		yield* followSlot(
+			job,
+			{ slot, preset: resolved.preset, wanted: resolved.wanted, before },
+			busyRetries,
+		).pipe(forkNoted("driver", "follow a slot-set"))
 
 		return job
 	})
@@ -612,10 +618,9 @@ const otherJobKeptRunning = (slot: StudioSlot, plan: SpoolWritePlan) =>
 export const startSpoolWrite = (slot: StudioSlot, plan: SpoolWritePlan) =>
 	beginSpoolWrite(slot, plan, 0).pipe(
 		Effect.catchTag("StudioJobWaiting", () =>
-			Effect.forkDetach(
-				beginSpoolWrite(slot, plan, automaticBusyRetries).pipe(
-					Effect.catchTag("StudioJobWaiting", () => otherJobKeptRunning(slot, plan)),
-				),
+			beginSpoolWrite(slot, plan, automaticBusyRetries).pipe(
+				Effect.catchTag("StudioJobWaiting", () => otherJobKeptRunning(slot, plan)),
+				forkNoted("driver", "start an automatic slot-set"),
 			),
 		),
 		Effect.asVoid,
@@ -653,7 +658,7 @@ export const writtenSlots = StudioJobs.use((jobs) => jobs.slotWrites).pipe(
 	),
 )
 
-// How the latest write to each slot ended since the server started.
+// How the latest write to each slot ended.
 export const getStudioSlotWrites = StudioJobs.use((jobs) => jobs.slotWrites)
 
 export const getStudioJob = StudioJobs.use((jobs) => jobs.latest)

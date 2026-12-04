@@ -1,7 +1,7 @@
 import { Effect, Layer, Option, Schedule } from "effect"
+import { keepFailures } from "../../application/use-case/failure-log"
 import { sendDueAlerts } from "../../application/use-case/send-due-alerts"
 import { AlertChannel } from "../../domain/services/alert-channel"
-import { keepFailures } from "../background/keep-failures"
 
 // How long a new alert can wait before the sender sees it.
 const sendInterval = "2 seconds"

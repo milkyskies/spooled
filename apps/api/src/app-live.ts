@@ -1,12 +1,16 @@
 import { Layer } from "effect"
 import { FailureLogLive } from "./application/use-case/failure-log"
+import { settleRestartedCommands } from "./application/use-case/settle-restarted-commands"
 import { IdGeneratorLive } from "./domain/services/id-generator"
 import { PresetSyncLive } from "./domain/services/preset-sync"
-import { PrintStartsLive } from "./domain/services/print-starts"
-import { PrinterCommandsLive } from "./domain/services/printer-commands"
 import { PrinterMonitorLive } from "./domain/services/printer-monitor"
-import { PresetBundlesLive, StudioJobsLive } from "./domain/services/studio-jobs"
+import { PresetBundlesLive } from "./domain/services/studio-jobs"
 import { TrayReadingsLive } from "./domain/services/tray-readings"
+import {
+	PrinterCommandsLive,
+	PrintStartsLive,
+	StudioJobsLive,
+} from "./infrastructure/db/command-store"
 import { RepositoriesLive } from "./infrastructure/db/repositories-live"
 import { SqlLive } from "./infrastructure/db/sql-live"
 import { FileLinksLive } from "./infrastructure/files/signed-file-links"
@@ -21,6 +25,9 @@ import { HttpServerLive } from "./presentation/http/server"
 import { PresetSyncRunnerLive } from "./presentation/preset-sync/server"
 import { PrinterListenerLive } from "./presentation/printer/server"
 
+// Only the API server settles what a restart left waiting: the MCP server on stdio starts while the API server may still wait for the printer. Providing it first means no request begins a command before it runs.
+const RestartedCommandsSettledLive = Layer.effectDiscard(settleRestartedCommands)
+
 export const AppLive = Layer.mergeAll(
 	HttpServerLive,
 	PrinterListenerLive,
@@ -28,6 +35,7 @@ export const AppLive = Layer.mergeAll(
 	ActionRunnerLive,
 	PresetSyncRunnerLive,
 ).pipe(
+	Layer.provide(RestartedCommandsSettledLive),
 	Layer.provide(PresetSyncLive),
 	Layer.provide(FailureLogLive),
 	Layer.provide(AlertChannelLive),

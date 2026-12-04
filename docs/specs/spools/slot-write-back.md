@@ -75,14 +75,14 @@ A colour that came back as zeros fails at once, because waiting will not bring i
 | The same spool is written again | Studio sends the same values. spooled confirms on the first report that arrives after the write began, since the values match |
 | Another Studio job is pending when an assistant calls `SetStudioSlot` | spooled refuses with StudioJobWaiting. One Studio job runs at a time |
 | The filament has presets for two nozzle sizes and both are fitted, or neither | spooled refuses and names the presets, so the owner or the assistant names one |
-| The server restarts during a write | The write is forgotten. The slot's stored report shows what the printer holds |
+| The server restarts during a write | The write is kept in Postgres. At start the server settles it as failed with kind ServerRestarted and retry safe. The slot's stored report shows what the printer holds |
 | The MCP server on stdio | It runs no printer listener, so its writes end as NotConfirmed. Assistants use the tools at `/mcp` |
 
 ## For assistants
 
 - `LoadSpool` sets the slot on the printer by itself, as the owner's choice does. `ListStudioSlotWrites` shows how that write ended.
 - `SetStudioSlot` stays for retries and for naming a preset without a spool. It takes `{ slot, preset }` or `{ slot, spoolId }` and returns the Studio job. The job's `readBack` holds the spool, the values wanted, the slot's report before the write, and its latest report since.
-- `ListStudioSlotWrites` returns the latest write of each slot since the server started, pending, confirmed or failed. `GET /api/studio/slots` answers the same list.
+- `ListStudioSlotWrites` returns the latest write of each slot, pending, confirmed or failed, and keeps it across a restart. `GET /api/studio/slots` answers the same list.
 - `GetStudioJob` still returns the latest Studio job of any kind.
 
 ## Alternatives
