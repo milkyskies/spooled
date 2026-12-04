@@ -50,6 +50,22 @@ const withServer = <A>(
 
 const post = (body: object): RequestInit => ({ method: "POST", body: JSON.stringify(body) })
 
+const accepted = Schema.decodeUnknownSync(Schema.Struct({ id: Schema.String }))
+
+const settledStatus = async (
+	send: (path: string, init?: RequestInit) => Promise<Response>,
+	id: string,
+) => {
+	let status: unknown = { state: "running" }
+
+	for (let poll = 0; poll < 250 && JSON.stringify(status).includes("running"); poll++) {
+		await Bun.sleep(20)
+		status = await (await send(`/commands/${id}`)).json()
+	}
+
+	return status
+}
+
 describe("the driver's HTTP contract", () => {
 	it.live("refuses the removed light command as a bad request", () =>
 		withServer(makeFakeStudio(), async (send) => {
@@ -218,6 +234,85 @@ describe("the driver's HTTP contract", () => {
 			})
 		}),
 	)
+	it.live(
+		"answers health with Busy while a hung command holds Studio, and frees Studio once the command times out",
+		() => {
+			const studio = makeFakeStudio({ hangs: new Set(["press"]) })
+
+			return withServer(studio, async (send) => {
+				const first = await send("/commands", post({ kind: "pause" }))
+				const { id } = accepted(await first.json())
+
+				await Bun.sleep(100)
+
+				const asked = Date.now()
+				const during = await (await send("/health")).json()
+				const waited = Date.now() - asked
+				const status = await settledStatus(send, id)
+
+				studio.hangs.clear()
+
+				const after = await (await send("/health")).json()
+				const next = await send("/commands", post({ kind: "pause" }))
+
+				expect(first.status).toBe(202)
+				expect(waited).toBeLessThan(1000)
+				expect(during).toMatchObject({
+					studio: "unknown",
+					failure: { kind: "Busy", retry: "safe" },
+				})
+				expect(status).toMatchObject({ state: "failed", error: { kind: "NotConfirmed" } })
+				expect(after).toMatchObject({ studio: "running", failure: null })
+				expect(next.status).toBe(202)
+			})
+		},
+	)
+
+	it.live(
+		"answers health when a step of the check hangs, and the next check and command still answer",
+		() => {
+			const studio = makeFakeStudio({ hangs: new Set(["findApp"]) })
+
+			return withServer(studio, async (send) => {
+				const hung = await (await send("/health")).json()
+
+				studio.hangs.clear()
+
+				const after = await (await send("/health")).json()
+				const next = await send("/commands", post({ kind: "pause" }))
+
+				expect(hung).toMatchObject({
+					studio: "unknown",
+					failure: {
+						kind: "NotConfirmed",
+						message: "The self-check did not finish within 1 seconds",
+					},
+				})
+				expect(after).toMatchObject({ studio: "running", failure: null })
+				expect(next.status).toBe(202)
+			})
+		},
+	)
+
+	it.live("frees the command slot when the caller gives up before the command is accepted", () => {
+		const studio = makeFakeStudio({ hangs: new Set(["findApp"]) })
+
+		return withServer(studio, async (send) => {
+			const abandoned = await send("/commands", {
+				...post({ kind: "pause" }),
+				signal: AbortSignal.timeout(100),
+			})
+
+			studio.hangs.clear()
+			await Bun.sleep(50)
+
+			const next = await send("/commands", post({ kind: "pause" }))
+
+			expect(abandoned.status).toBe(499)
+			expect(next.status).toBe(202)
+		})
+	})
+
 	it.live("compares presets with Studio's user folder by preset and key", () =>
 		withServer(
 			makeFakeStudio({

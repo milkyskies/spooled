@@ -15,6 +15,9 @@ export class DriverTiming extends Context.Service<
 		readonly sendWait: Duration.Duration
 		// The limit for a whole print or preset command, which downloads a file and waits for Studio more than once.
 		readonly printTimeout: Duration.Duration
+		// How long the self-check waits for a running command to let go of Studio before it answers Busy.
+		readonly lockWait: Duration.Duration
+		readonly healthTimeout: Duration.Duration
 	}
 >()("DriverTiming") {}
 
@@ -26,4 +29,6 @@ export const defaultTiming = {
 	loadWait: Duration.seconds(60),
 	sendWait: Duration.seconds(90),
 	printTimeout: Duration.minutes(3),
+	lockWait: Duration.seconds(3),
+	healthTimeout: Duration.seconds(30),
 }

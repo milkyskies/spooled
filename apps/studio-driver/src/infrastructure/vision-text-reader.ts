@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Layer, Schema } from "effect"
+import { Duration, Effect, FileSystem, Layer, Schema } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { DriverError, TextReader } from "../domain/services/cua-driver"
 import { TextLine } from "../domain/services/screen-text"
@@ -6,6 +6,8 @@ import { ToolsConfig } from "./config"
 import { runProcess } from "./run-process"
 
 const Lines = Schema.fromJsonString(Schema.Array(TextLine))
+
+const recognitionLimit = Duration.seconds(20)
 
 // Reads text with macOS Vision through the small Swift helper in ocr/, built by `pnpm build:ocr`.
 export const VisionTextReaderLive = Layer.effect(
@@ -22,7 +24,7 @@ export const VisionTextReaderLive = Layer.effect(
 
 					yield* fs.writeFile(file, png)
 
-					const output = yield* runProcess(ocrPath, [file])
+					const output = yield* runProcess(ocrPath, [file], recognitionLimit)
 
 					if (output.exitCode !== 0)
 						return yield* new DriverError({

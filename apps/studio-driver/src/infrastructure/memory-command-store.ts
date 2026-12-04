@@ -28,7 +28,21 @@ export const StudioLockLive = Layer.effect(
 	StudioLock,
 	Semaphore.make(1).pipe(
 		Effect.map((semaphore) =>
-			StudioLock.of({ withStudio: (effect) => semaphore.withPermit(effect) }),
+			StudioLock.of({
+				withStudio: (effect) => semaphore.withPermit(effect),
+				withStudioWithin: (wait) => (effect) =>
+					Effect.scoped(
+						semaphore.takeScoped(1).pipe(
+							Effect.timeoutOption(wait),
+							Effect.flatMap(
+								Option.match({
+									onNone: () => Effect.succeedNone,
+									onSome: () => Effect.asSome(effect),
+								}),
+							),
+						),
+					),
+			}),
 		),
 	),
 )

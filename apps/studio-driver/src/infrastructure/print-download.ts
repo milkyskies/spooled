@@ -1,5 +1,5 @@
 import { join } from "node:path"
-import { Effect, FileSystem } from "effect"
+import { Duration, Effect, FileSystem } from "effect"
 import { unzipSync } from "fflate"
 import { fileUnavailable } from "../domain/models/failure"
 import { slicedPlates } from "../domain/services/print-file"
@@ -25,6 +25,8 @@ const entryNames = (bytes: Uint8Array) => {
 
 	return names
 }
+
+const downloadLimit = Duration.seconds(60)
 
 // Saves the sliced file from link into a fresh folder under folder, where Studio can open it.
 export const downloadPrint = (folder: string, link: string) =>
@@ -67,4 +69,13 @@ export const downloadPrint = (folder: string, link: string) =>
 		Effect.catchTag("PlatformError", (error) =>
 			Effect.fail(fileUnavailable(`The sliced file could not be saved: ${error.message}`)),
 		),
+		Effect.timeoutOrElse({
+			duration: downloadLimit,
+			orElse: () =>
+				Effect.fail(
+					fileUnavailable(
+						`The sliced file did not download within ${Duration.toSeconds(downloadLimit)} seconds`,
+					),
+				),
+		}),
 	)

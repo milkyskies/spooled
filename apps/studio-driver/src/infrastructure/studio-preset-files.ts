@@ -1,5 +1,14 @@
 import { basename, join } from "node:path"
-import { Effect, FileSystem, Layer, Option, type PlatformError, Ref, Schema } from "effect"
+import {
+	Duration,
+	Effect,
+	FileSystem,
+	Layer,
+	Option,
+	type PlatformError,
+	Ref,
+	Schema,
+} from "effect"
 import { unzipSync } from "fflate"
 import { type FileUnavailable, fileUnavailable } from "../domain/models/failure"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
@@ -29,6 +38,8 @@ export const studioVersion = (vendorVersion: string) =>
 		.split(".")
 		.map((part) => String(Number.parseInt(part, 10)))
 		.join(".")
+
+const downloadLimit = Duration.seconds(60)
 
 const templateOnlyKeys = new Set(["name", "instantiation"])
 
@@ -152,7 +163,18 @@ export const StudioPresetFilesLive = Layer.effect(
 					yield* fs.writeFile(path, bytes)
 
 					return { path, presets }
-				}).pipe(Effect.catchTag("PlatformError", unreadable("The preset file could not be saved"))),
+				}).pipe(
+					Effect.catchTag("PlatformError", unreadable("The preset file could not be saved")),
+					Effect.timeoutOrElse({
+						duration: downloadLimit,
+						orElse: () =>
+							Effect.fail(
+								fileUnavailable(
+									`The preset file did not download within ${Duration.toSeconds(downloadLimit)} seconds`,
+								),
+							),
+					}),
+				),
 			placeForPanel: (path, folderName) =>
 				Effect.gen(function* () {
 					const studioConfig = yield* fs

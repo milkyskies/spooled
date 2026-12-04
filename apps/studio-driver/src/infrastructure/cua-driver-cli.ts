@@ -1,4 +1,4 @@
-import { Effect, FileSystem, Layer, Option, Schedule, Schema, Semaphore } from "effect"
+import { Duration, Effect, FileSystem, Layer, Option, Schedule, Schema, Semaphore } from "effect"
 import { ChildProcessSpawner } from "effect/process"
 import { permissionMissing } from "../domain/models/failure"
 import { StudioWindow } from "../domain/models/studio-window"
@@ -60,6 +60,10 @@ const cuaDriverDenied = (missing: ReadonlyArray<(typeof grants)[number]>) =>
 
 const daemonStart = { schedule: Schedule.spaced("250 millis"), times: 40 }
 
+// A tool call answers in under a second, and a screenshot or a tree of the Device tab in a few.
+const callLimit = Duration.seconds(20)
+const statusLimit = Duration.seconds(5)
+
 export const CuaDriverLive = Layer.effect(
 	CuaDriver,
 	Effect.gen(function* () {
@@ -67,12 +71,12 @@ export const CuaDriverLive = Layer.effect(
 		const fs = yield* FileSystem.FileSystem
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
-		const run = (program: string, args: ReadonlyArray<string>) =>
-			runProcess(program, args).pipe(
+		const run = (program: string, args: ReadonlyArray<string>, limit: Duration.Duration) =>
+			runProcess(program, args, limit).pipe(
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
 			)
 
-		const daemonRunning = run(cuaDriverPath, ["status"]).pipe(
+		const daemonRunning = run(cuaDriverPath, ["status"], statusLimit).pipe(
 			Effect.map((output) => output.exitCode === 0),
 		)
 
@@ -85,14 +89,11 @@ export const CuaDriverLive = Layer.effect(
 
 				yield* Effect.logInfo("Starting the cua-driver daemon as CuaDriver.app")
 
-				const opened = yield* run("/usr/bin/open", [
-					"-n",
-					"-g",
-					"-a",
-					"CuaDriver",
-					"--args",
-					"serve",
-				])
+				const opened = yield* run(
+					"/usr/bin/open",
+					["-n", "-g", "-a", "CuaDriver", "--args", "serve"],
+					statusLimit,
+				)
 
 				if (opened.exitCode !== 0)
 					return yield* new DriverError({
@@ -114,14 +115,11 @@ export const CuaDriverLive = Layer.effect(
 			Effect.gen(function* () {
 				yield* ensureDaemon
 
-				const output = yield* run(cuaDriverPath, [
-					"call",
-					tool,
-					JSON.stringify(args),
-					"--raw",
-					"--compact",
-					...extra,
-				])
+				const output = yield* run(
+					cuaDriverPath,
+					["call", tool, JSON.stringify(args), "--raw", "--compact", ...extra],
+					callLimit,
+				)
 
 				if (output.stdout.trim() === "")
 					return yield* new DriverError({

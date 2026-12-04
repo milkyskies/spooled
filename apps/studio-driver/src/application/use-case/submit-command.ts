@@ -227,7 +227,7 @@ const unavailable = (error: CommandError | DriverError) =>
 		})
 	})
 
-// Checks Studio before answering, so a missing Studio is refused at once. A command on the Device tab also opens the Device tab first. The work itself runs after the answer.
+// Checks Studio before answering, so a missing Studio is refused at once. A command on the Device tab also opens the Device tab first. The work itself runs after the answer. Until the work is forked, any end of the request, a caller that gives up included, frees the command slot.
 export const submitCommand = (command: Command) =>
 	Effect.gen(function* () {
 		const store = yield* CommandStore
@@ -236,39 +236,39 @@ export const submitCommand = (command: Command) =>
 
 		if (!(yield* store.claim)) return yield* new CommandBusy({ error: toFailure(busy()) })
 
-		const work = yield* (
-			isDeviceCommand(command)
-				? lock.withStudio(openDevicePage).pipe(
-						Effect.map((page) => ({
-							effect: pressInBackground(command, page),
-							// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
-							limit: command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
-						})),
-					)
-				: lock.withStudio(studioWindows).pipe(
-						Effect.as({
-							effect: studioWork(command),
-							limit:
-								command.kind.startsWith("print-") || command.kind.startsWith("presets-")
-									? timing.printTimeout
-									: timing.commandTimeout,
-						}),
-					)
-		).pipe(
-			Effect.catch((error) => unavailable(error)),
-			Effect.tapError(() => store.release),
-		)
-		const id = yield* IdGenerator.use((ids) => ids.next)
+		return yield* Effect.gen(function* () {
+			const work = yield* (
+				isDeviceCommand(command)
+					? lock.withStudio(openDevicePage).pipe(
+							Effect.map((page) => ({
+								effect: pressInBackground(command, page),
+								// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
+								limit:
+									command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
+							})),
+						)
+					: lock.withStudio(studioWindows).pipe(
+							Effect.as({
+								effect: studioWork(command),
+								limit:
+									command.kind.startsWith("print-") || command.kind.startsWith("presets-")
+										? timing.printTimeout
+										: timing.commandTimeout,
+							}),
+						)
+			).pipe(Effect.catch((error) => unavailable(error)))
+			const id = yield* IdGenerator.use((ids) => ids.next)
 
-		yield* store.save(id, {
-			state: "running",
-			error: Option.none(),
-			mapping: Option.none(),
-			prepareId: Option.none(),
-		})
-		yield* Effect.forkDetach(runInBackground(id, command, work.effect, work.limit))
+			yield* store.save(id, {
+				state: "running",
+				error: Option.none(),
+				mapping: Option.none(),
+				prepareId: Option.none(),
+			})
+			yield* Effect.forkDetach(runInBackground(id, command, work.effect, work.limit))
 
-		return { id }
+			return { id }
+		}).pipe(Effect.onError(() => store.release))
 	})
 
 export const getCommand = (id: string) =>

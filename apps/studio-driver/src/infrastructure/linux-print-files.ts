@@ -200,7 +200,11 @@ export const LinuxPrintFilesLive = Layer.effect(
 		const timing = yield* DriverTiming
 
 		return PrintFiles.of({
-			studioInstalled: runProcess("flatpak", ["info", "--user", flatpakId]).pipe(
+			studioInstalled: runProcess(
+				"flatpak",
+				["info", "--user", flatpakId],
+				Duration.seconds(10),
+			).pipe(
 				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
 				Effect.map((output) => output.exitCode === 0),
 				Effect.orElseSucceed(() => false),

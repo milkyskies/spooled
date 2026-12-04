@@ -78,6 +78,8 @@ const controlsWith = (helper: DesktopHelper["Service"]) =>
 				loadWait: Duration.millis(30),
 				sendWait: Duration.millis(30),
 				printTimeout: Duration.seconds(2),
+				lockWait: Duration.millis(100),
+				healthTimeout: Duration.seconds(1),
 			}),
 		),
 		Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),

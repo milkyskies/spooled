@@ -1,15 +1,18 @@
-import { Effect, Option } from "effect"
+import { Duration, Effect, Option } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import {
 	type CommandError,
+	checkBusy,
 	driverCrashed,
 	type Failure,
+	notConfirmed,
 	toFailure,
 } from "../../domain/models/failure"
 import type { ControlPresence, Controls, Health } from "../../domain/models/health"
 import { StudioLock } from "../../domain/repositories/command-store"
 import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
+import { DriverTiming } from "../../domain/services/driver-timing"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
 	findFeedButton,
@@ -137,13 +140,34 @@ const lookAtStudio = (pid: number) =>
 		} satisfies Health
 	})
 
-export const checkStudio = Effect.gen(function* () {
+const look = Effect.gen(function* () {
 	const pid = yield* CuaDriver.use((driver) => driver.findRunningApp(studioBundleId))
 
 	if (Option.isNone(pid)) return unseen("missing", Option.none())
 
 	return yield* lookAtStudio(pid.value).pipe(Effect.catch((error) => failedCheck("running", error)))
-}).pipe(
-	Effect.catch((error) => failedCheck("missing", error)),
-	(effect) => StudioLock.use((lock) => lock.withStudio(effect)),
-)
+}).pipe(Effect.catch((error) => failedCheck("missing", error)))
+
+// The check never queues behind a command for longer than lockWait, so a caller polling health hears Busy instead of timing out.
+export const checkStudio = Effect.gen(function* () {
+	const lock = yield* StudioLock
+	const timing = yield* DriverTiming
+	const health = yield* look.pipe(
+		Effect.timeoutOrElse({
+			duration: timing.healthTimeout,
+			orElse: () =>
+				failedCheck(
+					"unknown",
+					notConfirmed(
+						`The self-check did not finish within ${Duration.toSeconds(timing.healthTimeout)} seconds`,
+					),
+				),
+		}),
+		lock.withStudioWithin(timing.lockWait),
+	)
+
+	return yield* Option.match(health, {
+		onSome: Effect.succeed,
+		onNone: () => failedCheck("unknown", checkBusy()),
+	})
+})

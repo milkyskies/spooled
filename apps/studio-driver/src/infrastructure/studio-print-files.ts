@@ -7,7 +7,7 @@ import { PrintsConfig, ToolsConfig } from "./config"
 import { downloadPrint } from "./print-download"
 import { runProcess } from "./run-process"
 
-// A second Studio that does not hand the file over would run until stopped, so the wait is bounded and the scope ends the process.
+// A second Studio that does not hand the file over would run until stopped, so the wait is bounded and the driver kills the process.
 const handOverWait = Duration.seconds(20)
 
 export const StudioPrintFilesLive = Layer.effect(
@@ -25,7 +25,11 @@ export const StudioPrintFilesLive = Layer.effect(
 				downloadPrint(printsPath, link).pipe(Effect.provideService(FileSystem.FileSystem, fs)),
 			// Studio's "Keep only one Bambu Studio instance" setting is off by default, and with it off a file opened through Finder or launch_app starts a second Studio. --single-instance makes the new process pass the file to the running Studio and exit, whatever the setting.
 			openInStudio: (path) =>
-				runProcess(studioProgram, ["--single-instance", path]).pipe(
+				runProcess(
+					studioProgram,
+					["--single-instance", path],
+					Duration.sum(handOverWait, Duration.seconds(1)),
+				).pipe(
 					Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
 					Effect.timeoutOrElse({
 						duration: handOverWait,

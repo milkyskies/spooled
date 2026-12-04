@@ -17,6 +17,7 @@ import {
 import { ChildProcess, ChildProcessSpawner } from "effect/process"
 import { DriverError } from "../domain/services/cua-driver"
 import { LinuxConfig } from "./config"
+import { killGrace } from "./run-process"
 
 // The requests of linux/helper/studio_desktop.py. Coordinates are pixels of the window's client area at scale 1.
 export type HelperRequest =
@@ -119,6 +120,8 @@ export const DesktopHelperLive = Layer.effect(
 						stderr: "inherit",
 						env: { DISPLAY: display, STUDIO_ATSPI_APP: atspiApp },
 						extendEnv: true,
+						// Stopping a stuck helper closes its scope, and without this the close waits for the exit with no limit while the Studio lock is held.
+						forceKillAfter: killGrace,
 					}),
 				)
 				.pipe(Scope.provide(scope))
