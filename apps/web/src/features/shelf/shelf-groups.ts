@@ -17,7 +17,25 @@ export interface MaterialGroup {
 const leadingMaterials: ReadonlyArray<string> = ["PLA", "PETG", "TPU", "PLA_SUPPORT"]
 const trailingMaterials: ReadonlyArray<string> = ["OTHER", "UNKNOWN"]
 
-const materialOf = (item: ShelfSpool) => item.filament?.material ?? "UNKNOWN"
+export interface ShelfFilter {
+	readonly material: string | undefined
+	readonly inSlot: boolean
+}
+
+export const materialOf = (item: ShelfSpool) => item.filament?.material ?? "UNKNOWN"
+
+export const materialName = (material: string) => {
+	switch (material) {
+		case "PLA_SUPPORT":
+			return "PLA support"
+		case "UNKNOWN":
+			return "Unknown material"
+		case "OTHER":
+			return "Other"
+		default:
+			return material
+	}
+}
 
 const orderMaterials = (shelf: ReadonlyArray<ShelfSpool>) => {
 	const others = [...new Set(shelf.map(materialOf))]
@@ -28,6 +46,25 @@ const orderMaterials = (shelf: ReadonlyArray<ShelfSpool>) => {
 
 	return [...leadingMaterials, ...others, ...trailingMaterials]
 }
+
+export const shelfSpoolOf = (
+	spool: Spool,
+	filaments: ReadonlyArray<Filament>,
+	slots: ReadonlyArray<PrinterSlot>,
+): ShelfSpool => ({
+	spool,
+	filament: filaments.find((filament) => filament.key === spool.filamentKey),
+	slot: slots.find((slot) => slot.spoolId === spool.id)?.slot,
+})
+
+export const filterShelf = (
+	groups: ReadonlyArray<MaterialGroup>,
+	filter: ShelfFilter,
+): ReadonlyArray<ShelfSpool> =>
+	groups
+		.filter((group) => filter.material === undefined || group.material === filter.material)
+		.flatMap((group) => group.spools)
+		.filter((item) => !filter.inSlot || item.slot !== undefined)
 
 export const groupShelf = (
 	spools: ReadonlyArray<Spool>,

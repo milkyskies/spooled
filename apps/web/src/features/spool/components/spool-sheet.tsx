@@ -11,7 +11,7 @@ import { needsAsking, type SlotChoice, slotChoice } from "@/features/spool/slot-
 import { formatDate, formatYen } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
 import type { Filament } from "@/models/filament"
-import type { PrinterSlot } from "@/models/printer-slot"
+import { type PrinterSlot, slotDisplayName } from "@/models/printer-slot"
 import type { Spool } from "@/models/spool"
 import { getFilamentsQueryOptions } from "@/services/api/filament/get-filaments-query-options"
 import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
@@ -53,12 +53,12 @@ function SlotButton(props: SlotButtonProps) {
 			<li className="flex flex-col gap-2 border-b py-2 text-sm">
 				<p>
 					{choice.kind === "replaces"
-						? `${slot.slot} holds ${props.holder?.name ?? "another spool"}. Put this spool there instead?`
+						? `${slotDisplayName(slot.slot)} holds ${props.holder?.name ?? "another spool"}. Put this spool there instead?`
 						: "This spool is empty. Put it in anyway?"}
 				</p>
 				<div className="flex gap-2">
 					<Button disabled={load.isPending} onClick={put}>
-						Put it in {slot.slot}
+						Put it in {slotDisplayName(slot.slot)}
 					</Button>
 					<Button variant="ghost" onClick={() => setAsking(false)}>
 						Cancel
@@ -76,7 +76,7 @@ function SlotButton(props: SlotButtonProps) {
 				className="flex min-h-11 w-full items-center justify-between gap-3 py-2 text-left text-sm disabled:opacity-60"
 				onClick={() => (needsAsking(choice, spool) ? setAsking(true) : put())}
 			>
-				<span className="font-medium">{slot.slot}</span>
+				<span className="font-medium">{slotDisplayName(slot.slot)}</span>
 				<span className="min-w-0 text-xs text-muted-foreground wrap-anywhere">
 					{choice.kind === "here" ? "This spool is here" : (props.holder?.name ?? "Free")}
 				</span>
@@ -137,7 +137,9 @@ export function SpoolSheet(props: SpoolSheetProps) {
 				<p className="text-sm text-muted-foreground">
 					{formatYen(spool.priceYen)}, {spool.shop}, {spool.purchasedOn}
 				</p>
-				<p className="text-sm">{holding ? `In ${holding.slot}.` : "Not in a slot."}</p>
+				<p className="text-sm">
+					{holding ? `In ${slotDisplayName(holding.slot)}.` : "Not in a slot."}
+				</p>
 				<p className="text-sm text-muted-foreground">
 					{spool.lastDriedOn ? `Dried ${formatDate(spool.lastDriedOn)}.` : "No drying seen."}
 				</p>
