@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link } from "@tanstack/react-router"
 import { plateLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
+import { printEndWording } from "@/features/printer/print-end"
 import { formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
@@ -10,6 +11,7 @@ import { ProgressBar } from "./printer-rail"
 export function PrinterStrip() {
 	const { data: status } = useSuspenseQuery(getPrinterStatusQueryOptions())
 	const progress = status.progressPercent
+	const end = printEndWording(status)
 
 	return (
 		<Link
@@ -26,6 +28,7 @@ export function PrinterStrip() {
 				{status.remainingMinutes !== undefined && (
 					<span className="shrink-0 text-muted-foreground">
 						{formatMinutes(status.remainingMinutes)}
+						{end === undefined ? "" : ` · ${end}`}
 					</span>
 				)}
 			</span>

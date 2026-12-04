@@ -1,4 +1,5 @@
 import { faultWording } from "@/features/now/fault-wording"
+import { printEndWording } from "@/features/printer/print-end"
 import { formatMinutes } from "@/lib/format"
 import type { PrinterState, PrinterStatus } from "@/models/printer-status"
 
@@ -42,7 +43,9 @@ export const runningPrint = (status: PrinterStatus): RunningPrint | undefined =>
 		left:
 			status.remainingMinutes === undefined
 				? undefined
-				: `${formatMinutes(status.remainingMinutes)} left`,
+				: [`${formatMinutes(status.remainingMinutes)} left`, printEndWording(status)]
+						.filter((part) => part !== undefined)
+						.join(" · "),
 		fault: faultWording(status.faults)?.title,
 	}
 }

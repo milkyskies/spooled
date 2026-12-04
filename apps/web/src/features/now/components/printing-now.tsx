@@ -1,5 +1,6 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
+import { printEndWording } from "@/features/printer/print-end"
 import { Panel } from "@/features/shared/components/panel"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatClock, formatMinutes } from "@/lib/format"
@@ -16,6 +17,7 @@ import { PrintingWarning } from "./printing-warning"
 interface ReadingProps {
 	label: string
 	value: string
+	note?: string | undefined
 }
 
 function Reading(props: ReadingProps) {
@@ -23,6 +25,7 @@ function Reading(props: ReadingProps) {
 		<div className="flex flex-col">
 			<dt className="text-xs text-muted-foreground">{props.label}</dt>
 			<dd className="type-title">{props.value}</dd>
+			{props.note !== undefined && <dd className="text-xs text-muted-foreground">{props.note}</dd>}
 		</div>
 	)
 }
@@ -67,6 +70,7 @@ function PrinterBody(props: PrinterBodyProps) {
 					value={
 						status.remainingMinutes === undefined ? "—" : formatMinutes(status.remainingMinutes)
 					}
+					note={printEndWording(status)}
 				/>
 				<Reading
 					label="Layer"
