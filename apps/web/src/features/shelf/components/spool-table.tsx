@@ -1,8 +1,5 @@
-import {
-	type DataColumn,
-	DataTable,
-	type SelectedBy,
-} from "@/features/shared/components/data-table"
+import { DataTable, type TableColumn } from "@/features/shared/components/data-table"
+import type { TableSort } from "@/features/shared/table-sort"
 import { materialName, materialOf, type ShelfSpool } from "@/features/shelf/shelf-groups"
 import { formatDate, formatYen } from "@/lib/format"
 import { swatchBackground } from "@/lib/swatch-background"
@@ -91,15 +88,15 @@ const subtitleOf = (item: ShelfSpool, colourNames: ColourNames) =>
 		.filter(Boolean)
 		.join(", ")
 
-const columnsOf = (colourNames: ColourNames): ReadonlyArray<DataColumn<ShelfSpool>> => [
+const columnsOf = (colourNames: ColourNames): ReadonlyArray<TableColumn<ShelfSpool>> => [
 	{
-		id: "colour",
+		key: "colour",
 		header: "",
 		className: "w-10",
 		cell: (item) => <Swatch item={item} className="size-6" />,
 	},
 	{
-		id: "filament",
+		key: "filament",
 		header: "Filament",
 		sortValue: nameOf,
 		cell: (item) => (
@@ -113,21 +110,21 @@ const columnsOf = (colourNames: ColourNames): ReadonlyArray<DataColumn<ShelfSpoo
 		),
 	},
 	{
-		id: "material",
+		key: "material",
 		header: "Material",
 		className: "w-24",
 		sortValue: (item) => materialName(materialOf(item)),
 		cell: (item) => <span className="block truncate">{materialName(materialOf(item))}</span>,
 	},
 	{
-		id: "status",
+		key: "status",
 		header: "Status",
 		className: "hidden w-20 @3xl/table:table-cell",
 		sortValue: (item) => statusOrder[item.spool.status],
 		cell: (item) => statusWord(item.spool.status),
 	},
 	{
-		id: "left",
+		key: "left",
 		header: "Left",
 		align: "end",
 		className: "w-20",
@@ -135,21 +132,21 @@ const columnsOf = (colourNames: ColourNames): ReadonlyArray<DataColumn<ShelfSpoo
 		cell: (item) => <GramsLeft item={item} />,
 	},
 	{
-		id: "slot",
+		key: "slot",
 		header: "Slot",
 		className: "w-14",
 		sortValue: (item) => item.slot,
 		cell: (item) => item.slot !== undefined && <SlotBadge slot={item.slot} />,
 	},
 	{
-		id: "bought",
+		key: "bought",
 		header: "Bought",
 		className: "w-20",
 		sortValue: (item) => item.spool.purchasedOn,
 		cell: (item) => formatDate(item.spool.purchasedOn),
 	},
 	{
-		id: "price",
+		key: "price",
 		header: "Price",
 		align: "end",
 		className: "hidden w-24 @3xl/table:table-cell",
@@ -157,14 +154,14 @@ const columnsOf = (colourNames: ColourNames): ReadonlyArray<DataColumn<ShelfSpoo
 		cell: (item) => formatYen(item.spool.priceYen),
 	},
 	{
-		id: "shop",
+		key: "shop",
 		header: "Shop",
 		className: "hidden w-32 @4xl/table:table-cell",
 		sortValue: (item) => item.spool.shop,
 		cell: (item) => <span className="block truncate">{item.spool.shop}</span>,
 	},
 	{
-		id: "dried",
+		key: "dried",
 		header: "Dried",
 		className: "hidden w-20 @4xl/table:table-cell",
 		sortValue: (item) => item.spool.lastDriedOn,
@@ -175,26 +172,54 @@ const columnsOf = (colourNames: ColourNames): ReadonlyArray<DataColumn<ShelfSpoo
 interface SpoolItemProps {
 	item: ShelfSpool
 	colourNames: ColourNames
+	onOpen: () => void
 }
 
 function SpoolItem(props: SpoolItemProps) {
 	const { item } = props
 
 	return (
-		<>
-			<Swatch item={item} className="size-10" />
-			<span className="flex min-w-0 flex-1 flex-col">
-				<span className="truncate text-sm font-medium">{nameOf(item)}</span>
-				<span className="truncate text-xs text-muted-foreground">
-					{materialName(materialOf(item))}, {subtitleOf(item, props.colourNames)}
-					{item.spool.status !== "open" && `, ${statusWord(item.spool.status).toLowerCase()}`}
+		<li>
+			<button
+				type="button"
+				className="flex min-h-14 w-full items-center gap-3 py-2 text-left hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+				onClick={props.onOpen}
+			>
+				<Swatch item={item} className="size-10" />
+				<span className="flex min-w-0 flex-1 flex-col">
+					<span className="truncate text-sm font-medium">{nameOf(item)}</span>
+					<span className="truncate text-xs text-muted-foreground">
+						{materialName(materialOf(item))}, {subtitleOf(item, props.colourNames)}
+						{item.spool.status !== "open" && `, ${statusWord(item.spool.status).toLowerCase()}`}
+					</span>
 				</span>
-			</span>
-			{item.slot !== undefined && <SlotBadge slot={item.slot} />}
-			<span className="w-16 shrink-0 text-right text-sm tabular-nums">
-				<GramsLeft item={item} />
-			</span>
-		</>
+				{item.slot !== undefined && <SlotBadge slot={item.slot} />}
+				<span className="w-16 shrink-0 text-right text-sm tabular-nums">
+					<GramsLeft item={item} />
+				</span>
+			</button>
+		</li>
+	)
+}
+
+interface SpoolListProps {
+	rows: ReadonlyArray<ShelfSpool>
+	colourNames: ColourNames
+	onOpen: (id: string) => void
+}
+
+export function SpoolList(props: SpoolListProps) {
+	return (
+		<ul aria-label="Spools" className="divide-y border-y">
+			{props.rows.map((item) => (
+				<SpoolItem
+					key={item.spool.id}
+					item={item}
+					colourNames={props.colourNames}
+					onOpen={() => props.onOpen(item.spool.id)}
+				/>
+			))}
+		</ul>
 	)
 }
 
@@ -202,21 +227,26 @@ interface SpoolTableProps {
 	rows: ReadonlyArray<ShelfSpool>
 	colourNames: ColourNames
 	selectedId: string | undefined
-	onSelect: (id: string, selectedBy: SelectedBy) => void
-	onClear: () => void
+	sort: TableSort | undefined
+	empty: string
+	onSelect: (id: string) => void
+	onOpen: (id: string) => void
+	onSortChange: (sort: TableSort) => void
 }
 
 export function SpoolTable(props: SpoolTableProps) {
 	return (
 		<DataTable
 			label="Spools"
-			rows={props.rows}
-			rowKey={(item) => item.spool.id}
 			columns={columnsOf(props.colourNames)}
-			item={(item) => <SpoolItem item={item} colourNames={props.colourNames} />}
-			selectedKey={props.selectedId}
+			rows={props.rows}
+			rowId={(item) => item.spool.id}
+			selectedId={props.selectedId}
+			sort={props.sort}
+			empty={props.empty}
 			onSelect={props.onSelect}
-			onClear={props.onClear}
+			onOpen={props.onOpen}
+			onSortChange={props.onSortChange}
 		/>
 	)
 }

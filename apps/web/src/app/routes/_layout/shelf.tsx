@@ -24,12 +24,14 @@ function ShelfPage() {
 		<PanelBoundary>
 			<Shelf
 				selectedId={search.spool}
-				onSelect={(spool, selectedBy) =>
-					navigate({ search: { spool }, replace: selectedBy === "keyboard", resetScroll: false })
+				onSelect={(spool) =>
+					void navigate({ search: { spool }, replace: true, resetScroll: false })
 				}
-				onClose={() => navigate({ search: {}, resetScroll: false })}
+				onShow={(spool) => void navigate({ search: { spool } })}
+				onOpen={(id) => void navigate({ to: "/spools/$id", params: { id } })}
+				onClose={() => void navigate({ search: {}, replace: true, resetScroll: false })}
 			>
-				<div className="grid gap-8 @split/split:grid-cols-2">
+				<div className="grid gap-8 lg:grid-cols-2">
 					<PanelBoundary>
 						<RunningLow />
 					</PanelBoundary>

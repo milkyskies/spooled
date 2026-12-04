@@ -1,6 +1,7 @@
 import { Link } from "@tanstack/react-router"
-import { ChevronLeft, X } from "lucide-react"
+import { ChevronLeft } from "lucide-react"
 import { useState } from "react"
+import { DetailPanel } from "@/features/shared/components/detail-panel"
 import { Button } from "@/features/shared/ui/button"
 import { CorrectPurchaseForm } from "@/features/shelf/components/correct-purchase-form"
 import { lowGrams, SlotBadge, Swatch, statusWord } from "@/features/shelf/components/spool-table"
@@ -48,38 +49,18 @@ function Fact(props: FactProps) {
 	)
 }
 
-interface SpoolDetailProps {
+interface SpoolFactsProps {
 	item: ShelfSpool
-	colourName: string | undefined
-	onClose: () => void
 }
 
-export function SpoolDetail(props: SpoolDetailProps) {
+function SpoolFacts(props: SpoolFactsProps) {
 	const { spool, filament } = props.item
 	const [correcting, setCorrecting] = useState(false)
 	const fraction = spool.netGrams > 0 ? Math.min(1, spool.remainingGrams / spool.netGrams) : 0
 	const low = spool.remainingGrams < lowGrams
 
 	return (
-		<article aria-label="Selected spool" className="flex flex-col gap-4">
-			<div className="flex items-center justify-between gap-2">
-				<Button variant="ghost" className="-ml-3 @split/split:hidden" onClick={props.onClose}>
-					<ChevronLeft aria-hidden className="size-5" />
-					Shelf
-				</Button>
-				<span className="hidden text-xs text-muted-foreground @split/split:inline">
-					↑ ↓ to move, Esc to close
-				</span>
-				<Button
-					variant="ghost"
-					size="icon"
-					aria-label="Close the spool"
-					className="hidden @split/split:inline-flex"
-					onClick={props.onClose}
-				>
-					<X />
-				</Button>
-			</div>
+		<div className="flex flex-col gap-4">
 			<div className="relative">
 				<Swatch item={props.item} className="h-16 w-full" />
 				{props.item.slot !== undefined && (
@@ -87,12 +68,6 @@ export function SpoolDetail(props: SpoolDetailProps) {
 						<SlotBadge slot={props.item.slot} />
 					</span>
 				)}
-			</div>
-			<div className="min-w-0">
-				<h2 className="type-large break-words">{filament?.name ?? spool.filamentKey}</h2>
-				<p className="text-sm text-muted-foreground">
-					{[filament?.brand ?? "Unknown filament", props.colourName].filter(Boolean).join(", ")}
-				</p>
 			</div>
 			<div className="flex flex-col gap-1.5">
 				<p className="type-title">
@@ -143,6 +118,52 @@ export function SpoolDetail(props: SpoolDetailProps) {
 					Open spool and label
 				</Button>
 			</div>
+		</div>
+	)
+}
+
+interface SpoolDetailProps {
+	item: ShelfSpool
+	colourName: string | undefined
+	onClose: () => void
+}
+
+const subtitle = (props: SpoolDetailProps) =>
+	[props.item.filament?.brand ?? "Unknown filament", props.colourName].filter(Boolean).join(", ")
+
+const titleOf = (item: ShelfSpool) => item.filament?.name ?? item.spool.filamentKey
+
+export function SpoolPanel(props: SpoolDetailProps) {
+	return (
+		<DetailPanel
+			label="Spool"
+			title={
+				<>
+					<h2 className="type-heading break-words">{titleOf(props.item)}</h2>
+					<p className="text-xs text-muted-foreground">{subtitle(props)}</p>
+				</>
+			}
+			onClose={props.onClose}
+		>
+			<div className="p-3">
+				<SpoolFacts item={props.item} />
+			</div>
+		</DetailPanel>
+	)
+}
+
+export function SpoolView(props: SpoolDetailProps) {
+	return (
+		<article aria-label="Spool" className="flex flex-col gap-4">
+			<Button variant="ghost" className="-ml-3 w-fit" onClick={props.onClose}>
+				<ChevronLeft aria-hidden className="size-5" />
+				Shelf
+			</Button>
+			<div className="min-w-0">
+				<h1 className="type-large break-words">{titleOf(props.item)}</h1>
+				<p className="text-sm text-muted-foreground">{subtitle(props)}</p>
+			</div>
+			<SpoolFacts item={props.item} />
 		</article>
 	)
 }
