@@ -59,3 +59,14 @@ export const japanClock = (moment: Date) => japanClockFormat.format(moment)
 export const japanInput = (moment: Date) => `${japanDay(moment)}T${japanClock(moment)}`
 
 export const formatDayOfYear = (isoDate: string) => format(parseISO(isoDate), "EEE d MMM yyyy")
+
+const japanWeekdayFormat = new Intl.DateTimeFormat("en-GB", {
+	timeZone: "Asia/Tokyo",
+	weekday: "short",
+})
+
+// The clock time in Japan, with the weekday when the moment falls on another Japan day than now.
+export const formatJapanClock = (moment: Date, now: Date = new Date()) =>
+	japanDay(moment) === japanDay(now)
+		? japanClock(moment)
+		: `${japanWeekdayFormat.format(moment)} ${japanClock(moment)}`

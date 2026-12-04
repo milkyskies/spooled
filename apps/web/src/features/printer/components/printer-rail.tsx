@@ -8,6 +8,7 @@ import { PrinterControls } from "@/features/now/components/printer-controls"
 import { PrinterFaults } from "@/features/now/components/printer-faults"
 import { PrintingWarning } from "@/features/now/components/printing-warning"
 import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
+import { printEndWording } from "@/features/printer/print-end"
 import { lowGrams, type TileView, useTileViews } from "@/features/printer/use-tile-views"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
@@ -45,6 +46,7 @@ function RailState(props: RailStateProps) {
 	const status = props.status
 	const progress = status.progressPercent
 	const stage = stageLine(status)
+	const end = printEndWording(status)
 
 	return (
 		<div className="flex flex-col gap-2">
@@ -63,6 +65,7 @@ function RailState(props: RailStateProps) {
 			{status.remainingMinutes !== undefined && (
 				<p className="text-sm text-muted-foreground">
 					{formatMinutes(status.remainingMinutes)} left
+					{end === undefined ? "" : ` · ${end}`}
 					{status.layer === undefined
 						? ""
 						: ` · layer ${status.layer} / ${status.totalLayers ?? "?"}`}
