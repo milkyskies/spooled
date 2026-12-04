@@ -1,14 +1,15 @@
-import { Effect, Option } from "effect"
+import { Effect, Option, Result } from "effect"
 import type { SlotSet } from "../../domain/models/command"
 import { badRequest, controlMissing, dialogOpen, printerRefused } from "../../domain/models/failure"
 import type { StudioWindow } from "../../domain/models/studio-window"
+import { amsSlots, findPencilLine, pencilBelowMaterial } from "../../domain/services/ams-slots"
 import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import type { FilamentPreset } from "../../domain/services/preset-files"
 import { PresetFiles } from "../../domain/services/preset-files"
 import { dialogText, type TextLine, toClickSpace } from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
-import { openDevicePage } from "./open-device-page"
+import { openDevicePage, readElements } from "./open-device-page"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
@@ -31,17 +32,9 @@ const shown = (line: TextLine) => line.text.trim().replace(/\s+/gu, " ")
 const lineMatching = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
 	Option.fromNullishOr(lines.find((line) => pattern.test(shown(line).toLowerCase())))
 
-// The slot's name as the Device tab draws it above the slot. An X2D with two external holders still shows one "Ext".
-export const findSlotLabel = (lines: ReadonlyArray<TextLine>, slot: string) =>
-	Option.fromNullishOr(lines.find((line) => shown(line).toLowerCase() === slot.toLowerCase()))
-
-// Offsets from the centre of the slot's name, in points. The name is AMSrefresh, a 28 point window whose click re-reads the spool's RFID, so it is never clicked. The 52 by 80 point slot starts 4 points below it; a click on its body selects the slot, and AMSLib opens its editor only from the strip along its bottom edge, 51 to 65 points into the slot. Load and Unload sit at least 59 points below that strip. UNVERIFIED: taken from AMSItem.cpp, never measured on the real Device tab.
-export const slotBodyBelowName = 48
-export const pencilBelowName = 78
-
-// A point that many points below the name's centre, in cua-driver's click space. Screenshots are at the display's pixel scale, so points are turned into pixels by the window's width in points.
-export const belowName = (
-	name: TextLine,
+// A point that many points below the line's centre, in cua-driver's click space. Screenshots are at the display's pixel scale, so points are turned into pixels by the window's width in points.
+export const pointBelow = (
+	line: TextLine,
 	screenshot: Screenshot,
 	windowWidth: number,
 	points: number,
@@ -49,8 +42,8 @@ export const belowName = (
 	const pixelsPerPoint = windowWidth > 0 ? screenshot.width / windowWidth : 1
 
 	return toClickSpace({
-		x: name.x + name.width / 2,
-		y: name.y + name.height / 2 + points * pixelsPerPoint,
+		x: line.x + line.width / 2,
+		y: line.y + line.height / 2 + points * pixelsPerPoint,
 	})
 }
 
@@ -208,7 +201,7 @@ const chooseFilament = (pid: number, setting: StudioWindow, alias: string, vendo
 // Studio hides Confirm while the printer prints, unless the printer supports changing slots then, and says so in a tip.
 const refusalTip = /not supported/u
 
-// Sets a slot's filament on the Device tab: the slot's pencil opens AMS Materials Setting, its Filament field opens Select Filament, and Confirm sends the setting to the printer. Done means Studio closed AMS Materials Setting. Only the printer's next report proves the slot changed, and spooled waits for it.
+// Sets a slot's filament on the Device tab: an accessibility press on the slot selects it, the slot's pencil opens AMS Materials Setting, its Filament field opens Select Filament, and Confirm sends the setting to the printer. Done means Studio closed AMS Materials Setting. Only the printer's next report proves the slot changed, and spooled waits for it.
 export const setSlot = (command: SlotSet) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
@@ -229,18 +222,44 @@ export const setSlot = (command: SlotSet) =>
 		const page = yield* openDevicePage
 		yield* keepCameraStopped(page)
 
-		const { screenshot, lines } = yield* readWindow(page.window)
-		const name = findSlotLabel(lines, command.slot)
+		// The AMS panel is a web view: each slot is a button in the tree, after the button of its name, which re-reads the spool's RFID and is never pressed. Vision cannot read the names, so the slot is found in the tree.
+		const slots = amsSlots(yield* readElements(pid, page.window.window_id))
+		const target = slots.find((slot) => slot.slot === command.slot)
 
-		if (Option.isNone(name))
-			return yield* controlMissing(`Studio's Device tab shows no slot named ${command.slot}`)
+		if (target === undefined)
+			return yield* controlMissing(`Studio's Device tab shows no slot ${command.slot}`, {
+				slots:
+					slots
+						.map((slot) =>
+							Option.match(slot.material, {
+								onNone: () => slot.slot,
+								onSome: (material) => `${slot.slot} ${material}`,
+							}),
+						)
+						.join(", ") || "none",
+			})
 
-		const at = (points: number) => belowName(name.value, screenshot, main.bounds.width, points)
-		const body = at(slotBodyBelowName)
-		const pencil = at(pencilBelowName)
+		if (Option.isNone(target.material))
+			return yield* printerRefused(
+				`Studio shows ${command.slot} empty and offers no pencil for it`,
+				`Put a spool in ${command.slot}, then set it again`,
+			)
 
-		yield* driver.clickAt(pid, main.window_id, body.x, body.y)
+		yield* driver.pressElement(pid, page.window.window_id, target.button)
 		yield* settle
+
+		// The pencil has no element. It is drawn 22 points below the slot's material, which Vision reads; the tree tells which of two equal materials is the slot.
+		const { screenshot, lines } = yield* readWindow(page.window)
+		const line = findPencilLine(lines, slots, target)
+
+		if (Result.isFailure(line))
+			return yield* controlMissing(
+				`Studio's Device tab lists ${line.failure.wanted} ${target.material.value} slots but its screenshot shows ${line.failure.seen}`,
+				{ read: dialogText(lines) },
+			)
+
+		const pencil = pointBelow(line.success, screenshot, main.bounds.width, pencilBelowMaterial)
+
 		yield* driver.clickAt(pid, main.window_id, pencil.x, pencil.y)
 
 		const setting = yield* waitForWindow(pid, settingTitle)

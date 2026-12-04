@@ -8,6 +8,7 @@ import {
 } from "../../domain/models/failure"
 import type { ControlPresence, Controls, Health } from "../../domain/models/health"
 import { StudioLock } from "../../domain/repositories/command-store"
+import { findSlotButton } from "../../domain/services/ams-slots"
 import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { PrintFiles } from "../../domain/services/print-file"
@@ -16,10 +17,9 @@ import { findSpeedButton, findTemperatureFields } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
 import { importMenu, managerMenu } from "./presets"
-import { findSlotLabel } from "./slot-set"
 
-const presence = (button: Option.Option<AxElement>): ControlPresence =>
-	Option.isSome(button) ? "found" : "missing"
+const presence = (found: Option.Option<unknown>): ControlPresence =>
+	Option.isSome(found) ? "found" : "missing"
 
 const noControls: Controls = {
 	pause: "missing",
@@ -35,12 +35,13 @@ const noControls: Controls = {
 	unload: "missing",
 }
 
-// Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
+// Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label. The slots are found in the tree, because Vision cannot read the AMS slot names.
 export const findControls = (
 	elements: ReadonlyArray<AxElement>,
 	studioInstalled: boolean,
 	presetMenus: boolean,
-	lines: ReadonlyArray<TextLine>,
+	// Kept for the callers; the slots no longer come from the screenshot's text.
+	_lines: ReadonlyArray<TextLine>,
 ): Controls => {
 	const pauseResume = findButton(elements, "Pause").pipe(
 		Option.orElse(() => findButton(elements, "Resume")),
@@ -52,10 +53,9 @@ export const findControls = (
 		stop: presence(findButton(elements, "Stop")),
 		print: studioInstalled ? "found" : "missing",
 		presets: presetMenus ? "found" : "missing",
-		slots:
-			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
-				? "found"
-				: "missing",
+		slots: presence(
+			Option.orElse(findSlotButton(elements, "A1"), () => findSlotButton(elements, "Ext")),
+		),
 		fan: presence(
 			Option.orElse(findButton(elements, "Fan"), () => findButton(elements, "Air Management")),
 		),

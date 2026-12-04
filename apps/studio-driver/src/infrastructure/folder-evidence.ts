@@ -3,7 +3,7 @@ import { DateTime, Effect, FileSystem, Layer, Option } from "effect"
 import { studioBundleId } from "../application/use-case/open-device-page"
 import type { FailureDetail } from "../domain/models/failure"
 import { pickMainWindow, type StudioWindow } from "../domain/models/studio-window"
-import { CuaDriver } from "../domain/services/cua-driver"
+import { CuaDriver, TextReader } from "../domain/services/cua-driver"
 import { Evidence } from "../domain/services/evidence"
 import { EvidenceConfig } from "./config"
 
@@ -29,6 +29,7 @@ export const folderEvidence = (folder: string) =>
 	Effect.gen(function* () {
 		const fs = yield* FileSystem.FileSystem
 		const driver = yield* CuaDriver
+		const reader = yield* TextReader
 
 		const prune = Effect.gen(function* () {
 			const entries = (yield* fs.readDirectory(folder)).toSorted()
@@ -42,6 +43,8 @@ export const folderEvidence = (folder: string) =>
 				const name = first ? "main" : safeName(window.title)
 				const screenshotPath = join(into, `${name}.png`)
 				const treePath = join(into, `${name}.tree.md`)
+				const ocrPath = join(into, `${name}.ocr.json`)
+				const suffix = first ? "" : ` ${window.title}`
 				const shot = yield* driver.screenshot(window.window_id)
 
 				yield* fs.writeFile(screenshotPath, shot.png)
@@ -50,9 +53,18 @@ export const folderEvidence = (folder: string) =>
 
 				yield* fs.writeFileString(treePath, tree)
 
-				const suffix = first ? "" : ` ${window.title}`
+				// The text Vision read, so a failure to find something on screen can be diagnosed without reading the screenshot again. A Vision failure loses only this file.
+				const ocr = yield* reader.read(shot.png).pipe(
+					Effect.flatMap((lines) => fs.writeFileString(ocrPath, JSON.stringify(lines, null, "\t"))),
+					Effect.as({ [`ocr${suffix}`]: ocrPath }),
+					Effect.catch((error) =>
+						Effect.succeed({
+							[`missing ocr${suffix}`]: error._tag === "DriverError" ? error.reason : error.message,
+						}),
+					),
+				)
 
-				return { [`screenshot${suffix}`]: screenshotPath, [`tree${suffix}`]: treePath }
+				return { [`screenshot${suffix}`]: screenshotPath, [`tree${suffix}`]: treePath, ...ocr }
 			})
 
 		const capture = (label: string) =>

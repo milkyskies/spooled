@@ -26,6 +26,8 @@ export const StudioLive = Layer.mergeAll(
 	SystemEventsLive,
 	Layer.succeed(DriverTiming, defaultTiming),
 ).pipe(
-	Layer.provideMerge(FolderEvidenceLive.pipe(Layer.provide(CuaDriverLive))),
+	Layer.provideMerge(
+		FolderEvidenceLive.pipe(Layer.provide(Layer.mergeAll(CuaDriverLive, VisionTextReaderLive))),
+	),
 	Layer.provide(BunServices.layer),
 )

@@ -1,16 +1,12 @@
 import { readFileSync } from "node:fs"
-import { Duration, Effect, Layer, Option, Schema } from "effect"
+import { Duration, Effect, Layer, Option, Result, Schema } from "effect"
 import { PNG } from "pngjs"
 import { importMenu, managerMenu, managerTitle } from "../application/use-case/presets"
-import {
-	belowName,
-	pencilBelowName,
-	selectTitle,
-	settingTitle,
-	slotBodyBelowName,
-} from "../application/use-case/slot-set"
+import { pointBelow, selectTitle, settingTitle } from "../application/use-case/slot-set"
+import { parseAxTree } from "../domain/models/ax-element"
 import { fileUnavailable, type PermissionMissing } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
+import { amsSlots, findPencilLine, pencilBelowMaterial } from "../domain/services/ams-slots"
 import { AppControls, type Checkbox, type OpenPanel } from "../domain/services/app-controls"
 import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
@@ -159,14 +155,13 @@ const drawnShot = (lines: ReadonlyArray<TextLine>): Shot => ({
 
 export const slotNames = ["A1", "A2", "A3", "A4", "Ext"] as const
 
-// The Device page with the AMS slot names drawn under the camera, where AMSControl puts them. Their places are made up: the real Device tab has not been seen with the AMS since the driver learned slots.
+// The Device tab when slot-set failed on 2026-12-04: A1 and A4 empty, A2 and A3 PETG, Ext PLA, no slot selected. The tree is the one saved with the failure; the lines are the Mac's Vision run on its 2984 by 1858 pixel screenshot, of a window 1492 points wide. Vision reads the materials but none of the slot names. Only the text is kept, so the PNG bytes are a stand-in.
+export const deviceSlotsTree = fixture("device-slots.tree.md").toString("utf8")
 export const deviceSlotsShot: Shot = {
-	...cameraStoppedShot,
-	png: new Uint8Array(cameraStoppedShot.png),
-	lines: [
-		...cameraStoppedShot.lines,
-		...slotNames.map((name, index) => textLine(name, 1880 - 400 + index * 70, 700, 30, 24)),
-	],
+	png: new Uint8Array([2, 9, 8, 4]),
+	width: 2984,
+	height: 1858,
+	lines: ocrFixture("device-slots.ocr.json"),
 }
 
 // Vision misreads Japanese in Studio's small text, and keeps the Latin words.
@@ -217,6 +212,8 @@ export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPres
 export type FakeStudio = {
 	running: boolean
 	tree: string
+	// The main window's width in points, when it differs from windows.json.
+	mainWidth: Option.Option<number>
 	// The tree the main window shows once its Device tab is clicked.
 	deviceTree: string
 	mainShot: Shot
@@ -283,7 +280,7 @@ export type FakeStudio = {
 		picked: string | undefined
 	}>
 	selectedSlot: string | undefined
-	// Slot names clicked, which on the real Device tab re-reads the spool's RFID.
+	// Slot name buttons pressed, which on the real Device tab re-reads the spool's RFID.
 	refreshedSlots: Array<string>
 	// False when the pencil sits somewhere other than the driver computes.
 	pencilOpens: boolean
@@ -331,6 +328,7 @@ export type FakeStudio = {
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
 	running: true,
 	tree: devicePrintingTree,
+	mainWidth: Option.none(),
 	deviceTree: devicePrintingTree,
 	mainShot: cameraStoppedShot,
 	dialogOnPress: new Map(),
@@ -638,11 +636,22 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 	const drawn: Array<Shot> = []
 
-	const mainBounds = () =>
-		savedWindows.find((window) => window.window_id === mainWindowId)?.bounds ?? {
-			width: 0,
-			height: 0,
-		}
+	const withMainWidth = (window: StudioWindow): StudioWindow =>
+		window.window_id === mainWindowId
+			? {
+					...window,
+					bounds: {
+						...window.bounds,
+						width: Option.getOrElse(studio.mainWidth, () => window.bounds.width),
+					},
+				}
+			: window
+
+	const mainBounds = () => {
+		const main = savedWindows.find((window) => window.window_id === mainWindowId)
+
+		return main === undefined ? { width: 0, height: 0 } : withMainWidth(main).bounds
+	}
 
 	const draw = (lines: ReadonlyArray<TextLine>) => {
 		const shot = drawnShot(lines)
@@ -847,33 +856,28 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 	const clickSlots = (windowId: number, x: number, y: number) => {
 		if (windowId === mainWindowId) {
-			for (const name of studio.mainShot.lines) {
-				const at = (points: number) => belowName(name, studio.mainShot, mainBounds().width, points)
-				const body = at(slotBodyBelowName)
-				const pencil = at(pencilBelowName)
+			const slots = amsSlots(parseAxTree(studio.tree))
+			const selected = slots.find((slot) => slot.slot === studio.selectedSlot)
+			const pencil = Option.fromNullishOr(selected).pipe(
+				Option.flatMap((slot) =>
+					Result.getSuccess(findPencilLine(studio.mainShot.lines, slots, slot)),
+				),
+				Option.map((line) =>
+					pointBelow(line, studio.mainShot, mainBounds().width, pencilBelowMaterial),
+				),
+			)
 
-				if (body.x === x && body.y === y) studio.selectedSlot = name.text
+			if (
+				studio.pencilOpens &&
+				selected !== undefined &&
+				Option.exists(pencil, (point) => point.x === x && point.y === y)
+			)
+				studio.setting = Option.some({
+					slot: selected.slot,
+					chosen: studio.slotFilaments.get(selected.slot) ?? "",
+				})
 
-				if (
-					pencil.x === x &&
-					pencil.y === y &&
-					studio.pencilOpens &&
-					studio.selectedSlot === name.text
-				)
-					studio.setting = Option.some({
-						slot: name.text,
-						chosen: studio.slotFilaments.get(name.text) ?? "",
-					})
-
-				if (
-					slotNames.some((slot) => slot === name.text) &&
-					clickPoint(name).x === x &&
-					clickPoint(name).y === y
-				)
-					studio.refreshedSlots.push(name.text)
-			}
-
-			return studio.mainShot === deviceSlotsShot
+			return studio.tree === deviceSlotsTree
 		}
 
 		if (windowId === settingWindowId && Option.isSome(studio.setting)) {
@@ -963,6 +967,29 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 	}
 
+	// A press of a slot's own button selects it; a press of its name re-reads the spool's RFID.
+	const pressSlot = (index: number) => {
+		if (studio.tree !== studio.deviceTree) return
+
+		const elements = parseAxTree(studio.tree)
+		const slot = amsSlots(elements).find((each) => each.button === index)
+
+		if (slot !== undefined) {
+			studio.selectedSlot = slot.slot
+
+			return
+		}
+
+		const name = elements.find(
+			(element) =>
+				element.role === "AXButton" &&
+				Option.contains(element.index, index) &&
+				Option.exists(element.title, (title) => slotNames.some((each) => each === title)),
+		)
+
+		if (name !== undefined) studio.refreshedSlots.push(Option.getOrElse(name.title, () => ""))
+	}
+
 	const failing = <A>(effect: Effect.Effect<A>): Effect.Effect<A, DriverError> =>
 		Option.match(studio.driverFails, {
 			onNone: () => effect,
@@ -1050,7 +1077,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...savedWindows.map((window) =>
 					window.window_id === sendWindowId
 						? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
-						: window,
+						: withMainWidth(window),
 				),
 				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 				...Option.toArray(Option.as(studio.manager, managerWindow)),
@@ -1134,6 +1161,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					return
 				}
 
+				pressSlot(index)
 				studio.tree = studio.treeOnPress.get(index) ?? studio.tree
 				studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
 			}),

@@ -90,7 +90,7 @@ Every failed command answers `{ state: "failed", error: { kind, message, retry, 
 
 spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
 
-On every failure the driver saves a screenshot and the accessibility tree of each Studio window on screen into a folder under `STUDIO_DRIVER_EVIDENCE_PATH` (default `~/Library/Logs/spooled-studio-driver-evidence`), and names the files in `detail`. It keeps the last 50 folders.
+On every failure the driver saves a screenshot, the accessibility tree and the text Vision reads (`<window>.ocr.json`) of each Studio window on screen into a folder under `STUDIO_DRIVER_EVIDENCE_PATH` (default `~/Library/Logs/spooled-studio-driver-evidence`), and names the files in `detail`. It keeps the last 50 folders.
 
 ## Filament presets
 
@@ -120,8 +120,8 @@ On 2026-12-03, during the first real delete test, the manager opened with `GENES
 `{ kind: "slot-set", slot: "A1".."A4" | "Ext", preset }` sets an AMS slot's filament on the Device tab, the way the owner does by hand. The steps come from Studio's source (`AMSItem.cpp`, `AMSMaterialsSetting.cpp`, `FilamentSelectDialog.cpp`).
 
 1. **Check the preset.** It must be a user preset Studio holds, or the command fails as BadRequest. Studio lists a user preset in the slot dialog only when it inherits nothing, names the X2D in `compatible_printers` and has a `filament_id`, which spooled's presets do.
-2. **Find the slot.** The slot's name ("A2") is drawn above the slot, and the driver reads it from the Device page's screenshot. The name is AMSrefresh, whose click re-reads the spool's RFID, so the driver never clicks it.
-3. **Open AMS Materials Setting.** The slot and its pencil are drawn, with no accessibility element. The driver clicks the slot's body 48 points below the name's centre to select it, then the pencil strip 78 points below. Load and Unload sit at least 59 points below that strip.
+2. **Find and select the slot.** Studio's AMS panel is a web view, and Vision cannot read the slot names, which Studio draws inside a refresh icon. So the driver finds the slot in the accessibility tree, as slot-load does: each AMS slot shows as its name, such as `AXButton "A3"`, which re-reads the spool's RFID and is never pressed, then the slot itself, such as `AXButton "A3 PETG"`. The driver presses the slot. A slot the tree does not list fails as ControlMissing with the slots it lists. An empty slot, titled with its name alone, shows no pencil and fails as PrinterRefused without any press.
+3. **Open AMS Materials Setting.** The pencil has no element. Its centre is 22 points below the slot's material text, at its x, measured on talos's Device tab on 2026-12-04. The driver reads the materials with Vision and takes the one that belongs to the slot: with two PETG slots, A2's is the first PETG from the left and A3's the second. When the screenshot shows a different number of lines of that material than the tree has slots with it, as with a second AMS, the driver fails as ControlMissing with the screen's text and clicks nothing.
 4. **Choose the filament.** If AMS Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
 5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when AMS Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
 
@@ -152,7 +152,7 @@ Studio 02.09 draws its Device tab's controls as a web page, so Fan, the speed bu
 
 `load` and `unload` are `found` when the Device page lists the Load and Unload buttons, greyed out or not. `fan` and `speed` are `found` when the Device page shows a Fan button and a button labelled with a percent. `temperatures` is `found` when it shows all four temperature fields. The self-check presses none of them.
 
-`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
+`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device tab's tree has a slot button for A1 or Ext, whatever Vision reads. A Studio with no printer connected shows no slots.
 
 `print` is `found` when Studio's program is at `STUDIO_APP_PATH`, because the driver hands files to Studio through it. The print button and the Send print job dialog live on Studio's Prepare and Preview tabs, and the self-check stays on the Device tab, so a renamed print button or dialog shows up only as a failed print-prepare with its reason.
 
@@ -193,7 +193,7 @@ cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's scr
 
 ## Not yet verified on the real printer
 
-- **slot-set is UNVERIFIED.** On 2026-12-03 Studio had lost its cloud connection and showed "No printer", so the Device tab had no AMS. The click offsets, the Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
+- **slot-set is UNVERIFIED.** The slot's buttons come from the Device tab's tree of 2026-12-04, and the pencil's offset was measured on that day's screenshot, but no click on the pencil has been made. The Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
 - **slot-load and slot-unload are UNVERIFIED.** Only the idle Device page with no slot selected has been seen, on 2026-12-04. Whether pressing a slot's accessibility button selects it and enables Load, whether a press of Load or Unload goes through as an accessibility press, and which Ext the page shows are untested. The first real test unloads and loads one AMS slot with the owner at the printer.
 - presets-import and presets-delete ran end to end on the real Studio on 2026-12-03: a throwaway preset was imported and deleted, and the seven real presets were untouched.
 

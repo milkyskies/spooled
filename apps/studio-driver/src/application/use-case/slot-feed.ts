@@ -1,23 +1,15 @@
 import { Effect, Option } from "effect"
-import { type AxElement, findButton } from "../../domain/models/ax-element"
-import type { FeedCommand, SlotName } from "../../domain/models/command"
+import { findButton } from "../../domain/models/ax-element"
+import type { FeedCommand } from "../../domain/models/command"
 import { controlMissing, printerRefused } from "../../domain/models/failure"
+import { findSlotButton } from "../../domain/services/ams-slots"
 import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { type DevicePage, readElements } from "./open-device-page"
 import { answerConfirmation, refuseOpenDialog } from "./press-control"
 
-const sameTitle = (element: AxElement, slot: SlotName) =>
-	Option.exists(element.title, (title) => title === slot || title.startsWith(`${slot} `))
-
-// The Device tab lists each AMS slot twice: its name above, which re-reads the spool's RFID, and the slot itself below, titled with the material it holds. The slot is the later one. The external holder has only the slot.
-export const findSlotButton = (elements: ReadonlyArray<AxElement>, slot: SlotName) =>
-	Option.fromNullishOr(
-		elements.findLast(
-			(element) =>
-				element.role === "AXButton" && Option.isSome(element.index) && sameTitle(element, slot),
-		),
-	).pipe(Option.flatMap((element) => element.index))
+// slot-set finds its slot the same way, so the finder lives with the AMS slots.
+export { findSlotButton }
 
 const wordsFor = (command: FeedCommand) =>
 	command.kind === "slot-load"

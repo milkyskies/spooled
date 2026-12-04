@@ -208,7 +208,7 @@ describe("the self-check", () => {
 					stop: "found",
 					print: "found",
 					presets: "found",
-					slots: "missing",
+					slots: "found",
 					fan: "found",
 					speed: "found",
 					temperatures: "found",
