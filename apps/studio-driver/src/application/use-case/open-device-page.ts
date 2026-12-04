@@ -20,6 +20,16 @@ const deviceLabels = ["Pause", "Resume", "Stop", "Fan", "Load", "Unload"]
 const showsDevicePage = (elements: ReadonlyArray<AxElement>) =>
 	deviceLabels.some((label) => Option.isSome(findButton(elements, label)))
 
+// On 2026-12-04, after a slot-set confirmed Materials Setting, Studio's accessibility answered every window as the application itself. The tree then nests the application in itself and lists no window, and clicks posted to Studio no longer reached it. Clicking the Device tab cannot help then.
+const listsWindow = (elements: ReadonlyArray<AxElement>) =>
+	elements.some((element) => element.role === "AXWindow")
+
+const lostWindows = () =>
+	studioMissing(
+		"Studio's accessibility lists none of its windows, so the driver can neither read nor press anything in Studio",
+		"Save the project in Studio, then quit Studio and open it again",
+	)
+
 export const readElements = (pid: number, windowId: number) =>
 	CuaDriver.use((driver) => driver.windowTree(pid, windowId)).pipe(Effect.map(parseAxTree))
 
@@ -38,6 +48,8 @@ export const openDevicePage = Effect.gen(function* () {
 
 	const page = { pid: pid.value, window: window.value }
 	const elements = yield* readElements(page.pid, page.window.window_id)
+
+	if (!listsWindow(elements)) return yield* lostWindows()
 
 	if (showsDevicePage(elements)) return { ...page, elements }
 

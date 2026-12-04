@@ -11,6 +11,7 @@ import {
 	lightDialogShot,
 	mainWindowId,
 	makeFakeStudio,
+	noWindowsTree,
 	prepareTabTree,
 	type Shot,
 } from "../../test-support/fake-studio"
@@ -249,6 +250,23 @@ describe("the self-check", () => {
 					fix: "Grant it",
 				}),
 			)
+		}),
+	)
+
+	it.live("says Studio lost its windows instead of clicking a Device tab it cannot read", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({ tree: noWindowsTree })
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(studio)))
+
+			expect(health.failure).toEqual(
+				Option.some(
+					expect.objectContaining({
+						kind: "StudioMissing",
+						message: expect.stringContaining("lists none of its windows"),
+					}),
+				),
+			)
+			expect(studio.clicks).toEqual([])
 		}),
 	)
 

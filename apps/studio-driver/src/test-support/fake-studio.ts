@@ -2,8 +2,8 @@ import { readFileSync } from "node:fs"
 import { Duration, Effect, Layer, Option, Schema } from "effect"
 import { PNG } from "pngjs"
 import { importMenu, managerMenu, managerTitle } from "../application/use-case/presets"
-import { findSlotButton } from "../application/use-case/slot-feed"
-import { pencilPoint, selectTitle, settingTitle } from "../application/use-case/slot-set"
+import { findSlotButton, settingTitle } from "../application/use-case/slot-button"
+import { pencilPoint, selectTitle } from "../application/use-case/slot-set"
 import { parseAxTree } from "../domain/models/ax-element"
 import { fileUnavailable, type PermissionMissing } from "../domain/models/failure"
 import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
@@ -45,6 +45,8 @@ export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
 // The Device page of 2026-12-04 with the printer idle after a print and no slot selected, so Load and Unload are greyed out.
 export const deviceIdleTree = fixture("device-idle.tree.md").toString("utf8")
 // The idle Device page of the first real slot-set, which failed because Vision did not read the slot names drawn inside their round icons.
+// Studio's tree after its accessibility lost every window on 2026-12-04: the application nests in itself and only menu bars remain.
+export const noWindowsTree = fixture("studio-no-windows.tree.md").toString("utf8")
 export const deviceSlotSetTree = fixture("device-slot-set.tree.md").toString("utf8")
 
 // The printing Device page of 2026-12-04 as Studio really listed it: WebKit filled in the Control panel only down to the right nozzle, so the bed, chamber, fan and speed are missing from the tree.
@@ -1127,6 +1129,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (key === "escape") {
 					studio.sendDialog = Option.none()
+					studio.setting = Option.none()
 					studio.speedPopup = false
 
 					if (Option.isSome(studio.skip) && studio.skip.value.confirming)
