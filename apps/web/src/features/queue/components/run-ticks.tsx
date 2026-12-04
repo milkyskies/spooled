@@ -10,12 +10,13 @@ interface RunTicksProps {
 	entry: QueueEntry
 	number: number
 	onChange: (change: RunChange) => void
+	defaultOpen?: boolean | undefined
 }
 
 export function RunTicks(props: RunTicksProps) {
 	const { entry } = props
 	const listId = useId()
-	const [opened, setOpened] = useState(false)
+	const [opened, setOpened] = useState(props.defaultOpen ?? false)
 	const alwaysOpen = opensTicks(entry, props.number)
 	const rows = runTicks(entry)
 	const title = entry.status === "printing" ? "This print" : "Before printing"
