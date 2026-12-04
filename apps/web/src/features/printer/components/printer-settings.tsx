@@ -3,7 +3,7 @@ import { heaterWords, printerMaximumC, speedWords } from "@/features/now/printer
 import { Button } from "@/features/shared/ui/button"
 import { Input } from "@/features/shared/ui/input"
 import { cn } from "@/lib/utils"
-import type { HeaterName, PrinterOrder, SpeedLevel } from "@/models/printer-command"
+import type { HeaterName, SentOrder, SpeedLevel } from "@/models/printer-command"
 import type { Heater, PrinterStatus } from "@/models/printer-status"
 
 const speedLevels: ReadonlyArray<SpeedLevel> = ["silent", "standard", "sport", "ludicrous"]
@@ -17,7 +17,7 @@ const control = "h-12 px-4 text-base lg:h-9 lg:px-3 lg:text-sm"
 interface PrinterSettingsProps {
 	status: PrinterStatus
 	disabled: boolean
-	send: (order: PrinterOrder) => void
+	send: (order: SentOrder) => void
 }
 
 // Temperatures in one column and speed with the fans in the other, so on a desktop everything stands in view at once.
@@ -78,7 +78,7 @@ export function PrinterSettings(props: PrinterSettingsProps) {
 interface SpeedControlProps {
 	status: PrinterStatus
 	disabled: boolean
-	send: (order: PrinterOrder) => void
+	send: (order: SentOrder) => void
 }
 
 function SpeedControl(props: SpeedControlProps) {
@@ -133,7 +133,7 @@ interface HeaterRowProps {
 	// False during a print, when the row only reads.
 	controls: boolean
 	disabled: boolean
-	send: (order: PrinterOrder) => void
+	send: (order: SentOrder) => void
 }
 
 function HeaterRow(props: HeaterRowProps) {

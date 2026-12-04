@@ -9,7 +9,7 @@ import { Panel } from "@/features/shared/components/panel"
 import { Button } from "@/features/shared/ui/button"
 import { formatAge } from "@/lib/format"
 import { canRetry, failureText } from "@/models/failure"
-import type { PrinterOrder } from "@/models/printer-command"
+import type { SentOrder } from "@/models/printer-command"
 import { failureOfError } from "@/services/api/api-failure"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
@@ -27,10 +27,10 @@ export function DevicePanel() {
 	const pending = pendingCommand(control)
 	const busy = pending !== undefined || send.isPending
 	const command = control?.command
-	const failed =
-		command?.state === "failed" && isDeviceOrder(command.order) && !busy ? command : undefined
+	const failed = command?.state === "failed" && !busy ? command : undefined
+	const failedOrder = failed !== undefined && isDeviceOrder(failed.order) ? failed.order : undefined
 
-	const go = (order: PrinterOrder) => send.mutate(order)
+	const go = (order: SentOrder) => send.mutate(order)
 
 	return (
 		<Panel
@@ -50,7 +50,7 @@ export function DevicePanel() {
 					{pendingWords(pending)}
 				</p>
 			)}
-			{failed !== undefined && (
+			{failed !== undefined && failedOrder !== undefined && (
 				<div role="alert" className="flex flex-col items-start gap-1 text-sm text-late">
 					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
 					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
@@ -58,7 +58,7 @@ export function DevicePanel() {
 						<Button
 							variant="outline"
 							className="h-14 w-full text-base lg:h-9 lg:w-auto lg:self-start lg:text-sm"
-							onClick={() => go(failed.order)}
+							onClick={() => go(failedOrder)}
 						>
 							Retry
 						</Button>

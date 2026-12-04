@@ -19,7 +19,7 @@ describe("the plate line on the printer card", () => {
 		expect(plateLine(clearance({}), "failed")?.warning).toBe("Remove all plastic from the plate")
 	})
 
-	it("offers Not cleared to undo a tap", () => {
+	it("offers Undo to take back a tap", () => {
 		expect(plateLine(clearance({ state: "cleared" }), "idle")?.action).toBe("undo")
 	})
 

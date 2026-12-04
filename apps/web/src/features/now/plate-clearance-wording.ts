@@ -4,7 +4,7 @@ import type { PrinterState } from "@/models/printer-status"
 
 export type PlateLine = {
 	readonly text: string
-	// The one button beside the text: Plate cleared to clear it, Not cleared to undo a tap.
+	// The one button beside the text: Plate cleared to clear it, Undo to take back a tap.
 	readonly action: "clear" | "undo"
 	readonly warning: string | undefined
 }
