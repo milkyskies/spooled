@@ -1,11 +1,18 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Option, Ref } from "effect"
+import { DateTime, Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
 import { unzipSync } from "fflate"
 import type { DriverFailure } from "../../domain/models/driver-failure"
 import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
+import type { SpoolId } from "../../domain/models/spool"
+import { type NozzleRange, TrayReport } from "../../domain/models/tray-report"
+import { BedRepository } from "../../domain/repositories/bed-repository"
 import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { FittedRepository } from "../../domain/repositories/fitted-repository"
+import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import { SpoolRepository } from "../../domain/repositories/spool-repository"
+import { Transactor } from "../../domain/repositories/transactor"
 import { exampleFilament } from "../../domain/services/example-filament"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { FileLinks } from "../../domain/services/file-links"
@@ -17,14 +24,18 @@ import {
 	StudioJobs,
 	StudioJobsLive,
 } from "../../domain/services/studio-jobs"
+import { TrayReadings, TrayReadingsLive } from "../../domain/services/tray-readings"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
+import { exampleSpool } from "./example-records"
 import { memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import {
 	deleteStudioPresets,
+	getStudioSlotWrites,
 	importStudioPresets,
 	listStudioPresets,
 	setStudioSlot,
+	setStudioSlotFrom,
 } from "./studio-jobs"
 
 const unused = () => Effect.die("not used")
@@ -59,10 +70,13 @@ const slotRow = (reportedPresetId: Option.Option<string>) =>
 		filamentKey: Option.none(),
 	})
 
+const spool = exampleSpool({ filamentId: filament.id })
+
 type World = {
 	readonly driver: FakeDriver
 	readonly reported: Ref.Ref<Option.Option<string>>
 	readonly logged: Ref.Ref<ReadonlyArray<FailureEntry>>
+	readonly chosen: Ref.Ref<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>
 }
 
 const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
@@ -70,14 +84,46 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 		const driver = yield* makeFakeDriver
 		const reported = yield* Ref.make(Option.none<string>())
 		const logged = yield* Ref.make<ReadonlyArray<FailureEntry>>([])
+		const chosen = yield* Ref.make<ReadonlyArray<readonly [string, Option.Option<SpoolId>]>>([])
 		let next = 0
 
-		return yield* test({ driver, reported, logged }).pipe(
+		return yield* test({ driver, reported, logged, chosen }).pipe(
 			Effect.provide(
 				Layer.mergeAll(
 					fakePrinterControl(driver),
 					StudioJobsLive,
+					TrayReadingsLive,
 					PresetBundlesLive,
+					Layer.succeed(Transactor, { run: (effect) => effect }),
+					Layer.succeed(SpoolRepository, {
+						findAll: unused,
+						findById: (id) => Effect.succeed(id === spool.id ? Option.some(spool) : Option.none()),
+						findForUpdate: (id) =>
+							Effect.succeed(id === spool.id ? Option.some(spool) : Option.none()),
+						insert: unused,
+						changeGrams: unused,
+						findChanges: unused,
+						update: unused,
+					}),
+					Layer.succeed(FittedRepository, {
+						lock: unused,
+						findNozzles: unused,
+						findBed: unused,
+						saveNozzles: unused,
+						saveBed: unused,
+					}),
+					Layer.succeed(NozzleRepository, {
+						findAll: unused,
+						findByKey: unused,
+						insert: unused,
+						update: unused,
+					}),
+					Layer.succeed(BedRepository, {
+						findAll: unused,
+						findByKey: unused,
+						insert: unused,
+						update: unused,
+					}),
 					memoryFailureLog(logged),
 					Layer.succeed(IdGenerator, {
 						nextId: () => Effect.sync(() => `0190000${next++}-0000-7000-8000-000000000000`),
@@ -95,8 +141,11 @@ const withStudio = <A, E, R>(test: (world: World) => Effect.Effect<A, E, R>) =>
 					}),
 					Layer.succeed(PrinterSlotRepository, {
 						findAll: () => Ref.get(reported).pipe(Effect.map((id) => [slotRow(id)])),
-						unload: unused,
-						put: unused,
+						unload: () => Effect.void,
+						put: (slot, spoolId) =>
+							Ref.update(chosen, (all) => [...all, [slot, spoolId] as const]).pipe(
+								Effect.as(slotRow(Option.none())),
+							),
 						save: unused,
 					}),
 				),
@@ -176,13 +225,52 @@ describe("deleting Studio presets", () => {
 	)
 })
 
-describe("setting a slot's preset", () => {
+const slotA2 = SlotName.make("ams1-2")
+
+type Tray = {
+	readonly material: string
+	readonly presetId: string
+	readonly colour?: string
+	readonly range?: NozzleRange
+}
+
+const printerReports = (tray: Tray) =>
+	Effect.gen(function* () {
+		const at = yield* DateTime.nowAsDate
+
+		yield* TrayReadings.use((readings) =>
+			readings.record(
+				{
+					trays: [
+						TrayReport.Filled({
+							slot: slotA2,
+							material: Option.some(tray.material),
+							colourHex: Option.fromNullishOr(tray.colour),
+							presetId: Option.some(tray.presetId),
+							...(tray.range === undefined ? {} : { nozzleRange: Option.some(tray.range) }),
+						}),
+					],
+					vacated: [],
+				},
+				at,
+			),
+		)
+	})
+
+const failureOfLatest = latestJob.pipe(Effect.map(Option.flatMap(({ error }) => error)))
+
+const blackPla = { material: "PLA", presetId: "GFA00", colour: "#0a2989" }
+const spooledPetg = { material: "PETG", presetId: filament.studioId, colour: "#0a2989" }
+
+describe("setting a slot and reading it back", () => {
 	it.effect(
-		"stays pending after Studio closed its popup, and confirms once the AMS report shows the preset's filament id",
+		"stays pending after Studio closed its popup, and confirms once the slot's report shows the preset's filament id and material",
 		() =>
-			withStudio(({ driver, reported }) =>
+			withStudio(({ driver }) =>
 				Effect.gen(function* () {
-					const job = yield* setStudioSlot("A2", listedName)
+					yield* printerReports(blackPla)
+
+					const job = yield* setStudioSlot("A2", { kind: "preset", preset: listedName })
 
 					yield* TestClock.adjust("1 second")
 
@@ -196,49 +284,128 @@ describe("setting a slot's preset", () => {
 
 					expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
 
-					yield* Ref.set(reported, Option.some(filament.studioId))
+					yield* printerReports({ ...spooledPetg, range: { minC: 220, maxC: 260 } })
 					yield* TestClock.adjust("1 second")
 
-					expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+					const settled = yield* latestJob
+
+					expect(Option.map(settled, ({ state }) => state)).toStrictEqual(Option.some("confirmed"))
+					expect(
+						Option.flatMap(settled, ({ readBack }) =>
+							Option.flatMap(readBack, ({ reported }) => reported),
+						).pipe(Option.flatMap(({ filamentId }) => filamentId)),
+					).toStrictEqual(Option.some(filament.studioId))
 				}),
 			),
 	)
 
-	it.effect("fails as NotConfirmed when no report shows the preset within 20 seconds", () =>
-		withStudio(({ driver, reported, logged }) =>
+	it.effect("fails as SlotUnchanged when the printer keeps reporting the old filament", () =>
+		withStudio(({ driver, logged }) =>
 			Effect.gen(function* () {
-				yield* Ref.set(reported, Option.some("GFG99"))
-				yield* setStudioSlot("A2", listedName)
+				yield* printerReports(blackPla)
+				yield* setStudioSlot("A2", { kind: "preset", preset: listedName })
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
-				yield* TestClock.adjust("18 seconds")
+				yield* TestClock.adjust("2 seconds")
+				yield* printerReports(blackPla)
+				yield* TestClock.adjust("17 seconds")
 
 				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
 
 				yield* TestClock.adjust("3 seconds")
 
-				const failure = Option.flatMap(yield* latestJob, ({ error }) => error)
-
-				expect(failure).toMatchObject(
+				expect(yield* failureOfLatest).toMatchObject(
 					Option.some({
-						kind: "NotConfirmed",
-						message: `The printer did not report A2 as ${listedName}`,
+						kind: "SlotUnchanged",
+						message: "The printer kept PLA in A2",
 						retry: "safe",
 					}),
 				)
 				expect((yield* Ref.get(logged)).map(({ failure }) => failure.kind)).toStrictEqual([
-					"NotConfirmed",
+					"SlotUnchanged",
 				])
 			}),
 		),
 	)
 
+	it.effect(
+		"fails at once as SlotColourLost when the slot took the filament but its colour came back as 000000",
+		() =>
+			withStudio(({ driver }) =>
+				Effect.gen(function* () {
+					yield* printerReports(blackPla)
+					yield* setStudioSlot("A2", { kind: "preset", preset: listedName })
+					yield* Ref.set(driver.progress, DriverProgress.Sent())
+					yield* TestClock.adjust("1 second")
+					yield* printerReports({
+						material: "PETG",
+						presetId: filament.studioId,
+						colour: "#000000",
+					})
+					yield* TestClock.adjust("2 seconds")
+
+					expect(yield* failureOfLatest).toMatchObject(
+						Option.some({
+							kind: "SlotColourLost",
+							message: `A2 took ${listedName}, but its colour came back as 000000`,
+							retry: "after-fix",
+						}),
+					)
+				}),
+			),
+	)
+
+	it.effect(
+		"fails as SlotTemperaturesDiffer when the slot reports another nozzle range than spooled holds",
+		() =>
+			withStudio(({ driver }) =>
+				Effect.gen(function* () {
+					yield* printerReports(blackPla)
+					yield* setStudioSlot("A2", { kind: "preset", preset: listedName })
+					yield* Ref.set(driver.progress, DriverProgress.Sent())
+					yield* TestClock.adjust("1 second")
+					yield* printerReports({ ...spooledPetg, range: { minC: 190, maxC: 230 } })
+					yield* TestClock.adjust("21 seconds")
+
+					expect(yield* failureOfLatest).toMatchObject(
+						Option.some({
+							kind: "SlotTemperaturesDiffer",
+							message: `A2 took ${listedName} with 190–230 °C, not 220–260 °C`,
+							retry: "after-fix",
+						}),
+					)
+				}),
+			),
+	)
+
+	it.effect("fails as NotConfirmed when no report of the slot arrives within 20 seconds", () =>
+		withStudio(({ driver }) =>
+			Effect.gen(function* () {
+				yield* TestClock.adjust("1 second")
+				yield* printerReports(blackPla)
+				yield* TestClock.adjust("1 second")
+				yield* setStudioSlot("A2", { kind: "preset", preset: listedName })
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("22 seconds")
+
+				expect(yield* failureOfLatest).toMatchObject(
+					Option.some({
+						kind: "NotConfirmed",
+						message: `The printer sent no report of A2 after Studio set it to ${listedName}`,
+						retry: "safe",
+					}),
+				)
+			}),
+		),
+	)
+
 	it.effect("confirms a preset only Studio holds by the filament id Studio gave it", () =>
-		withStudio(({ driver, reported }) =>
+		withStudio(({ driver }) =>
 			Effect.gen(function* () {
 				yield* Ref.set(driver.held, [{ name: "Owner's PLA", filamentId: Option.some("P1234567") }])
-				yield* setStudioSlot("A2", "Owner's PLA")
+				yield* printerReports(blackPla)
+				yield* setStudioSlot("A2", { kind: "preset", preset: "Owner's PLA" })
 				yield* Ref.set(driver.progress, DriverProgress.Sent())
-				yield* Ref.set(reported, Option.some("P1234567"))
+				yield* printerReports({ ...blackPla, presetId: "P1234567" })
 				yield* TestClock.adjust("3 seconds")
 
 				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
@@ -249,10 +416,79 @@ describe("setting a slot's preset", () => {
 	it.effect("refuses a preset neither spooled nor Studio knows", () =>
 		withStudio(({ driver }) =>
 			Effect.gen(function* () {
-				const error = yield* setStudioSlot("A2", "Nobody's PLA").pipe(Effect.flip)
+				const error = yield* setStudioSlot("A2", { kind: "preset", preset: "Nobody's PLA" }).pipe(
+					Effect.flip,
+				)
 
 				expect(error._tag).toBe("StudioJobRefused")
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+			}),
+		),
+	)
+
+	it.effect("refuses an AMS slot that holds no spool", () =>
+		withStudio(({ driver }) =>
+			Effect.gen(function* () {
+				yield* TrayReadings.use((readings) =>
+					readings.record(
+						{ trays: [TrayReport.Empty({ slot: slotA2 })], vacated: [] },
+						new Date(0),
+					),
+				)
+
+				const error = yield* setStudioSlot("A2", { kind: "preset", preset: listedName }).pipe(
+					Effect.flip,
+				)
+
+				expect(error).toMatchObject({
+					_tag: "StudioJobRefused",
+					reason: "A2 holds no spool, so there is nothing to name on the printer",
+				})
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+			}),
+		),
+	)
+
+	it.effect(
+		"sets a spool's slot to the spool's preset, records the spool there, and lists the write by slot",
+		() =>
+			withStudio(({ driver, chosen }) =>
+				Effect.gen(function* () {
+					yield* printerReports(blackPla)
+
+					const job = yield* setStudioSlotFrom({ slot: "A2", spoolId: spool.id })
+
+					expect(job.presets).toStrictEqual([listedName])
+					expect(yield* Ref.get(chosen)).toStrictEqual([[slotA2, Option.some(spool.id)]])
+
+					yield* Ref.set(driver.progress, DriverProgress.Sent())
+					yield* printerReports(spooledPetg)
+					yield* TestClock.adjust("2 seconds")
+
+					const writes = yield* getStudioSlotWrites
+
+					expect(writes.map(({ slot, state }) => [slot, state])).toStrictEqual([
+						[Option.some("A2"), "confirmed"],
+					])
+					expect(
+						writes.flatMap(({ readBack }) =>
+							Option.toArray(Option.flatMap(readBack, ({ spoolId }) => spoolId)),
+						),
+					).toStrictEqual([spool.id])
+				}),
+			),
+	)
+
+	it.effect("refuses a slot named with both a preset and a spool", () =>
+		withStudio(() =>
+			Effect.gen(function* () {
+				const error = yield* setStudioSlotFrom({
+					slot: "A2",
+					preset: listedName,
+					spoolId: spool.id,
+				}).pipe(Effect.flip)
+
+				expect(error._tag).toBe("StudioJobRefused")
 			}),
 		),
 	)

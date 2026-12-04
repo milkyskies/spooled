@@ -4,21 +4,28 @@ import { listFailures } from "../../application/use-case/failure-log"
 import {
 	deleteStudioPresets,
 	getStudioJob,
+	getStudioSlotWrites,
 	importStudioPresets,
 	listStudioPresets,
-	setStudioSlot,
+	setStudioSlotFrom,
 } from "../../application/use-case/studio-jobs"
 import { getPresetSyncStatus } from "../../application/use-case/sync-studio-presets"
 import { Failure } from "../../domain/models/failure"
 import { FailureRecord } from "../../domain/models/failure-record"
 import { PresetSyncStatus } from "../../domain/models/preset-sync"
-import { StudioJob, StudioPresets, StudioSlot } from "../../domain/models/studio-job"
+import { SetStudioSlotInput, StudioJob, StudioPresets } from "../../domain/models/studio-job"
+import type { BedRepository } from "../../domain/repositories/bed-repository"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
+import type { FittedRepository } from "../../domain/repositories/fitted-repository"
+import type { NozzleRepository } from "../../domain/repositories/nozzle-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import type { SpoolRepository } from "../../domain/repositories/spool-repository"
+import type { Transactor } from "../../domain/repositories/transactor"
 import type { FileLinks } from "../../domain/services/file-links"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import type { PrinterControl } from "../../domain/services/printer-control"
 import type { PresetBundles, StudioJobs } from "../../domain/services/studio-jobs"
+import type { TrayReadings } from "../../domain/services/tray-readings"
 import { answerTool } from "./tool-failure"
 
 const jobResult =
@@ -38,11 +45,18 @@ const DeleteStudioPresetsTool = Tool.make("DeleteStudioPresets", {
 }).annotate(Tool.Destructive, true)
 
 const SetStudioSlotTool = Tool.make("SetStudioSlot", {
-	description: `Set the filament preset of one AMS slot (A1 to A4) or the external spool holder (Ext) through Studio's Device tab, by the preset's name as Studio shows it. Confirmed only when the printer's AMS report shows the slot holding the preset's filament id, within 20 seconds of Studio closing its popup. Refused when neither spooled nor Studio knows the preset. ${jobResult}`,
-	parameters: Schema.Struct({ slot: StudioSlot, preset: Schema.String }),
+	description: `Set the filament of one AMS slot (A1 to A4) or the external spool holder (Ext) through Studio's Device tab, by a preset's name as Studio shows it or by a spool (spoolId). For a spool, spooled picks the spool's preset for the fitted nozzle size and also records the spool in the slot, so spooled, Studio and the printer agree. Studio never sets the colour. The job's readBack says what the slot must report (filament id, material, nozzle range) and what it reported since. Confirmed only when the printer's own report of the slot shows the preset's filament id and material within 20 seconds of Studio closing its popup. Failed kinds: SlotUnchanged (the printer kept the old filament), SlotWrongFilament, SlotColourLost (the colour came back as 000000), SlotTemperaturesDiffer, NotConfirmed (no report). Refused when the slot holds no spool or neither spooled nor Studio knows the preset. ${jobResult}`,
+	parameters: SetStudioSlotInput,
 	success: StudioJob,
 	failure: Failure,
 })
+
+const ListStudioSlotWritesTool = Tool.make("ListStudioSlotWrites", {
+	description:
+		"Read how the latest SetStudioSlot of each slot ended since the server started, ordered by slot: pending, confirmed, or failed with error: { kind, message, retry, fix, detail }, and the readBack with the printer's report. A slot never written since the start is not listed.",
+	success: Schema.Array(StudioJob),
+	failure: Failure,
+}).annotate(Tool.Readonly, true)
 
 const GetStudioJobTool = Tool.make("GetStudioJob", {
 	description:
@@ -79,6 +93,7 @@ export const StudioToolkit = Toolkit.make(
 	ImportStudioPresetsTool,
 	DeleteStudioPresetsTool,
 	SetStudioSlotTool,
+	ListStudioSlotWritesTool,
 	GetStudioJobTool,
 	ListStudioPresetsTool,
 	GetPresetSyncStatusTool,
@@ -95,12 +110,19 @@ export const StudioToolHandlersLive = StudioToolkit.toLayer(
 			| IdGenerator
 			| StudioJobs
 			| PresetBundles
+			| TrayReadings
+			| SpoolRepository
+			| Transactor
+			| FittedRepository
+			| NozzleRepository
+			| BedRepository
 		>()
 
 		return {
 			ImportStudioPresets: () => importStudioPresets.pipe(answerTool(services)),
 			DeleteStudioPresets: ({ names }) => deleteStudioPresets(names).pipe(answerTool(services)),
-			SetStudioSlot: ({ slot, preset }) => setStudioSlot(slot, preset).pipe(answerTool(services)),
+			SetStudioSlot: (input) => setStudioSlotFrom(input).pipe(answerTool(services)),
+			ListStudioSlotWrites: () => getStudioSlotWrites.pipe(answerTool(services)),
 			GetStudioJob: () => getStudioJob.pipe(answerTool(services)),
 			ListStudioPresets: () => listStudioPresets.pipe(answerTool(services)),
 			GetPresetSyncStatus: () => getPresetSyncStatus.pipe(answerTool(services)),

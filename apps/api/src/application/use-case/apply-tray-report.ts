@@ -89,7 +89,29 @@ const settle = (change: TrayChange, stored: PrinterSlot | undefined, now: Date):
 	})
 }
 
-const apply = (report: AmsReport) =>
+// A slot spooled is setting, or has set, on the printer for a spool the owner picked.
+export type WrittenSlot = {
+	readonly slot: SlotName
+	readonly spoolId: SpoolId
+	readonly filamentId: string
+}
+
+// The report that follows a write shows the values spooled sent, and the owner's choice stays rather than starting a new match.
+const writtenFor = (written: ReadonlyArray<WrittenSlot>, change: TrayChange) =>
+	TrayChange.$is("Changed")(change)
+		? Option.fromNullishOr(
+				written.find(
+					(each) =>
+						each.slot === change.slot &&
+						Option.exists(
+							change.values.presetId,
+							(id) => id.toLowerCase() === each.filamentId.toLowerCase(),
+						),
+				),
+			)
+		: Option.none<WrittenSlot>()
+
+const apply = (report: AmsReport, writes: ReadonlyArray<WrittenSlot>) =>
 	Effect.gen(function* () {
 		const slots = yield* PrinterSlotRepository
 		const stored = yield* slots.findAll()
@@ -141,12 +163,30 @@ const apply = (report: AmsReport) =>
 		}
 
 		const held = new Set(
-			[...holds.values()]
-				.flatMap((hold) => Option.toArray(hold.spoolId))
-				.filter((id) => !waiting.has(id)),
+			[
+				...[...holds.values()].flatMap((hold) => Option.toArray(hold.spoolId)),
+				...changed.flatMap((change) =>
+					Option.toArray(Option.map(writtenFor(writes, change), ({ spoolId }) => spoolId)),
+				),
+			].filter((id) => !waiting.has(id)),
 		)
 
-		for (const { slot, values } of changed) {
+		for (const change of changed) {
+			const { slot, values } = change
+			const kept = writtenFor(writes, change)
+
+			if (Option.isSome(kept)) {
+				yield* slots.save({
+					slot,
+					...reportedAs(values, now),
+					spoolId: Option.some(kept.value.spoolId),
+					emptySince: Option.none(),
+					assignment: "manual",
+					candidateSpoolIds: [],
+				})
+				continue
+			}
+
 			const choice = matchSpool(
 				values,
 				yield* profileFilament(values),
@@ -192,9 +232,9 @@ const apply = (report: AmsReport) =>
 	})
 
 // Brings the stored slots up to date with what the printer says its trays hold. The answer is true when a slot was written.
-export const applyTrayReport = (report: AmsReport) =>
+export const applyTrayReport = (report: AmsReport, written: ReadonlyArray<WrittenSlot> = []) =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor
 
-		return yield* transactor.run(apply(report))
+		return yield* transactor.run(apply(report, written))
 	}).pipe(Effect.withSpan("applyTrayReport"))

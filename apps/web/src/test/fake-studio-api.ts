@@ -35,10 +35,13 @@ export class FakeStudioApi {
 	connection: Connection = "connected"
 	leftOver: Array<string> = []
 	studioFilaments: Array<string> = []
+	// The preset spooled picks for a spool named in a slot-set.
+	spoolPreset = "PETG black @BBL X2D 0.4 nozzle"
 	job: StudioJobEncoded | null = null
 	refusal: string | undefined = undefined
 	presetSync: PresetSyncStatusEncoded | null = null
 	readonly sent: Array<Sent> = []
+	private readonly slotWrites = new Map<string, StudioJobEncoded>()
 
 	settle(outcome: { readonly failure: DriverFailure } | "confirmed") {
 		// biome-ignore lint/plugin: a thrown error is how a test helper fails the test.
@@ -50,6 +53,9 @@ export class FakeStudioApi {
 			error: outcome === "confirmed" ? null : outcome.failure,
 			settledAt: new Date().toISOString(),
 		}
+
+		if (this.job.kind === "slot-set" && this.job.slot !== null)
+			this.slotWrites.set(this.job.slot, this.job)
 	}
 
 	posted(path: string) {
@@ -72,6 +78,8 @@ export class FakeStudioApi {
 		switch (path) {
 			case "/api/studio/job":
 				return json(200, this.job)
+			case "/api/studio/slots":
+				return json(200, [...this.slotWrites.values()])
 			case "/api/studio/presets/sync":
 				return json(200, this.presetSync)
 			case "/api/filaments/studio":
@@ -102,6 +110,8 @@ export class FakeStudioApi {
 
 		this.job = job
 
+		if (job.kind === "slot-set" && job.slot !== null) this.slotWrites.set(job.slot, job)
+
 		return json(200, job)
 	}
 
@@ -109,6 +119,7 @@ export class FakeStudioApi {
 		const base = {
 			id: `job-${this.sent.length}`,
 			state: "pending" as const,
+			readBack: null,
 			error: null,
 			requestedAt: new Date().toISOString(),
 			settledAt: null,
@@ -135,7 +146,29 @@ export class FakeStudioApi {
 				if (slot !== "A1" && slot !== "A2" && slot !== "A3" && slot !== "A4" && slot !== "Ext")
 					return undefined
 
-				return { ...base, kind: "slot-set", presets: [text("preset")], slot }
+				const spoolId = text("spoolId")
+				const readBack =
+					spoolId === ""
+						? null
+						: {
+								spoolId,
+								wanted: {
+									filamentId: "P0000001",
+									material: null,
+									nozzleMinC: null,
+									nozzleMaxC: null,
+								},
+								before: null,
+								reported: null,
+							}
+
+				return {
+					...base,
+					kind: "slot-set",
+					presets: [spoolId === "" ? text("preset") : this.spoolPreset],
+					slot,
+					readBack,
+				}
 			}
 			default:
 				return undefined

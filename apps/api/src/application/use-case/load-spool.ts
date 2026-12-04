@@ -61,6 +61,17 @@ const moveSpool = (id: SpoolId) =>
 		return found.value
 	})
 
+// Records the spool as the slot's manual choice without learning the tray, for a slot spooled is about to set on the printer: the values the tray reports now belong to the spool that was there before.
+export const recordSpoolChoice = (slot: SlotName, spoolId: SpoolId) =>
+	Effect.gen(function* () {
+		const slots = yield* PrinterSlotRepository
+		const transactor = yield* Transactor
+
+		return yield* transactor.run(
+			moveSpool(spoolId).pipe(Effect.andThen(slots.put(slot, Option.some(spoolId)))),
+		)
+	})
+
 export const loadSpool = (
 	input: LoadSpoolInput,
 ): Effect.Effect<
