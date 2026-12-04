@@ -27,6 +27,22 @@ const AirDuct = Schema.Struct({
 
 // A heater packs its current temperature in the low 16 bits and its target in the high ones.
 const lowSixteenBits = 0xffff
+const currentOf = (packed: number) => packed & lowSixteenBits
+const targetOf = (packed: number) => (packed >>> 16) & lowSixteenBits
+
+// A dual nozzle printer numbers its extruders from the right: 0 is the right nozzle and 1 the left one, as Bambu Studio's MAIN_EXTRUDER_ID and DEPUTY_EXTRUDER_ID. snow is the tray code of the filament in the nozzle now.
+const Extruders = Schema.Struct({
+	info: Schema.Array(
+		Schema.Struct({ id: Numeric, temp: Numeric, snow: Schema.optionalKey(Numeric) }),
+	),
+})
+const extruderIds = { right: 0, left: 1 }
+
+const PackedHeater = Schema.Struct({ info: Schema.Struct({ temp: Numeric }) })
+
+const SpeedLevel = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
+
+const Lights = Schema.Array(Schema.Struct({ node: Schema.String, mode: Schema.String }))
 
 const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
@@ -48,6 +64,20 @@ const optional = <K extends string>(key: K, value: number | undefined) =>
 const fanOf = (duct: typeof AirDuct.Type, id: number) =>
 	duct.parts.find((part) => part.id === id)?.state
 
+const nozzleOf = (extruders: typeof Extruders.Type, side: "left" | "right"): PrinterStatus => {
+	const found = extruders.info.find((info) => info.id === extruderIds[side])
+
+	if (found === undefined) return {}
+
+	const nozzle = {
+		current: currentOf(found.temp),
+		target: targetOf(found.temp),
+		...optional("trayCode", found.snow),
+	}
+
+	return side === "left" ? { leftNozzle: nozzle } : { rightNozzle: nozzle }
+}
+
 const device = (print: Readonly<Record<string, unknown>>) =>
 	Schema.decodeUnknownOption(
 		Schema.Struct({ device: Schema.Record(Schema.String, Schema.Unknown) }),
@@ -59,11 +89,16 @@ const deviceStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus =
 
 	if (Option.isNone(found)) return {}
 
-	const { ctc, airduct } = found.value.device
+	const { ctc, airduct, extruder } = found.value.device
 
 	return {
-		...read(Schema.Struct({ info: Schema.Struct({ temp: Numeric }) }), ctc, ({ info }) => ({
-			chamberTemp: info.temp & lowSixteenBits,
+		...read(PackedHeater, ctc, ({ info }) => ({
+			chamberTemp: currentOf(info.temp),
+			chamberTarget: targetOf(info.temp),
+		})),
+		...read(Extruders, extruder, (extruders) => ({
+			...nozzleOf(extruders, "left"),
+			...nozzleOf(extruders, "right"),
 		})),
 		...read(AirDuct, airduct, (duct) => ({
 			...optional("partFan", fanOf(duct, fanParts.part)),
@@ -102,6 +137,12 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Numeric, print.nozzle_target_temper, (nozzleTarget) => ({ nozzleTarget })),
 	...read(Numeric, print.bed_temper, (bedTemp) => ({ bedTemp })),
 	...read(Numeric, print.bed_target_temper, (bedTarget) => ({ bedTarget })),
+	...read(SpeedLevel, print.spd_lvl, (speedLevel) => ({ speedLevel })),
+	...read(Lights, print.lights_report, (lights) => {
+		const chamber = lights.find((light) => light.node === "chamber_light")
+
+		return chamber === undefined ? {} : { chamberLightOn: chamber.mode === "on" }
+	}),
 	...read(Numeric, print.home_flag, (flags) => ({
 		doorOpen: ((Math.trunc(flags) >> doorBit) & 1) === 1,
 	})),

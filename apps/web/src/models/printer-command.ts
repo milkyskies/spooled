@@ -4,12 +4,23 @@ import type {
 	PrinterControlStatusEncoded,
 } from "@/services/api/_generated/spooled"
 
-export type PrinterCommandKind = "pause" | "resume" | "stop"
+export type SpeedLevel = "silent" | "standard" | "sport" | "ludicrous"
 
-export type PrinterOrder = { readonly kind: PrinterCommandKind }
+export type HeaterName = "left-nozzle" | "right-nozzle" | "bed" | "chamber"
+
+export type FanName = "part" | "left-aux" | "right-aux" | "exhaust"
+
+export type PrintButtonKind = "pause" | "resume" | "stop"
+
+export type PrinterOrder =
+	| { readonly kind: PrintButtonKind }
+	| { readonly kind: "speed"; readonly level: SpeedLevel }
+	| { readonly kind: "light"; readonly on: boolean }
+	| { readonly kind: "temperature"; readonly heater: HeaterName; readonly targetC: number }
+	| { readonly kind: "fan"; readonly fan: FanName; readonly percent: number }
 
 export interface PrinterCommand {
-	readonly kind: PrinterCommandKind
+	readonly order: PrinterOrder
 	readonly state: "pending" | "confirmed" | "failed"
 	readonly error: Failure | undefined
 }
@@ -20,7 +31,7 @@ export interface PrinterControl {
 }
 
 export const printerCommandFromApi = (dto: PrinterCommandEncoded): PrinterCommand => ({
-	kind: dto.kind,
+	order: dto.order,
 	state: dto.state,
 	error: dto.error ?? undefined,
 })
@@ -29,5 +40,3 @@ export const printerControlFromApi = (dto: PrinterControlStatusEncoded): Printer
 	setUp: dto.setUp,
 	command: dto.command === null ? undefined : printerCommandFromApi(dto.command),
 })
-
-export const orderOf = (command: PrinterCommand): PrinterOrder => ({ kind: command.kind })

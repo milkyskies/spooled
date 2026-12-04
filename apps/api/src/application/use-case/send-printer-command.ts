@@ -7,8 +7,12 @@ import {
 	PrinterControlNotSetUp,
 	type PrinterOrder,
 } from "../../domain/models/printer-command"
+import type { PrinterReading } from "../../domain/models/live-printer-status"
+import { heaterWords } from "../../domain/models/printer-setting"
+import { FilamentRepository } from "../../domain/repositories/filament-repository"
+import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { refusalOf } from "../../domain/services/printer-command-effect"
+import { nozzleOf, refusalOf } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
@@ -19,7 +23,7 @@ export const commandWindow = "20 seconds"
 
 export const notThrough = "Studio didn't get the command through"
 
-// Pause, resume and stop do nothing twice: a second pause of a paused print is refused before it reaches Studio.
+// A command does nothing twice: a second pause of a paused print, or a light already on, is refused before it reaches Studio.
 export const notThroughFailure = notConfirmed(
 	notThrough,
 	"safe",
@@ -66,6 +70,34 @@ const followDriver = (driverId: string, commandId: string, order: PrinterOrder) 
 const expire = (commandId: string, order: PrinterOrder) =>
 	Effect.sleep(commandWindow).pipe(Effect.andThen(fail(commandId, order, notThroughFailure)))
 
+// A nozzle target above the safe maximum of the filament in that nozzle is refused. A nozzle whose slot or spool spooled does not know is held only to the printer's own limit.
+const filamentRefusal = (order: PrinterOrder, reading: PrinterReading) =>
+	Effect.gen(function* () {
+		const slot = Option.flatMap(nozzleOf(order, reading), (nozzle) => nozzle.slot)
+
+		if (order.kind !== "temperature" || Option.isNone(slot)) return Option.none<string>()
+
+		const slots = yield* (yield* PrinterSlotRepository).findAll()
+		const key = Option.fromNullishOr(slots.find((held) => held.slot === slot.value)).pipe(
+			Option.flatMap((held) => held.filamentKey),
+		)
+
+		if (Option.isNone(key)) return Option.none<string>()
+
+		const filament = yield* (yield* FilamentRepository).findByKey(key.value)
+		const nozzle = heaterWords[order.heater]
+
+		return Option.flatMap(filament, ({ name, limits }) =>
+			Option.flatMap(limits, ({ nozzleMaxC }) =>
+				order.targetC > nozzleMaxC
+					? Option.some(
+							`${name} in the ${nozzle} is safe up to ${nozzleMaxC} °C, below ${order.targetC} °C`,
+						)
+					: Option.none(),
+			),
+		)
+	})
+
 export const sendPrinterCommand = (order: PrinterOrder) =>
 	Effect.gen(function* () {
 		const control = yield* PrinterControl
@@ -75,15 +107,17 @@ export const sendPrinterCommand = (order: PrinterOrder) =>
 
 		if (!control.setUp) return yield* new PrinterControlNotSetUp()
 
-		const refusal = refusalOf(order, yield* monitor.latest)
+		const reading = yield* monitor.latest
+		const reason = yield* Option.match(refusalOf(order, reading), {
+			onSome: (refused) => Effect.succeed(Option.some(refused)),
+			onNone: () => filamentRefusal(order, reading),
+		})
 
-		if (Option.isSome(refusal)) {
-			return yield* new PrinterCommandNotAllowed({ reason: refusal.value })
-		}
+		if (Option.isSome(reason)) return yield* new PrinterCommandNotAllowed({ reason: reason.value })
 
 		const command = new PrinterCommand({
 			id: yield* ids.nextId(),
-			kind: order.kind,
+			order,
 			state: "pending",
 			error: Option.none(),
 			requestedAt: yield* DateTime.nowAsDate,

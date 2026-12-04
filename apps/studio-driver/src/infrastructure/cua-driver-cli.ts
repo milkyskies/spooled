@@ -191,6 +191,8 @@ export const CuaDriverLive = Layer.effect(
 			clickAt: (pid, windowId, x, y) =>
 				call("click", { pid, window_id: windowId, x, y }).pipe(Effect.asVoid),
 			pressKey: (pid, key) => call("press_key", { pid, key }).pipe(Effect.asVoid),
+			hotkey: (pid, keys) => call("hotkey", { pid, keys }).pipe(Effect.asVoid),
+			typeText: (pid, text) => call("type_text", { pid, text }).pipe(Effect.asVoid),
 		})
 	}),
 )

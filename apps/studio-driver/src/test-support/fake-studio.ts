@@ -89,6 +89,21 @@ export const deleteConfirmShot = shotFixture("presets/delete-confirm")
 export const overwriteShot = shotFixture("presets/overwrite-config")
 export const importResultShot = shotFixture("presets/import-result")
 
+export const speedWindowId = 32100
+export const fanWindowId = 32200
+export const speedPopupSize = { width: 720, height: 160 }
+export const fanPopupSize = { width: 800, height: 400 }
+// The element indexes of the recorded Device page: the Fan, speed and Lamp buttons and the four temperature fields.
+export const deviceIndex = {
+	fan: 24,
+	speed: 25,
+	lamp: 26,
+	leftNozzle: 8,
+	rightNozzle: 14,
+	bed: 18,
+	chamber: 22,
+}
+
 export const managerWindowId = 31700
 export const panelWindowId = 31800
 export const settingWindowId = 31900
@@ -101,6 +116,23 @@ const textLine = (text: string, x: number, y: number, width: number, height = 28
 	width,
 	height,
 })
+
+// The warning Studio shows on the first fan change during a print.
+export const fanWarningShot: Shot = {
+	png: new Uint8Array([1, 2, 3]),
+	width: 700,
+	height: 300,
+	lines: [
+		textLine(
+			"Changing fan speed during printing may affect print quality, please choose carefully.",
+			40,
+			60,
+			600,
+		),
+		textLine("Change Anyway", 380, 220, 140),
+		textLine("Cancel", 540, 220, 90),
+	],
+}
 
 const blankPng = (() => {
 	const image = new PNG({ width: 700, height: 500 })
@@ -251,6 +283,27 @@ export type FakeStudio = {
 	// Keeps AMS Materials Setting open after Confirm.
 	confirmKeepsOpen: boolean
 	slotsSent: Array<{ slot: string; filament: string }>
+	// The speed level Studio's speed popup starts on, 0 for Silent to 3 for Ludicrous, and each level a click on its bar sent.
+	speedStep: number
+	speedPopup: boolean
+	speedsSent: Array<number>
+	// Each fan card of Studio's fan popup by its name, with its speed in percent.
+	fanCards: Map<string, number>
+	fanPopup: boolean
+	// Shows the Change Anyway warning on the first fan click, as Studio does during a print.
+	fanWarns: boolean
+	fansSent: Array<{ name: string; percent: number }>
+	// What each temperature field holds, by element index, once typed into.
+	fieldText: Map<number, string>
+	focusedField: number | undefined
+	selectedAll: boolean
+	temperaturesSent: Array<{ index: number; value: string }>
+	// The line Studio's page shows under a field after Enter, such as its limit warning.
+	fieldWarning: Option.Option<string>
+	// A dialog Studio opens after Enter in a temperature field.
+	enterDialog: Option.Option<Shot>
+	// Types the next text twice, as a field that kept its old value would show it.
+	typingDoubles: boolean
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -302,6 +355,25 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	settingRefuses: false,
 	confirmKeepsOpen: false,
 	slotsSent: [],
+	speedStep: 1,
+	speedPopup: false,
+	speedsSent: [],
+	fanCards: new Map([
+		["Parts", 60],
+		["Left(Aux)", 10],
+		["Right(Aux)", 10],
+		["Exhaust", 80],
+	]),
+	fanPopup: false,
+	fanWarns: false,
+	fansSent: [],
+	fieldText: new Map(),
+	focusedField: undefined,
+	selectedAll: false,
+	temperaturesSent: [],
+	fieldWarning: Option.none(),
+	enterDialog: Option.none(),
+	typingDoubles: false,
 	...overrides,
 })
 
@@ -342,6 +414,33 @@ const pickerWindow: StudioWindow = {
 	bounds: { width: 350, height: 250 },
 }
 
+const speedWindow: StudioWindow = {
+	window_id: speedWindowId,
+	title: "",
+	layer: 101,
+	is_on_screen: true,
+	bounds: { width: speedPopupSize.width / 2, height: speedPopupSize.height / 2 },
+}
+
+const fanWindow: StudioWindow = {
+	window_id: fanWindowId,
+	title: "",
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: fanPopupSize.width / 2, height: fanPopupSize.height / 2 },
+}
+
+const speedNames = ["Silent", "Standard", "Sport", "Ludicrous"]
+
+// Studio's StepCtrl spreads the levels evenly and draws each name 20 pixels below the bar's middle.
+const speedItemWidth = speedPopupSize.width / speedNames.length
+const speedCircleX = (step: number) => speedItemWidth / 2 + speedItemWidth * step
+
+// Each fan card's name sits above its speed, and the minus and plus sit 65 points either side of the speed, which is 130 pixels in a screenshot at twice the points.
+const fanNameAt = (index: number) => ({ x: 40 + index * 190, y: 40 })
+const fanSpeedAt = (index: number) => ({ x: 60 + index * 190, y: 120, width: 60, height: 28 })
+const fanButtonPixels = 130
+
 const panelWindow: StudioWindow = {
 	window_id: panelWindowId,
 	title: "Open",
@@ -377,10 +476,15 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === sendWindowId) return Option.getOrElse(studio.sendDialog, () => emptyShot)
 
+		if (windowId === speedWindowId) return speedShot()
+
+		if (windowId === fanWindowId) return fanShot()
+
 		return studio.mainShot
 	}
 	const shots = () => [
 		studio.mainShot,
+		fanWarningShot,
 		managerShot(),
 		...drawn,
 		...Option.toArray(studio.dialog),
@@ -439,6 +543,133 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		return shot
 	}
+
+	const drawSized = (lines: ReadonlyArray<TextLine>, size: { width: number; height: number }) => {
+		const shot = { ...drawnShot(lines), ...size }
+
+		drawn.push(shot)
+
+		return shot
+	}
+
+	const speedShot = () =>
+		drawSized(
+			speedNames.map((name, step) =>
+				textLine(name, speedCircleX(step) - 40, speedPopupSize.height / 2 + 20, 80),
+			),
+			speedPopupSize,
+		)
+
+	const fanShot = () =>
+		drawSized(
+			[...studio.fanCards].flatMap(([name, percent], index) => {
+				const at = fanSpeedAt(index)
+
+				return [
+					textLine(name, fanNameAt(index).x, fanNameAt(index).y, 100),
+					textLine(`${percent}%`, at.x, at.y, at.width, at.height),
+				]
+			}),
+			fanPopupSize,
+		)
+
+	let pendingFanClick: Option.Option<{ x: number; y: number }> = Option.none()
+
+	const applyFanClick = (x: number, y: number) => {
+		;[...studio.fanCards].forEach(([name, percent], index) => {
+			const at = fanSpeedAt(index)
+			const centre = { x: at.x + at.width / 2, y: at.y + at.height / 2 }
+
+			if (y !== centre.y) return
+
+			const change =
+				x === centre.x + fanButtonPixels ? 10 : x === centre.x - fanButtonPixels ? -10 : 0
+
+			if (change === 0) return
+
+			const next = Math.min(100, Math.max(0, percent + change))
+
+			studio.fanCards.set(name, next)
+			studio.fansSent.push({ name, percent: next })
+		})
+	}
+
+	const clickPopups = (windowId: number, x: number, y: number) => {
+		if (windowId === speedWindowId && studio.speedPopup) {
+			const band = Math.abs(y - speedPopupSize.height / 2) <= 30
+
+			if (!band) return true
+
+			const next = x < speedCircleX(studio.speedStep) ? studio.speedStep - 1 : studio.speedStep + 1
+
+			if (next >= 0 && next < speedNames.length) {
+				studio.speedStep = next
+				studio.speedsSent.push(next)
+			}
+
+			return true
+		}
+
+		if (windowId === fanWindowId && studio.fanPopup) {
+			if (studio.fanWarns) {
+				pendingFanClick = Option.some({ x, y })
+				showDialog(infoDialogTitle, fanWarningShot)
+
+				return true
+			}
+
+			applyFanClick(x, y)
+
+			return true
+		}
+
+		if (windowId === dialogWindowId && Option.isSome(pendingFanClick)) {
+			if (hits(fanWarningShot, "Change Anyway", x, y)) {
+				studio.fanWarns = false
+				applyFanClick(pendingFanClick.value.x, pendingFanClick.value.y)
+			}
+
+			pendingFanClick = Option.none()
+			closeDialog()
+
+			return true
+		}
+
+		return false
+	}
+
+	const temperatureTree = () => {
+		const typed = [...studio.fieldText].reduce(
+			(tree, [index, text]) =>
+				tree.replace(
+					new RegExp(`(\\[${index}\\] AXTextField "Set Temperature" = ")[^"]*(")`, "u"),
+					`$1${text}$2`,
+				),
+			studio.tree,
+		)
+
+		return Option.match(studio.fieldWarning, {
+			onNone: () => typed,
+			onSome: (warning) =>
+				studio.temperaturesSent.length === 0
+					? typed
+					: `${typed}\n    - AXStaticText = "${warning}"`,
+		})
+	}
+
+	const temperatureFields = new Set([
+		deviceIndex.leftNozzle,
+		deviceIndex.rightNozzle,
+		deviceIndex.bed,
+		deviceIndex.chamber,
+	])
+
+	const fieldValue = (index: number) =>
+		studio.fieldText.get(index) ??
+		new RegExp(`\\[${index}\\] AXTextField "Set Temperature" = "([^"]*)"`, "u").exec(
+			studio.tree,
+		)?.[1] ??
+		""
 
 	const settingShot = () =>
 		Option.match(studio.setting, {
@@ -678,6 +909,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...Option.toArray(Option.as(studio.panel, panelWindow)),
 				...Option.toArray(Option.as(studio.setting, settingWindow)),
 				...Option.toArray(Option.as(studio.picker, pickerWindow)),
+				...(studio.speedPopup ? [speedWindow] : []),
+				...(studio.fanPopup ? [fanWindow] : []),
 			]),
 		windowTree: (_pid, windowId) =>
 			failing(
@@ -692,13 +925,32 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					if (windowId === pickerWindowId)
 						return `- AXApplication "Bambu Studio"\n  - [0] AXWindow "${selectTitle}"`
 
-					return studio.tree
+					return temperatureTree()
 				}),
 			),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
 		pressElement: (_pid, _windowId, index) =>
 			Effect.sync(() => {
 				studio.presses.push(index)
+
+				if (studio.tree === studio.deviceTree && index === deviceIndex.speed) {
+					studio.speedPopup = true
+
+					return
+				}
+
+				if (studio.tree === studio.deviceTree && index === deviceIndex.fan) {
+					studio.fanPopup = true
+
+					return
+				}
+
+				if (temperatureFields.has(index)) {
+					studio.focusedField = index
+					studio.selectedAll = false
+
+					return
+				}
 
 				if (showsPrintButton(studio.tree) && index === 2) {
 					studio.sendDialog = Option.some(studio.sendShot)
@@ -711,6 +963,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		clickAt: (_pid, windowId, x, y) =>
 			Effect.sync(() => {
 				studio.clicks.push({ windowId, x, y })
+
+				if (clickPopups(windowId, x, y)) return
 
 				if (clickPresetWindows(windowId, x, y)) return
 
@@ -732,7 +986,41 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.keys.push(key)
 
-				if (key === "escape") studio.sendDialog = Option.none()
+				if (key === "escape") {
+					studio.sendDialog = Option.none()
+					studio.speedPopup = false
+					studio.fanPopup = false
+				}
+
+				const field = studio.focusedField
+
+				if (key === "delete" && field !== undefined && studio.selectedAll) {
+					studio.fieldText.set(field, "")
+					studio.selectedAll = false
+				}
+
+				if (key === "return" && field !== undefined) {
+					studio.temperaturesSent.push({ index: field, value: fieldValue(field) })
+
+					if (Option.isSome(studio.enterDialog))
+						showDialog(infoDialogTitle, studio.enterDialog.value)
+				}
+			}),
+		hotkey: (_pid, keys) =>
+			Effect.sync(() => {
+				studio.keys.push(keys.join("+"))
+
+				if (keys.join("+") === "cmd+a") studio.selectedAll = true
+			}),
+		typeText: (_pid, text) =>
+			Effect.sync(() => {
+				const field = studio.focusedField
+
+				if (field === undefined) return
+
+				const typed = studio.typingDoubles ? `${text}${text}` : text
+
+				studio.fieldText.set(field, `${fieldValue(field)}${typed}`.slice(0, 3))
 			}),
 	})
 

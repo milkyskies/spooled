@@ -7,6 +7,50 @@ export type ButtonKind = typeof ButtonKind.Type
 export const ButtonCommand = Schema.Struct({ kind: ButtonKind })
 export type ButtonCommand = typeof ButtonCommand.Type
 
+export const SpeedLevel = Schema.Literals(["silent", "standard", "sport", "ludicrous"])
+export type SpeedLevel = typeof SpeedLevel.Type
+
+export const SpeedSet = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
+export type SpeedSet = typeof SpeedSet.Type
+
+export const LightSet = Schema.Struct({ kind: Schema.Literal("light"), on: Schema.Boolean })
+export type LightSet = typeof LightSet.Type
+
+export const HeaterName = Schema.Literals(["left-nozzle", "right-nozzle", "bed", "chamber"])
+export type HeaterName = typeof HeaterName.Type
+
+// 0 turns the heater off. Studio's own field refuses more than the printer's limit.
+export const TemperatureSet = Schema.Struct({
+	kind: Schema.Literal("temperature"),
+	heater: HeaterName,
+	targetC: Schema.Int.check(Schema.isBetween({ minimum: 0, maximum: 300 })),
+})
+export type TemperatureSet = typeof TemperatureSet.Type
+
+export const FanName = Schema.Literals(["part", "left-aux", "right-aux", "exhaust"])
+export type FanName = typeof FanName.Type
+
+// Studio's fan control moves in steps of ten percent.
+export const FanSet = Schema.Struct({
+	kind: Schema.Literal("fan"),
+	fan: FanName,
+	percent: Schema.Int.check(
+		Schema.isBetween({ minimum: 0, maximum: 100 }),
+		Schema.isMultipleOf(10),
+	),
+})
+export type FanSet = typeof FanSet.Type
+
+// The commands that work on the Device tab's controls, so the driver opens that tab first.
+export const DeviceCommand = Schema.Union([
+	ButtonCommand,
+	SpeedSet,
+	LightSet,
+	TemperatureSet,
+	FanSet,
+])
+export type DeviceCommand = typeof DeviceCommand.Type
+
 // plate counts from 1, as Studio's plates and the sliced file's Metadata/plate_<n>.gcode do.
 export const PrintPrepare = Schema.Struct({
 	kind: Schema.Literal("print-prepare"),
@@ -53,6 +97,10 @@ export type SlotSet = typeof SlotSet.Type
 
 export const Command = Schema.Union([
 	ButtonCommand,
+	SpeedSet,
+	LightSet,
+	TemperatureSet,
+	FanSet,
 	PrintPrepare,
 	PrintSend,
 	PrintCancel,

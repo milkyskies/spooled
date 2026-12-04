@@ -7,6 +7,10 @@ import {
 import {
 	printerPausePrint,
 	printerResumePrint,
+	printerSetPrinterFan,
+	printerSetPrinterLight,
+	printerSetPrinterTemperature,
+	printerSetPrintSpeed,
 	printerStopPrint,
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
@@ -19,8 +23,16 @@ const call = (order: PrinterOrder) => {
 			return printerResumePrint()
 		case "stop":
 			return printerStopPrint()
+		case "speed":
+			return printerSetPrintSpeed({ level: order.level })
+		case "light":
+			return printerSetPrinterLight({ on: order.on })
+		case "temperature":
+			return printerSetPrinterTemperature({ heater: order.heater, targetC: order.targetC })
+		case "fan":
+			return printerSetPrinterFan({ fan: order.fan, percent: order.percent })
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = order
 			return _exhaustive
 		}
 	}

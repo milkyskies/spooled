@@ -11,6 +11,11 @@ export const Controls = Schema.Struct({
 	print: ControlPresence,
 	presets: ControlPresence,
 	slots: ControlPresence,
+	lamp: ControlPresence,
+	fan: ControlPresence,
+	speed: ControlPresence,
+	// found when all four temperature fields show: both nozzles, the bed and the chamber.
+	temperatures: ControlPresence,
 })
 export type Controls = typeof Controls.Type
 

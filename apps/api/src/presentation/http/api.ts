@@ -120,6 +120,13 @@ import { PrintQuestion } from "../../domain/models/print-question"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrintStatistics } from "../../domain/models/print-statistics"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
+import {
+	FanName,
+	FanPercent,
+	HeaterName,
+	SpeedLevel,
+	TargetC,
+} from "../../domain/models/printer-setting"
 import { PrinterHistory } from "../../domain/models/printer-sample"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { Product } from "../../domain/models/product"
@@ -799,6 +806,22 @@ const PrinterGroup = HttpApiGroup.make("printer").add(
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("stopPrint", "/printer/control/stop", {
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("setPrintSpeed", "/printer/control/speed", {
+		payload: Schema.Struct({ level: SpeedLevel }),
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("setPrinterLight", "/printer/control/light", {
+		payload: Schema.Struct({ on: Schema.Boolean }),
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("setPrinterTemperature", "/printer/control/temperature", {
+		payload: Schema.Struct({ heater: HeaterName, targetC: TargetC }),
+		success: PrinterCommand,
+	}),
+	HttpApiEndpoint.post("setPrinterFan", "/printer/control/fan", {
+		payload: Schema.Struct({ fan: FanName, percent: FanPercent }),
 		success: PrinterCommand,
 	}),
 	HttpApiEndpoint.post("startPrint", "/printer/start", {

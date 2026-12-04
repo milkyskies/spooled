@@ -3,13 +3,14 @@ import { canRetry, type Failure } from "@/models/failure"
 import type { PrinterCommand, PrinterControl } from "@/models/printer-command"
 import {
 	failedCommand,
+	fanStep,
 	pendingCommand,
 	pendingWords,
 	printButtons,
 } from "./printer-control-wording"
 
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
-	kind: "pause",
+	order: { kind: "pause" },
 	state: "pending",
 	error: undefined,
 	...overrides,
@@ -32,7 +33,13 @@ describe("printer control wording", () => {
 	})
 
 	it("names what a pending command waits for", () => {
-		expect(pendingWords(command({ kind: "pause" }))).toBe("Pausing…")
+		expect(pendingWords(command({ order: { kind: "pause" } }))).toBe("Pausing…")
+		expect(
+			pendingWords(command({ order: { kind: "temperature", heater: "bed", targetC: 60 } })),
+		).toBe("Setting the bed to 60 °C…")
+		expect(pendingWords(command({ order: { kind: "light", on: false } }))).toBe(
+			"Turning the light off…",
+		)
 	})
 
 	it("treats only a pending command as pending", () => {
@@ -53,5 +60,24 @@ describe("printer control wording", () => {
 		expect(canRetry(failure("safe"))).toBe(true)
 		expect(canRetry(failure("after-fix"))).toBe(false)
 		expect(canRetry(failure("never"))).toBe(false)
+	})
+
+	it("shows a failed setting while its control is offered: speed only during a print, heaters only outside one", () => {
+		const failedOrder = (order: PrinterCommand["order"]) =>
+			control(command({ order, state: "failed", error: failure("safe") }))
+
+		expect(failedCommand(failedOrder({ kind: "speed", level: "sport" }), "idle")).toBeUndefined()
+		expect(failedCommand(failedOrder({ kind: "speed", level: "sport" }), "printing")).toBeDefined()
+		expect(
+			failedCommand(failedOrder({ kind: "temperature", heater: "bed", targetC: 60 }), "printing"),
+		).toBeUndefined()
+		expect(failedCommand(failedOrder({ kind: "light", on: true }), "idle")).toBeDefined()
+	})
+
+	it("moves a fan from its nearest ten percent step", () => {
+		expect(fanStep(47, 1)).toBe(60)
+		expect(fanStep(47, -1)).toBe(40)
+		expect(fanStep(100, 1)).toBe(100)
+		expect(fanStep(4, -1)).toBe(0)
 	})
 })

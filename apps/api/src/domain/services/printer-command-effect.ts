@@ -1,11 +1,44 @@
 import { Option } from "effect"
 import type { PrinterReading } from "../models/live-printer-status"
-import type { PrinterCommand, PrinterOrder } from "../models/printer-command"
+import type { PrinterOrder } from "../models/printer-command"
+import {
+	type FanName,
+	fanWords,
+	type HeaterName,
+	heaterWords,
+	printerMaximumC,
+	speedWords,
+} from "../models/printer-setting"
 
-export const orderOf = (command: PrinterCommand): PrinterOrder => ({ kind: command.kind })
+// The air duct reports a fan's percent exactly, but the printer may round a step to its own sixteen fan levels.
+const fanTolerancePercent = 7
+
+const heaterOf = (reading: PrinterReading, heater: HeaterName) => {
+	switch (heater) {
+		case "left-nozzle":
+			return reading.leftNozzle
+		case "right-nozzle":
+			return reading.rightNozzle
+		case "bed":
+			return reading.bed
+		case "chamber":
+			return reading.chamber
+		default: {
+			const _exhaustive: never = heater
+			return _exhaustive
+		}
+	}
+}
+
+const fanOf = (reading: PrinterReading, fan: FanName) =>
+	Option.fromNullishOr(reading.fans.find((candidate) => candidate.id === fan))
+
+const isPrinting = ({ state }: PrinterReading) => state === "printing" || state === "paused"
 
 // Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests.
-export const reportShows = (order: PrinterOrder, { state }: PrinterReading) => {
+export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
+	const { state } = reading
+
 	switch (order.kind) {
 		case "pause":
 			return state === "paused"
@@ -13,18 +46,30 @@ export const reportShows = (order: PrinterOrder, { state }: PrinterReading) => {
 			return state === "printing"
 		case "stop":
 			return state === "finished" || state === "failed" || state === "idle"
+		case "speed":
+			return Option.contains(reading.speed, order.level)
+		case "light":
+			return Option.contains(reading.lightOn, order.on)
+		case "temperature":
+			return Option.exists(heaterOf(reading, order.heater), ({ target }) =>
+				Option.contains(target, order.targetC),
+			)
+		case "fan":
+			return Option.exists(
+				fanOf(reading, order.fan),
+				({ percent }) => Math.abs(percent - order.percent) <= fanTolerancePercent,
+			)
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = order
 			return _exhaustive
 		}
 	}
 }
 
 // Why the printer's last report rules the command out, or None when it may be sent.
-export const refusalOf = (
-	order: PrinterOrder,
-	{ state }: PrinterReading,
-): Option.Option<string> => {
+export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.Option<string> => {
+	const { state } = reading
+
 	if (state === "offline") return Option.some("The printer is not reporting")
 
 	switch (order.kind) {
@@ -33,12 +78,49 @@ export const refusalOf = (
 		case "resume":
 			return state === "paused" ? Option.none() : Option.some("The print is not paused")
 		case "stop":
-			return state === "printing" || state === "paused"
-				? Option.none()
-				: Option.some("No print is running")
+			return isPrinting(reading) ? Option.none() : Option.some("No print is running")
+		case "speed":
+			if (!isPrinting(reading))
+				return Option.some("The speed can only change while a print is running")
+
+			return Option.contains(reading.speed, order.level)
+				? Option.some(`The print already runs at ${speedWords[order.level]}`)
+				: Option.none()
+		case "light":
+			return Option.contains(reading.lightOn, order.on)
+				? Option.some(`The light is already ${order.on ? "on" : "off"}`)
+				: Option.none()
+		case "temperature": {
+			if (isPrinting(reading))
+				return Option.some("Change the temperature in the slicer, or stop the print")
+
+			const maximum = printerMaximumC[order.heater]
+
+			return order.targetC > maximum
+				? Option.some(`The ${heaterWords[order.heater]} goes up to ${maximum} °C on this printer`)
+				: Option.none()
+		}
+		case "fan":
+			return Option.isNone(fanOf(reading, order.fan))
+				? Option.some(`The printer does not list its ${fanWords[order.fan]}`)
+				: Option.none()
 		default: {
-			const _exhaustive: never = order.kind
+			const _exhaustive: never = order
 			return _exhaustive
 		}
+	}
+}
+
+// The nozzle a temperature order heats, if it heats one.
+export const nozzleOf = (order: PrinterOrder, reading: PrinterReading) => {
+	if (order.kind !== "temperature") return Option.none()
+
+	switch (order.heater) {
+		case "left-nozzle":
+			return reading.leftNozzle
+		case "right-nozzle":
+			return reading.rightNozzle
+		default:
+			return Option.none()
 	}
 }

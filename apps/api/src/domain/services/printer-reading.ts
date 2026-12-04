@@ -1,15 +1,18 @@
-import { Option } from "effect"
+import { Option, Result } from "effect"
 import {
 	blankReading,
 	type Heater,
+	type Nozzle,
 	type PrinterDetails,
 	PrinterReading,
 	type PrinterState,
 } from "../models/live-printer-status"
-import type { PrinterStatus } from "../models/printer-report"
+import type { ReportedNozzle, PrinterStatus } from "../models/printer-report"
+import { type FanName, speedLevels } from "../models/printer-setting"
 import { knownStart, type PrintTracker } from "./print-tracker"
 import { printedPlateName } from "./printed-plate-name"
 import { faultsOf } from "./printer-faults"
+import { isUsedTray, slotOfTray } from "./spool-of-tray"
 import { stageWords } from "./printer-stage"
 
 const stateOf = (gcodeState: string | undefined): PrinterState => {
@@ -36,8 +39,20 @@ const heaterOf = (current: number | undefined, target: number | undefined): Opti
 		Option.map((reached) => ({ current: reached, target: Option.fromNullishOr(target) })),
 	)
 
-const fanOf = (name: string, percent: number | undefined) =>
-	percent === undefined ? [] : [{ name, percent }]
+const fanOf = (id: FanName, name: string, percent: number | undefined) =>
+	percent === undefined ? [] : [{ id, name, percent }]
+
+const nozzleOf = (reported: ReportedNozzle | undefined): Option.Option<Nozzle> =>
+	Option.fromNullishOr(reported).pipe(
+		Option.map(({ current, target, trayCode }) => ({
+			current,
+			target: Option.some(target),
+			slot: Option.fromNullishOr(trayCode).pipe(
+				Option.filter(isUsedTray),
+				Option.flatMap((code) => Result.getSuccess(slotOfTray(code))),
+			),
+		})),
+	)
 
 // A stage left over from the last print says nothing once the printer rests.
 const resting = (state: PrinterState) => state === "idle" || state === "finished"
@@ -48,14 +63,18 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 		: Option.fromNullishOr(latest.stage).pipe(Option.flatMap(stageWords)),
 	nozzle: heaterOf(latest.nozzleTemp, latest.nozzleTarget),
 	bed: heaterOf(latest.bedTemp, latest.bedTarget),
-	chamber: heaterOf(latest.chamberTemp, undefined),
+	chamber: heaterOf(latest.chamberTemp, latest.chamberTarget),
+	leftNozzle: nozzleOf(latest.leftNozzle),
+	rightNozzle: nozzleOf(latest.rightNozzle),
 	doorOpen: Option.fromNullishOr(latest.doorOpen),
 	fans: [
-		...fanOf("Part cooling", latest.partFan),
-		...fanOf("Left auxiliary", latest.leftAuxFan),
-		...fanOf("Right auxiliary", latest.rightAuxFan),
-		...fanOf("Exhaust", latest.exhaustFan),
+		...fanOf("part", "Part cooling", latest.partFan),
+		...fanOf("left-aux", "Left auxiliary", latest.leftAuxFan),
+		...fanOf("right-aux", "Right auxiliary", latest.rightAuxFan),
+		...fanOf("exhaust", "Exhaust", latest.exhaustFan),
 	],
+	speed: Option.fromNullishOr(speedLevels[(latest.speedLevel ?? 0) - 1]),
+	lightOn: Option.fromNullishOr(latest.chamberLightOn),
 })
 
 // What the printer is doing, as far as a connected tracker knows.

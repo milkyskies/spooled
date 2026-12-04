@@ -12,6 +12,13 @@ import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
+import {
+	FanName,
+	FanPercent,
+	HeaterName,
+	SpeedLevel,
+	TargetC,
+} from "../../domain/models/printer-setting"
 import { QueueEntryId } from "../../domain/models/queue-entry"
 import type { FilamentRepository } from "../../domain/repositories/filament-repository"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
@@ -59,6 +66,34 @@ const StopPrintTool = Tool.make("StopPrint", {
 	failure: Failure,
 }).annotate(Tool.Destructive, true)
 
+const SetPrintSpeedTool = Tool.make("SetPrintSpeed", {
+	description: `Set the speed mode of the running print: silent, standard, sport or ludicrous. Sport and ludicrous raise the flow, so check the filament's flow limit with the owner first, and the finish time moves with the speed. Refused unless a print is running or paused, or when the print already runs at that level. ${commandResult}`,
+	parameters: Schema.Struct({ level: SpeedLevel }),
+	success: PrinterCommand,
+	failure: Failure,
+})
+
+const SetPrinterLightTool = Tool.make("SetPrinterLight", {
+	description: `Switch the chamber light on or off. Without light, AI print detection such as spaghetti detection stops working, so only turn it off when the owner asked. Refused when the printer already reports the light in that state. ${commandResult}`,
+	parameters: Schema.Struct({ on: Schema.Boolean }),
+	success: PrinterCommand,
+	failure: Failure,
+})
+
+const SetPrinterTemperatureTool = Tool.make("SetPrinterTemperature", {
+	description: `Set a heater's target: left-nozzle, right-nozzle, bed or chamber, in whole °C, with 0 to turn it off. The heater stays at the target until it is changed again, so turn it off when the owner is done. Refused while a print runs or is paused, above the printer's limit (300 °C for a nozzle, 120 for the bed, 65 for the chamber), and above the safe maximum of the filament in that nozzle when spooled knows the spool. ${commandResult}`,
+	parameters: Schema.Struct({ heater: HeaterName, targetC: TargetC }),
+	success: PrinterCommand,
+	failure: Failure,
+})
+
+const SetPrinterFanTool = Tool.make("SetPrinterFan", {
+	description: `Set a fan's speed in steps of ten percent: part, left-aux, right-aux or exhaust. During a print the print's own instructions may set the fan again at the next layer. Refused for a fan the printer does not list in GetPrinterStatus. A report within 7 percent of the asked speed confirms it, because the printer rounds to its own fan levels. ${commandResult}`,
+	parameters: Schema.Struct({ fan: FanName, percent: FanPercent }),
+	success: PrinterCommand,
+	failure: Failure,
+})
+
 const StartPrintTool = Tool.make("StartPrint", {
 	description:
 		'Start a queued run on the printer through Bambu Studio, by its queue entry id from ListQueue. The plate must be cleared first: while GetPlateClearance does not say cleared, the start is refused with "The plate is not cleared", and only the owner clears the plate, by a tap on the printer card, so ask the owner to clear it rather than retrying. The printer heats and moves, so only start when the owner asked for this run. Also refused when the printer is busy or not reporting, the run is not queued, spooled has no sliced file for its plate, a slot cannot feed the plate, or another start is in progress. Studio opens the file and its Send dialog, and spooled compares the dialog\'s slots with the slots it expects by material and colour: any difference closes the dialog and fails the start with each mismatch. The result is the start, preparing at first. Read GetPrintStart every few seconds: started means a printer report shows the run\'s plate running, and failed carries error: { kind, message, retry, fix, detail }, such as kind NotConfirmed with "The printer did not start" when no report shows it within 60 seconds of Send. Start again only when retry is safe.',
@@ -93,6 +128,10 @@ export const PrinterToolkit = Toolkit.make(
 	PausePrintTool,
 	ResumePrintTool,
 	StopPrintTool,
+	SetPrintSpeedTool,
+	SetPrinterLightTool,
+	SetPrinterTemperatureTool,
+	SetPrinterFanTool,
 	GetPrinterCommandTool,
 	StartPrintTool,
 	GetPrintStartTool,
@@ -126,6 +165,14 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			PausePrint: () => sendPrinterCommand({ kind: "pause" }).pipe(answerTool(services)),
 			ResumePrint: () => sendPrinterCommand({ kind: "resume" }).pipe(answerTool(services)),
 			StopPrint: () => sendPrinterCommand({ kind: "stop" }).pipe(answerTool(services)),
+			SetPrintSpeed: ({ level }) =>
+				sendPrinterCommand({ kind: "speed", level }).pipe(answerTool(services)),
+			SetPrinterLight: ({ on }) =>
+				sendPrinterCommand({ kind: "light", on }).pipe(answerTool(services)),
+			SetPrinterTemperature: ({ heater, targetC }) =>
+				sendPrinterCommand({ kind: "temperature", heater, targetC }).pipe(answerTool(services)),
+			SetPrinterFan: ({ fan, percent }) =>
+				sendPrinterCommand({ kind: "fan", fan, percent }).pipe(answerTool(services)),
 			GetPrinterCommand: () => getPrinterControl.pipe(answerTool(services)),
 			StartPrint: ({ queueEntryId }) => startQueuedRun(queueEntryId).pipe(answerTool(services)),
 			GetPrintStart: () => getPrintStart.pipe(answerTool(services)),

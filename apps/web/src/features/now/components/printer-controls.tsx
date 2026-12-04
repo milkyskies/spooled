@@ -10,15 +10,18 @@ import {
 } from "@/features/now/printer-control-wording"
 import { Button } from "@/features/shared/ui/button"
 import { canRetry, failureText } from "@/models/failure"
-import { orderOf, type PrinterOrder } from "@/models/printer-command"
+import type { PrinterOrder } from "@/models/printer-command"
 import type { PrinterStatus } from "@/models/printer-status"
 import { failureOfError } from "@/services/api/api-failure"
 import { getPrinterControlQueryOptions } from "@/services/api/printer/get-printer-control-query-options"
 import { useSendPrinterCommand } from "@/services/api/printer/use-send-printer-command"
+import { PrinterSettings } from "./printer-settings"
 
 const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
+
+const buttonKinds: ReadonlySet<string> = new Set(["pause", "resume", "stop"])
 
 type Asking = "stop" | undefined
 
@@ -60,12 +63,18 @@ export function PrinterControls(props: PrinterControlsProps) {
 							onClick={() => (kind === "stop" ? setAsking("stop") : go({ kind }))}
 						>
 							<Icon />
-							{pending?.kind === kind ? pendingWords(pending) : buttonLabel[kind]}
+							{pending?.order.kind === kind ? pendingWords(pending) : buttonLabel[kind]}
 						</Button>
 					)
 				})}
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
+			<PrinterSettings status={props.status} disabled={disabled} send={go} />
+			{pending !== undefined && !buttonKinds.has(pending.order.kind) && (
+				<p role="status" className="text-sm text-muted-foreground">
+					{pendingWords(pending)}
+				</p>
+			)}
 			{asking === "stop" && (
 				<div role="alertdialog" aria-label="Stop the print" className="flex flex-col gap-2">
 					<p className="text-sm">
@@ -88,7 +97,7 @@ export function PrinterControls(props: PrinterControlsProps) {
 					<p className="font-medium">{failed.error?.message ?? "The command did not go through"}</p>
 					{failed.error?.fix !== undefined && <p>{failed.error.fix}</p>}
 					{failed.error !== undefined && canRetry(failed.error) && (
-						<Button size="sm" variant="outline" onClick={() => go(orderOf(failed))}>
+						<Button size="sm" variant="outline" onClick={() => go(failed.order)}>
 							Retry
 						</Button>
 					)}

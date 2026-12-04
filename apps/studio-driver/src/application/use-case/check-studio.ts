@@ -12,6 +12,7 @@ import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { PrintFiles } from "../../domain/services/print-file"
 import { readPrinterName, type TextLine } from "../../domain/services/screen-text"
+import { findSpeedButton, findTemperatureFields } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { openDevicePage, studioBundleId } from "./open-device-page"
 import { importMenu, managerMenu } from "./presets"
@@ -27,6 +28,10 @@ const noControls: Controls = {
 	print: "missing",
 	presets: "missing",
 	slots: "missing",
+	lamp: "missing",
+	fan: "missing",
+	speed: "missing",
+	temperatures: "missing",
 }
 
 // Pause and Resume are one Studio button whose label follows the print, so both controls are found when it shows either label.
@@ -50,6 +55,12 @@ export const findControls = (
 			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
 				? "found"
 				: "missing",
+		lamp: presence(findButton(elements, "Lamp")),
+		fan: presence(
+			Option.orElse(findButton(elements, "Fan"), () => findButton(elements, "Air Management")),
+		),
+		speed: presence(findSpeedButton(elements)),
+		temperatures: findTemperatureFields(elements).size === 4 ? "found" : "missing",
 	}
 }
 

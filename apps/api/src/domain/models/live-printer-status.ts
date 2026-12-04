@@ -1,6 +1,8 @@
 import { Effect, Option, Schema } from "effect"
 import { AmsUnitReading } from "./ams-unit"
 import { PrinterFault } from "./printer-fault"
+import { FanName, SpeedLevel } from "./printer-setting"
+import { SlotName } from "./printer-slot"
 import { QueueEntryId } from "./queue-entry"
 import { SlotLine } from "./slot-line"
 
@@ -21,7 +23,15 @@ export const Heater = Schema.Struct({
 })
 export type Heater = typeof Heater.Type
 
-export const Fan = Schema.Struct({ name: Schema.String, percent: Schema.Int })
+// One nozzle of a dual nozzle printer, with the slot whose filament it holds. The slot is None when the printer names none.
+export const Nozzle = Schema.Struct({
+	current: Schema.Finite,
+	target: Schema.OptionFromNullOr(Schema.Finite),
+	slot: Schema.OptionFromNullOr(SlotName),
+})
+export type Nozzle = typeof Nozzle.Type
+
+export const Fan = Schema.Struct({ id: FanName, name: Schema.String, percent: Schema.Int })
 export type Fan = typeof Fan.Type
 
 // The live facts of the printer beyond the print. A fact the printer never reported is None, not zero.
@@ -31,8 +41,14 @@ export const detailFields = {
 	nozzle: Schema.OptionFromNullOr(Heater),
 	bed: Schema.OptionFromNullOr(Heater),
 	chamber: Schema.OptionFromNullOr(Heater),
+	leftNozzle: Schema.OptionFromNullOr(Nozzle),
+	rightNozzle: Schema.OptionFromNullOr(Nozzle),
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
 	fans: Schema.Array(Fan),
+	speed: Schema.OptionFromNullOr(SpeedLevel),
+	lightOn: Schema.OptionFromNullOr(Schema.Boolean).annotate({
+		description: "Whether the chamber light is on. Null until the printer reports it.",
+	}),
 }
 
 export type PrinterDetails = Schema.Struct.Type<typeof detailFields>
@@ -42,8 +58,12 @@ export const noDetails: PrinterDetails = {
 	nozzle: Option.none(),
 	bed: Option.none(),
 	chamber: Option.none(),
+	leftNozzle: Option.none(),
+	rightNozzle: Option.none(),
 	doorOpen: Option.none(),
 	fans: [],
+	speed: Option.none(),
+	lightOn: Option.none(),
 }
 
 // What the latest report from the printer says. Only the temperatures are kept, as history.

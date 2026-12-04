@@ -53,6 +53,25 @@ const answerConfirmation = (pid: number, kind: ButtonKind) =>
 			return yield* notConfirmed("Studio's confirmation stayed open after the driver answered it")
 	})
 
+// A dialog left open blocks Studio's other windows, or answers the next press in the owner's name.
+export const refuseOpenDialogs = (pid: number) =>
+	Effect.gen(function* () {
+		if (Option.isSome(findSendDialog(yield* listWindows(pid))))
+			return yield* dialogOpen(
+				"Studio shows the Send print job dialog, which blocks its other windows",
+				"",
+				"Send or cancel the prepared print first",
+			)
+
+		const existing = yield* openDialog(pid)
+
+		if (Option.isNone(existing)) return
+
+		const { lines } = yield* readDialog(existing.value)
+
+		return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
+	})
+
 const labelFor = (kind: ButtonKind) => {
 	switch (kind) {
 		case "pause":
@@ -75,20 +94,7 @@ export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
 
-		if (Option.isSome(findSendDialog(yield* listWindows(page.pid))))
-			return yield* dialogOpen(
-				"Studio shows the Send print job dialog, which blocks its other windows",
-				"",
-				"Send or cancel the prepared print first",
-			)
-
-		const existing = yield* openDialog(page.pid)
-
-		if (Option.isSome(existing)) {
-			const { lines } = yield* readDialog(existing.value)
-
-			return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
-		}
+		yield* refuseOpenDialogs(page.pid)
 
 		const { press, otherwise } = labelFor(command.kind)
 		const elements = yield* readElements(page.pid, page.window.window_id)

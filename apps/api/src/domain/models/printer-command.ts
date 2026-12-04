@@ -1,19 +1,48 @@
 import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
+import { FanName, FanPercent, HeaterName, SpeedLevel, TargetC } from "./printer-setting"
 
-export const PrinterCommandKind = Schema.Literals(["pause", "resume", "stop"])
-export type PrinterCommandKind = typeof PrinterCommandKind.Type
+export const PrintButtonKind = Schema.Literals(["pause", "resume", "stop"])
+export type PrintButtonKind = typeof PrintButtonKind.Type
 
 export const PrinterCommandState = Schema.Literals(["pending", "confirmed", "failed"])
 export type PrinterCommandState = typeof PrinterCommandState.Type
 
+export const PrintButtonOrder = Schema.Struct({ kind: PrintButtonKind })
+
+export const SpeedOrder = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
+
+export const LightOrder = Schema.Struct({ kind: Schema.Literal("light"), on: Schema.Boolean })
+
+export const TemperatureOrder = Schema.Struct({
+	kind: Schema.Literal("temperature"),
+	heater: HeaterName,
+	targetC: TargetC,
+})
+
+export const FanOrder = Schema.Struct({
+	kind: Schema.Literal("fan"),
+	fan: FanName,
+	percent: FanPercent,
+})
+
 // What the owner or an assistant asked the printer to do.
-export type PrinterOrder = { readonly kind: PrinterCommandKind }
+export const PrinterOrder = Schema.Union([
+	PrintButtonOrder,
+	SpeedOrder,
+	LightOrder,
+	TemperatureOrder,
+	FanOrder,
+]).annotate({
+	description:
+		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "speed", level }, { kind: "light", on }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
+})
+export type PrinterOrder = typeof PrinterOrder.Type
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({
 	id: Schema.String,
-	kind: PrinterCommandKind,
+	order: PrinterOrder,
 	state: PrinterCommandState,
 	error: Schema.OptionFromNullOr(DriverFailure).annotate({
 		description:

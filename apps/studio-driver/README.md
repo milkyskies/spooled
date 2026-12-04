@@ -1,6 +1,6 @@
 # Studio driver
 
-The Studio driver presses buttons in a running, signed-in Bambu Studio on request, so spooled can start, pause, resume and stop a print without Developer Mode. It runs only on macOS, on the Mac where Studio is installed and drives Studio through [cua-driver](https://github.com/trycua/cua). cua-driver clicks through accessibility and per-process events, so Studio is never brought to the front and the real cursor never moves. Issue #132 has the design.
+The Studio driver presses buttons in a running, signed-in Bambu Studio on request, so spooled can start, pause, resume and stop a print, and switch the light, the speed, the heaters and the fans, without Developer Mode. It runs only on macOS, on the Mac where Studio is installed and drives Studio through [cua-driver](https://github.com/trycua/cua). cua-driver clicks through accessibility and per-process events, so Studio is never brought to the front and the real cursor never moves. Issue #132 has the design.
 
 ## Run it
 
@@ -48,8 +48,9 @@ A missing grant fails with `PermissionMissing`. Its `message` names the program 
 
 Every request carries `Authorization: Bearer <STUDIO_DRIVER_TOKEN>`. A missing or wrong token gets 401.
 
-- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots }, camera: "stopped" | "playing" | "unknown", failure }`. `failure` is null when every step of the check worked. Otherwise it is the failure below that stopped the check, such as `PermissionMissing` or a Device tab the driver could not open, and `signedIn: false` then means unknown, not signed out. The driver logs the same failure.
+- `GET /health` runs the self-check and answers `{ studio, signedIn, printer, controls: { pause, resume, stop, print, presets, slots, lamp, fan, speed, temperatures }, camera: "stopped" | "playing" | "unknown", failure }`. `failure` is null when every step of the check worked. Otherwise it is the failure below that stopped the check, such as `PermissionMissing` or a Device tab the driver could not open, and `signedIn: false` then means unknown, not signed out. The driver logs the same failure.
 - `POST /commands` with `{ kind: "pause" | "resume" | "stop" }` answers 202 `{ id }`. A second command while one runs gets 409 `{ reason }`. A missing Studio, or a Device tab the driver cannot open, gets 503 `{ reason }`.
+- `POST /commands` with `{ kind: "light", on }`, `{ kind: "speed", level: "silent" | "standard" | "sport" | "ludicrous" }`, `{ kind: "temperature", heater: "left-nozzle" | "right-nozzle" | "bed" | "chamber", targetC }` or `{ kind: "fan", fan: "part" | "left-aux" | "right-aux" | "exhaust", percent }` changes that setting on the Device tab, with the same 202, 409 and 503 answers. `targetC` is a whole number from 0 to 300, 0 for off, and `percent` a multiple of ten. "Device tab settings" below has the steps.
 - `POST /commands` with `{ kind: "print-prepare", fileUrl, plate }` downloads the sliced `.3mf` from `fileUrl`, opens it in Studio, and opens the Send print job dialog for that plate on talos. It stops there. `plate` counts from 1.
 - `POST /commands` with `{ kind: "print-send", prepareId }` presses Send in that open dialog. `{ kind: "print-cancel", prepareId }` closes the dialog and sends nothing. Both get 503 when Studio is missing, and 409 like any other command.
 - `POST /commands` with `{ kind: "presets-import", fileUrl }`, `{ kind: "presets-delete", names }` or `{ kind: "slot-set", slot, preset }` runs the preset and slot commands below, with the same 202, 409 and 503 answers.
@@ -124,11 +125,20 @@ On 2026-12-03, during the first real delete test, the manager opened with `GENES
 
 Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the AMS report to show that slot's `tray_info_idx` equal to the preset's `filament_id`.
 
+## Device tab settings
+
+Studio 02.09 draws its Device tab's controls as a web page, so Lamp, Fan, the speed button and the four "Set Temperature" fields are in the accessibility tree. The windows they open are drawn, and the driver reads those from a screenshot. Only the printer's report proves a setting changed, and spooled waits for it. The steps come from Studio's source (`ControlPanelPage.tsx`, `ViewModelActions.cpp`, `StepCtrl.cpp`, `FanControl.cpp`). None has been tried on the real Studio.
+
+- **light.** The driver presses Lamp. Turning the light off during a task makes Studio warn that AI monitoring stops, with "Keep it On" and "Still turn it Off" drawn as its buttons. An off command answers Still turn it Off. An on command that meets the warning presses Keep it On and fails as BadRequest, because the light was already on.
+- **speed.** The speed button is labelled with the speed in percent: 50 Silent, 100 Standard, 124 Sport, 166 Ludicrous. Any other percent fails as BadRequest. The driver presses the button, reads the four level names from the popup and clicks the bar halfway between the current level and the next, once per level. Studio sends each level as it is reached. Escape closes the popup.
+- **temperature.** The nozzle fields follow a static "L" or "R"; the bed and chamber fields follow them, bed first. The driver focuses the field, presses Cmd-A and Delete, types the target and reads the field back. It presses Enter only when the field shows exactly the target, and otherwise types the earlier value back and presses Enter, because the field also commits when it loses the focus. Studio's limit warning under the field, or any dialog after Enter, fails as PrinterRefused with Studio's words, and the driver closes the dialog with Cancel.
+- **fan.** The driver presses Fan and reads the popup. Each fan's name is drawn above its percent: Parts, Left(Aux) or Left(Heating), Right(Aux) or Right(Filter), and Exhaust. Minus and plus sit 65 points either side of the percent, and each click moves the fan ten percent. Studio's first "Changing fan speed during printing" warning gets Change Anyway. The driver reads the percent back, fails as NotConfirmed when it differs, and closes the popup with Escape.
+
 ## Self-check
 
-`pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when the check fails, Studio or any control is missing, or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume or Stop, and never opens a file.
+`pnpm self-check` runs the same check as `GET /health`, prints the result, and exits 1 when the check fails, Studio or any control is missing, or the Camera panel keeps playing. A scheduler can alert on the exit code after each Studio update and once a day. The self-check only finds controls. It never presses Pause, Resume, Stop, Lamp, Fan or the speed button, never types into a field, and never opens a file.
 
-`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
+`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots. `lamp`, `fan` and `speed` are `found` when the Device page shows a Lamp button, a Fan button and a button labelled with a percent. `temperatures` is `found` when it shows all four temperature fields. The self-check presses none of them.
 
 `print` is `found` when Studio's program is at `STUDIO_APP_PATH`, because the driver hands files to Studio through it. The print button and the Send print job dialog live on Studio's Prepare and Preview tabs, and the self-check stays on the Device tab, so a renamed print button or dialog shows up only as a failed print-prepare with its reason.
 
