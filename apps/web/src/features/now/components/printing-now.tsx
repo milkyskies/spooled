@@ -6,6 +6,7 @@ import { formatAge, formatClock, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
+import { BedPlatePicture } from "./bed-plate-picture"
 import { PlateClearanceLine } from "./plate-clearance-line"
 import { PrinterCamera } from "./printer-camera"
 import { PrinterControls } from "./printer-controls"
@@ -38,10 +39,13 @@ function PrinterBody(props: PrinterBodyProps) {
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex items-end justify-between gap-3">
-				<div className="min-w-0">
-					<p className={cn("type-figure", stateTone[status.state])}>{stateLabel[status.state]}</p>
-					<p className="mt-1 truncate text-sm">{plateLine(status)}</p>
-					{stage !== undefined && <p className="mt-1 text-sm font-medium">{stage}</p>}
+				<div className="flex min-w-0 items-end gap-3">
+					<BedPlatePicture status={status} size="card" />
+					<div className="min-w-0">
+						<p className={cn("type-figure", stateTone[status.state])}>{stateLabel[status.state]}</p>
+						<p className="mt-1 truncate text-sm">{plateLine(status)}</p>
+						{stage !== undefined && <p className="mt-1 text-sm font-medium">{stage}</p>}
+					</div>
 				</div>
 				{progress !== undefined && <p className="type-figure">{progress}%</p>}
 			</div>

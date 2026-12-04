@@ -4,7 +4,7 @@ import { Button } from "@/features/shared/ui/button"
 import { cn } from "@/lib/utils"
 import { getPlatePictureQueryOptions } from "@/services/api/plate/get-plate-picture-query-options"
 
-export type PlatePictureSize = "card" | "large"
+export type PlatePictureSize = "rail" | "card" | "large"
 
 interface PlatePictureProps {
 	plateId: string | undefined
@@ -13,6 +13,7 @@ interface PlatePictureProps {
 }
 
 const sizeClass: Record<PlatePictureSize, string> = {
+	rail: "size-14",
 	card: "size-14 sm:size-18",
 	large: "size-30",
 }
