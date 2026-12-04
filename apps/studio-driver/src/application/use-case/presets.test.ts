@@ -6,8 +6,11 @@ import {
 	checkboxesOf,
 	type FakeStudio,
 	fakeStudioLayer,
+	heldPresetsOf,
+	linuxManagerRows,
 	makeFakeStudio,
 	managerFilamentTree,
+	presetDownloadPath,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
 import { deletedCount, presetRows, sameNames, tickedNames } from "./presets"
@@ -274,6 +277,101 @@ describe("presets-import", () => {
 			expect(errorOf(status)).toMatchObject({ kind: "BadRequest" })
 			expect(Option.isNone(studio.panel)).toBe(true)
 			expect(studio.placed).toEqual([])
+		})
+	})
+})
+
+// On Linux the File menu is painted, Import Configs opens GTK's chooser, which takes a path, and the manager's rows are AT-SPI toggle buttons named by the label after them.
+describe("presets on Linux", () => {
+	const linuxStudio = (overrides: Partial<FakeStudio> = {}) =>
+		makeFakeStudio({
+			linux: true,
+			managerRows: linuxManagerRows(),
+			presetFiles: heldPresetsOf(linuxManagerRows()),
+			...overrides,
+		})
+
+	const linuxPosition = (label: string) =>
+		linuxManagerRows().findIndex((row) => row.label === label)
+
+	const probe = "spooled probe delete me @BBL X2D 0.4 nozzle"
+
+	it.live("imports the bundle by its absolute path in GTK's chooser, with nothing copied", () => {
+		const studio = linuxStudio({
+			bundle: [{ name: "PLA new @BBL X2D 0.4 nozzle", settings: { nozzle_temperature: ["220"] } }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-import", fileUrl })
+
+			expect(status.state).toBe("sent")
+			expect(studio.menuPresses).toEqual(["File > Import > Import Configs..."])
+			expect(studio.chosen).toEqual([presetDownloadPath])
+			expect(studio.placed).toEqual([])
+			expect(studio.removed).toEqual([])
+			expect(names(studio)).toContain("PLA new @BBL X2D 0.4 nozzle")
+			expect(Option.isNone(studio.dialog)).toBe(true)
+		})
+	})
+
+	it.live("answers Overwrite config with Yes to All and Import result with OK", () => {
+		const studio = linuxStudio({
+			bundle: [{ name: probe, settings: { nozzle_temperature: ["230"] } }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-import", fileUrl })
+
+			expect(status.state).toBe("sent")
+			expect(studio.presetFiles.find((preset) => preset.name === probe)?.settings).toEqual({
+				nozzle_temperature: ["230"],
+			})
+		})
+	})
+
+	it.live(
+		"reads the manager's rows from the AT-SPI dump: the presets, their groups and Select All",
+		() =>
+			Effect.sync(() => {
+				const rows = linuxManagerRows()
+
+				expect(rows.length).toBe(17)
+				expect(rows.at(-1)?.label).toBe("Select All")
+				expect(rows.filter((row) => row.ticked)).toEqual([])
+				expect(heldPresetsOf(rows).map((preset) => preset.name)).toContain(probe)
+			}),
+	)
+
+	it.live(
+		"unticks the preset the window opened with, ticks exactly the named one, deletes it and closes the manager",
+		() => {
+			const rows = linuxManagerRows().map((row) => ({ ...row, ticked: row.label === black }))
+			const studio = linuxStudio({ managerRows: rows })
+
+			return Effect.gen(function* () {
+				const status = yield* run(studio, { kind: "presets-delete", names: [probe] })
+
+				expect(status.state).toBe("sent")
+				expect(studio.menuPresses).toEqual(["File > Batch Preset Management"])
+				expect(studio.toggles).toEqual([linuxPosition(black), linuxPosition(probe)])
+				expect(names(studio)).not.toContain(probe)
+				expect(names(studio)).toContain(black)
+				expect(Option.isNone(studio.manager)).toBe(true)
+			})
+		},
+	)
+
+	it.live("refuses with SelectionMismatch and deletes nothing when a row will not untick", () => {
+		const rows = linuxManagerRows().map((row) => ({ ...row, ticked: row.label === black }))
+		const studio = linuxStudio({ managerRows: rows, stuckRows: new Set([linuxPosition(black)]) })
+		const before = heldPresetsOf(linuxManagerRows()).map((preset) => preset.name)
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { kind: "presets-delete", names: [probe] })
+
+			expect(errorOf(status)).toMatchObject({ kind: "SelectionMismatch" })
+			expect(names(studio)).toEqual(before)
+			expect(Option.isNone(studio.manager)).toBe(true)
 		})
 	})
 })

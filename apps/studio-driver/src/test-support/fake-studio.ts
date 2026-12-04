@@ -19,7 +19,8 @@ import { Evidence } from "../domain/services/evidence"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
 import { ScreenSession } from "../domain/services/screen-session"
-import { clickPoint, TextLine } from "../domain/services/screen-text"
+import { clickPoint, findSlotsOnScreen, TextLine } from "../domain/services/screen-text"
+import { linuxBackend, macBackend, StudioBackend } from "../domain/services/studio-backend"
 import {
 	IdGeneratorLive,
 	MemoryCommandStoreLive,
@@ -40,6 +41,7 @@ export const dialogWindowId = 31600
 // Studio's own Send print job window, hidden in windows.json until a print opens it.
 export const sendWindowId = 31427
 export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
+export const presetDownloadPath = "/tmp/spooled/spooled.bbsflmt"
 
 export const devicePrintingTree = fixture("device-printing.tree.md").toString("utf8")
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
@@ -108,6 +110,25 @@ const shotFixture = (name: string): Shot => {
 }
 
 // Studio's preset windows as they looked on 2026-12-03, saved while the driver imported and deleted a throwaway preset.
+// The Linux Device page with the main window at 1918x1050, talos idle, no slot selected: Load and Unload are greyed. Its lines are the union of RapidOCR's scale 1 read and the 2x reads of the Control and AMS panels.
+export const deviceIdleWideShot: Shot = {
+	png: new Uint8Array(fixture("linux/device-idle-wide.png")),
+	width: 1918,
+	height: 1050,
+	lines: ocrFixture("linux/device-idle-wide.ocr.json"),
+}
+
+// The Linux Device page on 2026-12-04 at 17:01, all four AMS slots empty and A2 selected, saved as evidence of a slot-set that found no A2. RapidOCR reads A2's and A3's boxes as one line, "Empty Empty".
+export const deviceAllEmptyShot: Shot = {
+	png: new Uint8Array(fixture("linux/device-slot-set-empty.png")),
+	width: 1918,
+	height: 1050,
+	lines: ocrFixture("linux/device-slot-set-empty.ocr.json"),
+}
+
+// The same page at the session's default 1198x773, which cuts off Ext, Unload and Load.
+export const deviceIdleNarrowLines = ocrFixture("linux/device-idle.ocr.json")
+
 export const managerPrinterShot = shotFixture("presets/manager-printer-tab")
 export const managerFilamentShot = shotFixture("presets/manager-filament-tab")
 export const managerFilamentTree = fixture("presets/manager-filament-tab.tree.md").toString("utf8")
@@ -221,6 +242,16 @@ export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPres
 
 export type FakeStudio = {
 	running: boolean
+	// The Linux backend: 2x reads, the path chooser, slots read from the screen, and its StudioMissing fix.
+	linux: boolean
+	// The main window's size, when not the saved Mac window's.
+	mainBounds: Option.Option<{ width: number; height: number }>
+	// The window ids fitWindow set to the display's size.
+	fits: Array<number>
+	// On Linux, a click on a slot's painted box opens Materials Setting.
+	drawnSlotOpensSetting: boolean
+	// What the file panel was given to open: a file name on the Mac, an absolute path on Linux.
+	chosen: Array<string>
 	// The Mac's screen is locked, so posted clicks never reach Studio.
 	screenLocked: boolean
 	tree: string
@@ -243,6 +274,8 @@ export type FakeStudio = {
 	opened: Array<string>
 	// The tree the main window shows once Studio loaded a file: the Preview tab with its print button.
 	loadedTree: string
+	// Leaves the print button out of the tree and draws it, as Studio 2.9.2 does on Linux, where RapidOCR reads it without its space.
+	printButtonDrawn: boolean
 	// A dialog Studio raises while it loads the file, if any.
 	loadDialog: Option.Option<{ readonly title: string; readonly shot: Shot }>
 	// The Send print job dialog that Print plate opens, and what pressing its Send button does.
@@ -341,6 +374,11 @@ export type FakeStudio = {
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
 	running: true,
+	linux: false,
+	mainBounds: Option.none(),
+	fits: [],
+	drawnSlotOpensSetting: false,
+	chosen: [],
 	screenLocked: false,
 	tree: devicePrintingTree,
 	deviceTree: devicePrintingTree,
@@ -357,6 +395,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	slicedPlates: [1],
 	opened: [],
 	loadedTree: prepareTabTree,
+	printButtonDrawn: false,
 	loadDialog: Option.none(),
 	sendShot: sendReadyShot,
 	sendDialog: Option.none(),
@@ -562,7 +601,38 @@ const hits = (shot: Shot, text: string | RegExp, x: number, y: number) =>
 		return point.x === x && point.y === y
 	})
 
+export const drawnPrintPlate: TextLine = {
+	text: "Printplate",
+	x: 2400,
+	y: 140,
+	width: 180,
+	height: 40,
+}
+
+const drawnPrintShots = new WeakMap<Shot, Shot>()
+
+// The main window's screenshot with the drawn print button on it, one per screenshot so the fake reader finds its lines.
+const withDrawnPrintButton = (shot: Shot): Shot => {
+	const known = drawnPrintShots.get(shot)
+
+	if (known !== undefined) return known
+
+	const drawnShot = {
+		...shot,
+		png: new Uint8Array([...shot.png, 1]),
+		lines: [...shot.lines, drawnPrintPlate],
+	}
+
+	drawnPrintShots.set(shot, drawnShot)
+
+	return drawnShot
+}
+
 export const fakeStudioLayer = (studio: FakeStudio) => {
+	const mainShot = () =>
+		studio.printButtonDrawn && showsPrintButton(studio.tree)
+			? withDrawnPrintButton(studio.mainShot)
+			: studio.mainShot
 	const managerShot = () =>
 		Option.match(studio.manager, {
 			onNone: () => emptyShot,
@@ -581,10 +651,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === speedWindowId) return speedShot()
 
-		return studio.mainShot
+		return mainShot()
 	}
 	const shots = () => [
-		studio.mainShot,
+		mainShot(),
 		managerShot(),
 		...drawn,
 		...Option.toArray(studio.dialog),
@@ -834,6 +904,24 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	}
 
 	const clickSlots = (windowId: number, x: number, y: number) => {
+		if (windowId === mainWindowId && studio.linux) {
+			const box = [...findSlotsOnScreen(studio.mainShot.lines)].find(
+				([, slot]) => slot.at.x === x && slot.at.y === y,
+			)
+
+			if (box === undefined) return false
+
+			studio.selectedSlot = box[0]
+
+			if (studio.drawnSlotOpensSetting)
+				studio.setting = Option.some({
+					slot: box[0],
+					chosen: studio.slotFilaments.get(box[0]) ?? "",
+				})
+
+			return true
+		}
+
 		if (windowId === mainWindowId) {
 			for (const [title, frames] of studio.slotFrames) {
 				const slot = title.split(" ")[0] ?? title
@@ -1027,7 +1115,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...savedWindows.map((window) =>
 					window.window_id === sendWindowId
 						? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
-						: window,
+						: window.window_id === mainWindowId
+							? Option.match(studio.mainBounds, {
+									onNone: () => window,
+									onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
+								})
+							: window,
 				),
 				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 				...Option.toArray(Option.as(studio.manager, managerWindow)),
@@ -1115,6 +1208,17 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				studio.clicks.push({ windowId, x, y })
 
 				if (clickPopups(windowId, x, y)) return
+
+				if (
+					windowId === mainWindowId &&
+					studio.printButtonDrawn &&
+					showsPrintButton(studio.tree) &&
+					hits({ ...studio.mainShot, lines: [drawnPrintPlate] }, /^printplate$/iu, x, y)
+				) {
+					studio.sendDialog = Option.some(studio.sendShot)
+
+					return
+				}
 
 				if (windowId === mainWindowId && clickDrawnControls(x, y)) return
 
@@ -1216,9 +1320,11 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					})
 
 				if (path.join(">") === importMenu.join(">"))
-					studio.panel = Option.some({ folder: "prints", files: ["holder.3mf"] })
+					studio.panel = Option.some(
+						studio.linux ? { folder: "", files: [] } : { folder: "prints", files: ["holder.3mf"] },
+					)
 			}),
-		hasMenuItem: () => Effect.succeed(true),
+		hasMenuItems: () => Effect.succeed(true),
 		checkboxes: () =>
 			Option.match(studio.manager, {
 				onNone: () => Effect.fail(new DriverError({ reason: "no such window" })),
@@ -1250,10 +1356,22 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.manager = Option.none()
 			}),
+		fitWindow: (_pid, windowId) =>
+			Effect.sync(() => {
+				studio.fits.push(windowId)
+
+				if (studio.linux) studio.mainBounds = Option.some({ width: 1918, height: 1050 })
+			}),
 		openPanel: () => Effect.sync(() => studio.panel),
 		chooseFile: (_pid, fileName) =>
 			Effect.sync(() => {
-				if (!Option.exists(studio.panel, (panel) => panel.files.includes(fileName))) return false
+				studio.chosen.push(fileName)
+
+				const takes = studio.linux
+					? Option.isSome(studio.panel) && fileName === presetDownloadPath
+					: Option.exists(studio.panel, (panel) => panel.files.includes(fileName))
+
+				if (!takes) return false
 
 				studio.panel = Option.none()
 
@@ -1277,7 +1395,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				? Effect.fail(
 						fileUnavailable("The preset file could not be fetched: the link answered 404"),
 					)
-				: Effect.succeed({ path: "/tmp/spooled/spooled.bbsflmt", presets: studio.bundle }),
+				: Effect.succeed({ path: presetDownloadPath, presets: studio.bundle }),
 		placeForPanel: (_path, folderName) =>
 			Effect.sync(() => {
 				if (!studio.panelFolders.includes(folderName)) return Option.none()
@@ -1312,8 +1430,20 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			}),
 	})
 
+	const linesOf = (png: Uint8Array) => shots().find((shot) => shot.png === png)?.lines ?? []
+
 	const reader = TextReader.of({
-		read: (png) => Effect.sync(() => shots().find((shot) => shot.png === png)?.lines ?? []),
+		read: (png) => Effect.sync(() => linesOf(png)),
+		readRegion: (png, region) =>
+			Effect.sync(() =>
+				linesOf(png).filter(
+					(line) =>
+						line.x >= region.x &&
+						line.y >= region.y &&
+						line.x + line.width <= region.x + region.width &&
+						line.y + line.height <= region.y + region.height,
+				),
+			),
 	})
 
 	return Layer.mergeAll(
@@ -1338,6 +1468,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		),
 		Layer.succeed(PresetFiles, presets),
 		Layer.succeed(Evidence, evidence),
+		Layer.succeed(StudioBackend, {
+			...(studio.linux ? linuxBackend : macBackend),
+			printButton: studio.printButtonDrawn ? "screen" : "tree",
+		}),
 		MemoryCommandStoreLive,
 		MemoryPreparedPrintsLive,
 		StudioLockLive,
@@ -1359,3 +1493,57 @@ const sendFailedLines = (shot: Shot): Shot => ({
 		},
 	],
 })
+
+type AtspiNode = {
+	readonly role: string
+	readonly name: string
+	readonly states: ReadonlyArray<string>
+	readonly children: ReadonlyArray<AtspiNode>
+}
+
+const atspiNode = (value: unknown): AtspiNode => {
+	const record: Record<string, unknown> =
+		typeof value === "object" && value !== null ? Object.fromEntries(Object.entries(value)) : {}
+	const text = (key: string) => {
+		const field = record[key]
+
+		return typeof field === "string" ? field : ""
+	}
+	const list = (key: string): ReadonlyArray<unknown> => {
+		const field = record[key]
+
+		return Array.isArray(field) ? field : []
+	}
+
+	return {
+		role: text("role"),
+		name: text("name"),
+		states: list("states").filter((state): state is string => typeof state === "string"),
+		children: list("children").map(atspiNode),
+	}
+}
+
+const showingNodes = (node: AtspiNode): ReadonlyArray<AtspiNode> =>
+	node.states.includes("showing") ? [node, ...node.children.flatMap(showingNodes)] : []
+
+// The Filament presets tab as the Linux helper reads it from fixtures/linux/presets-manager-filament.atspi.json: each toggle button the next node names with a label.
+export const linuxManagerRows = (): Array<Checkbox> => {
+	const dump = Schema.decodeUnknownSync(
+		Schema.Array(Schema.Struct({ windows: Schema.Array(Schema.Unknown) })),
+	)(JSON.parse(fixture("linux/presets-manager-filament.atspi.json").toString("utf8")))
+	const window = dump[0]?.windows[0]
+	const nodes = window === undefined ? [] : showingNodes(atspiNode(window))
+
+	return nodes.flatMap((node, index) => {
+		const after = nodes[index + 1]
+
+		return node.role === "toggle button" && after?.role === "label"
+			? [
+					{
+						label: after.name.replace(/\s+/gu, " ").trim(),
+						ticked: node.states.includes("checked"),
+					},
+				]
+			: []
+	})
+}

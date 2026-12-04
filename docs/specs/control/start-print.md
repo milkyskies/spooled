@@ -65,7 +65,7 @@ A start is judged by the printer's report alone. The driver pressing Send proves
 | A check fails | The check's sentence, from the list above | Nothing |
 | Printer control is not set up | "Printer control is not set up" | Nothing |
 | `SPOOLED_URL` is not set | "spooled does not know its own address, so Studio cannot fetch the file" | Nothing |
-| The Mac is asleep or off the tailnet | "The Mac with Bambu Studio is not reachable" | The failed start, with Retry |
+| The driver's machine (the Mac or ceres) is down or unreachable | "The Studio driver is not reachable" | The failed start, with Retry |
 | The driver refuses spooled's token | "The Studio driver refused spooled's token" | The failed start |
 | The slots differ | "Studio's slots differ from spooled's" and each mismatch | The failed start, with Retry |
 | No report shows the print | "The printer did not start" | The failed start, with Retry |

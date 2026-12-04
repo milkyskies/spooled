@@ -118,9 +118,8 @@ export const toFailure = (error: CommandError): Failure => ({
 		: { detail: error.detail }),
 })
 
-const startStudio = "Start Bambu Studio on the Mac, sign in, and leave its main window open"
-
-export const studioMissing = (message: string, fix = startStudio) =>
+// The fix comes from the caller, or from StudioBackend.startStudioFix when the caller has nothing more precise.
+export const studioMissing = (message: string, fix: string) =>
 	new StudioMissing({ message, retry: "after-fix", fix })
 
 export const busy = () =>
@@ -180,7 +179,7 @@ export const fileUnavailable = (message: string) =>
 	new FileUnavailable({
 		message,
 		retry: "safe",
-		fix: "Check that the Mac reaches spooled's address, then send the command again",
+		fix: "Check that the machine that runs the driver reaches spooled's address, then send the command again",
 	})
 
 export const driverCrashed = (message: string, detail: FailureDetail) =>

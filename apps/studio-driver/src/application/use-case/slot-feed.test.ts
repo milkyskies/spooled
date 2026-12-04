@@ -1,15 +1,21 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { parseAxTree } from "../../domain/models/ax-element"
-import type { Command } from "../../domain/models/command"
+import type { Command, CommandStatus } from "../../domain/models/command"
+import type { Failure } from "../../domain/models/failure"
+import { findFeedButton, findSlotsOnScreen } from "../../domain/services/screen-text"
 import {
 	deviceIdleTree,
+	deviceIdleWideShot,
 	type FakeStudio,
 	fakeStudioLayer,
+	mainWindowId,
 	makeFakeStudio,
 	type Shot,
 } from "../../test-support/fake-studio"
+import { paint } from "../../test-support/paint"
 import { settled } from "../../test-support/settled-command"
+import { checkStudio } from "./check-studio"
 import { findSlotButton } from "./slot-button"
 import { submitCommand } from "./submit-command"
 
@@ -197,6 +203,126 @@ describe("a slot-unload command", () => {
 
 			expect(status.state).toBe("sent")
 			expect(studio.presses).toEqual([85, unloadIndex])
+		}),
+	)
+})
+
+// The Linux Device page: slots, Load and Unload are painted, so the driver reads them from the screenshot.
+describe("a slot-load command on Linux", () => {
+	const linuxStudio = (overrides: Partial<FakeStudio> = {}) =>
+		makeFakeStudio({
+			linux: true,
+			mainBounds: Option.some({ width: 1918, height: 1050 }),
+			tree: deviceIdleTree,
+			deviceTree: deviceIdleTree,
+			mainShot: deviceIdleWideShot,
+			...overrides,
+		})
+
+	const slotAt = (slot: "A2" | "A3" | "Ext") => {
+		const at = findSlotsOnScreen(deviceIdleWideShot.lines).get(slot)?.at
+
+		return { windowId: mainWindowId, x: at?.x ?? -1, y: at?.y ?? -1 }
+	}
+
+	const loadButton = Option.getOrThrow(findFeedButton(deviceIdleWideShot.lines, "Load"))
+	const loadAt = {
+		windowId: mainWindowId,
+		x: Math.round(loadButton.x + loadButton.width / 2),
+		y: Math.round(loadButton.y + loadButton.height / 2),
+	}
+
+	// Load as Studio would draw it enabled: the fill is no longer its greyed rgb(206, 206, 206).
+	const loadEnabled: Shot = {
+		...deviceIdleWideShot,
+		png: paint(deviceIdleWideShot.png, { x: 1814, y: 668, width: 82, height: 36 }, [0, 174, 66]),
+	}
+
+	const failureOf = (status: CommandStatus): Partial<Failure> =>
+		Option.getOrElse(status.error, () => ({}))
+
+	it.live(
+		"refuses a greyed Load as PrinterRefused after selecting the slot's box, and never presses Load",
+		() =>
+			Effect.gen(function* () {
+				const studio = linuxStudio()
+				const status = yield* run(studio, { kind: "slot-load", slot: "A3" })
+
+				expect(status.state).toBe("failed")
+				expect(failureOf(status)).toMatchObject({
+					kind: "PrinterRefused",
+					message: "Studio shows Load greyed out for A3",
+				})
+				expect(studio.clicks).toEqual([slotAt("A3")])
+				expect(studio.presses).toEqual([])
+			}),
+	)
+
+	it.live("clicks the slot's material box, not its name, then Load when Load is enabled", () =>
+		Effect.gen(function* () {
+			const studio = linuxStudio({ mainShot: loadEnabled })
+			const status = yield* run(studio, { kind: "slot-load", slot: "Ext" })
+			const name = deviceIdleWideShot.lines.find((line) => line.text === "Ext")
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks).toEqual([slotAt("Ext"), loadAt])
+			expect(
+				studio.clicks.some(
+					(click) =>
+						name !== undefined &&
+						click.x >= name.x &&
+						click.x <= name.x + name.width &&
+						click.y >= name.y &&
+						click.y <= name.y + name.height,
+				),
+			).toBe(false)
+		}),
+	)
+
+	it.live(
+		"closes Materials Setting with Escape when the slot's box opens it, then presses Load",
+		() =>
+			Effect.gen(function* () {
+				const studio = linuxStudio({ mainShot: loadEnabled, drawnSlotOpensSetting: true })
+				const status = yield* run(studio, { kind: "slot-load", slot: "A2" })
+
+				expect(status.state).toBe("sent")
+				expect(studio.keys).toEqual(["escape"])
+				expect(studio.slotsSent).toEqual([])
+				expect(studio.clicks).toEqual([slotAt("A2"), loadAt])
+			}),
+	)
+
+	it.live(
+		"fails as ControlMissing when the slot's name or its box is not read, and clicks nothing",
+		() =>
+			Effect.gen(function* () {
+				const noName = linuxStudio({
+					mainShot: {
+						...deviceIdleWideShot,
+						lines: deviceIdleWideShot.lines.filter((line) => line.text !== "A3"),
+					},
+				})
+				const noBox = linuxStudio({
+					mainShot: {
+						...deviceIdleWideShot,
+						lines: deviceIdleWideShot.lines.filter((line) => line.text !== "PLA"),
+					},
+				})
+				const withoutName = yield* run(noName, { kind: "slot-load", slot: "A3" })
+				const withoutBox = yield* run(noBox, { kind: "slot-unload", slot: "Ext" })
+
+				expect(failureOf(withoutName).kind).toBe("ControlMissing")
+				expect(failureOf(withoutBox).kind).toBe("ControlMissing")
+				expect([...noName.clicks, ...noBox.clicks]).toEqual([])
+			}),
+	)
+
+	it.live("reports slots, Load and Unload found in /health from the painted page", () =>
+		Effect.gen(function* () {
+			const health = yield* checkStudio.pipe(Effect.provide(fakeStudioLayer(linuxStudio())))
+
+			expect(health.controls).toMatchObject({ slots: "found", load: "found", unload: "found" })
 		}),
 	)
 })

@@ -1,9 +1,11 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import type { Command, CommandStatus } from "../../domain/models/command"
+import { clickPoint } from "../../domain/services/screen-text"
 import {
 	dialogWindowId,
 	downloadedPath,
+	drawnPrintPlate,
 	fakeStudioLayer,
 	mainWindowId,
 	makeFakeStudio,
@@ -78,6 +80,22 @@ describe("print-prepare", () => {
 				expect(status.state).toBe("sent")
 				expect(studio.clicks).toEqual([{ windowId: mainWindowId, x: 803, y: 104 }])
 				expect(studio.presses).toEqual([2])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live(
+		"clicks Print plate where the screenshot shows it when Studio leaves it out of the tree, as on Linux",
+		() => {
+			const studio = makeFakeStudio({ printButtonDrawn: true })
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(status.state).toBe("sent")
+				expect(Option.isSome(status.mapping)).toBe(true)
+				expect(studio.presses).toEqual([])
+				expect(studio.clicks).toEqual([{ windowId: mainWindowId, ...clickPoint(drawnPrintPlate) }])
 			}).pipe(Effect.provide(fakeStudioLayer(studio)))
 		},
 	)

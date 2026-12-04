@@ -98,7 +98,7 @@ The log is a page on the phone, newest first, one line per command, and a tap op
 | The driver is not set up, or lacks the control | "Printer control is not set up", or the driver's reason | A log row, "Not sent" |
 | The driver says the command failed | The driver's reason, such as "Bambu Studio is not running" | A log row with the reason |
 | The log row cannot be written | The command is not sent. "Could not record the command" | Nothing |
-| The driver cannot be reached | "The Mac with Bambu Studio is not reachable" | A log row, "Not sent" |
+| The driver cannot be reached | "The Studio driver is not reachable" | A log row, "Not sent" |
 
 The command is never tried again by itself. Bambuddy's changelog (its issue 3454) tells why: after a dropped connection it re-sent every command that had gone unanswered, and a Stop from hours earlier cancelled a print four hours in. In its other reports an old print start and an old resume came back the same way.
 

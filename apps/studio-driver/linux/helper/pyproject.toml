@@ -1,0 +1,12 @@
+[project]
+name = "spooled-studio-desktop"
+version = "0.0.0"
+description = "The Studio driver's Linux helper: AT-SPI, X11 input and screenshots, RapidOCR."
+requires-python = "==3.12.*"
+dependencies = [
+	"rapidocr==3.10.0",
+	"onnxruntime==1.32.0",
+]
+
+[tool.uv]
+package = false

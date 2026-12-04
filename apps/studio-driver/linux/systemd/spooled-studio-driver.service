@@ -1,0 +1,23 @@
+[Unit]
+Description=spooled Studio driver (Linux backend, display :77)
+Documentation=file://__APP__/README.md
+Wants=spooled-studio-session.service
+After=spooled-studio-session.service
+
+[Service]
+Type=simple
+WorkingDirectory=__APP__
+ExecStart=%h/.bun/bin/bun src/main.ts
+# STUDIO_DRIVER_TOKEN, STUDIO_DRIVER_HOST, STUDIO_DRIVER_PORT, STUDIO_DISPLAY. 0600, never in the repo.
+# The driver starts linux/helper/studio_desktop.py with linux/helper/.venv, which install.sh --driver makes.
+EnvironmentFile=%h/.config/spooled-studio-driver/env
+Environment=DISPLAY=:77
+Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/spooled-studio/bus
+Environment=PATH=%h/.local/bin:%h/.bun/bin:/usr/bin:/bin
+# The driver restarts on its own; it does not stop when the session restarts,
+# and answers 503 with a reason until Studio is back.
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

@@ -1,5 +1,6 @@
 import { Data, Option, Schema } from "effect"
-import type { DeviceVerb } from "../models/command"
+import { PNG } from "pngjs"
+import { type DeviceVerb, SlotName } from "../models/command"
 import { infoDialogTitle } from "../models/studio-window"
 
 // A line of text read from a window screenshot. The box is in the screenshot's own pixels, origin top left.
@@ -14,7 +15,23 @@ export type TextLine = typeof TextLine.Type
 
 export type ImageSize = { readonly width: number; readonly height: number }
 
+// A rectangle of a screenshot in its own pixels, origin top left.
+export type Region = {
+	readonly x: number
+	readonly y: number
+	readonly width: number
+	readonly height: number
+}
+
 const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
+
+// RapidOCR sometimes drops a space ("Printplate") or adds one ("Prin ting Progress"), so labels match with every space and the case ignored.
+export const labelKey = (text: string) => text.replace(/\s+/gu, "").toLowerCase()
+
+export const sameLabel = (text: string, label: string) => labelKey(text) === labelKey(label)
+
+export const findLabelLine = (lines: ReadonlyArray<TextLine>, label: string) =>
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, label)))
 
 const center = (line: TextLine) => ({ x: line.x + line.width / 2, y: line.y + line.height / 2 })
 
@@ -26,9 +43,14 @@ export const findDeviceTab = (lines: ReadonlyArray<TextLine>, image: ImageSize) 
 			.toSorted((a, b) => a.y - b.y)[0],
 	)
 
-// The selected printer's name sits just above the Status entry of the Device page's side list.
+// Studio draws a chevron before the name, which RapidOCR reads as "〉" or ">". Signed out, the name's place says "No printer".
+const printerChevron = /^[\s>›〉»<‹〈«]+/u
+
+const noPrinter = (name: string) => labelKey(name) === "noprinter"
+
+// The selected printer's name sits just above the Status entry of the Device page's side list. Single characters are icons read as letters.
 export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
-	const status = lines.find((line) => normalise(line.text) === "status")
+	const status = lines.find((line) => sameLabel(line.text, "status"))
 
 	if (status === undefined) return Option.none<string>()
 
@@ -36,6 +58,7 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 		.filter(
 			(line) =>
 				line !== status &&
+				labelKey(line.text).length > 1 &&
 				line.y < status.y &&
 				status.y - line.y < status.height * 5 &&
 				line.x < status.x + status.width * 3,
@@ -43,8 +66,8 @@ export const readPrinterName = (lines: ReadonlyArray<TextLine>) => {
 		.toSorted((a, b) => b.y - a.y)[0]
 
 	return Option.fromNullishOr(above).pipe(
-		Option.map((line) => line.text.trim()),
-		Option.filter((name) => name !== ""),
+		Option.map((line) => line.text.replace(printerChevron, "").trim()),
+		Option.filter((name) => name !== "" && !noPrinter(name)),
 	)
 }
 
@@ -66,18 +89,19 @@ export type DialogAnswer = Data.TaggedEnum<{
 }>
 export const DialogAnswer = Data.taggedEnum<DialogAnswer>()
 
+// Each pattern reads a label key, with its spaces removed.
 const commandWords = (kind: DeviceVerb): RegExp => {
 	switch (kind) {
 		case "pause":
-			return /^pause( print(ing)?)?$/u
+			return /^pause(print(ing)?)?$/u
 		case "resume":
-			return /^resume( print(ing)?)?$/u
+			return /^resume(print(ing)?)?$/u
 		case "stop":
-			return /^stop( print(ing)?)?$/u
+			return /^stop(print(ing)?)?$/u
 		case "load":
-			return /^load( filament)?$/u
+			return /^load(filament)?$/u
 		case "unload":
-			return /^unload( filament)?$/u
+			return /^unload(filament)?$/u
 		default: {
 			const _exhaustive: never = kind
 
@@ -88,23 +112,25 @@ const commandWords = (kind: DeviceVerb): RegExp => {
 
 // OK, Yes and Confirm carry out the command only beside a way out. A dialog with OK alone is a message, such as an error.
 const genericConfirm = /^(ok|yes|confirm)$/u
-const wayOut = /^(cancel|no|keep it (on|off))$/u
-const dismissal = /^(ok|cancel|close|no|keep it (on|off))$/u
+const wayOut = /^(cancel|no|keepit(on|off))$/u
+const dismissal = /^(ok|cancel|close|no|keepit(on|off))$/u
+
+const isTitle = (line: TextLine) => sameLabel(line.text, infoDialogTitle)
 
 // The dialog's words without its title. Single characters are icons read as letters.
 export const dialogText = (lines: ReadonlyArray<TextLine>) =>
 	lines
-		.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
+		.filter((line) => !isTitle(line))
 		.map((line) => line.text.trim())
 		.filter((text) => text.length > 1)
 		.join(" ")
 
 export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): DialogAnswer => {
-	const body = lines.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
+	const body = lines.filter((line) => !isTitle(line))
 	const word = commandWords(kind)
-	const hasWayOut = body.some((line) => wayOut.test(normalise(line.text)))
+	const hasWayOut = body.some((line) => wayOut.test(labelKey(line.text)))
 	const button = body.find((line) => {
-		const text = normalise(line.text)
+		const text = labelKey(line.text)
 
 		return word.test(text) || (hasWayOut && genericConfirm.test(text))
 	})
@@ -113,14 +139,14 @@ export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): 
 
 	return DialogAnswer.Refuse({
 		text: dialogText(lines),
-		dismiss: Option.fromNullishOr(body.find((line) => dismissal.test(normalise(line.text)))),
+		dismiss: Option.fromNullishOr(body.find((line) => dismissal.test(labelKey(line.text)))),
 	})
 }
 
 const middleY = (line: TextLine) => line.y + line.height / 2
 
 const findText = (lines: ReadonlyArray<TextLine>, text: string) =>
-	Option.fromNullishOr(lines.find((line) => normalise(line.text) === text))
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, text)))
 
 const sameRow = (a: TextLine, b: TextLine) =>
 	Math.abs(middleY(a) - middleY(b)) < Math.max(a.height, b.height) / 2
@@ -145,7 +171,8 @@ export type HeaterRow = {
 	readonly targetAt: Point
 }
 
-const heaterNumbers = /(\d{1,3})\s*(?:[/|Il]\s*|\s1(?=\d{3}\b))(\d{1,3})/u
+// RapidOCR reads the edge of the target box as a second slash, as in "25  / /0".
+const heaterNumbers = /(\d{1,3})\s*(?:(?:[/|Il]\s*)+|\s1(?=\d{3}\b))(\d{1,3})/u
 
 const readHeaterRow = (row: ReadonlyArray<TextLine>): Option.Option<HeaterRow> => {
 	const pieces = row.toSorted((a, b) => a.x - b.x)
@@ -202,3 +229,181 @@ export const readHeaterRows = (lines: ReadonlyArray<TextLine>): ReadonlyArray<He
 			return rows.flatMap((row) => Option.toArray(readHeaterRow(row)))
 		},
 	})
+
+const area = (box: Region) => Math.max(0, box.width) * Math.max(0, box.height)
+
+const overlap = (a: Region, b: Region) =>
+	area({
+		x: Math.max(a.x, b.x),
+		y: Math.max(a.y, b.y),
+		width: Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x),
+		height: Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y),
+	})
+
+// The union of a whole-window read and the reads of enlarged crops, all in window pixels. A line from a crop replaces a line of the whole read that it covers by half or more of that line's box.
+export const mergeReads = (
+	whole: ReadonlyArray<TextLine>,
+	crops: ReadonlyArray<ReadonlyArray<TextLine>>,
+): ReadonlyArray<TextLine> => {
+	const zoomed = crops.flat()
+	const kept = whole.filter(
+		(line) => !zoomed.some((crop) => overlap(line, crop) >= area(line) / 2 && area(line) > 0),
+	)
+
+	return [...kept, ...zoomed]
+}
+
+const clamp = (region: Region, image: ImageSize): Option.Option<Region> => {
+	const x = Math.max(0, Math.round(region.x))
+	const y = Math.max(0, Math.round(region.y))
+	const right = Math.min(image.width, Math.round(region.x + region.width))
+	const bottom = Math.min(image.height, Math.round(region.y + region.height))
+
+	return right > x && bottom > y
+		? Option.some({ x, y, width: right - x, height: bottom - y })
+		: Option.none()
+}
+
+const zoomMargin = 10
+
+// The Device page's panels that RapidOCR reads badly at scale 1: the Control panel, from its "Control" title down to the Lamp button, and below it the AMS panel, from the slot names down to the row of Auto-refill, Unload and Load. Both run to the window's right edge. A panel whose ends are not read is left out.
+export const zoomRegions = (
+	lines: ReadonlyArray<TextLine>,
+	image: ImageSize,
+): ReadonlyArray<Region> =>
+	Option.match(Option.all([findText(lines, "control"), findText(lines, "lamp")]), {
+		onNone: () => [],
+		onSome: ([control, lamp]) => {
+			const left = control.x - control.height
+			const controlBottom = lamp.y + lamp.height + zoomMargin
+			const controlPanel = clamp(
+				{
+					x: left,
+					y: control.y - zoomMargin,
+					width: image.width - left,
+					height: controlBottom - (control.y - zoomMargin),
+				},
+				image,
+			)
+			const feedRow = lines.filter(
+				(line) =>
+					["auto-refill", "load", "unload"].includes(labelKey(line.text)) && line.y > lamp.y,
+			)
+			const amsBottom = Math.max(...feedRow.map((line) => line.y + line.height + zoomMargin))
+			const amsPanel =
+				feedRow.length === 0
+					? Option.none<Region>()
+					: clamp(
+							{
+								x: left,
+								y: controlBottom,
+								width: image.width - left,
+								height: amsBottom - controlBottom,
+							},
+							image,
+						)
+
+			return [...Option.toArray(controlPanel), ...Option.toArray(amsPanel)]
+		},
+	})
+
+export type ScreenSlot = { readonly at: Point; readonly material: string }
+
+const slotNames: ReadonlyArray<SlotName> = SlotName.literals
+
+const centreOf = (line: TextLine): Point => ({
+	x: line.x + line.width / 2,
+	y: line.y + line.height / 2,
+})
+
+// How far a box's centre may sit left or right of its slot name's centre. The boxes are 63 px apart.
+const slotColumn = 30
+
+// RapidOCR reads two neighbouring boxes on one row as one line when their words are close, as "Empty Empty" across A2 and A3 on 2026-12-04. Each word gets its share of the line's width by its characters, and the words whose centres lie in the slot's column make the slot's part of the line.
+export const partNear = (line: TextLine, x: number): Option.Option<TextLine> => {
+	const near = (part: TextLine) => Math.abs(centreOf(part).x - x) <= slotColumn
+
+	if (near(line)) return Option.some(line)
+
+	const perChar = line.text.length > 0 ? line.width / line.text.length : 0
+	const words = Array.from(line.text.matchAll(/\S+/gu), (match) => ({
+		...line,
+		text: match[0],
+		x: line.x + (match.index ?? 0) * perChar,
+		width: match[0].length * perChar,
+	})).filter(near)
+	const first = words[0]
+	const last = words.at(-1)
+
+	if (first === undefined || last === undefined) return Option.none()
+
+	return Option.some({
+		...line,
+		text: words.map((word) => word.text).join(" "),
+		x: first.x,
+		width: last.x + last.width - first.x,
+	})
+}
+
+// The AMS panel on Linux is painted. Each slot's name ("A1" to "A4", or "Ext") sits above its box, and the box shows its material ("Empty" for an empty slot). The point is the box's centre and never the name: on the Mac the name button re-reads the spool's RFID, which acts on the printer. A slot whose name or box is not read is missing, never guessed from its order.
+export const findSlotsOnScreen = (
+	lines: ReadonlyArray<TextLine>,
+): ReadonlyMap<SlotName, ScreenSlot> => {
+	const found = new Map<SlotName, ScreenSlot>()
+
+	for (const slot of slotNames) {
+		for (const label of lines.filter((line) => sameLabel(line.text, slot))) {
+			const name = centreOf(label)
+			const box = lines
+				.filter((line) => {
+					const below = centreOf(line).y - name.y
+
+					return line !== label && below >= 40 && below <= 110
+				})
+				.flatMap((line) => Option.toArray(partNear(line, name.x)))
+				.toSorted((a, b) => centreOf(a).y - centreOf(b).y)[0]
+
+			if (box === undefined || found.has(slot)) continue
+
+			found.set(slot, { at: toClickSpace(centreOf(box)), material: box.text.trim() })
+		}
+	}
+
+	return found
+}
+
+// Studio writes "Empty" in a slot that holds no spool.
+export const isEmptySlot = (material: string) => sameLabel(material, "Empty")
+
+// Studio's Load and Unload buttons, read by their exact words.
+export const findFeedButton = (lines: ReadonlyArray<TextLine>, label: "Load" | "Unload") =>
+	findText(lines, label)
+
+const greyFill = 206
+const greyTolerance = 8
+const greyPadding = 8
+
+// A greyed Load or Unload is filled rgb(206, 206, 206) with grey text. The button counts as greyed when at least 60% of the pixels around its words are that fill.
+export const isGreyed = (png: Uint8Array, box: TextLine) => {
+	const image = PNG.sync.read(Buffer.from(png))
+	const left = Math.max(0, Math.floor(box.x - greyPadding))
+	const top = Math.max(0, Math.floor(box.y - greyPadding))
+	const right = Math.min(image.width, Math.ceil(box.x + box.width + greyPadding))
+	const bottom = Math.min(image.height, Math.ceil(box.y + box.height + greyPadding))
+	let grey = 0
+	let all = 0
+
+	for (let y = top; y < bottom; y++)
+		for (let x = left; x < right; x++) {
+			const offset = (y * image.width + x) * 4
+			const near = [0, 1, 2].every(
+				(channel) => Math.abs((image.data[offset + channel] ?? 0) - greyFill) <= greyTolerance,
+			)
+
+			all++
+
+			if (near) grey++
+		}
+
+	return all > 0 && grey / all >= 0.6
+}

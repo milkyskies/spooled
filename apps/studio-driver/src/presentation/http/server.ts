@@ -1,5 +1,5 @@
 import { BunHttpServer } from "@effect/platform-bun"
-import { Effect, Layer, type Redacted } from "effect"
+import { Effect, Layer, Option, type Redacted } from "effect"
 import { HttpRouter } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
 import { ServerConfig } from "../../infrastructure/config"
@@ -18,7 +18,14 @@ export const HttpServerLive = Layer.unwrap(
 		const config = yield* ServerConfig
 
 		return HttpRouter.serve(routesLive(config.token)).pipe(
-			Layer.provide(BunHttpServer.layer({ port: config.port })),
+			Layer.provide(
+				BunHttpServer.layer(
+					Option.match(config.host, {
+						onNone: () => ({ port: config.port }),
+						onSome: (hostname) => ({ port: config.port, hostname }),
+					}),
+				),
+			),
 		)
 	}),
 )

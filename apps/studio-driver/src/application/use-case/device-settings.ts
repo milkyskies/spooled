@@ -18,7 +18,7 @@ import {
 	readHeaterRows,
 	type TextLine,
 } from "../../domain/services/screen-text"
-import { type DevicePage, readElements } from "./open-device-page"
+import { type DevicePage, readDevicePage, readElements } from "./open-device-page"
 import { refuseOpenDialog } from "./press-control"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
@@ -175,7 +175,7 @@ const axFieldOf = (pid: number, windowId: number, heater: HeaterName) =>
 	)
 
 const drawnRowOf = (page: DevicePage, heater: HeaterName) =>
-	readWindow(page.window).pipe(
+	readDevicePage(page.window).pipe(
 		Effect.map(({ lines }) => Option.fromNullishOr(findHeaterRows(lines).get(heater))),
 	)
 
@@ -224,7 +224,7 @@ const findLimitWarning = (page: DevicePage, drawn: boolean) =>
 
 		if (!drawn) return Option.none<string>()
 
-		const { lines } = yield* readWindow(page.window)
+		const { lines } = yield* readDevicePage(page.window)
 
 		return Option.fromNullishOr(lines.find((line) => limitWarning.test(normalise(line.text)))).pipe(
 			Option.map((line) => line.text.trim()),
@@ -332,7 +332,7 @@ const speedControl = (page: DevicePage) =>
 				press: pressButton(page, button.value, "speed"),
 			}
 
-		const line = findSpeedLine((yield* readWindow(page.window)).lines)
+		const line = findSpeedLine((yield* readDevicePage(page.window)).lines)
 
 		if (Option.isNone(line))
 			return yield* controlMissing("Studio's Device page shows no speed button")

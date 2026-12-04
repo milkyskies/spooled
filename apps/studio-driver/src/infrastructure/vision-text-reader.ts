@@ -17,33 +17,48 @@ export const VisionTextReaderLive = Layer.effect(
 		const fs = yield* FileSystem.FileSystem
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 
+		const read = (png: Uint8Array) =>
+			Effect.scoped(
+				Effect.gen(function* () {
+					const file = yield* fs.makeTempFileScoped({ suffix: ".png" })
+
+					yield* fs.writeFile(file, png)
+
+					const output = yield* runProcess(ocrPath, [file], recognitionLimit)
+
+					if (output.exitCode !== 0)
+						return yield* new DriverError({
+							reason: `text recognition failed: ${output.stderr.trim()}`,
+						})
+
+					return yield* Schema.decodeUnknownEffect(Lines)(output.stdout)
+				}),
+			).pipe(
+				Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
+				Effect.catchTags({
+					PlatformError: (error) =>
+						Effect.fail(new DriverError({ reason: `text recognition failed: ${error.message}` })),
+					SchemaError: (error) =>
+						Effect.fail(
+							new DriverError({ reason: `text recognition answered oddly: ${error.message}` }),
+						),
+				}),
+			)
+
+		// Vision reads small text well at scale 1, and the Mac backend never asks for a region, so a region is the whole read cut to it.
 		return TextReader.of({
-			read: (png) =>
-				Effect.scoped(
-					Effect.gen(function* () {
-						const file = yield* fs.makeTempFileScoped({ suffix: ".png" })
-
-						yield* fs.writeFile(file, png)
-
-						const output = yield* runProcess(ocrPath, [file], recognitionLimit)
-
-						if (output.exitCode !== 0)
-							return yield* new DriverError({
-								reason: `text recognition failed: ${output.stderr.trim()}`,
-							})
-
-						return yield* Schema.decodeUnknownEffect(Lines)(output.stdout)
-					}),
-				).pipe(
-					Effect.provideService(ChildProcessSpawner.ChildProcessSpawner, spawner),
-					Effect.catchTags({
-						PlatformError: (error) =>
-							Effect.fail(new DriverError({ reason: `text recognition failed: ${error.message}` })),
-						SchemaError: (error) =>
-							Effect.fail(
-								new DriverError({ reason: `text recognition answered oddly: ${error.message}` }),
-							),
-					}),
+			read,
+			readRegion: (png, region) =>
+				read(png).pipe(
+					Effect.map((lines) =>
+						lines.filter(
+							(line) =>
+								line.x >= region.x &&
+								line.y >= region.y &&
+								line.x + line.width <= region.x + region.width &&
+								line.y + line.height <= region.y + region.height,
+						),
+					),
 				),
 		})
 	}),

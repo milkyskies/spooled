@@ -1,19 +1,12 @@
 import { Option } from "effect"
 import { PNG } from "pngjs"
 import type { CameraState } from "../models/health"
-import type { TextLine } from "./screen-text"
+import { labelKey, type Region, sameLabel, type TextLine } from "./screen-text"
 
-export type Region = {
-	readonly x: number
-	readonly y: number
-	readonly width: number
-	readonly height: number
-}
-
-const normalise = (text: string) => text.trim().replace(/\s+/gu, " ").toLowerCase()
+export type { Region }
 
 const titled = (lines: ReadonlyArray<TextLine>, title: string) =>
-	Option.fromNullishOr(lines.find((line) => normalise(line.text) === title))
+	Option.fromNullishOr(lines.find((line) => sameLabel(line.text, title)))
 
 // The Camera panel runs from its "Camera" title down to the "Printing Progress" title of the panel below it.
 const panelBounds = (lines: ReadonlyArray<TextLine>) =>
@@ -22,16 +15,23 @@ const panelBounds = (lines: ReadonlyArray<TextLine>) =>
 const inPanel = (line: TextLine, camera: TextLine, progress: TextLine) =>
 	line.y > camera.y && line.y < progress.y
 
-// While the video plays, Studio draws a "Live" badge on it. Once stopped, the bar under the video says "Video Stopped.".
+// While the video plays, Studio draws a "Live" badge on it. Once stopped, the bar under the video says "Video Stopped.". On Linux the panel shows a still captured earlier, badged "Non-live image.", with a play button: it is not playing, so it counts as stopped.
 export const readCamera = (lines: ReadonlyArray<TextLine>): CameraState =>
 	Option.match(panelBounds(lines), {
 		onNone: () => "unknown",
 		onSome: ({ camera, progress }) => {
 			const panel = lines.filter((line) => inPanel(line, camera, progress))
 
-			if (panel.some((line) => /^video stopped\.?$/u.test(normalise(line.text)))) return "stopped"
+			if (
+				panel.some(
+					(line) =>
+						/^videostopped\.?$/u.test(labelKey(line.text)) ||
+						/^non-?liveimage/u.test(labelKey(line.text)),
+				)
+			)
+				return "stopped"
 
-			if (panel.some((line) => normalise(line.text) === "live")) return "playing"
+			if (panel.some((line) => sameLabel(line.text, "live"))) return "playing"
 
 			return "unknown"
 		},

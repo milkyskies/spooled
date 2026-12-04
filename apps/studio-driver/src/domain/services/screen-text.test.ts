@@ -1,12 +1,25 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
-import { devicePageLines, lightDialogShot } from "../../test-support/fake-studio"
+import {
+	deviceAllEmptyShot,
+	deviceIdleNarrowLines,
+	deviceIdleWideShot,
+	devicePageLines,
+	lightDialogShot,
+} from "../../test-support/fake-studio"
+import { paint } from "../../test-support/paint"
 import {
 	answerDialog,
 	clickPoint,
 	DialogAnswer,
 	findDeviceTab,
+	findFeedButton,
+	findSlotsOnScreen,
 	findSpeedLine,
+	isEmptySlot,
+	isGreyed,
+	mergeReads,
+	partNear,
 	readHeaterRows,
 	readPrinterName,
 	type TextLine,
@@ -59,6 +72,24 @@ describe("reading Studio's screen", () => {
 			[48, 25],
 			[70, 70],
 			[30, 0],
+		])
+	})
+
+	it("reads a heater row whose target box edge RapidOCR took for a second slash", () => {
+		const panel = [
+			line("Control", 1315, 88),
+			line("25  / /0", 1370, 143),
+			line("26  /0", 1370, 187),
+			line("23  / 0", 1351, 232),
+			line("21 / 0", 1350, 275),
+			line("Fan", 1351, 321),
+		]
+
+		expect(readHeaterRows(panel).map((row) => [row.current, row.target])).toEqual([
+			[25, 0],
+			[26, 0],
+			[23, 0],
+			[21, 0],
 		])
 	})
 
@@ -132,5 +163,187 @@ describe("click space", () => {
 	it("clicks the centre of a line in the screenshot's own pixels, however wide it is", () => {
 		expect(clickPoint(line("Device", 755, 92))).toEqual({ x: 805, y: 107 })
 		expect(clickPoint(line("OK", 100, 50))).toEqual({ x: 150, y: 65 })
+	})
+})
+
+// RapidOCR on Linux drops or adds spaces, as in "Printplate" and "Prin ting Progress".
+describe("labels with spaces ignored", () => {
+	const line = (text: string, x: number, y = 300) => ({ text, x, y, width: 120, height: 30 })
+
+	it("confirms a stop whose button reads without its space", () => {
+		const answer = answerDialog(
+			[line("Bambu Studioinfo", 0, 0), line("StopPrinting", 100), line("Cancel", 300)],
+			"stop",
+		)
+
+		expect(
+			DialogAnswer.$match(answer, {
+				Confirm: ({ button }) => button.text,
+				Refuse: () => "",
+			}),
+		).toBe("StopPrinting")
+	})
+
+	it("closes a warning with Keep it On read as one word, and leaves the title out of its text", () => {
+		const answer = answerDialog(
+			[
+				line("BambuStudio info", 0, 0),
+				line("Turning the lights off", 50, 100),
+				line("KeepitOn", 100),
+				line("Still turn it Off", 300),
+			],
+			"pause",
+		)
+
+		expect(
+			DialogAnswer.$match(answer, {
+				Confirm: () => Option.none(),
+				Refuse: ({ text, dismiss }) => Option.map(dismiss, (button) => `${button.text}|${text}`),
+			}),
+		).toEqual(Option.some("KeepitOn|Turning the lights off KeepitOn Still turn it Off"))
+	})
+
+	it("reads no printer when the Device page says No printer, and drops the chevron before a name", () => {
+		expect(readPrinterName([line("> No printer", 48, 84), line("Status", 37, 135)])).toEqual(
+			Option.none(),
+		)
+		expect(readPrinterName([line("〉talos", 65, 166), line("Status", 79, 265)])).toEqual(
+			Option.some("talos"),
+		)
+	})
+})
+
+describe("merging the whole read with enlarged reads", () => {
+	const box = (text: string, x: number, y: number, width: number, height = 20): TextLine => ({
+		text,
+		x,
+		y,
+		width,
+		height,
+	})
+
+	it("keeps the lines the crops do not cover, and replaces the ones a crop covers by half or more", () => {
+		const whole = [box("Control", 1315, 88, 59), box("23", 1351, 232, 30), box("/0", 1374, 233, 29)]
+		const crop = [box("23  /0", 1350, 233, 52, 18)]
+
+		expect(mergeReads(whole, [crop]).map((line) => line.text)).toEqual(["Control", "23  /0"])
+	})
+
+	it("keeps a whole-read line a crop only grazes", () => {
+		const whole = [box("Load", 1835, 676, 39)]
+		const crop = [box("pa", 1860, 690, 40)]
+
+		expect(mergeReads(whole, [crop]).map((line) => line.text)).toEqual(["Load", "pa"])
+	})
+})
+
+describe("the painted AMS panel on Linux", () => {
+	const slots = (lines: ReadonlyArray<TextLine>) =>
+		[...findSlotsOnScreen(lines)].map(([slot, { material }]) => [slot, material])
+
+	it("reads each slot's material from the box below its name, on the wide window", () => {
+		expect(slots(deviceIdleWideShot.lines)).toEqual([
+			["A1", "PETG"],
+			["A2", "PETG"],
+			["A3", "Empty"],
+			["A4", "Empty"],
+			["Ext", "PLA"],
+		])
+	})
+
+	it("points at the box, never at the slot's name", () => {
+		const lines = deviceIdleWideShot.lines
+		const name = lines.find((line) => line.text === "A2")
+		const a2 = findSlotsOnScreen(lines).get("A2")
+
+		const ext = findSlotsOnScreen(lines).get("Ext")
+		// The boxes as painted in device-idle-wide.png: A2 from (1405, 551) to (1457, 630), Ext from (1723, 551) to (1775, 630). The names sit at y 515 to 535.
+		const inside = (point: { x: number; y: number } | undefined, left: number) =>
+			point !== undefined && point.x > left && point.x < left + 52 && point.y > 551 && point.y < 630
+
+		expect(inside(a2?.at, 1405)).toBe(true)
+		expect(inside(ext?.at, 1723)).toBe(true)
+		expect(name !== undefined && a2 !== undefined && a2.at.y - (name.y + name.height) > 30).toBe(
+			true,
+		)
+	})
+
+	it("reads A1 to A4 and no Ext on the narrow window, which cuts Ext off", () => {
+		expect([...findSlotsOnScreen(deviceIdleNarrowLines).keys()]).toEqual(["A1", "A2", "A3", "A4"])
+	})
+
+	it("splits a line RapidOCR read across two boxes, as Empty Empty across A2 and A3 with every slot empty", () => {
+		const lines = deviceAllEmptyShot.lines
+		const found = findSlotsOnScreen(lines)
+		// The boxes as painted in device-slot-set-empty.png: A2 from (1405, 551) to (1457, 630), A3 from (1468, 551) to (1520, 630).
+		const inside = (slot: "A2" | "A3", left: number) => {
+			const point = found.get(slot)?.at
+
+			return (
+				point !== undefined &&
+				point.x > left &&
+				point.x < left + 52 &&
+				point.y > 551 &&
+				point.y < 630
+			)
+		}
+
+		expect(lines.some((line) => line.text === "Empty Empty")).toBe(true)
+		expect(slots(lines)).toEqual([
+			["A1", "Empty"],
+			["A2", "Empty"],
+			["A3", "Empty"],
+			["A4", "Empty"],
+			["Ext", "PLA"],
+		])
+		expect(inside("A2", 1405)).toBe(true)
+		expect(inside("A3", 1468)).toBe(true)
+	})
+
+	it("keeps a material of two words whole when the line sits in one slot's column", () => {
+		const line = { text: "PETG HF", x: 1405, y: 582, width: 52, height: 20 }
+
+		expect(Option.map(partNear(line, 1431), (part) => part.text)).toEqual(Option.some("PETG HF"))
+		expect(
+			Option.map(
+				partNear({ ...line, text: "PETG HF Empty", width: 117 }, 1431),
+				(part) => part.text,
+			),
+		).toEqual(Option.some("PETG HF"))
+		expect(Option.isNone(partNear(line, 1600))).toBe(true)
+	})
+
+	it("knows an empty slot by Studio's word Empty", () => {
+		expect(isEmptySlot("Empty")).toBe(true)
+		expect(isEmptySlot("PETG")).toBe(false)
+	})
+
+	it("finds no slot whose name has no box below it, and never guesses one from the order", () => {
+		const lines = deviceIdleWideShot.lines.filter((line) => line.text !== "PLA")
+		const named = deviceIdleWideShot.lines.filter((line) => line.text !== "A3")
+
+		expect(findSlotsOnScreen(lines).has("Ext")).toBe(false)
+		expect(findSlotsOnScreen(named).has("A3")).toBe(false)
+		expect(findSlotsOnScreen(named).has("A4")).toBe(true)
+	})
+
+	it("reads Load and Unload greyed out with no slot selected", () => {
+		const load = findFeedButton(deviceIdleWideShot.lines, "Load")
+		const unload = findFeedButton(deviceIdleWideShot.lines, "Unload")
+
+		expect(Option.map(load, (line) => isGreyed(deviceIdleWideShot.png, line))).toEqual(
+			Option.some(true),
+		)
+		expect(Option.map(unload, (line) => isGreyed(deviceIdleWideShot.png, line))).toEqual(
+			Option.some(true),
+		)
+	})
+
+	it("reads a Load button filled green or white as not greyed", () => {
+		const load = Option.getOrThrow(findFeedButton(deviceIdleWideShot.lines, "Load"))
+		const button = { x: 1814, y: 668, width: 82, height: 36 }
+
+		expect(isGreyed(paint(deviceIdleWideShot.png, button, [0, 174, 66]), load)).toBe(false)
+		expect(isGreyed(paint(deviceIdleWideShot.png, button, [255, 255, 255]), load)).toBe(false)
 	})
 })
