@@ -2,7 +2,6 @@
 import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { lightOffWarning } from "@/features/now/printer-control-wording"
 import { type PrinterState, PrinterStatus } from "@/models/printer-status"
 import { PrinterSettings } from "./printer-settings"
 
@@ -27,7 +26,6 @@ const statusOf = (state: PrinterState) =>
 		leftNozzle: { current: 25, target: 0 },
 		rightNozzle: undefined,
 		speed: "standard",
-		lightOn: true,
 		doorOpen: undefined,
 		fans: [{ id: "part", name: "Part cooling", percent: 47 }],
 		queueEntryId: undefined,
@@ -36,20 +34,6 @@ const statusOf = (state: PrinterState) =>
 	})
 
 describe("the printer card's settings", () => {
-	it("warns that AI print detection stops before turning the light off during a print", async () => {
-		const send = vi.fn()
-		render(<PrinterSettings status={statusOf("printing")} disabled={false} send={send} />)
-
-		await userEvent.click(screen.getByRole("button", { name: "Light off" }))
-
-		expect(screen.getByText(`${lightOffWarning} Turn the light off?`)).toBeDefined()
-		expect(send).not.toHaveBeenCalled()
-
-		await userEvent.click(screen.getByRole("button", { name: "Turn it off" }))
-
-		expect(send).toHaveBeenCalledWith({ kind: "light", on: false })
-	})
-
 	it("asks before Sport, and moves a fan by one ten percent step", async () => {
 		const send = vi.fn()
 		render(<PrinterSettings status={statusOf("printing")} disabled={false} send={send} />)

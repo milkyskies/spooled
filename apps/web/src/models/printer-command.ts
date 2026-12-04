@@ -10,12 +10,14 @@ export type HeaterName = "left-nozzle" | "right-nozzle" | "bed" | "chamber"
 
 export type FanName = "part" | "left-aux" | "right-aux" | "exhaust"
 
-export type PrintButtonKind = "pause" | "resume" | "stop"
+export type ButtonKind = "pause" | "resume" | "stop"
+
+export type ObjectIds = readonly [number, ...Array<number>]
 
 export type PrinterOrder =
-	| { readonly kind: PrintButtonKind }
+	| { readonly kind: ButtonKind }
+	| { readonly kind: "skip-objects"; readonly objectIds: ObjectIds }
 	| { readonly kind: "speed"; readonly level: SpeedLevel }
-	| { readonly kind: "light"; readonly on: boolean }
 	| { readonly kind: "temperature"; readonly heater: HeaterName; readonly targetC: number }
 	| { readonly kind: "fan"; readonly fan: FanName; readonly percent: number }
 

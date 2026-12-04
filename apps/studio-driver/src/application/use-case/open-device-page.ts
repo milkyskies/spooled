@@ -14,8 +14,8 @@ export type DevicePage = {
 	readonly elements: ReadonlyArray<AxElement>
 }
 
-// Pause and Stop may be hidden while the printer rests, but Lamp and Fan show in every state.
-const deviceLabels = ["Pause", "Resume", "Stop", "Lamp", "Fan"]
+// Pause and Stop may be hidden while the printer rests, but Fan shows in every state.
+const deviceLabels = ["Pause", "Resume", "Stop", "Fan"]
 
 const showsDevicePage = (elements: ReadonlyArray<AxElement>) =>
 	deviceLabels.some((label) => Option.isSome(findButton(elements, label)))

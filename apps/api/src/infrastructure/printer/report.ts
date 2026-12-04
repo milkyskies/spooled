@@ -42,10 +42,9 @@ const PackedHeater = Schema.Struct({ info: Schema.Struct({ temp: Numeric }) })
 
 const SpeedLevel = Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 4 }))
 
-const Lights = Schema.Array(Schema.Struct({ node: Schema.String, mode: Schema.String }))
-
 const HmsList = Schema.Array(Schema.Struct({ attr: Numeric, code: Numeric }))
 const TrayMapping = Schema.NonEmptyArray(Schema.Int)
+const SkippedObjects = Schema.Array(Whole)
 
 // A field of an unexpected type is left out, so it cannot hide the state change sent beside it.
 const read = <A>(
@@ -138,16 +137,13 @@ const toStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus => ({
 	...read(Numeric, print.bed_temper, (bedTemp) => ({ bedTemp })),
 	...read(Numeric, print.bed_target_temper, (bedTarget) => ({ bedTarget })),
 	...read(SpeedLevel, print.spd_lvl, (speedLevel) => ({ speedLevel })),
-	...read(Lights, print.lights_report, (lights) => {
-		const chamber = lights.find((light) => light.node === "chamber_light")
-
-		return chamber === undefined ? {} : { chamberLightOn: chamber.mode === "on" }
-	}),
 	...read(Numeric, print.home_flag, (flags) => ({
 		doorOpen: ((Math.trunc(flags) >> doorBit) & 1) === 1,
 	})),
 	...deviceStatus(print),
 	...read(TrayMapping, print.mapping, (trayMapping) => ({ trayMapping })),
+	// The identify_id of every object the printer has skipped in this print, as Studio's DeviceManager reads s_obj.
+	...read(SkippedObjects, print.s_obj, (skippedObjects) => ({ skippedObjects })),
 })
 
 const toEvent = (print: Readonly<Record<string, unknown>>): Option.Option<PrinterEvent> => {

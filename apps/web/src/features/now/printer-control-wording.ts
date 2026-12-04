@@ -1,7 +1,7 @@
 import type {
+	ButtonKind,
 	FanName,
 	HeaterName,
-	PrintButtonKind,
 	PrinterCommand,
 	PrinterControl,
 	PrinterOrder,
@@ -40,9 +40,6 @@ export const printerMaximumC: Readonly<Record<HeaterName, number>> = {
 	chamber: 65,
 }
 
-export const lightOffWarning =
-	"Without light, AI print detection such as spaghetti detection stops working."
-
 export const pendingWords = ({ order }: PrinterCommand): string => {
 	switch (order.kind) {
 		case "pause":
@@ -51,10 +48,10 @@ export const pendingWords = ({ order }: PrinterCommand): string => {
 			return "Resuming…"
 		case "stop":
 			return "Stopping…"
+		case "skip-objects":
+			return "Skipping…"
 		case "speed":
 			return `Setting ${speedWords[order.level]}…`
-		case "light":
-			return order.on ? "Turning the light on…" : "Turning the light off…"
 		case "temperature":
 			return order.targetC === 0
 				? `Turning the ${heaterWords[order.heater].toLowerCase()} off…`
@@ -69,13 +66,16 @@ export const pendingWords = ({ order }: PrinterCommand): string => {
 }
 
 // The print buttons the printer's reported state allows, in the order the card shows them.
-export const printButtons = (state: PrinterState): ReadonlyArray<PrintButtonKind> => {
+export const printButtons = (state: PrinterState): ReadonlyArray<ButtonKind> => {
 	if (state === "printing") return ["pause", "stop"]
 
 	if (state === "paused") return ["resume", "stop"]
 
 	return []
 }
+
+// Studio offers a skip while a print runs, and the printer takes one while paused too.
+export const canSkip = (state: PrinterState) => state === "printing" || state === "paused"
 
 const printing = (state: PrinterState) => state === "printing" || state === "paused"
 
@@ -88,11 +88,12 @@ export const isOffered = (order: PrinterOrder, state: PrinterState): boolean => 
 		case "resume":
 		case "stop":
 			return printButtons(state).includes(order.kind)
+		case "skip-objects":
+			return canSkip(state)
 		case "speed":
 			return printing(state)
 		case "temperature":
 			return !printing(state)
-		case "light":
 		case "fan":
 			return true
 		default: {

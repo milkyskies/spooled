@@ -27,12 +27,13 @@ import { DriverTiming } from "../../domain/services/driver-timing"
 import { Evidence } from "../../domain/services/evidence"
 import type { PresetFiles } from "../../domain/services/preset-files"
 import type { PrintFiles } from "../../domain/services/print-file"
-import { setFan, setLight, setSpeed, setTemperature } from "./device-settings"
+import { setFan, setSpeed, setTemperature } from "./device-settings"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { type DevicePage, openDevicePage } from "./open-device-page"
 import { deletePresets, importPresets } from "./presets"
 import { pressControl } from "./press-control"
 import { cancelPrint, type PrintResult, preparePrint, sendPrint, studioWindows } from "./print-job"
+import { skipObjects } from "./skip-objects"
 import { setSlot } from "./slot-set"
 
 // A command leaves the Device tab open, so it also stops the Camera panel. A camera that cannot be stopped does not fail the command; the self-check reports it.
@@ -69,10 +70,10 @@ const onDevicePage = (command: DeviceCommand, page: DevicePage) => {
 		case "resume":
 		case "stop":
 			return pressControl(command, page)
+		case "skip-objects":
+			return skipObjects(command, page)
 		case "speed":
 			return setSpeed(command, page)
-		case "light":
-			return setLight(command, page)
 		case "temperature":
 			return setTemperature(command, page)
 		case "fan":
@@ -127,16 +128,17 @@ const deviceKinds: ReadonlyArray<Command["kind"]> = [
 	"pause",
 	"resume",
 	"stop",
+	"skip-objects",
 	"speed",
-	"light",
 	"temperature",
 	"fan",
 ]
 
-const isOnDevicePage = (command: Command): command is DeviceCommand =>
+// These run on the Device tab, which the driver opens before it answers.
+const isDeviceCommand = (command: Command): command is DeviceCommand =>
 	deviceKinds.includes(command.kind)
 
-// A send that Studio never confirmed may still have reached the printer, so repeating it could start the print twice. spooled reads the printer's state again before anyone sends it again.
+// A send that Studio never confirmed may still have reached the printer, so repeating it could start the print twice. spooled reads the printer's state again before anyone sends it again. A repeated skip cannot double: Studio greys out an object the printer already skipped.
 const retryFor = (command: Command, failure: Failure): Failure =>
 	command.kind === "print-send" && failure.kind === "NotConfirmed"
 		? {
@@ -228,11 +230,12 @@ export const submitCommand = (command: Command) =>
 		if (!(yield* store.claim)) return yield* new CommandBusy({ error: toFailure(busy()) })
 
 		const work = yield* (
-			isOnDevicePage(command)
+			isDeviceCommand(command)
 				? lock.withStudio(openDevicePage).pipe(
 						Effect.map((page) => ({
 							effect: pressInBackground(command, page),
-							limit: timing.commandTimeout,
+							// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
+							limit: command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
 						})),
 					)
 				: lock.withStudio(studioWindows).pipe(

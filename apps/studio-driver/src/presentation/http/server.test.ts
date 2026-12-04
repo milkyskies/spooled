@@ -51,6 +51,14 @@ const withServer = <A>(
 const post = (body: object): RequestInit => ({ method: "POST", body: JSON.stringify(body) })
 
 describe("the driver's HTTP contract", () => {
+	it.live("refuses the removed light command as a bad request", () =>
+		withServer(makeFakeStudio(), async (send) => {
+			const response = await send("/commands", post({ kind: "light", on: false }))
+
+			expect(response.status).toBe(400)
+		}),
+	)
+
 	it.live("refuses a fan speed off Studio's ten percent steps as a bad request", () =>
 		withServer(makeFakeStudio(), async (send) => {
 			const response = await send("/commands", post({ kind: "fan", fan: "part", percent: 45 }))
@@ -86,7 +94,6 @@ describe("the driver's HTTP contract", () => {
 					print: "missing",
 					presets: "missing",
 					slots: "missing",
-					lamp: "missing",
 					fan: "missing",
 					speed: "missing",
 					temperatures: "missing",

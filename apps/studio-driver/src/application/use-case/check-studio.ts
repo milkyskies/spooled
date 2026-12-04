@@ -28,7 +28,6 @@ const noControls: Controls = {
 	print: "missing",
 	presets: "missing",
 	slots: "missing",
-	lamp: "missing",
 	fan: "missing",
 	speed: "missing",
 	temperatures: "missing",
@@ -55,7 +54,6 @@ export const findControls = (
 			Option.isSome(findSlotLabel(lines, "A1")) || Option.isSome(findSlotLabel(lines, "Ext"))
 				? "found"
 				: "missing",
-		lamp: presence(findButton(elements, "Lamp")),
 		fan: presence(
 			Option.orElse(findButton(elements, "Fan"), () => findButton(elements, "Air Management")),
 		),

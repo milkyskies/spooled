@@ -1,9 +1,8 @@
-import { Lightbulb, LightbulbOff, Minus, Plus } from "lucide-react"
+import { Minus, Plus } from "lucide-react"
 import { useState } from "react"
 import {
 	fanStep,
 	heaterWords,
-	lightOffWarning,
 	printerMaximumC,
 	speedWords,
 } from "@/features/now/printer-control-wording"
@@ -17,9 +16,7 @@ const speedLevels: ReadonlyArray<SpeedLevel> = ["silent", "standard", "sport", "
 // Sport and Ludicrous raise the flow, so they ask first.
 const fastLevels: ReadonlySet<SpeedLevel> = new Set(["sport", "ludicrous"])
 
-type Asking =
-	| { readonly kind: "light-off" }
-	| { readonly kind: "speed"; readonly level: SpeedLevel }
+type Asking = { readonly kind: "speed"; readonly level: SpeedLevel }
 
 interface PrinterSettingsProps {
 	status: PrinterStatus
@@ -46,35 +43,6 @@ export function PrinterSettings(props: PrinterSettingsProps) {
 
 	return (
 		<div className="flex flex-col gap-3">
-			{status.lightOn !== undefined && (
-				<div className="flex items-center gap-2">
-					<Button
-						variant="outline"
-						disabled={props.disabled}
-						onClick={() =>
-							status.lightOn
-								? printing
-									? setAsking({ kind: "light-off" })
-									: go({ kind: "light", on: false })
-								: go({ kind: "light", on: true })
-						}
-					>
-						{status.lightOn ? <LightbulbOff /> : <Lightbulb />}
-						{status.lightOn ? "Light off" : "Light on"}
-					</Button>
-				</div>
-			)}
-			{asking?.kind === "light-off" && (
-				<div role="alertdialog" aria-label="Turn the light off" className="flex flex-col gap-2">
-					<p className="text-sm">{lightOffWarning} Turn the light off?</p>
-					<div className="flex gap-2">
-						<Button onClick={() => setAsking(undefined)}>Keep it on</Button>
-						<Button variant="outline" onClick={() => go({ kind: "light", on: false })}>
-							Turn it off
-						</Button>
-					</div>
-				</div>
-			)}
 			{printing && (
 				<fieldset className="flex flex-col gap-1">
 					<legend className="text-xs text-muted-foreground">Speed</legend>

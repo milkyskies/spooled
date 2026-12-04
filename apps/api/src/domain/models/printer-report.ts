@@ -43,7 +43,6 @@ export type PrinterStatus = {
 	readonly rightNozzle?: ReportedNozzle
 	// 1 is Silent, 2 Standard, 3 Sport and 4 Ludicrous.
 	readonly speedLevel?: number
-	readonly chamberLightOn?: boolean
 	readonly doorOpen?: boolean
 	// Fan speeds in percent.
 	readonly partFan?: number
@@ -52,6 +51,8 @@ export type PrinterStatus = {
 	readonly exhaustFan?: number
 	// One tray code per slicer filament, in filament id order.
 	readonly trayMapping?: ReadonlyArray<number>
+	// The objects the printer skipped in this print, by the identify_id of the sliced file's slice_info.config.
+	readonly skippedObjects?: ReadonlyArray<number>
 }
 
 export type PrinterEvent = Data.TaggedEnum<{

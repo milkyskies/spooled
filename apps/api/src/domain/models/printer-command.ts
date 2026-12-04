@@ -2,17 +2,26 @@ import { Schema } from "effect"
 import { DriverFailure } from "./driver-failure"
 import { FanName, FanPercent, HeaterName, SpeedLevel, TargetC } from "./printer-setting"
 
-export const PrintButtonKind = Schema.Literals(["pause", "resume", "stop"])
-export type PrintButtonKind = typeof PrintButtonKind.Type
+export const ButtonKind = Schema.Literals(["pause", "resume", "stop"])
+export type ButtonKind = typeof ButtonKind.Type
+
+// Object ids are the identify_id of the sliced file's slice_info.config, which the printer's s_obj list uses too.
+export const ObjectIds = Schema.NonEmptyArray(Schema.Int)
+export type ObjectIds = typeof ObjectIds.Type
 
 export const PrinterCommandState = Schema.Literals(["pending", "confirmed", "failed"])
 export type PrinterCommandState = typeof PrinterCommandState.Type
 
-export const PrintButtonOrder = Schema.Struct({ kind: PrintButtonKind })
+export const ButtonOrder = Schema.Struct({ kind: ButtonKind })
+
+export const SkipObjectsOrder = Schema.Struct({
+	kind: Schema.Literal("skip-objects"),
+	objectIds: ObjectIds.annotate({
+		description: "The objects to skip, by the id the plate's object list gives them.",
+	}),
+})
 
 export const SpeedOrder = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
-
-export const LightOrder = Schema.Struct({ kind: Schema.Literal("light"), on: Schema.Boolean })
 
 export const TemperatureOrder = Schema.Struct({
 	kind: Schema.Literal("temperature"),
@@ -28,16 +37,19 @@ export const FanOrder = Schema.Struct({
 
 // What the owner or an assistant asked the printer to do.
 export const PrinterOrder = Schema.Union([
-	PrintButtonOrder,
+	ButtonOrder,
+	SkipObjectsOrder,
 	SpeedOrder,
-	LightOrder,
 	TemperatureOrder,
 	FanOrder,
 ]).annotate({
 	description:
-		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "speed", level }, { kind: "light", on }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
+		'The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.',
 })
 export type PrinterOrder = typeof PrinterOrder.Type
+
+// An order the driver takes as it is. A skip also needs the plate's objects.
+export type DirectOrder = Exclude<PrinterOrder, { readonly kind: "skip-objects" }>
 
 // A command stays pending until a printer report shows its effect, and fails when the driver refuses it or no report shows the effect in time.
 export class PrinterCommand extends Schema.Class<PrinterCommand>("PrinterCommand")({

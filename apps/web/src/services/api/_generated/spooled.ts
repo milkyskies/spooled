@@ -857,17 +857,23 @@ export interface PrintStartEncoded {
 }
 
 /**
- * The command: { kind: "pause" | "resume" | "stop" }, { kind: "speed", level }, { kind: "light", on }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
+ * The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }.
  */
 export type PrinterCommandEncodedOrder = {
   kind: 'pause' | 'resume' | 'stop';
 } | {
+  kind: 'skip-objects';
+  /**
+     * The objects to skip, by the id the plate's object list gives them.
+     * @minItems 1
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: [number, ...number[]];
+} | {
   kind: 'speed';
   /** The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166). */
   level: 'silent' | 'standard' | 'sport' | 'ludicrous';
-} | {
-  kind: 'light';
-  on: boolean;
 } | {
   kind: 'temperature';
   heater: 'left-nozzle' | 'right-nozzle' | 'bed' | 'chamber';
@@ -900,12 +906,39 @@ export const PrinterCommandEncodedState = {
 
 export interface PrinterCommandEncoded {
   id: string;
-  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "speed", level }, { kind: "light", on }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
+  /** The command: { kind: "pause" | "resume" | "stop" }, { kind: "skip-objects", objectIds }, { kind: "speed", level }, { kind: "temperature", heater, targetC } or { kind: "fan", fan, percent }. */
   order: PrinterCommandEncodedOrder;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
   requestedAt: string;
   settledAt: string | null;
+}
+
+export type PlateObjectsEncodedObjectsItem = {
+  /**
+     * The object's identify_id in the sliced file. The printer's skip command and its list of skipped objects use the same number.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  id: number;
+  /** The name Studio gave the object. Copies of one part share a name. */
+  name: string;
+  /** True once the printer reports the object skipped. */
+  skipped: boolean;
+};
+
+export interface PlateObjectsEncoded {
+  /** The printing plate's name. */
+  plate: string;
+  /**
+     * The plate's number in its sliced file, counted from 1.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  plateNumber: number;
+  /** Every object of the plate, in the sliced file's order. */
+  objects: PlateObjectsEncodedObjectsItem[];
+  picture: string | null;
 }
 
 export interface PrinterControlStatusEncoded {
@@ -1138,6 +1171,13 @@ export interface LivePrinterStatus {
   updatedAt: string | null;
   faults: PrinterFaultEncoded[];
   amsUnits: AmsUnitReadingEncoded[];
+  plateNumber: number | null;
+  /**
+     * The objects the printer has skipped in the running print, by the id the sliced file gives them. Empty when it skipped none.
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  skippedObjects: number[];
   stage: string | null;
   nozzle: LivePrinterStatusNozzle;
   bed: LivePrinterStatusBed;
@@ -1147,7 +1187,6 @@ export interface LivePrinterStatus {
   doorOpen: boolean | null;
   fans: LivePrinterStatusFansItem[];
   speed: LivePrinterStatusSpeed;
-  lightOn: boolean | null;
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
   slotLines: LivePrinterStatusSlotLinesItem[];
@@ -7476,6 +7515,16 @@ export type PrinterGetPrinterHistoryParams = {
   hours?: string;
 };
 
+export type PrinterSkipObjectsBody = {
+  /**
+     * The objects to skip, by the id GetPlateObjects gives them. A skip cannot be undone.
+     * @minItems 1
+     * @items.minimum -9007199254740991
+     * @items.maximum 9007199254740991
+     */
+  objectIds: [number, ...number[]];
+};
+
 /**
  * The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166).
  */
@@ -7492,10 +7541,6 @@ export const PrinterSetPrintSpeedBodyLevel = {
 export type PrinterSetPrintSpeedBody = {
   /** The printer's speed mode, as Bambu Studio's Device tab names it: silent (50 percent), standard (100), sport (124) or ludicrous (166). */
   level: PrinterSetPrintSpeedBodyLevel;
-};
-
-export type PrinterSetPrinterLightBody = {
-  on: boolean;
 };
 
 export type PrinterSetPrinterTemperatureBodyHeater = typeof PrinterSetPrinterTemperatureBodyHeater[keyof typeof PrinterSetPrinterTemperatureBodyHeater];
@@ -10731,6 +10776,48 @@ export const printerStopPrint = async ( options?: Parameters<typeof apiFetch>[1]
 
 
 
+export const getPrinterGetPlateObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/objects`
+}
+
+export const printerGetPlateObjects = async ( options?: Parameters<typeof apiFetch>[1]): Promise<PlateObjectsEncoded> => {
+
+  return apiFetch<PlateObjectsEncoded>(getPrinterGetPlateObjectsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPrinterSkipObjectsUrl = () => {
+
+
+
+
+  return `/api/printer/control/skip`
+}
+
+export const printerSkipObjects = async (printerSkipObjectsBody: PrinterSkipObjectsBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterSkipObjectsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerSkipObjectsBody)
+  }
+);}
+
+
+
 export const getPrinterSetPrintSpeedUrl = () => {
 
 
@@ -10747,27 +10834,6 @@ export const printerSetPrintSpeed = async (printerSetPrintSpeedBody: PrinterSetP
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSetPrintSpeedBody)
-  }
-);}
-
-
-
-export const getPrinterSetPrinterLightUrl = () => {
-
-
-
-
-  return `/api/printer/control/light`
-}
-
-export const printerSetPrinterLight = async (printerSetPrinterLightBody: PrinterSetPrinterLightBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
-
-  return apiFetch<PrinterCommandEncoded>(getPrinterSetPrinterLightUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
-    body: JSON.stringify(printerSetPrinterLightBody)
   }
 );}
 

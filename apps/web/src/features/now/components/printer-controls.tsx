@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
-import { Pause, Play, Square } from "lucide-react"
+import { ListX, Pause, Play, Square } from "lucide-react"
 import { useState } from "react"
+import { SkipObjectsSheet } from "@/features/now/components/skip-objects-sheet"
 import {
+	canSkip,
 	failedCommand,
 	notSetUp,
 	pendingCommand,
@@ -21,9 +23,10 @@ const buttonLabel = { pause: "Pause", resume: "Resume", stop: "Stop" } as const
 
 const buttonIcon = { pause: Pause, resume: Play, stop: Square } as const
 
-const buttonKinds: ReadonlySet<string> = new Set(["pause", "resume", "stop"])
+// These show their pending words on their own button. Every other command shows them in a status line.
+const buttonKinds: ReadonlySet<string> = new Set(["pause", "resume", "stop", "skip-objects"])
 
-type Asking = "stop" | undefined
+type Asking = "stop" | "skip" | undefined
 
 interface PrinterControlsProps {
 	status: PrinterStatus
@@ -67,6 +70,16 @@ export function PrinterControls(props: PrinterControlsProps) {
 						</Button>
 					)
 				})}
+				{canSkip(state) && (
+					<Button
+						variant="outline"
+						disabled={disabled}
+						onClick={() => setAsking(asking === "skip" ? undefined : "skip")}
+					>
+						<ListX />
+						{pending?.order.kind === "skip-objects" ? pendingWords(pending) : "Skip objects"}
+					</Button>
+				)}
 			</div>
 			{!setUp && <p className="text-sm text-muted-foreground">{notSetUp}</p>}
 			<PrinterSettings status={props.status} disabled={disabled} send={go} />
@@ -91,6 +104,12 @@ export function PrinterControls(props: PrinterControlsProps) {
 						</Button>
 					</div>
 				</div>
+			)}
+			{asking === "skip" && !disabled && (
+				<SkipObjectsSheet
+					onSkip={(objectIds) => go({ kind: "skip-objects", objectIds })}
+					onClose={() => setAsking(undefined)}
+				/>
 			)}
 			{failed !== undefined && !busy && (
 				<div role="alert" className="flex flex-col items-start gap-1 text-sm text-late">

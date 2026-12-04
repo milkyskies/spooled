@@ -42,6 +42,12 @@ export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
 export const devicePrintingTree = fixture("device-printing.tree.md").toString("utf8")
 export const prepareTabTree = fixture("prepare-tab.tree.md").toString("utf8")
 
+// The printing Device page with the Parts Skip button that Studio's source puts after Stop. Made by hand from device-printing.tree.md, because no print with several objects ran while the driver learned the skip; the real tree is UNVERIFIED.
+export const deviceSkipTree = fixture("device-printing-skip.tree.md").toString("utf8")
+export const skipButtonIndex = 3
+export const skipWindowId = 32100
+export const skipConfirmWindowId = 32200
+
 const savedWindows = Schema.decodeUnknownSync(
 	Schema.Struct({ windows: Schema.Array(StudioWindow) }),
 )(JSON.parse(fixture("windows.json").toString("utf8"))).windows
@@ -93,11 +99,10 @@ export const speedWindowId = 32100
 export const fanWindowId = 32200
 export const speedPopupSize = { width: 720, height: 160 }
 export const fanPopupSize = { width: 800, height: 400 }
-// The element indexes of the recorded Device page: the Fan, speed and Lamp buttons and the four temperature fields.
+// The element indexes of the recorded Device page: the Fan and speed buttons and the four temperature fields.
 export const deviceIndex = {
 	fan: 24,
 	speed: 25,
-	lamp: 26,
 	leftNozzle: 8,
 	rightNozzle: 14,
 	bed: 18,
@@ -304,6 +309,19 @@ export type FakeStudio = {
 	enterDialog: Option.Option<Shot>
 	// Types the next text twice, as a field that kept its old value would show it.
 	typingDoubles: boolean
+	// What the Skip Objects dialog lists when it opens, in identify_id order, and whether the printer already skipped each.
+	skipRows: ReadonlyArray<{ readonly name: string; readonly skipped: boolean }>
+	// How the dialog's download of the plate's files from the printer ends.
+	skipLoads: "listed" | "failed" | "never"
+	skip: Option.Option<{
+		page: "loading" | "failed" | "listed"
+		rows: Array<{ name: string; skipped: boolean; ticked: boolean }>
+		confirming: boolean
+	}>
+	// Rows whose tick box a press does not change.
+	stuckSkipRows: ReadonlySet<number>
+	// The rows Studio sent to the printer, by their place in the list.
+	skippedSent: Array<number>
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
@@ -374,6 +392,16 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	fieldWarning: Option.none(),
 	enterDialog: Option.none(),
 	typingDoubles: false,
+	skipRows: [
+		{ name: "hook.stl", skipped: false },
+		{ name: "hook.stl", skipped: false },
+		{ name: "hook.stl", skipped: false },
+		{ name: "hook.stl", skipped: false },
+	],
+	skipLoads: "listed",
+	skip: Option.none(),
+	stuckSkipRows: new Set(),
+	skippedSent: [],
 	...overrides,
 })
 
@@ -440,6 +468,81 @@ const speedCircleX = (step: number) => speedItemWidth / 2 + speedItemWidth * ste
 const fanNameAt = (index: number) => ({ x: 40 + index * 190, y: 40 })
 const fanSpeedAt = (index: number) => ({ x: 60 + index * 190, y: 120, width: 60, height: 28 })
 const fanButtonPixels = 130
+
+const skipWindow: StudioWindow = {
+	window_id: skipWindowId,
+	title: "Skip Objects",
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 900, height: 600 },
+}
+
+const skipConfirmWindow: StudioWindow = {
+	window_id: skipConfirmWindowId,
+	title: "Skip Objects",
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 400, height: 200 },
+}
+
+// The Skip Objects dialog as PartSkipDialog.cpp builds it: zoom buttons, Select All, one tick box and name per object, the selected count and Skip. Its accessibility tree is guessed from the source and UNVERIFIED.
+const firstSkipRow = 6
+
+const skipDialogTree = (skip: {
+	page: string
+	rows: ReadonlyArray<{ name: string; skipped: boolean; ticked: boolean }>
+}) => {
+	const head = [
+		'- AXApplication "Bambu Studio"',
+		'  - [0] AXWindow "Skip Objects" actions=[AXRaise]',
+	]
+
+	if (skip.page === "loading") return [...head, '    - AXStaticText = "Loading ..."'].join("\n")
+
+	if (skip.page === "failed")
+		return [
+			...head,
+			'    - AXStaticText = "Load skipping objects information failed. Please try again."',
+			'    - [1] AXButton "Retry"',
+		].join("\n")
+
+	const open = skip.rows.filter((row) => !row.skipped)
+
+	return [
+		...head,
+		'    - [1] AXButton help="Zoom Out"',
+		'    - [2] AXButton help="Zoom In"',
+		'    - [3] AXButton help="Drag"',
+		'    - [4] AXButton "100 %"',
+		"    - [5] AXCheckBox",
+		'    - AXStaticText = "Select All"',
+		"    - AXScrollArea",
+		...skip.rows.flatMap((row, index) => [
+			`      - [${firstSkipRow + index}] AXCheckBox${row.skipped ? " DISABLED" : ""}`,
+			`      - AXStaticText = "${row.name}"`,
+		]),
+		`    - AXStaticText = "${open.filter((row) => row.ticked).length}"`,
+		`    - AXStaticText = "/${open.length} Selected"`,
+		`    - [${firstSkipRow + skip.rows.length}] AXButton "Skip"`,
+	].join("\n")
+}
+
+const skipConfirmTree = (rows: ReadonlyArray<{ skipped: boolean; ticked: boolean }>) => {
+	const open = rows.filter((row) => !row.skipped)
+	const ticked = open.filter((row) => row.ticked).length
+	const [message, tip] =
+		ticked === open.length
+			? ["Skipping all objects.", "The printing job will be stopped. Continue?"]
+			: [`Skipping ${ticked} objects.`, "This action cannot be undone. Continue?"]
+
+	return [
+		'- AXApplication "Bambu Studio"',
+		'  - [0] AXWindow "Skip Objects" actions=[AXRaise]',
+		`    - AXStaticText = "${message}"`,
+		`    - AXStaticText = "${tip}"`,
+		'    - [1] AXButton "Continue"',
+	].join("\n")
+}
 
 const panelWindow: StudioWindow = {
 	window_id: panelWindowId,
@@ -888,6 +991,46 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 	}
 
+	const openSkipDialog = () => {
+		const page = studio.skipLoads === "never" ? "loading" : studio.skipLoads
+
+		studio.skip = Option.some({
+			page,
+			rows: studio.skipRows.map((row) => ({ ...row, ticked: row.skipped })),
+			confirming: false,
+		})
+	}
+
+	const pressSkipDialog = (windowId: number, index: number) => {
+		if (Option.isNone(studio.skip)) return
+
+		const skip = studio.skip.value
+
+		if (windowId === skipConfirmWindowId) {
+			if (index !== 1) return
+
+			skip.rows.forEach((row, position) => {
+				if (row.ticked && !row.skipped) studio.skippedSent.push(position)
+			})
+			studio.skip = Option.none()
+
+			return
+		}
+
+		if (index === firstSkipRow + skip.rows.length) {
+			skip.confirming = skip.rows.some((row) => row.ticked && !row.skipped)
+
+			return
+		}
+
+		const position = index - firstSkipRow
+		const row = skip.rows[position]
+
+		if (row === undefined || row.skipped || studio.stuckSkipRows.has(position)) return
+
+		row.ticked = !row.ticked
+	}
+
 	const driver = CuaDriver.of({
 		checkAccess: Effect.suspend(() =>
 			Option.match(studio.accessDenied, {
@@ -911,6 +1054,13 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				...Option.toArray(Option.as(studio.picker, pickerWindow)),
 				...(studio.speedPopup ? [speedWindow] : []),
 				...(studio.fanPopup ? [fanWindow] : []),
+				...Option.toArray(Option.as(studio.skip, skipWindow)),
+				...Option.toArray(
+					Option.as(
+						Option.filter(studio.skip, (skip) => skip.confirming),
+						skipConfirmWindow,
+					),
+				),
 			]),
 		windowTree: (_pid, windowId) =>
 			failing(
@@ -925,13 +1075,28 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					if (windowId === pickerWindowId)
 						return `- AXApplication "Bambu Studio"\n  - [0] AXWindow "${selectTitle}"`
 
+					if (windowId === skipWindowId)
+						return Option.match(studio.skip, { onNone: () => "", onSome: skipDialogTree })
+
+					if (windowId === skipConfirmWindowId)
+						return Option.match(studio.skip, {
+							onNone: () => "",
+							onSome: ({ rows }) => skipConfirmTree(rows),
+						})
+
 					return temperatureTree()
 				}),
 			),
 		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
-		pressElement: (_pid, _windowId, index) =>
+		pressElement: (_pid, windowId, index) =>
 			Effect.sync(() => {
 				studio.presses.push(index)
+
+				if (windowId === skipWindowId || windowId === skipConfirmWindowId) {
+					pressSkipDialog(windowId, index)
+
+					return
+				}
 
 				if (studio.tree === studio.deviceTree && index === deviceIndex.speed) {
 					studio.speedPopup = true
@@ -945,9 +1110,15 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					return
 				}
 
-				if (temperatureFields.has(index)) {
+				if (studio.tree === studio.deviceTree && temperatureFields.has(index)) {
 					studio.focusedField = index
 					studio.selectedAll = false
+
+					return
+				}
+
+				if (studio.tree.includes('"Parts Skip"') && index === skipButtonIndex) {
+					openSkipDialog()
 
 					return
 				}
@@ -990,6 +1161,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					studio.sendDialog = Option.none()
 					studio.speedPopup = false
 					studio.fanPopup = false
+
+					if (Option.isSome(studio.skip) && studio.skip.value.confirming)
+						studio.skip.value.confirming = false
+					else studio.skip = Option.none()
 				}
 
 				const field = studio.focusedField

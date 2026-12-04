@@ -63,7 +63,6 @@ export class PrinterStatus extends Data.Class<{
 	readonly leftNozzle: Heater | undefined
 	readonly rightNozzle: Heater | undefined
 	readonly speed: SpeedLevel | undefined
-	readonly lightOn: boolean | undefined
 	// Undefined until the printer has reported its door.
 	readonly doorOpen: boolean | undefined
 	readonly fans: ReadonlyArray<Fan>
@@ -89,7 +88,6 @@ export class PrinterStatus extends Data.Class<{
 			leftNozzle: heaterOf(dto.leftNozzle),
 			rightNozzle: heaterOf(dto.rightNozzle),
 			speed: dto.speed ?? undefined,
-			lightOn: dto.lightOn ?? undefined,
 			doorOpen: dto.doorOpen ?? undefined,
 			fans: dto.fans,
 			faults: dto.faults.map((fault) => ({ code: fault.code, text: fault.text ?? undefined })),

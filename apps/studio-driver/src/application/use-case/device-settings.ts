@@ -4,7 +4,6 @@ import type {
 	FanName,
 	FanSet,
 	HeaterName,
-	LightSet,
 	SpeedLevel,
 	SpeedSet,
 	TemperatureSet,
@@ -109,49 +108,6 @@ const pressButton = (page: DevicePage, button: AxElement, label: string) =>
 		const index = yield* pressable(button, label)
 
 		yield* driver.pressElement(page.pid, page.window.window_id, index)
-	})
-
-const requireButton = (elements: ReadonlyArray<AxElement>, label: string) =>
-	Option.match(findButton(elements, label), {
-		onNone: () => controlMissing(`Studio's Device page shows no ${label} button`),
-		onSome: Effect.succeed,
-	})
-
-// Lamp toggles the chamber light. Turning it off during a task makes Studio warn that AI monitoring such as spaghetti detection stops without light, with Keep it On and Still turn it Off drawn as its buttons. Turning it on asks nothing.
-export const setLight = (command: LightSet, page: DevicePage) =>
-	Effect.gen(function* () {
-		yield* refuseOpenDialogs(page.pid)
-
-		const elements = yield* readElements(page.pid, page.window.window_id)
-		const lamp = yield* requireButton(elements, "Lamp")
-		const before = yield* onScreenIds(page.pid)
-
-		yield* pressButton(page, lamp, "Lamp")
-
-		const dialog = yield* waitForNewWindow(page.pid, before)
-
-		if (Option.isNone(dialog)) return
-
-		const { lines } = yield* readWindow(dialog.value)
-		const keep = findLine(lines, /^keep it on$/u)
-		const turnOff = findLine(lines, /^still turn it off$/u)
-
-		if (command.on && Option.isSome(keep)) {
-			yield* clickLine(page.pid, dialog.value, keep.value)
-
-			return yield* badRequest(
-				"Studio asked whether to turn the light off, so the light was already on",
-				"Read the printer's light state before choosing the command",
-			)
-		}
-
-		if (command.on || Option.isNone(turnOff))
-			return yield* refuseDialog(page.pid, dialog.value, lines)
-
-		yield* clickLine(page.pid, dialog.value, turnOff.value)
-
-		if (!(yield* waitUntilClosed(page.pid, dialog.value)))
-			return yield* notConfirmed("Studio's light warning stayed open after the driver answered it")
 	})
 
 const isTemperatureField = (element: AxElement) =>

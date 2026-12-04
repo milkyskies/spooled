@@ -107,15 +107,7 @@ describe("the live details of a real X2D report", () => {
 		})
 	})
 
-	it("reads the speed level and the chamber light", () => {
-		expect(
-			statusOf({
-				spd_lvl: 3,
-				lights_report: [
-					{ node: "chamber_light", mode: "off" },
-					{ node: "work_light", mode: "flashing" },
-				],
-			}),
-		).toMatchObject({ speedLevel: 3, chamberLightOn: false })
+	it("reads the speed level", () => {
+		expect(statusOf({ spd_lvl: 3 })).toMatchObject({ speedLevel: 3 })
 	})
 })

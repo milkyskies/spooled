@@ -8,9 +8,9 @@ import {
 	printerPausePrint,
 	printerResumePrint,
 	printerSetPrinterFan,
-	printerSetPrinterLight,
 	printerSetPrinterTemperature,
 	printerSetPrintSpeed,
+	printerSkipObjects,
 	printerStopPrint,
 } from "@/services/api/_generated/spooled"
 import { printerKeys } from "./printer-keys"
@@ -23,10 +23,13 @@ const call = (order: PrinterOrder) => {
 			return printerResumePrint()
 		case "stop":
 			return printerStopPrint()
+		case "skip-objects": {
+			const [first, ...rest] = order.objectIds
+
+			return printerSkipObjects({ objectIds: [first, ...rest] })
+		}
 		case "speed":
 			return printerSetPrintSpeed({ level: order.level })
-		case "light":
-			return printerSetPrinterLight({ on: order.on })
 		case "temperature":
 			return printerSetPrinterTemperature({ heater: order.heater, targetC: order.targetC })
 		case "fan":
@@ -43,5 +46,5 @@ export const sendPrinterCommand = async (order: PrinterOrder): Promise<PrinterCo
 
 export const useSendPrinterCommand = createMutationHook<PrinterCommand, PrinterOrder>({
 	mutationFn: sendPrinterCommand,
-	invalidateKeys: () => [printerKeys.control(), printerKeys.status()],
+	invalidateKeys: () => [printerKeys.control(), printerKeys.status(), printerKeys.objects()],
 })

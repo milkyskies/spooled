@@ -74,7 +74,6 @@ export const detailsOf = (latest: PrinterStatus, state: PrinterState): PrinterDe
 		...fanOf("exhaust", "Exhaust", latest.exhaustFan),
 	],
 	speed: Option.fromNullishOr(speedLevels[(latest.speedLevel ?? 0) - 1]),
-	lightOn: Option.fromNullishOr(latest.chamberLightOn),
 })
 
 // What the printer is doing, as far as a connected tracker knows.
@@ -112,6 +111,10 @@ export const readingOf = ({
 		remainingMinutes: Option.fromNullishOr(latest.remainingMinutes),
 		layer: Option.fromNullishOr(latest.layer),
 		totalLayers: Option.fromNullishOr(latest.totalLayers),
+		plateNumber: Option.fromNullishOr(latest.plateIndex).pipe(
+			Option.filter((plate) => Number.isInteger(plate) && plate >= 1),
+		),
+		skippedObjects: latest.skippedObjects ?? [],
 		// A run not yet known to be the print on the printer lends it no start.
 		startedAt: Option.orElse(run, () => ended).pipe(
 			Option.filter((current) => current.continuity._tag !== "Unconfirmed"),

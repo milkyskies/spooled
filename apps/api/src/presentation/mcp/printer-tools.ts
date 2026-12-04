@@ -1,15 +1,18 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import { getPlateClearance } from "../../application/use-case/get-plate-clearance"
+import { getPlateObjects } from "../../application/use-case/get-plate-objects"
 import { getPrintStart } from "../../application/use-case/get-print-start"
 import { getPrinterControl } from "../../application/use-case/get-printer-control"
 import { getPrinterStatus } from "../../application/use-case/get-printer-status"
 import type { ReadinessServices } from "../../application/use-case/readiness-services"
 import { sendPrinterCommand } from "../../application/use-case/send-printer-command"
+import { SkipObjectsInput, skipObjects } from "../../application/use-case/skip-objects"
 import { startQueuedRun } from "../../application/use-case/start-queued-run"
 import { Failure } from "../../domain/models/failure"
 import { LivePrinterStatus } from "../../domain/models/live-printer-status"
 import { PlateClearance } from "../../domain/models/plate-clearance"
+import { PlateObjects } from "../../domain/models/plate-objects"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand, PrinterControlStatus } from "../../domain/models/printer-command"
 import {
@@ -66,16 +69,31 @@ const StopPrintTool = Tool.make("StopPrint", {
 	failure: Failure,
 }).annotate(Tool.Destructive, true)
 
+// The picture is a data: URL for the phone, too large to be worth an assistant's context.
+const PlateObjectList = Schema.Struct({
+	plate: PlateObjects.fields.plate,
+	plateNumber: PlateObjects.fields.plateNumber,
+	objects: PlateObjects.fields.objects,
+})
+
+const GetPlateObjectsTool = Tool.make("GetPlateObjects", {
+	description:
+		"Read the objects of the plate printing now, from spooled's own copy of its sliced file: each object's id, its name, and whether the printer reports it skipped. Copies of one part share a name, so tell them apart by id and order. Fails with PlateObjectsUnavailable when no print runs or spooled holds no copy of the plate's file from before the print started, which is usual for a print sent from Studio by hand.",
+	success: PlateObjectList,
+	failure: Failure,
+}).annotate(Tool.Readonly, true)
+
+const SkipObjectsTool = Tool.make("SkipObjects", {
+	description:
+		"Skip objects of the running print, by the ids GetPlateObjects gives, so the printer stops printing them and finishes the rest. A skip cannot be undone, so only skip when the owner has asked for it and named the objects. Refused when no print runs, an id is not on the plate, the printer already skipped every one, or no object would be left, which is a stop. The skip goes through Bambu Studio on the owner's Mac. The result is the command, pending until a printer report lists every asked object as skipped. Read GetPrinterCommand a few seconds later: confirmed means the printer's report shows the skip, and failed carries error: { kind, message, retry, fix, detail }. Send it again only when retry is safe. A skip no report confirms fails after 2 minutes with kind NotConfirmed, because Studio first downloads the plate's files from the printer. One command waits at a time.",
+	parameters: SkipObjectsInput,
+	success: PrinterCommand,
+	failure: Failure,
+}).annotate(Tool.Destructive, true)
+
 const SetPrintSpeedTool = Tool.make("SetPrintSpeed", {
 	description: `Set the speed mode of the running print: silent, standard, sport or ludicrous. Sport and ludicrous raise the flow, so check the filament's flow limit with the owner first, and the finish time moves with the speed. Refused unless a print is running or paused, or when the print already runs at that level. ${commandResult}`,
 	parameters: Schema.Struct({ level: SpeedLevel }),
-	success: PrinterCommand,
-	failure: Failure,
-})
-
-const SetPrinterLightTool = Tool.make("SetPrinterLight", {
-	description: `Switch the chamber light on or off. Without light, AI print detection such as spaghetti detection stops working, so only turn it off when the owner asked. Refused when the printer already reports the light in that state. ${commandResult}`,
-	parameters: Schema.Struct({ on: Schema.Boolean }),
 	success: PrinterCommand,
 	failure: Failure,
 })
@@ -128,8 +146,9 @@ export const PrinterToolkit = Toolkit.make(
 	PausePrintTool,
 	ResumePrintTool,
 	StopPrintTool,
+	GetPlateObjectsTool,
+	SkipObjectsTool,
 	SetPrintSpeedTool,
-	SetPrinterLightTool,
 	SetPrinterTemperatureTool,
 	SetPrinterFanTool,
 	GetPrinterCommandTool,
@@ -165,10 +184,14 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			PausePrint: () => sendPrinterCommand({ kind: "pause" }).pipe(answerTool(services)),
 			ResumePrint: () => sendPrinterCommand({ kind: "resume" }).pipe(answerTool(services)),
 			StopPrint: () => sendPrinterCommand({ kind: "stop" }).pipe(answerTool(services)),
+			GetPlateObjects: () =>
+				getPlateObjects.pipe(
+					Effect.map(({ plate, plateNumber, objects }) => ({ plate, plateNumber, objects })),
+					answerTool(services),
+				),
+			SkipObjects: (input) => skipObjects(input).pipe(answerTool(services)),
 			SetPrintSpeed: ({ level }) =>
 				sendPrinterCommand({ kind: "speed", level }).pipe(answerTool(services)),
-			SetPrinterLight: ({ on }) =>
-				sendPrinterCommand({ kind: "light", on }).pipe(answerTool(services)),
 			SetPrinterTemperature: ({ heater, targetC }) =>
 				sendPrinterCommand({ kind: "temperature", heater, targetC }).pipe(answerTool(services)),
 			SetPrinterFan: ({ fan, percent }) =>

@@ -23009,6 +23009,283 @@
 				}
 			}
 		},
+		"/api/printer/objects": {
+			"get": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.getPlateObjects",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PlateObjects",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PlateObjectsEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/printer/control/skip": {
+			"post": {
+				"tags": [
+					"printer"
+				],
+				"operationId": "printer.skipObjects",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "PrinterCommand",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/PrinterCommandEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"objectIds": {
+										"type": "array",
+										"prefixItems": [
+											{
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										],
+										"minItems": 1,
+										"items": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"description": "The objects to skip, by the id GetPlateObjects gives them. A skip cannot be undone."
+									}
+								},
+								"required": [
+									"objectIds"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
 		"/api/printer/control/speed": {
 			"post": {
 				"tags": [
@@ -23148,147 +23425,6 @@
 								},
 								"required": [
 									"level"
-								],
-								"additionalProperties": false
-							}
-						}
-					},
-					"required": true
-				}
-			}
-		},
-		"/api/printer/control/light": {
-			"post": {
-				"tags": [
-					"printer"
-				],
-				"operationId": "printer.setPrinterLight",
-				"parameters": [],
-				"security": [],
-				"responses": {
-					"200": {
-						"description": "PrinterCommand",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/PrinterCommandEncoded"
-								}
-							}
-						}
-					},
-					"400": {
-						"description": "InvalidFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/InvalidFailureEncoded"
-								}
-							}
-						}
-					},
-					"403": {
-						"description": "ForbiddenFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
-								}
-							}
-						}
-					},
-					"404": {
-						"description": "MissingFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/MissingFailureEncoded"
-								}
-							}
-						}
-					},
-					"409": {
-						"description": "ConflictFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/ConflictFailureEncoded"
-								}
-							}
-						}
-					},
-					"413": {
-						"description": "TooLargeFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/TooLargeFailureEncoded"
-								}
-							}
-						}
-					},
-					"415": {
-						"description": "UnsupportedFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
-								}
-							}
-						}
-					},
-					"422": {
-						"description": "RefusedFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/RefusedFailureEncoded"
-								}
-							}
-						}
-					},
-					"500": {
-						"description": "BrokenFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/BrokenFailureEncoded"
-								}
-							}
-						}
-					},
-					"502": {
-						"description": "UpstreamFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/UpstreamFailureEncoded"
-								}
-							}
-						}
-					},
-					"503": {
-						"description": "UnavailableFailure",
-						"content": {
-							"application/json": {
-								"schema": {
-									"$ref": "#/components/schemas/UnavailableFailureEncoded"
-								}
-							}
-						}
-					}
-				},
-				"requestBody": {
-					"content": {
-						"application/json": {
-							"schema": {
-								"type": "object",
-								"properties": {
-									"on": {
-										"type": "boolean"
-									}
-								},
-								"required": [
-									"on"
 								],
 								"additionalProperties": false
 							}
@@ -30104,6 +30240,39 @@
 									"kind": {
 										"type": "string",
 										"enum": [
+											"skip-objects"
+										]
+									},
+									"objectIds": {
+										"type": "array",
+										"prefixItems": [
+											{
+												"type": "integer",
+												"minimum": -9007199254740991,
+												"maximum": 9007199254740991
+											}
+										],
+										"minItems": 1,
+										"items": {
+											"type": "integer",
+											"minimum": -9007199254740991,
+											"maximum": 9007199254740991
+										},
+										"description": "The objects to skip, by the id the plate's object list gives them."
+									}
+								},
+								"required": [
+									"kind",
+									"objectIds"
+								],
+								"additionalProperties": false
+							},
+							{
+								"type": "object",
+								"properties": {
+									"kind": {
+										"type": "string",
+										"enum": [
 											"speed"
 										]
 									},
@@ -30121,25 +30290,6 @@
 								"required": [
 									"kind",
 									"level"
-								],
-								"additionalProperties": false
-							},
-							{
-								"type": "object",
-								"properties": {
-									"kind": {
-										"type": "string",
-										"enum": [
-											"light"
-										]
-									},
-									"on": {
-										"type": "boolean"
-									}
-								},
-								"required": [
-									"kind",
-									"on"
 								],
 								"additionalProperties": false
 							},
@@ -30210,7 +30360,7 @@
 								"additionalProperties": false
 							}
 						],
-						"description": "The command: { kind: \"pause\" | \"resume\" | \"stop\" }, { kind: \"speed\", level }, { kind: \"light\", on }, { kind: \"temperature\", heater, targetC } or { kind: \"fan\", fan, percent }."
+						"description": "The command: { kind: \"pause\" | \"resume\" | \"stop\" }, { kind: \"skip-objects\", objectIds }, { kind: \"speed\", level }, { kind: \"temperature\", heater, targetC } or { kind: \"fan\", fan, percent }."
 					},
 					"state": {
 						"type": "string",
@@ -30251,6 +30401,67 @@
 					"error",
 					"requestedAt",
 					"settledAt"
+				],
+				"additionalProperties": false
+			},
+			"PlateObjectsEncoded": {
+				"type": "object",
+				"properties": {
+					"plate": {
+						"type": "string",
+						"description": "The printing plate's name."
+					},
+					"plateNumber": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The plate's number in its sliced file, counted from 1."
+					},
+					"objects": {
+						"type": "array",
+						"items": {
+							"type": "object",
+							"properties": {
+								"id": {
+									"type": "integer",
+									"minimum": -9007199254740991,
+									"maximum": 9007199254740991,
+									"description": "The object's identify_id in the sliced file. The printer's skip command and its list of skipped objects use the same number."
+								},
+								"name": {
+									"type": "string",
+									"description": "The name Studio gave the object. Copies of one part share a name."
+								},
+								"skipped": {
+									"type": "boolean",
+									"description": "True once the printer reports the object skipped."
+								}
+							},
+							"required": [
+								"id",
+								"name",
+								"skipped"
+							],
+							"additionalProperties": false
+						},
+						"description": "Every object of the plate, in the sliced file's order."
+					},
+					"picture": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					}
+				},
+				"required": [
+					"plate",
+					"plateNumber",
+					"objects",
+					"picture"
 				],
 				"additionalProperties": false
 			},
@@ -30478,6 +30689,27 @@
 						"items": {
 							"$ref": "#/components/schemas/AmsUnitReadingEncoded"
 						}
+					},
+					"plateNumber": {
+						"anyOf": [
+							{
+								"type": "integer",
+								"minimum": -9007199254740991,
+								"maximum": 9007199254740991
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"skippedObjects": {
+						"type": "array",
+						"items": {
+							"type": "integer",
+							"minimum": -9007199254740991,
+							"maximum": 9007199254740991
+						},
+						"description": "The objects the printer has skipped in the running print, by the id the sliced file gives them. Empty when it skipped none."
 					},
 					"stage": {
 						"anyOf": [
@@ -30722,16 +30954,6 @@
 							}
 						]
 					},
-					"lightOn": {
-						"anyOf": [
-							{
-								"type": "boolean"
-							},
-							{
-								"type": "null"
-							}
-						]
-					},
 					"queueEntryId": {
 						"anyOf": [
 							{
@@ -30940,6 +31162,8 @@
 					"updatedAt",
 					"faults",
 					"amsUnits",
+					"plateNumber",
+					"skippedObjects",
 					"stage",
 					"nozzle",
 					"bed",
@@ -30949,7 +31173,6 @@
 					"doorOpen",
 					"fans",
 					"speed",
-					"lightOn",
 					"queueEntryId",
 					"slotLines"
 				],

@@ -19,7 +19,6 @@ const status = (state: PrinterState, connected = true) =>
 		leftNozzle: undefined,
 		rightNozzle: undefined,
 		speed: undefined,
-		lightOn: undefined,
 		bed: undefined,
 		chamber: undefined,
 		doorOpen: undefined,

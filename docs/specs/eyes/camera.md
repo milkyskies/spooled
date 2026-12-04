@@ -17,7 +17,7 @@ Build the still and live video together, with one shared camera connection behin
 
 Everything else that wants a picture from the camera asks the same server code for it: [the timelapse](timelapse.md), [alerts with a photo](phone-alerts.md), [failure spotting](failure-spotting.md) and [print photos](../records/print-photos.md). None of them opens the camera on its own. A request that arrives while the connection is open joins it and receives the newest picture. This is Bambuddy's answer to a bug where a snapshot and a detection poll knocked the live stream over.
 
-The camera never switches the chamber light by itself. A dark chamber gives a black picture. Bambuddy can switch the light on for the camera and off again 15 seconds later. That would be a printer command nobody asked for. The owner switches the light from the printer card ([speed, light, temperatures and fans](../control/speed-temperatures-fans.md)).
+The camera never switches the chamber light by itself. A dark chamber gives a black picture. Bambuddy can switch the light on for the camera and off again 15 seconds later. That would be a printer command nobody asked for, and spooled has no light command.
 
 The phone fetches the still and the video with the key it already holds, the same way it fetches a design picture. The picture never travels in a bare image link, so no link has to expire. The coordinator had picked 10 minutes for such a link on 2026-12-03, and the build made the link unneeded.
 

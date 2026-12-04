@@ -46,9 +46,6 @@ export const detailFields = {
 	doorOpen: Schema.OptionFromNullOr(Schema.Boolean),
 	fans: Schema.Array(Fan),
 	speed: Schema.OptionFromNullOr(SpeedLevel),
-	lightOn: Schema.OptionFromNullOr(Schema.Boolean).annotate({
-		description: "Whether the chamber light is on. Null until the printer reports it.",
-	}),
 }
 
 export type PrinterDetails = Schema.Struct.Type<typeof detailFields>
@@ -63,7 +60,6 @@ export const noDetails: PrinterDetails = {
 	doorOpen: Option.none(),
 	fans: [],
 	speed: Option.none(),
-	lightOn: Option.none(),
 }
 
 // What the latest report from the printer says. Only the temperatures are kept, as history.
@@ -80,6 +76,18 @@ export class PrinterReading extends Schema.Class<PrinterReading>("PrinterReading
 	faults: Schema.Array(PrinterFault),
 	// The units the printer reported on this connection, empty while it is offline.
 	amsUnits: Schema.Array(AmsUnitReading).pipe(Schema.withConstructorDefault(Effect.succeed([]))),
+	plateNumber: Schema.OptionFromNullOr(Schema.Int)
+		.annotate({
+			description:
+				"The number of the plate printing, counted from 1 as the sliced file counts them. Null when the printer gave none.",
+		})
+		.pipe(Schema.withConstructorDefault(Effect.succeed(Option.none()))),
+	skippedObjects: Schema.Array(Schema.Int)
+		.annotate({
+			description:
+				"The objects the printer has skipped in the running print, by the id the sliced file gives them. Empty when it skipped none.",
+		})
+		.pipe(Schema.withConstructorDefault(Effect.succeed([]))),
 	...detailFields,
 }) {}
 

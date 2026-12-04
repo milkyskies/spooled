@@ -327,7 +327,7 @@ const idleNozzles = {
 	chamber: Option.some({ current: 25, target: Option.some(0) }),
 }
 
-describe("speed, light, temperatures and fans", () => {
+describe("speed, temperatures and fans", () => {
 	it.effect("confirms a speed once the report shows that level, and only during a print", () =>
 		withDriver((driver) =>
 			Effect.gen(function* () {
@@ -348,23 +348,6 @@ describe("speed, light, temperatures and fans", () => {
 
 				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([{ kind: "speed", level: "sport" }])
-			}),
-		),
-	)
-
-	it.effect("refuses a light already in the asked state, and confirms by the light report", () =>
-		withDriver(() =>
-			Effect.gen(function* () {
-				yield* publish(readingOf("printing", { lightOn: Option.some(true) }))
-
-				expect(yield* reasonOf(sendPrinterCommand({ kind: "light", on: true }))).toBe(
-					"The light is already on",
-				)
-
-				yield* sendPrinterCommand({ kind: "light", on: false })
-				yield* confirmPrinterCommand(readingOf("printing", { lightOn: Option.some(false) }))
-
-				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
 			}),
 		),
 	)

@@ -35,7 +35,7 @@ const fanOf = (reading: PrinterReading, fan: FanName) =>
 
 const isPrinting = ({ state }: PrinterReading) => state === "printing" || state === "paused"
 
-// Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests.
+// Only the printer's own report proves a command worked. A stop shows as a finished, failed or idle printer, because the printer reports a cancelled print as failed and then rests. A skip shows once the printer's skipped list holds every asked object.
 export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
 	const { state } = reading
 
@@ -46,10 +46,10 @@ export const reportShows = (order: PrinterOrder, reading: PrinterReading) => {
 			return state === "printing"
 		case "stop":
 			return state === "finished" || state === "failed" || state === "idle"
+		case "skip-objects":
+			return order.objectIds.every((id) => reading.skippedObjects.includes(id))
 		case "speed":
 			return Option.contains(reading.speed, order.level)
-		case "light":
-			return Option.contains(reading.lightOn, order.on)
 		case "temperature":
 			return Option.exists(heaterOf(reading, order.heater), ({ target }) =>
 				Option.contains(target, order.targetC),
@@ -86,10 +86,6 @@ export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.
 			return Option.contains(reading.speed, order.level)
 				? Option.some(`The print already runs at ${speedWords[order.level]}`)
 				: Option.none()
-		case "light":
-			return Option.contains(reading.lightOn, order.on)
-				? Option.some(`The light is already ${order.on ? "on" : "off"}`)
-				: Option.none()
 		case "temperature": {
 			if (isPrinting(reading))
 				return Option.some("Change the temperature in the slicer, or stop the print")
@@ -103,6 +99,12 @@ export const refusalOf = (order: PrinterOrder, reading: PrinterReading): Option.
 		case "fan":
 			return Option.isNone(fanOf(reading, order.fan))
 				? Option.some(`The printer does not list its ${fanWords[order.fan]}`)
+				: Option.none()
+		case "skip-objects":
+			if (!isPrinting(reading)) return Option.some("No print is running")
+
+			return order.objectIds.every((id) => reading.skippedObjects.includes(id))
+				? Option.some("The printer has already skipped those objects")
 				: Option.none()
 		default: {
 			const _exhaustive: never = order

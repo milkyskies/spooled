@@ -13,9 +13,6 @@ export type SpeedLevel = typeof SpeedLevel.Type
 export const SpeedSet = Schema.Struct({ kind: Schema.Literal("speed"), level: SpeedLevel })
 export type SpeedSet = typeof SpeedSet.Type
 
-export const LightSet = Schema.Struct({ kind: Schema.Literal("light"), on: Schema.Boolean })
-export type LightSet = typeof LightSet.Type
-
 export const HeaterName = Schema.Literals(["left-nozzle", "right-nozzle", "bed", "chamber"])
 export type HeaterName = typeof HeaterName.Type
 
@@ -40,16 +37,6 @@ export const FanSet = Schema.Struct({
 	),
 })
 export type FanSet = typeof FanSet.Type
-
-// The commands that work on the Device tab's controls, so the driver opens that tab first.
-export const DeviceCommand = Schema.Union([
-	ButtonCommand,
-	SpeedSet,
-	LightSet,
-	TemperatureSet,
-	FanSet,
-])
-export type DeviceCommand = typeof DeviceCommand.Type
 
 // plate counts from 1, as Studio's plates and the sliced file's Metadata/plate_<n>.gcode do.
 export const PrintPrepare = Schema.Struct({
@@ -95,10 +82,27 @@ export const SlotSet = Schema.Struct({
 })
 export type SlotSet = typeof SlotSet.Type
 
+// One object of the printing plate, as the sliced file's slice_info.config names it. id is the object's identify_id, the number the printer's skip_objects command and its s_obj list use.
+export const PlateObject = Schema.Struct({
+	id: Schema.Number.check(Schema.isInt()),
+	name: Schema.String,
+})
+export type PlateObject = typeof PlateObject.Type
+
+// objects is every object of the printing plate, so the driver can tell Studio's rows apart: Studio lists them by name in identify_id order, and copies of one part share a name. objectIds are the ones to skip.
+export const SkipObjects = Schema.Struct({
+	kind: Schema.Literal("skip-objects"),
+	objectIds: Schema.NonEmptyArray(Schema.Number.check(Schema.isInt())),
+	objects: Schema.NonEmptyArray(PlateObject),
+})
+export type SkipObjects = typeof SkipObjects.Type
+
+// The commands that work on the Device tab, so the driver opens that tab first.
+export type DeviceCommand = ButtonCommand | SkipObjects | SpeedSet | TemperatureSet | FanSet
+
 export const Command = Schema.Union([
 	ButtonCommand,
 	SpeedSet,
-	LightSet,
 	TemperatureSet,
 	FanSet,
 	PrintPrepare,
@@ -107,6 +111,7 @@ export const Command = Schema.Union([
 	PresetsImport,
 	PresetsDelete,
 	SlotSet,
+	SkipObjects,
 ])
 export type Command = typeof Command.Type
 

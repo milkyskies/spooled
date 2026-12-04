@@ -10,7 +10,6 @@ import {
 	type FakeStudio,
 	fakeStudioLayer,
 	fanWindowId,
-	lightDialogShot,
 	makeFakeStudio,
 	type Shot,
 	speedWindowId,
@@ -28,45 +27,6 @@ const run = (studio: FakeStudio, command: Command) =>
 
 const failureOf = (status: { readonly error: Option.Option<Failure> }) =>
 	Option.getOrUndefined(status.error)
-
-describe("the light", () => {
-	it.live("presses Lamp and asks nothing more when Studio asks nothing", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio()
-			const status = yield* run(studio, { kind: "light", on: true })
-
-			expect(status.state).toBe("sent")
-			expect(studio.presses).toEqual([deviceIndex.lamp])
-		}),
-	)
-
-	it.live("answers Studio's warning with Still turn it Off when the light goes off", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio({
-				dialogOnPress: new Map([[deviceIndex.lamp, lightDialogShot]]),
-			})
-			const status = yield* run(studio, { kind: "light", on: false })
-
-			expect(status.state).toBe("sent")
-			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 1532, y: 305 }])
-		}),
-	)
-
-	it.live("keeps the light on and fails when Studio asks to turn off a light meant to go on", () =>
-		Effect.gen(function* () {
-			const studio = makeFakeStudio({
-				dialogOnPress: new Map([[deviceIndex.lamp, lightDialogShot]]),
-			})
-			const status = yield* run(studio, { kind: "light", on: true })
-
-			expect(failureOf(status)).toMatchObject({
-				kind: "BadRequest",
-				message: "Studio asked whether to turn the light off, so the light was already on",
-			})
-			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 1294, y: 306 }])
-		}),
-	)
-})
 
 describe("the temperature fields", () => {
 	it("tells the nozzles by their L and R, and the bed and chamber by their order", () => {
