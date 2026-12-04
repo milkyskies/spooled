@@ -16,3 +16,11 @@ Taken 2026-12-04 before sign-in, with `linux/tools/atspi-dump.py` and `xwd -id` 
 - `device-slot-set-a2.*`: the main window at 1918x1050 on 2026-12-04 at 17:21, black PETG in A2 (selected) and white PETG in A3, saved as evidence of the first two live slot-sets on A2 (the driver's and spooled's web). Clicking A2's box only selected it; Materials Setting opens from the pencil, painted 21 px below the centre of the material's name. The `.ocr.json` is the union of the scale 1 read and the 2x crops.
 
 Still to take: the Device page while printing.
+
+Print-prepare evidence, 2026-12-04, Holder v2 (`print.gcode.3mf` that holds its meshes as well as plate 1's G-code). See `docs/print-prepare-slice.md`.
+
+- `loading.*`: Studio's "Loading..." progress window while it reads the file. Its only button is Cancel, which aborts the load. Evidence of the 17:34 print-prepare, which pressed it.
+- `customized-preset.*`: the "Customized Preset" note ("Please confirm that the G-codes within these presets are safe…") with a "Don't show again" box and a drawn OK. The OK button has no name in AT-SPI.
+- `prepare-unsliced.*`: the main window after the file loaded: Prepare tab, plate 1 not sliced, "Slice plate" green, "Print plate" grey. Evidence of the 17:38 and 17:48 print-prepares.
+- `printer-sync-toast.png`: the untitled toast "Successfully synchronized Printer information." with "Continue to sync filaments" and Cancel, which Studio shows about 1 s after such a file loads and closes by itself about 4 s later.
+- `filament-grouping.*`: "Filament grouping", which Studio on Linux always shows before it slices on a two-nozzle printer. Custom is selected, as the project saved it (filament 1 on the main extruder, 2 on the auxiliary). OK and Cancel are drawn.

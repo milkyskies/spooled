@@ -1,0 +1,144 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "print.gcode"
+    - [1] AXGroup
+      - [2] AXGroup
+        - [3] AXGroup
+        - [4] AXGroup
+          - [5] AXGroup
+            - [6] AXGroup
+              - [7] AXGroup
+            - [8] AXImage
+            - [9] AXGroup
+              - [10] AXGroup
+              - [11] AXGroup
+            - [12] AXGroup
+              - [13] AXGroup
+              - [14] AXGroup
+            - [15] AXGroup help="Home"
+            - [16] AXGroup help="Device"
+            - [17] AXGroup help="Project"
+            - [18] AXGroup help="Calibration"
+            - [19] AXGroup help="Filament Manager"
+            - [20] AXGroup help="Prepare"
+            - [21] AXGroup help="Preview"
+          - [22] AXGroup
+            - [23] AXGroup
+              - [24] AXGroup
+                - [25] AXGroup
+                  - [26] AXButton help="Collapse panel" actions=[click]
+                  - [27] AXStaticText = "Printer"
+                  - [28] AXButton actions=[click]
+                - [29] AXGroup
+                - [30] AXGroup
+                  - [31] AXGroup
+                    - [32] AXButton help="Click to edit preset" actions=[click]
+                    - [33] AXImage
+                    - [34] AXGroup help="Bambu Lab X2D 0.4 nozzle"
+                  - [35] AXGroup
+                    - [36] AXButton help="Click to view the wiki of the current plate type" actions=[click]
+                    - [37] AXImage
+                    - [38] AXGroup
+                  - [39] AXGroup help="Synchronize nozzle information and the number of AMS"
+                  - [40] AXGroup
+                    - [41] AXGroup
+                      - [42] AXGroup
+                        - [43] AXStaticText = "Main Nozzle"
+                        - [44] AXButton actions=[click]
+                      - [45] AXStaticText = "Diameter"
+                      - [46] AXGroup
+                      - [47] AXStaticText = "Flow"
+                      - [48] AXGroup
+                      - [49] AXStaticText = "AMS"
+                      - [50] AXButton actions=[click]
+                      - [51] AXGroup
+                    - [52] AXStaticText
+                  - [53] AXGroup
+                    - [54] AXGroup
+                      - [55] AXGroup
+                        - [56] AXStaticText = "Auxiliary Nozzle"
+                        - [57] AXButton actions=[click]
+                      - [58] AXStaticText = "Diameter"
+                      - [59] AXGroup
+                      - [60] AXStaticText = "Flow"
+                      - [61] AXGroup
+                      - [62] AXStaticText = "AMS"
+                      - [63] AXButton actions=[click]
+                      - [64] AXStaticText = "Not installed"
+                    - [65] AXStaticText
+                - [66] AXGroup
+                  - [67] AXButton help="Collapse panel" actions=[click]
+                  - [68] AXStaticText = "Project Filaments"
+                  - [69] AXGroup help="Purging volumes"
+                  - [70] AXButton help="Synchronize filament list from AMS" actions=[click]
+                  - [71] AXButton help="Set filaments to use" actions=[click]
+                - [72] AXGroup
+                - [73] AXGroup
+                - [74] AXGroup
+                  - [75] AXStaticText = "Filament"
+                  - [76] AXGroup
+                  - [77] AXButton help="Add one filament" actions=[click]
+                  - [78] AXButton help="Remove last filament" actions=[click]
+                - [79] AXGroup
+                  - [80] AXScrollArea
+                    - [81] AXGroup
+                      - [82] AXGroup
+                        - [83] AXGroup
+                          - [84] AXGroup help="ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle"
+                          - [85] AXButton help="Click to select filament color" actions=[click]
+                          - [86] AXButton help="Click to edit preset" actions=[click]
+                        - [87] AXGroup
+                          - [88] AXGroup help="GENESIS PLA+ 白 @BBL X2D 0.4 nozzle(print.gcode.3mf)"
+                          - [89] AXButton help="Click to select filament color" actions=[click]
+                          - [90] AXButton help="Click to edit preset" actions=[click]
+                  - [91] AXGroup
+                    - [92] AXButton actions=[click]
+                    - [93] AXStaticText = "Add Mixed Filament"
+                - [94] AXGroup
+                  - [95] AXButton actions=[click]
+                  - [96] AXStaticText = "Process"
+                  - [97] AXButton actions=[click]
+                  - [98] AXStaticText = "Advanced"
+                  - [99] AXButton actions=[click]
+                  - [100] AXButton help="Compare presets" actions=[click]
+                  - [101] AXButton help="View all object's settings" actions=[click]
+                - [102] AXGroup
+                - [103] AXGroup
+                - [104] AXTextField "Search" = "" actions=[activate]
+                  - [105] AXImage "edit-find-symbolic"
+                - [106] AXScrollArea
+                  - [107] AXOutline
+                    - [108] AXTableColumnHeader "Name" actions=[click]
+                    - [109] AXTableColumnHeader actions=[click]
+                    - [110] AXTableColumnHeader "Fila." actions=[click]
+                    - [111] AXTableColumnHeader actions=[click]
+                    - [112] AXCell actions=[expand or contract, edit, activate]
+                    - [113] AXCell actions=[expand or contract, edit, activate]
+                    - [114] AXCell actions=[expand or contract, edit, activate]
+                    - [115] AXCell actions=[expand or contract, edit, activate]
+                    - [116] AXCell actions=[expand or contract, edit, activate]
+                    - [117] AXCell actions=[expand or contract, edit, activate]
+                    - [118] AXCell actions=[expand or contract, edit, activate]
+                    - [119] AXCell actions=[expand or contract, edit, activate]
+                    - [120] AXCell actions=[expand or contract, edit, activate]
+                    - [121] AXCell actions=[expand or contract, edit, activate]
+                    - [122] AXCell actions=[expand or contract, edit, activate]
+                    - [123] AXCell actions=[expand or contract, edit, activate]
+                    - [124] AXCell actions=[expand or contract, edit, activate]
+                    - [125] AXCell actions=[expand or contract, edit, activate]
+                    - [126] AXCell actions=[expand or contract, edit, activate]
+                    - [127] AXCell actions=[expand or contract, edit, activate]
+                - [128] AXGroup
+                  - [129] AXScrollArea
+                    - [130] AXGroup
+                      - [131] AXGroup
+                        - [132] AXGroup
+                        - [133] AXGroup
+                        - [134] AXButton actions=[click]
+                        - [135] AXGroup
+                        - [136] AXGroup
+                  - [137] AXGroup
+                    - [138] AXGroup
+                      - [139] AXGroup
+            - [140] AXGroup
+              - [141] AXGroup
+                - [142] AXGroup
