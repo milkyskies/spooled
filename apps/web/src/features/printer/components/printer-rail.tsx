@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { Link, useLocation } from "@tanstack/react-router"
 import { Check } from "lucide-react"
+import { BedPlatePicture } from "@/features/now/components/bed-plate-picture"
 import { PlateClearanceLine } from "@/features/now/components/plate-clearance-line"
 import { PrinterCamera } from "@/features/now/components/printer-camera"
 import { PrinterControls } from "@/features/now/components/printer-controls"
@@ -51,9 +52,12 @@ function RailState(props: RailStateProps) {
 				<p className={cn("type-large", stateTone[status.state])}>{stateLabel[status.state]}</p>
 				{progress !== undefined && <p className="type-large">{progress}%</p>}
 			</div>
-			<p className="truncate text-sm" title={status.plate}>
-				{plateLine(status)}
-			</p>
+			<div className="flex items-center gap-3">
+				<BedPlatePicture status={status} size="rail" />
+				<p className="min-w-0 truncate text-sm" title={status.plate}>
+					{plateLine(status)}
+				</p>
+			</div>
 			{stage !== undefined && <p className="text-xs font-medium">{stage}</p>}
 			{progress !== undefined && <ProgressBar percent={progress} />}
 			{status.remainingMinutes !== undefined && (

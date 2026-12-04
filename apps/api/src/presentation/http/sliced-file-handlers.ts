@@ -1,6 +1,10 @@
 import { Effect } from "effect"
 import { HttpServerResponse } from "effect/http"
 import { HttpApiBuilder } from "effect/http-api"
+import {
+	getPlatePicture,
+	type KeptPlatePicture,
+} from "../../application/use-case/get-plate-picture"
 import { getPrintFile } from "../../application/use-case/get-print-file"
 import { getPrintJobSlicedFile } from "../../application/use-case/get-print-job-sliced-file"
 import { getSlicedFile } from "../../application/use-case/get-sliced-file"
@@ -21,6 +25,19 @@ const download = (file: SlicedFile) =>
 		},
 	})
 
+// The ETag names the kept file, so the browser keeps the picture until a new slice is stored and then fetches the new one.
+const platePicture = (picture: KeptPlatePicture, ifNoneMatch: string | undefined) => {
+	const etag = `"${picture.fileId}-${picture.plateNumber}"`
+	const headers = { etag, "cache-control": "private, no-cache" }
+
+	if (ifNoneMatch === etag) return HttpServerResponse.empty({ status: 304, headers })
+
+	return HttpServerResponse.uint8Array(picture.png, {
+		contentType: "image/png",
+		headers: { ...headers, "x-content-type-options": "nosniff" },
+	})
+}
+
 export const SlicedFilesHandlersLive = HttpApiBuilder.group(Api, "slicedFiles", (handlers) =>
 	handlers
 		.handleRaw("putPlateSlicedFile", ({ params, query, request }) =>
@@ -38,6 +55,12 @@ export const SlicedFilesHandlersLive = HttpApiBuilder.group(Api, "slicedFiles", 
 		)
 		.handle("listPlateSlicedFiles", ({ params }) =>
 			listPlateSlicedFiles({ plateId: params.id }).pipe(Effect.mapError(httpFailure)),
+		)
+		.handle("getPlatePicture", ({ params, request }) =>
+			getPlatePicture({ plateId: params.id }).pipe(
+				Effect.map((picture) => platePicture(picture, request.headers["if-none-match"])),
+				Effect.mapError(httpFailure),
+			),
 		)
 		.handle("getSlicedFile", ({ params }) =>
 			getSlicedFile(params).pipe(Effect.map(download), Effect.mapError(httpFailure)),
