@@ -864,6 +864,19 @@ export const PrinterCommandEncodedKind = {
   resume: 'resume',
   stop: 'stop',
   'skip-objects': 'skip-objects',
+  'slot-load': 'slot-load',
+  'slot-unload': 'slot-unload',
+} as const;
+
+export type PrinterCommandEncodedSlot = typeof PrinterCommandEncodedSlot[keyof typeof PrinterCommandEncodedSlot] | null;
+
+
+export const PrinterCommandEncodedSlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
 } as const;
 
 export type PrinterCommandEncodedState = typeof PrinterCommandEncodedState[keyof typeof PrinterCommandEncodedState];
@@ -884,6 +897,7 @@ export interface PrinterCommandEncoded {
      * @items.maximum 9007199254740991
      */
   objectIds: number[];
+  slot: PrinterCommandEncodedSlot;
   state: PrinterCommandEncodedState;
   error: DriverFailure | null;
   requestedAt: string;
@@ -980,6 +994,19 @@ export type LivePrinterStatusFansItem = {
      * @maximum 9007199254740991
      */
   percent: number;
+};
+
+export type LivePrinterStatusFeedsItemNozzle = typeof LivePrinterStatusFeedsItemNozzle[keyof typeof LivePrinterStatusFeedsItemNozzle];
+
+
+export const LivePrinterStatusFeedsItemNozzle = {
+  'left-nozzle': 'left-nozzle',
+  'right-nozzle': 'right-nozzle',
+} as const;
+
+export type LivePrinterStatusFeedsItem = {
+  nozzle: LivePrinterStatusFeedsItemNozzle;
+  slot: string | null;
 };
 
 /**
@@ -1123,6 +1150,8 @@ export interface LivePrinterStatus {
   chamber: LivePrinterStatusChamber;
   doorOpen: boolean | null;
   fans: LivePrinterStatusFansItem[];
+  /** Which slot each nozzle is loaded from, for the nozzles the printer has reported. slot is null when the nozzle holds no filament from any slot. */
+  feeds: LivePrinterStatusFeedsItem[];
   queueEntryId: string | null;
   /** While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate. */
   slotLines: LivePrinterStatusSlotLinesItem[];
@@ -7461,6 +7490,36 @@ export type PrinterSkipObjectsBody = {
   objectIds: [number, ...number[]];
 };
 
+export type PrinterLoadSlotBodySlot = typeof PrinterLoadSlotBodySlot[keyof typeof PrinterLoadSlotBodySlot];
+
+
+export const PrinterLoadSlotBodySlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export type PrinterLoadSlotBody = {
+  slot: PrinterLoadSlotBodySlot;
+};
+
+export type PrinterUnloadSlotBodySlot = typeof PrinterUnloadSlotBodySlot[keyof typeof PrinterUnloadSlotBodySlot];
+
+
+export const PrinterUnloadSlotBodySlot = {
+  A1: 'A1',
+  A2: 'A2',
+  A3: 'A3',
+  A4: 'A4',
+  Ext: 'Ext',
+} as const;
+
+export type PrinterUnloadSlotBody = {
+  slot: PrinterUnloadSlotBodySlot;
+};
+
 export type PrinterStartPrintBody = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   queueEntryId: string;
@@ -10687,6 +10746,48 @@ export const printerSkipObjects = async (printerSkipObjectsBody: PrinterSkipObje
     method: 'POST',
     headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
     body: JSON.stringify(printerSkipObjectsBody)
+  }
+);}
+
+
+
+export const getPrinterLoadSlotUrl = () => {
+
+
+
+
+  return `/api/printer/control/load`
+}
+
+export const printerLoadSlot = async (printerLoadSlotBody: PrinterLoadSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterLoadSlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerLoadSlotBody)
+  }
+);}
+
+
+
+export const getPrinterUnloadSlotUrl = () => {
+
+
+
+
+  return `/api/printer/control/unload`
+}
+
+export const printerUnloadSlot = async (printerUnloadSlotBody: PrinterUnloadSlotBody, options?: Parameters<typeof apiFetch>[1]): Promise<PrinterCommandEncoded> => {
+
+  return apiFetch<PrinterCommandEncoded>(getPrinterUnloadSlotUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(printerUnloadSlotBody)
   }
 );}
 

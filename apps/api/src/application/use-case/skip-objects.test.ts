@@ -93,6 +93,7 @@ const reading = (state: PrinterState, skippedObjects: ReadonlyArray<number> = []
 		chamber: Option.none(),
 		doorOpen: Option.none(),
 		fans: [],
+		feeds: [],
 		plateNumber: Option.some(2),
 		skippedObjects,
 	})

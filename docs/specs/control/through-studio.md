@@ -77,7 +77,8 @@ A start uses the same driver with three more commands, settled on 2026-12-03 bes
 ## Not in this feature
 
 - The Studio driver itself: finding the buttons, answering Studio's dialogs and the self-check.
-- The chamber light, fan, temperatures, speed, AMS load and drying, which come later through the same driver.
+- The chamber light, fan, temperatures, speed and drying, which come later through the same driver.
+- Loading and unloading a slot, which uses the same driver and the same one-command limit: [load and unload](../spools/load-unload.md).
 - Starting a print, which uses the same driver: [starting a print](start-print.md).
 - The Linux driver on the home server.
 

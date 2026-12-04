@@ -40,6 +40,11 @@ export type PrinterStatus = {
 	readonly trayMapping?: ReadonlyArray<number>
 	// The objects the printer skipped in this print, by the identify_id of the sliced file's slice_info.config.
 	readonly skippedObjects?: ReadonlyArray<number>
+	// The tray code each nozzle's extruder last fed from, and whether filament is in that extruder now.
+	readonly rightNozzleTray?: number
+	readonly rightNozzleLoaded?: boolean
+	readonly leftNozzleTray?: number
+	readonly leftNozzleLoaded?: boolean
 }
 
 export type PrinterEvent = Data.TaggedEnum<{

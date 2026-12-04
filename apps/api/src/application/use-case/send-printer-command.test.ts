@@ -2,7 +2,14 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Option, Ref } from "effect"
 import { TestClock } from "effect/testing"
 import { DriverFailed, type DriverFailure } from "../../domain/models/driver-failure"
-import { blankReading, type PrinterState } from "../../domain/models/live-printer-status"
+import {
+	blankReading,
+	type NozzleFeed,
+	noDetails,
+	type PrinterState,
+} from "../../domain/models/live-printer-status"
+import { PrinterFault } from "../../domain/models/printer-fault"
+import { SlotName } from "../../domain/models/printer-slot"
 import type { FailureEntry } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { PrinterCommands, PrinterCommandsLive } from "../../domain/services/printer-commands"
@@ -16,7 +23,13 @@ import { confirmPrinterCommand } from "./confirm-printer-command"
 import { FailureLogDiscard, memoryFailureLog } from "./fake-failure-log"
 import { type FakeDriver, fakePrinterControl, makeFakeDriver } from "./fake-printer-control"
 import { getPrinterControl } from "./get-printer-control"
-import { notThrough, notThroughFailure, sendPrinterCommand } from "./send-printer-command"
+import {
+	feedNotConfirmed,
+	notThrough,
+	notThroughFailure,
+	sendFeedCommand,
+	sendPrinterCommand,
+} from "./send-printer-command"
 
 const readingOf = (state: PrinterState) =>
 	blankReading({ connected: true, state, updatedAt: Option.none() })
@@ -232,5 +245,186 @@ describe("sending a printer command", () => {
 			expect(error.message).toBe("Printer control is not set up")
 			expect(status.setUp).toBe(false)
 		}).pipe(Effect.provide(testLive(PrinterControlOff))),
+	)
+})
+
+const feed = (nozzle: NozzleFeed["nozzle"], slot?: string): NozzleFeed => ({
+	nozzle,
+	slot: Option.map(Option.fromNullishOr(slot), SlotName.make),
+})
+
+const idleFeeding = (feeds: ReadonlyArray<NozzleFeed>, faults: ReadonlyArray<PrinterFault> = []) =>
+	blankReading({
+		connected: true,
+		state: "idle",
+		updatedAt: Option.none(),
+		faults,
+		details: { ...noDetails, feeds },
+	})
+
+const nothingLoaded = idleFeeding([feed("left-nozzle"), feed("right-nozzle")])
+
+const publish = (reading: ReturnType<typeof idleFeeding>) =>
+	Effect.gen(function* () {
+		const monitor = yield* PrinterMonitor
+
+		yield* monitor.publish(reading)
+	})
+
+const stateOfLatest = latest.pipe(Effect.map(Option.map(({ state }) => state)))
+
+const jam = new PrinterFault({
+	key: "0700800100020001",
+	code: "0700-8001-0002-0001",
+	text: Option.some("Failed to feed the filament"),
+})
+
+describe("loading and unloading a slot", () => {
+	it.effect("sends the slot to the driver and stays pending until a nozzle reports it", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* publish(nothingLoaded)
+
+				const sent = yield* sendFeedCommand({ kind: "slot-load", slot: "A2" })
+
+				expect(sent.state).toBe("pending")
+				expect(sent.slot).toStrictEqual(Option.some("A2"))
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([{ kind: "slot-load", slot: "A2" }])
+
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("2 minutes")
+				yield* confirmPrinterCommand(nothingLoaded)
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+				yield* confirmPrinterCommand(
+					idleFeeding([feed("left-nozzle", "ams1-2"), feed("right-nozzle")]),
+				)
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+			}),
+		),
+	)
+
+	it.effect("confirms an unload when no nozzle reports the slot any more", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* publish(idleFeeding([feed("left-nozzle"), feed("right-nozzle", "external")]))
+				yield* sendFeedCommand({ kind: "slot-unload", slot: "Ext" })
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* confirmPrinterCommand(nothingLoaded)
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("confirmed"))
+			}),
+		),
+	)
+
+	it.effect("fails after five minutes without a report, and says not to send it again", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* publish(nothingLoaded)
+				yield* sendFeedCommand({ kind: "slot-load", slot: "A1" })
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("4 minutes")
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+				yield* TestClock.adjust("1 minute")
+
+				expect(Option.flatMap(yield* latest, ({ error }) => error)).toStrictEqual(
+					Option.some(feedNotConfirmed),
+				)
+				expect(feedNotConfirmed).toMatchObject({ kind: "NotConfirmed", retry: "never" })
+			}),
+		),
+	)
+
+	it.effect("fails with the printer's words when it raises a fault while loading", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				const old = new PrinterFault({ key: "old", code: "0300-0001", text: Option.none() })
+
+				yield* publish(idleFeeding([feed("left-nozzle"), feed("right-nozzle")], [old]))
+				yield* sendFeedCommand({ kind: "slot-load", slot: "A3" })
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("3 seconds")
+
+				expect(yield* stateOfLatest).toStrictEqual(Option.some("pending"))
+
+				yield* publish(idleFeeding([feed("left-nozzle"), feed("right-nozzle")], [old, jam]))
+				yield* TestClock.adjust("1 second")
+
+				expect(Option.flatMap(yield* latest, ({ error }) => error)).toStrictEqual(
+					Option.some({
+						kind: "PrinterRefused",
+						message:
+							"The printer reported a fault: 0700-8001-0002-0001 Failed to feed the filament",
+						retry: "after-fix",
+						fix: "Clear the fault on the printer's screen, then load or unload again",
+						detail: { "0700-8001-0002-0001": "Failed to feed the filament" },
+					}),
+				)
+			}),
+		),
+	)
+
+	it.effect("refuses while a print runs, without asking the driver", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* printing
+
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+
+				expect(error).toMatchObject({ reason: "A print is running" })
+				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
+			}),
+		),
+	)
+
+	it.effect("refuses to load a slot that is already loaded", () =>
+		withDriver(() =>
+			Effect.gen(function* () {
+				yield* publish(idleFeeding([feed("left-nozzle", "ams1-1")]))
+
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+
+				expect(error).toMatchObject({ reason: "A1 is already loaded" })
+			}),
+		),
+	)
+
+	it.effect("refuses to unload before the printer said which slot is loaded", () =>
+		withDriver(() =>
+			Effect.gen(function* () {
+				yield* publish(idleFeeding([]))
+
+				const unknown = yield* sendFeedCommand({ kind: "slot-unload", slot: "A1" }).pipe(
+					Effect.flip,
+				)
+
+				yield* publish(nothingLoaded)
+
+				const notLoaded = yield* sendFeedCommand({ kind: "slot-unload", slot: "A1" }).pipe(
+					Effect.flip,
+				)
+
+				expect(unknown).toMatchObject({ reason: "The printer has not said which slot is loaded" })
+				expect(notLoaded).toMatchObject({ reason: "A1 is not loaded" })
+			}),
+		),
+	)
+
+	it.effect("refuses a load while a pause waits", () =>
+		withDriver(() =>
+			Effect.gen(function* () {
+				yield* printing
+				yield* sendPrinterCommand({ kind: "pause" })
+				yield* publish(nothingLoaded)
+
+				const error = yield* sendFeedCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
+
+				expect(error._tag).toBe("PrinterCommandWaiting")
+			}),
+		),
 	)
 })

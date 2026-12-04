@@ -209,6 +209,8 @@ describe("the self-check", () => {
 					print: "found",
 					presets: "found",
 					slots: "missing",
+					load: "found",
+					unload: "found",
 				},
 				camera: "stopped",
 				failure: Option.none(),

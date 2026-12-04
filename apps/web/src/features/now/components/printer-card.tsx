@@ -13,6 +13,7 @@ import { PrinterControls } from "./printer-controls"
 import { PrinterDetails } from "./printer-details"
 import { PrinterFaults } from "./printer-faults"
 import { PrintingWarning } from "./printing-warning"
+import { SlotFeeds } from "./slot-feeds"
 import { StudioSlots } from "./studio-slots"
 
 const stateLabel: Record<PrinterState, string> = {
@@ -117,6 +118,7 @@ export function PrinterCard() {
 				<PrintingWarning />
 				<AmsHumidity status={status} />
 				<AmsStrip />
+				<SlotFeeds status={status} />
 				<StudioSlots />
 			</div>
 		</Panel>

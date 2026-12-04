@@ -1,93 +1,128 @@
 # Load and unload filament from the app
 
-Loading pulls filament from a spool through the AMS to the nozzle. Unloading pulls it back out. Both happen on the printer's own screen today, and both heat the nozzle. A slot holding a spool is not the same as a slot being loaded: only one slot feeds each nozzle at a time.
+Loading pulls filament from a spool through the AMS to the nozzle. Unloading pulls it back out. Both heat the nozzle. A slot holding a spool is not the same as a slot being loaded: only one slot feeds each nozzle at a time, and the X2D has two nozzles.
 
-With this feature, the owner can load a slot or unload the loaded one from the phone. Example: the owner changes from white PETG in slot 1 to black PETG in slot 2, taps Unload on slot 1, waits for it, then taps Load on slot 2, and the phone shows "Loaded" when the printer says so. Bambuddy added the same two buttons after its issue 891, mostly for external spools on a printer with two nozzles.
+With this feature, the owner loads a slot or unloads the loaded one from the phone. An example from the shop. The owner changes from white PETG in A1 to black PETG in A2. The slot list on the printer card says "A1 · Loaded on the left nozzle". The owner taps Unload A1, reads the question and taps Unload A1 again. The button turns to "Unloading A1…". Two minutes later the printer reports the left nozzle empty, and A1 says "Not loaded". The owner taps Load A2 the same way, and A2 says "Loaded on the left nozzle" when the printer says so.
 
-Today spooled sends nothing to the printer except a request for a full report, and it does not know which slot is loaded.
+Bambu Studio's Device tab has Load and Unload buttons, and Studio signs what it sends, so the printer obeys without Developer Mode. The [Studio driver](../control/through-studio.md) selects the slot and presses the button. The printer's own report of which slot each nozzle holds decides whether the command worked.
 
-**Status.** proposed, not built · **Owns.** load and unload from the app, and what is shown while they run · **Needs.** the printer connection and Developer Mode · **Size.** medium
+**Status.** built in spooled and the Studio driver (as built below); never pressed on the real Studio · **Owns.** load and unload from the app, and which slot each nozzle holds · **Needs.** the printer connection, the Studio driver on the owner's Mac · **Size.** medium
 
 ## Decision
 
-Proposal: add Load and Unload to each slot, behind a confirmation that names the slot, the nozzle temperature and the fact that the nozzle heats. Both are refused while a print is running or paused. The owner is told to stand at the printer.
+Load and Unload go through Bambu Studio, like pause, resume and stop. The driver selects the slot on Studio's Device tab and presses Load or Unload. Nothing is sent to the printer by spooled itself.
 
-The temperature never comes from a hidden default. Bambuddy sends 210 degrees when the nozzle is cold on unload and 215 degrees for the right nozzle on load, numbers it chose itself. spooled uses the temperature of the filament in the slot, for the diameter of the nozzle it feeds, or refuses and says "Set a nozzle temperature for this filament". A temperature outside the filament's limits is refused, as everywhere in spooled.
+Studio chooses the nozzle. The X2D's AMS is connected to one extruder, and Studio loads into that one. Studio offers a choice of nozzle only when a Filament Track Switch is fitted, and the owner has none. The external holders are fixed too: holder 254 feeds the left nozzle and holder 255 the right.
 
-Whether the printer itself picks the temperature when told nothing is not known. Bambuddy sends "no value" for AMS slots and that came from a Bambu Studio capture on other models. Not tested on our X2D.
+Studio chooses the temperature. It heats to the middle of the nozzle range of the filament set on the slot, and to the middle of the loaded filament's range when it unloads that first. spooled sends no temperature. A slot whose filament type Studio does not know is refused by Studio with a message, which spooled passes on.
+
+A command is judged only by the printer's next reports. A load is confirmed when a nozzle reports filament fed from that slot. An unload is confirmed when no nozzle reports that slot any more. A fault the printer raises while the command waits fails it with the printer's words. No report within 5 minutes fails it as not confirmed.
+
+Five minutes is several times the longest change seen. Studio's own estimate for one filament change on the X2D is 29 seconds for each of unload and load, and owners of the H2D report 76 seconds to 3 minutes 13 seconds for a whole change with purging. The first real timings may shorten it.
+
+A command that timed out is never offered again from the phone. The printer may still be heating or feeding, and a second press would start over. A failure that is safe to repeat, such as an unreachable Mac, offers Retry.
+
+One command waits at a time, shared with pause, resume and stop. Both buttons ask once before anything is sent, because both heat the nozzle.
 
 ## Behaviour
 
-1. The owner taps a slot, then Unload.
-2. The phone asks: "Unload slot 1? The printer heats the nozzle to the filament's own temperature and pulls the white PETG back. Stay at the printer." Two buttons: Unload, Cancel.
-3. spooled sends the command. The slot shows "Unloading", taken from the printer's reports.
-4. When the report shows no slot loaded, the slot shows "Unloaded". The spool stays recorded in the slot, because it is still in the AMS.
-5. Load works the same way for a slot that holds filament, and ends when the report shows that slot as the loaded one.
-6. Neither button can be stopped from the app once sent. The phone says so in the question. The printer's screen stops it.
+1. **Which slot is loaded.** The printer card lists A1 to A4 and the external spool. Under each one it says "Loaded on the left nozzle", "Loaded on the right nozzle" or "Not loaded", from the printer's latest report. Before the printer has reported its nozzles, it says "The printer has not said what is loaded".
+2. **Which button.** A loaded slot shows Unload. Any other slot shows Load. While a print runs or is paused, while the printer is not reporting, or without printer control set up, every button is off and the reason shows under the list.
+3. **The question.** A tap opens the question under the slot. For a load: "Load A2? The printer heats the nozzle and feeds the filament in. It takes a few minutes and only the printer's screen can stop it. Stay at the printer." Unload says it cuts the filament and pulls it back. Cancel sits first. Only the second tap of Load A2 or Unload A2 sends it.
+4. **Pending.** The button reads "Loading A2…" or "Unloading A2…", and every control on the card is off until the command settles.
+5. **Confirmed.** The command ends when the printer's report shows the change. The slot line changes with it.
+6. **Failed.** The message and its fix show under the slot. Retry shows only for a failure that is safe to repeat.
+7. **Assistants.** The MCP tools LoadSlot and UnloadSlot take a slot and return the same command record as PausePrint. Their descriptions say to load or unload only when the owner asked for it in the conversation. GetPrinterCommand reads how it ended, and GetPrinterStatus carries `feeds`, the slot each nozzle holds.
+
+## The Studio route
+
+These are the elements in Studio's accessibility tree, seen read-only on 2026-12-04 with the printer idle after a print. The AMS panel is a web view, so its slots and buttons are real buttons there.
+
+| Element | In the tree |
+|---|---|
+| AMS slot A2, holding PETG | `AXButton "A2 PETG"`, after its name `AXButton "A2"`, which re-reads the spool's RFID and is never pressed |
+| An empty slot | `AXButton "A1"`, after its name `AXButton "A1"` |
+| The external holder | `AXButton "Ext PLA"`, after a static text "Ext" |
+| Which external holder shows | `AXButton "AMS 254"` and `AXButton "AMS 255"` above the panel |
+| Load | `AXButton "Load"` |
+| Unload | `AXButton "Unload"` |
+
+With no slot selected, Studio greys out both buttons with the help text "Choose an AMS slot then press "Load" or "Unload" button to automatically load or unload filament." During a print the help text is "The printer is busy with another print job." The driver passes either on as the reason.
+
+Load and Unload open no confirmation in Studio's source. A filament of unknown type gets a warning with OK only, which fails the command with its text. A chamber that is too hot asks to continue only on printers with a nozzle rack.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
-| A print is running or paused | Both buttons are off, with the reason "A print is running". A runout pause is handled on the printer's screen. Not tested whether the printer would accept it |
-| The slot reports empty | Load is refused: "Nothing is in this slot" |
-| The slot holds a spool whose filament has no nozzle temperature | Refused with the instruction above |
-| The spool is TPU and the slot feeds the right nozzle | Refused: TPU feeds only the left nozzle, from the external holder, as the printer notes say. Which holder feeds which nozzle comes from Bambuddy's source and is not seen on our X2D |
-| The external holders | They are addressed differently from the AMS slots. Bambuddy's left holder form was captured on a single-nozzle printer and its right holder form on another two-nozzle printer. Not checked on our X2D, so test each holder alone |
-| The AMS feeds both nozzles | Whether one AMS feeds both nozzles is not confirmed in the printer notes. spooled sends no nozzle choice and watches which nozzle the report names after the load |
-| The owner taps twice, or two phones tap at once | One command per slot is in flight. A second tap shows the same "Loading" state and sends nothing |
-| An assistant asks for a load | The tool refuses until the owner has confirmed this exact action in the conversation |
-| The connection drops after the command | The state shows "Not known. Check the printer." spooled does not send again |
-| spooled restarts during a load | Nothing is kept on the server about the action. After the restart, the slot shows what the printer reports |
-| The owner starts a load on the printer's screen at the same time | The printer decides what it does. spooled shows the report and does not retry |
-| The printer reports no change within five minutes | "Not confirmed. Check the printer." Five minutes is my guess, not a measurement. The printer's own load time is not recorded |
-| Unload while the nozzle is already hot from something else | The current nozzle temperature is used |
-| A print starts while a load is still running | The print start is the owner's act on the printer. spooled shows both and warns on the card |
-| The unloaded slot's spool | It stays in the slot. Only [slot release wait](slot-release-wait.md) releases it, and only when the slot reports empty |
-| The slot's name on the printer is wrong or missing | Load works regardless. Naming is [slot write-back](slot-write-back.md) |
-| The load is for a spool of another material than the one the slot reports | The question names both, as in [wrong material warning](wrong-material-warning.md) |
+| A print is running | Both buttons are off with "A print is running". Studio greys out its own buttons too |
+| A print is paused | Both buttons are off. Studio allows loading the external holder during a pause, but a runout pause has its own steps on the printer's screen |
+| The slot is already loaded | The button is Unload. An assistant's load is refused with "A1 is already loaded" |
+| Unload of a slot that is not loaded | Refused with "A1 is not loaded" |
+| Unload before the printer has reported its nozzles | Refused with "The printer has not said which slot is loaded", because nothing could confirm it |
+| Load of an empty slot | Studio greys out Load with "The selected slot is empty." and the command fails with it |
+| Load while another slot holds the same nozzle | Studio and the printer cut and pull back the old filament first. The command is confirmed when the nozzle reports the new slot |
+| The owner taps twice, or two phones tap at once | The second is refused with "Another command is still waiting for the printer" |
+| The printer raises a fault while loading, such as filament that does not reach the nozzle | The command fails with the fault's code and Bambu's sentence. Faults already listed before the press do not count |
+| No report shows the change within 5 minutes | "The printer did not report the filament moved", with no Retry |
+| The Mac with Studio is asleep | "The Mac with Bambu Studio is not reachable", with Retry |
+| spooled restarts during a load | The pending command is forgotten. The slot lines follow the printer's next report |
+| The owner loads on the printer's screen | The slot lines follow the report. No command record changes |
+| The printer reports a tray spooled cannot name | That nozzle shows as not loaded from any listed slot |
 
 ## Errors
 
-| Failure | What the owner is told | What is kept |
+| Failure | What the owner is told | Retry |
 |---|---|---|
-| Developer Mode off, or the printer refuses | The printer's reason, or "The printer takes no commands" | Nothing changes |
-| The report never shows the change | "Not confirmed" | The slot's spool |
-| The temperature is missing or outside limits | The instruction above | Nothing is sent |
+| Studio greys out the button | Studio's own reason, such as "The selected slot is empty." | after a fix |
+| Studio answers with a message | "Studio answered: " and its text | after a fix |
+| The printer raises a fault while the command waits | "The printer reported a fault: " with the code and Bambu's sentence | after a fix |
+| No report shows the change | "The printer did not report the filament moved" | never |
+| The slot or button is missing from the Device tab | "Studio's Device tab shows no slot A2", and the self-check alert | never |
+| Studio is not running, or the Mac is asleep | As for every command through Studio | safe or after a fix |
 
-Nothing is retried by itself. A repeated command would heat and move again.
+## How spooled knows which slot is loaded
+
+The X2D reports each extruder under `device.extruder.info`. Extruder 0 is the right nozzle and extruder 1 the left. Its `snow` field is the tray it feeds from: the AMS id times 256 plus the slot, with 255 and 254 for the external holders. Bit 1 of its `info` field says filament is in the extruder. A nozzle with that bit clear holds nothing, whatever `snow` still says. Bambu Studio reads the same fields (`ExtderSystemParser::ParseV2_0`). The top-level `ams.tray_now` describes one-nozzle printers only.
+
+The printer sends only what changed, so each nozzle keeps the last tray and the last bit it reported. A nozzle that has reported neither is left out.
 
 ## Alternatives
 
-- **Do it only on the printer's screen.** Safe and already works, but the owner is at the printer for it anyway and gains little on a phone.
-- **Send a default temperature like Bambuddy.** Not decided by the owner, and an unload of the wrong plastic at 210 degrees can jam.
-- **Allow it during a pause.** A runout pause has its own steps. Left out until tested.
+- **Developer Mode and an unsigned command.** It needs LAN Only Mode, which cuts off Bambu Handy and the cloud. The owner chose Studio instead.
+- **Send a temperature, as Bambuddy does.** Studio already picks it from the slot's filament, and sending one would need a command Studio does not offer.
+- **Trust the press.** A press Studio swallowed would show as done, and a load that jammed would show as loaded.
 
 ## Consequences
 
-- The app now moves a machine and heats a nozzle, so it needs a visible confirmation each time.
-- spooled starts to know which slot is loaded.
-- The filament's nozzle temperature becomes a required setting for loading.
+- The app moves filament and heats a nozzle, behind a question each time.
+- spooled knows which slot each nozzle holds, for the card and for the assistants.
+- Load and unload stop while the Mac sleeps, like every command through Studio.
 
 ## Not in this feature
 
-- Starting prints, or any action that heats the bed or chamber: [printer commands](../control/printer-commands.md).
-- Naming spools on the printer: [slot write-back](slot-write-back.md).
+- Setting a slot's filament in Studio: [slot write-back](slot-write-back.md).
+- Releasing a spool from a slot when it is taken out: [slot release wait](slot-release-wait.md).
 - Drying: [humidity and drying](humidity-and-drying.md).
+- Stopping a load once it has started. Studio has an abort for it, but the app does not offer one.
 
 ## How we know it works
 
-- Without a nozzle temperature, nothing is sent.
-- A second tap sends nothing.
-- A printing printer shows the buttons off.
-- On the real X2D, with the owner present: unload and load an AMS slot, then each external holder with a cheap filament, and read the report between steps.
+- Tests of the driver against the saved Device tab: the slot pressed is the slot and not its name, Load and Unload pressed after it, the greyed-out reason passed on, a print refused, a missing slot, and a confirmation answered.
+- Tests in spooled with a fake driver: a load confirmed by a nozzle report, an unload confirmed when no nozzle reports the slot, the 5-minute timeout with no retry, a fault while loading, refusals while printing, for a loaded slot and for an unload with no nozzle report, and a load refused while a pause waits.
+- Tests of the report: `snow` and the filament bit read per nozzle, and a partial report leaving both alone.
+- Tests of the phone: which nozzle shows, the question, Cancel sending nothing, the pending label, and no Retry after a timeout.
+- On the real X2D with the owner at the printer: unload and load one AMS slot, then the external holder, and read the report between steps. None of this has been tried.
 
 ## Open
 
-- Does the X2D accept the same commands as Bambuddy's source for other models? Not tested.
-- Should a pause be allowed? The owner decides after the first test.
+- Whether pressing a slot's accessibility button selects it and enables Load and Unload. Only the page with no slot selected has been seen.
+- Which external holder Studio's single Ext stands for, 254 or 255. spooled treats Ext as holder 255, the right nozzle. A load of the other one would time out.
+- Whether the X2D sets bit 1 of `info` as Studio's source reads it. Not seen in a saved report yet.
+- How long a load and an unload take on our X2D, to shorten the 5 minutes.
 
 ## Sources
 
-- Bambuddy: backend/app/api/routes/printers.py, backend/app/services/bambu_mqtt.py, CHANGELOG entries for issue 891 and for AMS-HT and H3C loading
-- spooled: apps/api/src/application/use-case/get-printer-status.ts, docs/data-model.md, docs/making/printer.md in the fab repository
+- Bambu Studio at commit 0fb12db: `DevExtruderSystem.cpp` (`ParseV2_0`), `DevFilaSystem.cpp`, `DevDefs.h`, `StatusPanel.cpp` (`sGetSwitchInfo`), `DeviceWeb/ViewModels/DevicePage/AmsControlWeb/ViewModel.cpp`, `DeviceManager.cpp` (`command_ams_change_filament`), `resources/profiles/BBL/machine/fdm_machine_common.json`
+- Bambu forum threads on H2D filament change times
+- spooled: apps/studio-driver/src/application/use-case/slot-feed.ts, apps/studio-driver/fixtures/device-idle.tree.md, apps/api/src/application/use-case/send-printer-command.ts, apps/api/src/domain/services/printer-command-effect.ts, apps/api/src/infrastructure/printer/report.ts, apps/web/src/features/now/components/slot-feeds.tsx

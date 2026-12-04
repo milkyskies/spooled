@@ -1,5 +1,5 @@
 import { Data, Option, Schema } from "effect"
-import type { ButtonKind } from "../models/command"
+import type { DeviceVerb } from "../models/command"
 import { infoDialogTitle } from "../models/studio-window"
 
 // A line of text read from a window screenshot. The box is in the screenshot's own pixels, origin top left.
@@ -66,7 +66,7 @@ export type DialogAnswer = Data.TaggedEnum<{
 }>
 export const DialogAnswer = Data.taggedEnum<DialogAnswer>()
 
-const commandWords = (kind: ButtonKind): RegExp => {
+const commandWords = (kind: DeviceVerb): RegExp => {
 	switch (kind) {
 		case "pause":
 			return /^pause( print(ing)?)?$/u
@@ -74,6 +74,15 @@ const commandWords = (kind: ButtonKind): RegExp => {
 			return /^resume( print(ing)?)?$/u
 		case "stop":
 			return /^stop( print(ing)?)?$/u
+		case "load":
+			return /^load( filament)?$/u
+		case "unload":
+			return /^unload( filament)?$/u
+		default: {
+			const _exhaustive: never = kind
+
+			return _exhaustive
+		}
 	}
 }
 
@@ -90,7 +99,7 @@ export const dialogText = (lines: ReadonlyArray<TextLine>) =>
 		.filter((text) => text.length > 1)
 		.join(" ")
 
-export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: ButtonKind): DialogAnswer => {
+export const answerDialog = (lines: ReadonlyArray<TextLine>, kind: DeviceVerb): DialogAnswer => {
 	const body = lines.filter((line) => normalise(line.text) !== normalise(infoDialogTitle))
 	const word = commandWords(kind)
 	const hasWayOut = body.some((line) => wayOut.test(normalise(line.text)))

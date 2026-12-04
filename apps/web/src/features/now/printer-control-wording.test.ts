@@ -11,6 +11,7 @@ import {
 const command = (overrides: Partial<PrinterCommand>): PrinterCommand => ({
 	kind: "pause",
 	objectIds: [],
+	slot: undefined,
 	state: "pending",
 	error: undefined,
 	...overrides,
@@ -34,6 +35,10 @@ describe("printer control wording", () => {
 
 	it("names what a pending command waits for", () => {
 		expect(pendingWords(command({ kind: "pause" }))).toBe("Pausing…")
+		expect(pendingWords(command({ kind: "slot-load", slot: "A2" }))).toBe("Loading A2…")
+		expect(pendingWords(command({ kind: "slot-unload", slot: "Ext" }))).toBe(
+			"Unloading the external spool…",
+		)
 	})
 
 	it("treats only a pending command as pending", () => {

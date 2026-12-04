@@ -49,6 +49,33 @@ const optional = <K extends string>(key: K, value: number | undefined) =>
 const fanOf = (duct: typeof AirDuct.Type, id: number) =>
 	duct.parts.find((part) => part.id === id)?.state
 
+// The X2D reports each extruder under device.extruder.info. Extruder 0 is the right nozzle and 1 the left, as DevDefs.h in Bambu Studio names MAIN_EXTRUDER_ID and DEPUTY_EXTRUDER_ID. snow is the tray it feeds from, the AMS id times 256 plus the slot, and bit 1 of info says filament is in the extruder: ExtderSystemParser::ParseV2_0 in DevExtruderSystem.cpp at Bambu Studio commit 0fb12db.
+const Extruders = Schema.Struct({
+	info: Schema.Array(
+		Schema.Struct({
+			id: Numeric,
+			snow: Schema.optionalKey(Numeric),
+			info: Schema.optionalKey(Numeric),
+		}),
+	),
+})
+
+const filamentInExtruderBit = 1
+
+const isLoaded = (info: number) => ((Math.trunc(info) >> filamentInExtruderBit) & 1) === 1
+
+const extruderStatus = ({ info }: typeof Extruders.Type): PrinterStatus => {
+	const right = info.find((extruder) => extruder.id === 0)
+	const left = info.find((extruder) => extruder.id === 1)
+
+	return {
+		...optional("rightNozzleTray", right?.snow),
+		...(right?.info === undefined ? {} : { rightNozzleLoaded: isLoaded(right.info) }),
+		...optional("leftNozzleTray", left?.snow),
+		...(left?.info === undefined ? {} : { leftNozzleLoaded: isLoaded(left.info) }),
+	}
+}
+
 const device = (print: Readonly<Record<string, unknown>>) =>
 	Schema.decodeUnknownOption(
 		Schema.Struct({ device: Schema.Record(Schema.String, Schema.Unknown) }),
@@ -60,9 +87,10 @@ const deviceStatus = (print: Readonly<Record<string, unknown>>): PrinterStatus =
 
 	if (Option.isNone(found)) return {}
 
-	const { ctc, airduct } = found.value.device
+	const { ctc, airduct, extruder } = found.value.device
 
 	return {
+		...read(Extruders, extruder, extruderStatus),
 		...read(Schema.Struct({ info: Schema.Struct({ temp: Numeric }) }), ctc, ({ info }) => ({
 			chamberTemp: info.temp & lowSixteenBits,
 		})),

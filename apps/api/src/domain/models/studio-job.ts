@@ -4,30 +4,7 @@ import { PrinterCommandState } from "./printer-command"
 import { SlotName } from "./printer-slot"
 import { SlotReadBack } from "./slot-read-back"
 import { SpoolId } from "./spool"
-
-// The AMS slots and the external spool holder as Studio's Device tab names them.
-export const StudioSlot = Schema.Literals(["A1", "A2", "A3", "A4", "Ext"])
-export type StudioSlot = typeof StudioSlot.Type
-
-export const slotNameOf = (slot: StudioSlot): SlotName => {
-	switch (slot) {
-		case "A1":
-			return SlotName.make("ams1-1")
-		case "A2":
-			return SlotName.make("ams1-2")
-		case "A3":
-			return SlotName.make("ams1-3")
-		case "A4":
-			return SlotName.make("ams1-4")
-		case "Ext":
-			return SlotName.make("external")
-		default: {
-			const _exhaustive: never = slot
-
-			return _exhaustive
-		}
-	}
-}
+import { StudioSlot } from "./studio-slot"
 
 export const SetStudioSlotInput = Schema.Struct({
 	slot: StudioSlot,

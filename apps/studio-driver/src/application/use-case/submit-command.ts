@@ -1,11 +1,10 @@
 import { Cause, Duration, Effect, Option } from "effect"
 import {
-	type ButtonCommand,
 	type Command,
 	CommandBusy,
 	CommandNotFound,
 	type CommandStatus,
-	type SkipObjects,
+	type DeviceCommand,
 	StudioUnavailable,
 } from "../../domain/models/command"
 import {
@@ -34,6 +33,7 @@ import { deletePresets, importPresets } from "./presets"
 import { pressControl } from "./press-control"
 import { cancelPrint, type PrintResult, preparePrint, sendPrint, studioWindows } from "./print-job"
 import { skipObjects } from "./skip-objects"
+import { feedSlot } from "./slot-feed"
 import { setSlot } from "./slot-set"
 
 // A command leaves the Device tab open, so it also stops the Camera panel. A camera that cannot be stopped does not fail the command; the self-check reports it.
@@ -64,13 +64,27 @@ type Work = Effect.Effect<
 	| IdGenerator
 >
 
-type DeviceCommand = ButtonCommand | SkipObjects
+const pressDeviceButton = (command: DeviceCommand, page: DevicePage) => {
+	switch (command.kind) {
+		case "pause":
+		case "resume":
+		case "stop":
+			return pressControl({ kind: command.kind }, page)
+		case "slot-load":
+		case "slot-unload":
+			return feedSlot(command, page)
+		case "skip-objects":
+			return skipObjects(command, page)
+		default: {
+			const _exhaustive: never = command
 
-const deviceWork = (command: DeviceCommand, page: DevicePage) =>
-	command.kind === "skip-objects" ? skipObjects(command, page) : pressControl(command, page)
+			return _exhaustive
+		}
+	}
+}
 
 const pressInBackground = (command: DeviceCommand, page: DevicePage): Work =>
-	deviceWork(command, page).pipe(
+	pressDeviceButton(command, page).pipe(
 		Effect.tap(() => stopCameraAfter(page)),
 		Effect.as(noResult),
 	)
@@ -112,7 +126,9 @@ const isDeviceCommand = (command: Command): command is DeviceCommand =>
 	command.kind === "pause" ||
 	command.kind === "resume" ||
 	command.kind === "stop" ||
-	command.kind === "skip-objects"
+	command.kind === "skip-objects" ||
+	command.kind === "slot-load" ||
+	command.kind === "slot-unload"
 
 // A send that Studio never confirmed may still have reached the printer, so repeating it could start the print twice. spooled reads the printer's state again before anyone sends it again. A repeated skip cannot double: Studio greys out an object the printer already skipped.
 const retryFor = (command: Command, failure: Failure): Failure =>
@@ -196,7 +212,7 @@ const unavailable = (error: CommandError | DriverError) =>
 		})
 	})
 
-// Checks Studio before answering, so a missing Studio is refused at once. A button command or a skip also opens the Device tab first. The work itself runs after the answer.
+// Checks Studio before answering, so a missing Studio is refused at once. A command on the Device tab also opens the Device tab first. The work itself runs after the answer.
 export const submitCommand = (command: Command) =>
 	Effect.gen(function* () {
 		const store = yield* CommandStore

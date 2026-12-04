@@ -66,8 +66,23 @@ export const SkipObjects = Schema.Struct({
 })
 export type SkipObjects = typeof SkipObjects.Type
 
+// Load feeds the slot's filament to the nozzle its AMS is connected to, and Unload pulls it back. Both heat that nozzle first.
+export const SlotLoad = Schema.Struct({ kind: Schema.Literal("slot-load"), slot: SlotName })
+export type SlotLoad = typeof SlotLoad.Type
+
+export const SlotUnload = Schema.Struct({ kind: Schema.Literal("slot-unload"), slot: SlotName })
+export type SlotUnload = typeof SlotUnload.Type
+
+export type FeedCommand = SlotLoad | SlotUnload
+
+// The commands carried out on the Device tab, which the driver opens before it answers, and the word a Device tab button and its confirmation carry.
+export type DeviceCommand = ButtonCommand | FeedCommand | SkipObjects
+export type DeviceVerb = ButtonKind | "load" | "unload"
+
 export const Command = Schema.Union([
 	ButtonCommand,
+	SlotLoad,
+	SlotUnload,
 	PrintPrepare,
 	PrintSend,
 	PrintCancel,
