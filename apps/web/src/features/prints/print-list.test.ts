@@ -5,9 +5,10 @@ import {
 	designChoices,
 	filterPrints,
 	groupByStartDay,
-	sortPrints,
+	printSortValue,
 } from "@/features/prints/print-list"
 import { noDesign } from "@/features/prints/prints-search"
+import { sortRows } from "@/features/shared/table-sort"
 
 const benchy = examplePrintJob({ id: "benchy", plate: "Benchy" })
 const coupon = examplePrintJob({ id: "coupon", designSlug: "hook", outcome: "failed" })
@@ -72,18 +73,18 @@ describe("purpose filter", () => {
 	})
 })
 
-describe("sortPrints", () => {
+describe("printSortValue", () => {
 	const short = examplePrintJob({ id: "short", plate: "b", minutes: 10 })
 	const long = examplePrintJob({ id: "long", plate: "a", minutes: 300 })
 	const untimed = examplePrintJob({ id: "untimed", plate: "c", minutes: null })
 
 	it("sorts by time either way and keeps an unknown time last", () => {
-		expect(idsOf(sortPrints([short, untimed, long], "minutes", "desc"))).toEqual([
+		expect(idsOf(sortRows([short, untimed, long], printSortValue("minutes"), "desc"))).toEqual([
 			"long",
 			"short",
 			"untimed",
 		])
-		expect(idsOf(sortPrints([short, untimed, long], "minutes", "asc"))).toEqual([
+		expect(idsOf(sortRows([short, untimed, long], printSortValue("minutes"), "asc"))).toEqual([
 			"short",
 			"long",
 			"untimed",
@@ -91,7 +92,7 @@ describe("sortPrints", () => {
 	})
 
 	it("sorts by name in reading order", () => {
-		expect(idsOf(sortPrints([untimed, short, long], "name", "asc"))).toEqual([
+		expect(idsOf(sortRows([untimed, short, long], printSortValue("name"), "asc"))).toEqual([
 			"long",
 			"short",
 			"untimed",

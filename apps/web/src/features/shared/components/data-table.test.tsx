@@ -3,82 +3,87 @@ import { cleanup, render, screen } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { afterEach, describe, expect, it, vi } from "vitest"
-import { type DataColumn, DataTable } from "@/features/shared/components/data-table"
+import { DataTable, type TableColumn } from "@/features/shared/components/data-table"
+import type { TableSort } from "@/features/shared/table-sort"
 
 afterEach(cleanup)
 
-interface Fruit {
+interface Row {
 	readonly id: string
-	readonly name: string
+	readonly grams: number
 }
 
-const fruits: ReadonlyArray<Fruit> = [
-	{ id: "a", name: "Apple" },
-	{ id: "b", name: "Banana" },
-	{ id: "c", name: "Cherry" },
+const rows: ReadonlyArray<Row> = [
+	{ id: "coaster", grams: 30 },
+	{ id: "vase", grams: 120 },
+	{ id: "bowl", grams: 60 },
 ]
 
-const columns: ReadonlyArray<DataColumn<Fruit, "name">> = [
-	{ key: "name", header: "Name", sortable: true, cell: (fruit) => fruit.name },
+const columns: ReadonlyArray<TableColumn<Row>> = [
+	{ key: "name", header: "Name", cell: (row) => row.id, sortValue: (row) => row.id },
+	{ key: "grams", header: "Grams", cell: (row) => row.grams, sortValue: (row) => row.grams },
 ]
 
-function Fruits(props: { onSort?: (key: "name") => void }) {
-	const [selected, setSelected] = useState<string | undefined>(undefined)
+function Harness(props: { onOpen: (id: string) => void }) {
+	const [selected, setSelected] = useState<string>()
+	const [sort, setSort] = useState<TableSort>()
 
 	return (
 		<DataTable
-			label="Fruits"
+			label="Things"
 			columns={columns}
-			rows={fruits}
-			rowId={(fruit) => fruit.id}
+			rows={rows}
+			rowId={(row) => row.id}
 			selectedId={selected}
-			onSelect={(fruit) => setSelected(fruit.id)}
-			sort={{ key: "name", direction: "asc" }}
-			onSort={props.onSort ?? (() => {})}
+			sort={sort}
+			empty="Nothing"
+			onSelect={setSelected}
+			onOpen={props.onOpen}
+			onSortChange={setSort}
 		/>
 	)
 }
 
-const selectedName = () =>
+const selectedRow = () =>
 	screen.getAllByRole("row").find((row) => row.getAttribute("aria-selected") === "true")
-		?.textContent
 
-describe("DataTable", () => {
-	it("selects a row on a click and moves with the up and down keys", async () => {
-		const user = userEvent.setup()
-		render(<Fruits />)
+describe("a data table", () => {
+	it("moves the selection with the arrow keys and opens it with Enter", async () => {
+		const open = vi.fn()
+		render(<Harness onOpen={open} />)
 
-		await user.click(screen.getByText("Banana"))
-		expect(selectedName()).toBe("Banana")
+		await userEvent.click(screen.getByText("vase"))
 
-		await user.keyboard("{ArrowDown}")
-		expect(selectedName()).toBe("Cherry")
+		expect(selectedRow()?.textContent).toContain("vase")
 
-		await user.keyboard("{ArrowDown}")
-		expect(selectedName()).toBe("Cherry")
+		await userEvent.keyboard("{ArrowDown}")
 
-		await user.keyboard("{ArrowUp}{ArrowUp}")
-		expect(selectedName()).toBe("Apple")
+		expect(selectedRow()?.textContent).toContain("bowl")
+
+		await userEvent.keyboard("{ArrowDown}{ArrowUp}{ArrowUp}")
+
+		expect(selectedRow()?.textContent).toContain("coaster")
+
+		await userEvent.keyboard("{Enter}")
+
+		expect(open).toHaveBeenCalledWith("coaster")
 	})
 
-	it("starts at the first row when nothing is selected", async () => {
-		const user = userEvent.setup()
-		render(<Fruits />)
+	it("sorts by a column and flips the direction on a second click", async () => {
+		render(<Harness onOpen={() => undefined} />)
 
-		screen.getByRole("grid", { name: "Fruits" }).focus()
-		await user.keyboard("{ArrowDown}")
-		expect(selectedName()).toBe("Apple")
-	})
+		const order = () =>
+			screen
+				.getAllByRole("row")
+				.slice(1)
+				.map((row) => row.firstChild?.textContent)
 
-	it("sorts by a column when its header is pressed and marks the sorted column", async () => {
-		const user = userEvent.setup()
-		const onSort = vi.fn()
-		render(<Fruits onSort={onSort} />)
+		await userEvent.click(screen.getByRole("button", { name: "Grams" }))
 
-		await user.click(screen.getByRole("button", { name: "Name" }))
-		expect(onSort).toHaveBeenCalledWith("name")
-		expect(screen.getByRole("columnheader", { name: "Name" }).getAttribute("aria-sort")).toBe(
-			"ascending",
-		)
+		expect(order()).toEqual(["coaster", "bowl", "vase"])
+
+		await userEvent.click(screen.getByRole("button", { name: "Grams" }))
+
+		expect(order()).toEqual(["vase", "bowl", "coaster"])
 	})
 })

@@ -1,4 +1,3 @@
-import { useNavigate } from "@tanstack/react-router"
 import { Pencil } from "lucide-react"
 import { useState } from "react"
 import { PartForm } from "@/features/shared/components/part-form"
@@ -11,6 +10,7 @@ import { useRenameDesign } from "@/services/api/design/use-rename-design"
 
 interface RenameDesignProps {
 	design: Design
+	onRenamed: (newSlug: string) => void
 }
 
 interface RenameFormProps extends RenameDesignProps {
@@ -28,10 +28,7 @@ const problemOf = (error: Error | null): string | undefined => {
 }
 
 function RenameForm(props: RenameFormProps) {
-	const navigate = useNavigate()
-	const rename = useRenameDesign((newSlug) => {
-		void navigate({ to: "/designs/$slug", params: { slug: newSlug }, replace: true })
-	})
+	const rename = useRenameDesign(props.onRenamed)
 	const [name, setName] = useState(props.design.name)
 	const [slug, setSlug] = useState(props.design.slug)
 
@@ -84,7 +81,11 @@ export function RenameDesign(props: RenameDesignProps) {
 	if (open) {
 		return (
 			<div className="px-3 pb-3">
-				<RenameForm design={props.design} onClose={() => setOpen(false)} />
+				<RenameForm
+					design={props.design}
+					onRenamed={props.onRenamed}
+					onClose={() => setOpen(false)}
+				/>
 			</div>
 		)
 	}

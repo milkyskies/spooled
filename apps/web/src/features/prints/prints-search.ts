@@ -1,4 +1,4 @@
-import type { SortDirection } from "@/features/shared/components/data-table"
+import type { SortDirection, TableSort } from "@/features/shared/table-sort"
 import type { JobPurpose, PrintOutcome } from "@/models/print-job"
 
 // A slug never has an underscore, so no design can take this value.
@@ -120,18 +120,22 @@ export const hasFilter = (search: PrintsSearch) =>
 	search.design !== undefined ||
 	search.needsDetails !== undefined
 
-// A first click sorts a column the way it reads best, a second click turns it round.
-export const changeSort = (search: PrintsSearch, sort: PrintSort): PrintsSearch => {
-	const current = search.sort ?? "started"
-	const firstDirection: SortDirection = sort === "name" || sort === "result" ? "asc" : "desc"
-	const dir = current === sort ? (sortDirection(search) === "asc" ? "desc" : "asc") : firstDirection
+// Newest first is the page's own order, so the address only holds a sort that differs from it.
+export const withTableSort = (search: PrintsSearch, sort: TableSort): PrintsSearch => {
+	const column = asSort(sort.column) ?? "started"
+	const isDefault = column === "started" && sort.direction === "desc"
 
 	return withoutUndefined({
 		...search,
-		sort: sort === "started" && dir === "desc" ? undefined : sort,
-		dir: sort === "started" && dir === "desc" ? undefined : dir,
+		sort: isDefault ? undefined : column,
+		dir: isDefault ? undefined : sort.direction,
 	})
 }
+
+export const printsTableSort = (search: PrintsSearch): TableSort => ({
+	column: search.sort ?? "started",
+	direction: sortDirection(search),
+})
 
 export const sortDirection = (search: PrintsSearch): SortDirection =>
 	search.dir ?? (search.sort === "name" || search.sort === "result" ? "asc" : "desc")

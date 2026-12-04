@@ -36,6 +36,7 @@ interface PrintSheetProps {
 
 interface PrintDetailsProps {
 	job: PrintJob
+	hideName?: boolean
 }
 
 export function PrintDetails(props: PrintDetailsProps) {
@@ -82,7 +83,13 @@ export function PrintDetails(props: PrintDetailsProps) {
 
 	return (
 		<>
-			<PrintHeading job={job} designs={designs.data} editing={editing} onEdit={edit} />
+			<PrintHeading
+				job={job}
+				designs={designs.data}
+				editing={editing}
+				onEdit={edit}
+				hideName={props.hideName === true}
+			/>
 			<WrittenBy kind="printJob" reference={job.id} />
 			{editing ? (
 				<PanelBoundary>

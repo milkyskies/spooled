@@ -13,6 +13,7 @@ interface PrintHeadingProps {
 	designs: ReadonlyArray<Pick<Design, "slug" | "name">>
 	editing: boolean
 	onEdit: () => void
+	hideName?: boolean
 }
 
 export function PrintHeading(props: PrintHeadingProps) {
@@ -26,7 +27,7 @@ export function PrintHeading(props: PrintHeadingProps) {
 				<div className="flex items-start justify-between gap-3">
 					<div className="flex min-w-0 items-start gap-3">
 						<PlatePicture plateId={job.plateId} name={job.title} size="card" />
-						<h1 className="min-w-0 type-sheet">{job.title}</h1>
+						{!props.hideName && <h1 className="min-w-0 type-sheet">{job.title}</h1>}
 					</div>
 					{!props.editing && (
 						<Button variant="outline" onClick={props.onEdit}>

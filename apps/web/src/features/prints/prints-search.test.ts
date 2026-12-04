@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest"
 import {
 	changeFilter,
-	changeSort,
 	parsePrintsSearch,
 	selectPrint,
 	showMore,
+	withTableSort,
 } from "@/features/prints/prints-search"
 
 describe("parsePrintsSearch", () => {
@@ -43,18 +43,21 @@ describe("the table's fields", () => {
 		)
 	})
 
-	it("sorts a new column its natural way and turns it round on a second click", () => {
-		expect(changeSort({}, "grams")).toEqual({ sort: "grams", dir: "desc" })
-		expect(changeSort({ sort: "grams", dir: "desc" }, "grams")).toEqual({
+	it("writes a sort into the address and ignores a column the page does not have", () => {
+		expect(withTableSort({}, { column: "grams", direction: "desc" })).toEqual({
 			sort: "grams",
+			dir: "desc",
+		})
+		expect(withTableSort({ sort: "grams" }, { column: "picture", direction: "asc" })).toEqual({
+			sort: "started",
 			dir: "asc",
 		})
-		expect(changeSort({}, "name")).toEqual({ sort: "name", dir: "asc" })
 	})
 
 	it("drops the sort from the address when it is back to newest first", () => {
-		expect(changeSort({}, "started")).toEqual({ sort: "started", dir: "asc" })
-		expect(changeSort({ sort: "started", dir: "asc" }, "started")).toEqual({})
+		expect(
+			withTableSort({ sort: "grams", dir: "asc" }, { column: "started", direction: "desc" }),
+		).toEqual({})
 	})
 
 	it("keeps the filters and the page when a print is opened", () => {

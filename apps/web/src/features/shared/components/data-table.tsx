@@ -1,143 +1,189 @@
-import { ArrowDown, ArrowUp } from "lucide-react"
-import { type KeyboardEvent, type ReactNode, useId, useRef } from "react"
+import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react"
+import { type KeyboardEvent, type ReactNode, useEffect, useId, useRef } from "react"
+import {
+	nextSort,
+	type SortDirection,
+	type SortValue,
+	sortRows,
+	stepSelection,
+	type TableSort,
+} from "@/features/shared/table-sort"
 import { cn } from "@/lib/utils"
 
-export type SortDirection = "asc" | "desc"
-
-export interface DataColumn<Row, Key extends string> {
-	readonly key: Key
+export interface TableColumn<Row> {
+	readonly key: string
 	readonly header: string
 	readonly cell: (row: Row) => ReactNode
+	readonly sortValue?: (row: Row) => SortValue
+	readonly firstDirection?: SortDirection
 	readonly align?: "start" | "end"
-	// Width and other classes for the column's header and cells. The table lays out fixed, so a column without a width takes the room the others leave.
+	// Classes on the header and every cell, such as a width or a container query that hides the column.
 	readonly className?: string
-	readonly sortable?: boolean
-	// A column the table drops when it is narrower than 36rem, such as beside a detail panel that shows the same value.
-	readonly secondary?: boolean
 }
 
-export interface DataSort<Key extends string> {
-	readonly key: Key
-	readonly direction: SortDirection
-}
-
-interface DataTableProps<Row, Key extends string> {
+interface DataTableProps<Row> {
 	label: string
-	columns: ReadonlyArray<DataColumn<Row, Key>>
+	columns: ReadonlyArray<TableColumn<Row>>
 	rows: ReadonlyArray<Row>
 	rowId: (row: Row) => string
 	selectedId: string | undefined
-	onSelect: (row: Row) => void
-	sort?: DataSort<Key>
-	onSort?: (key: Key) => void
+	sort: TableSort | undefined
+	empty: ReactNode
+	className?: string
+	onSelect: (id: string) => void
+	onOpen: (id: string) => void
+	onSortChange: (sort: TableSort) => void
 }
 
-const secondaryClass = "hidden @min-[36rem]:table-cell"
+const stepKeys: Record<string, "next" | "previous" | "first" | "last"> = {
+	ArrowDown: "next",
+	ArrowUp: "previous",
+	Home: "first",
+	End: "last",
+}
 
-const ariaSort = (direction: SortDirection) => (direction === "asc" ? "ascending" : "descending")
+const ariaSort = (sort: TableSort | undefined, key: string) => {
+	if (sort?.column !== key) return undefined
 
-// A list page's table: a click or the up and down keys select a row, and a header with sortable set sorts by its column.
-export function DataTable<Row, Key extends string>(props: DataTableProps<Row, Key>) {
-	const table = useRef<HTMLTableElement>(null)
-	const idPrefix = useId()
-	const rowDomId = (row: Row) => `${idPrefix}-${props.rowId(row)}`
-	const selectedIndex = props.rows.findIndex((row) => props.rowId(row) === props.selectedId)
-	const selected = props.rows[selectedIndex]
+	return sort.direction === "asc" ? "ascending" : "descending"
+}
 
-	const move = (event: KeyboardEvent<HTMLTableElement>) => {
-		const step = event.key === "ArrowDown" ? 1 : event.key === "ArrowUp" ? -1 : 0
+function SortMark(props: { direction: SortDirection | undefined }) {
+	if (props.direction === "asc") return <ArrowUp aria-hidden className="size-3.5" />
+	if (props.direction === "desc") return <ArrowDown aria-hidden className="size-3.5" />
 
-		if (step === 0 || props.rows.length === 0) return
+	return <ChevronsUpDown aria-hidden className="size-3.5 opacity-0 group-hover/sort:opacity-60" />
+}
+
+// One table for every list page: sortable columns, one chosen row, and the arrow keys to move the choice while the table has focus.
+export function DataTable<Row>(props: DataTableProps<Row>) {
+	const tableRef = useRef<HTMLTableElement>(null)
+	const domId = useId()
+
+	const sortColumn = props.columns.find((column) => column.key === props.sort?.column)
+	const sortValue = sortColumn?.sortValue
+	const rows =
+		props.sort && sortValue ? sortRows(props.rows, sortValue, props.sort.direction) : props.rows
+	const ids = rows.map(props.rowId)
+	const rowDomId = (id: string) => `${domId}-${id}`
+	const selectedShown = props.selectedId !== undefined && ids.includes(props.selectedId)
+
+	useEffect(() => {
+		if (props.selectedId === undefined) return
+
+		document.getElementById(rowDomId(props.selectedId))?.scrollIntoView({ block: "nearest" })
+	})
+
+	const handleKeyDown = (event: KeyboardEvent<HTMLTableElement>) => {
+		if (event.key === "Enter" && props.selectedId !== undefined) {
+			event.preventDefault()
+			props.onOpen(props.selectedId)
+
+			return
+		}
+
+		const step = stepKeys[event.key]
+
+		if (step === undefined) return
 
 		event.preventDefault()
 
-		const next =
-			selectedIndex === -1 ? 0 : Math.min(props.rows.length - 1, Math.max(0, selectedIndex + step))
-		const row = props.rows[next]
+		const next = stepSelection(ids, props.selectedId, step)
 
-		if (row === undefined) return
+		if (next !== undefined && next !== props.selectedId) props.onSelect(next)
+	}
 
-		props.onSelect(row)
-		table.current
-			?.querySelector(`[id="${CSS.escape(rowDomId(row))}"]`)
-			?.scrollIntoView({ block: "nearest" })
+	const choose = (id: string) => {
+		props.onSelect(id)
+		tableRef.current?.focus({ preventScroll: true })
 	}
 
 	return (
-		<div className="@container">
+		<div className={cn("@container/table min-w-0", props.className)}>
 			<table
-				ref={table}
-				// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: A table with selectable rows is the ARIA data grid pattern, and its rows carry aria-selected.
+				ref={tableRef}
+				// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows a grid role on a table, and the grid role is what lets the rows carry aria-selected.
 				role="grid"
 				aria-label={props.label}
-				aria-activedescendant={selected === undefined ? undefined : rowDomId(selected)}
+				aria-activedescendant={selectedShown ? rowDomId(props.selectedId ?? "") : undefined}
 				tabIndex={0}
-				onKeyDown={move}
-				className="w-full table-fixed border-separate border-spacing-0 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				className="w-full table-fixed border-separate border-spacing-0 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				onKeyDown={handleKeyDown}
 			>
-				<thead>
+				<thead className="sticky top-[2.8125rem] z-10 bg-background xl:top-0">
 					<tr>
-						{props.columns.map((column) => {
-							const sorted = props.sort?.key === column.key ? props.sort : undefined
-							const Arrow = sorted?.direction === "asc" ? ArrowUp : ArrowDown
-
-							return (
-								<th
-									key={column.key}
-									scope="col"
-									aria-sort={sorted === undefined ? undefined : ariaSort(sorted.direction)}
-									className={cn(
-										"sticky top-0 z-10 border-b bg-background px-2 py-1.5 text-xs font-normal text-muted-foreground",
-										column.align === "end" ? "text-right" : "text-left",
-										column.secondary && secondaryClass,
-										column.className,
-									)}
-								>
-									{column.sortable && props.onSort ? (
-										<button
-											type="button"
-											onClick={() => props.onSort?.(column.key)}
-											className={cn(
-												"inline-flex min-h-8 cursor-pointer items-center gap-1 hover:text-foreground",
-												sorted !== undefined && "font-medium text-foreground",
-											)}
-										>
-											{column.header}
-											{sorted !== undefined && <Arrow aria-hidden className="size-3.5" />}
-										</button>
-									) : (
-										column.header
-									)}
-								</th>
-							)
-						})}
+						{props.columns.map((column) => (
+							<th
+								key={column.key}
+								scope="col"
+								aria-sort={ariaSort(props.sort, column.key)}
+								className={cn(
+									"border-b px-2 py-1.5 text-xs font-medium text-muted-foreground first:pl-3",
+									column.align === "end" ? "text-right" : "text-left",
+									column.className,
+								)}
+							>
+								{column.sortValue ? (
+									<button
+										type="button"
+										tabIndex={-1}
+										className={cn(
+											"group/sort inline-flex items-center gap-1 rounded-sm hover:text-foreground",
+											column.align === "end" && "flex-row-reverse",
+											props.sort?.column === column.key && "text-foreground",
+										)}
+										onClick={() =>
+											props.onSortChange(
+												nextSort(props.sort, column.key, column.firstDirection ?? "asc"),
+											)
+										}
+									>
+										{column.header}
+										<SortMark
+											direction={
+												props.sort?.column === column.key ? props.sort.direction : undefined
+											}
+										/>
+									</button>
+								) : (
+									column.header
+								)}
+							</th>
+						))}
 					</tr>
 				</thead>
 				<tbody>
-					{props.rows.map((row) => {
-						const isSelected = props.rowId(row) === props.selectedId
+					{rows.length === 0 && (
+						<tr>
+							<td colSpan={props.columns.length} className="px-3 py-6 text-muted-foreground">
+								{props.empty}
+							</td>
+						</tr>
+					)}
+					{rows.map((row) => {
+						const id = props.rowId(row)
+						const selected = id === props.selectedId
 
 						return (
 							<tr
-								key={props.rowId(row)}
-								id={rowDomId(row)}
-								aria-selected={isSelected}
-								onClick={() => {
-									props.onSelect(row)
-									table.current?.focus({ preventScroll: true })
-								}}
+								key={id}
+								id={rowDomId(id)}
+								aria-selected={selected}
 								className={cn(
-									"cursor-pointer",
-									isSelected ? "bg-selected text-selected-foreground" : "hover:bg-muted",
+									"cursor-default scroll-mt-9",
+									selected
+										? "bg-selected text-selected-foreground"
+										: "hover:bg-muted/60 [&:nth-child(even)]:bg-muted/25",
 								)}
+								onClick={() => choose(id)}
+								onDoubleClick={() => props.onOpen(id)}
 							>
 								{props.columns.map((column) => (
 									<td
 										key={column.key}
 										className={cn(
-											"border-b px-2 py-2 align-middle",
-											column.align === "end" && "text-right",
-											column.secondary && secondaryClass,
+											"border-b px-2 py-1.5 align-top first:pl-3",
+											column.align === "end" && "text-right tabular-nums",
 											column.className,
 										)}
 									>
