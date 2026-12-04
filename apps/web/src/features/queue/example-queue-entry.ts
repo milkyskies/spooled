@@ -7,6 +7,7 @@ export const exampleQueueEntry = (
 	fields: Partial<QueueEntryFields> & Pick<QueueEntryFields, "id">,
 ) =>
 	new QueueEntry({
+		plateId: undefined,
 		plateName: fields.id,
 		designSlug: undefined,
 		label: undefined,
