@@ -11,13 +11,14 @@ interface ReadinessMarkProps {
 	name: string
 	buttonRef?: Ref<HTMLButtonElement>
 	className?: string
+	defaultOpen?: boolean | undefined
 	// Shown under the reasons.
 	children?: ReactNode
 }
 
 export function ReadinessMark(props: ReadinessMarkProps) {
 	const reasonsId = useId()
-	const [open, setOpen] = useState(false)
+	const [open, setOpen] = useState(props.defaultOpen ?? false)
 	const mark = markOf(props.readiness)
 
 	if (mark === "ready") {

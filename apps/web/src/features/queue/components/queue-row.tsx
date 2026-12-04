@@ -1,0 +1,264 @@
+import { Menu } from "@base-ui/react/menu"
+import { useSortable } from "@dnd-kit/react/sortable"
+import {
+	Check,
+	ChevronDown,
+	CircleHelp,
+	Ellipsis,
+	GripVertical,
+	Play,
+	TriangleAlert,
+} from "lucide-react"
+import { useId, useState } from "react"
+import { useRunChanges } from "@/features/queue/use-run-changes"
+import { PlatePicture } from "@/features/shared/components/plate-picture"
+import { problemText } from "@/features/shared/problem-text"
+import { checkLabels, markOf, unmetChecks, unmetLabels } from "@/features/shared/readiness"
+import { Button } from "@/features/shared/ui/button"
+import { formatClock, formatDay, formatMinutes } from "@/lib/format"
+import { cn } from "@/lib/utils"
+import type { QueueEntry } from "@/models/queue-entry"
+import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
+import { RunReadiness } from "./run-readiness"
+import { StartSheet, StartStatus, useRunStart } from "./run-start"
+import { RunTicks } from "./run-ticks"
+
+// The header and every row share one template, so the columns line up down the day. The queue's own width picks the template, because the Now page gives it different room at each screen width.
+export const rowColumns =
+	"grid grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_4.5rem_8rem_auto] items-center gap-x-2 @3xl:grid-cols-[1.25rem_1.5rem_3rem_minmax(0,1fr)_5rem_6rem_5.5rem_5rem_7.5rem_auto]"
+
+const wideOnly = "hidden @3xl:block"
+
+interface QueueRowProps {
+	entry: QueueEntry
+	number: number
+	index: number
+	group: string
+}
+
+const dueText = (entry: QueueEntry) => (entry.dueOn ? formatDay(entry.dueOn) : "—")
+
+const purposeText = (entry: QueueEntry) => (entry.orderId ? "order" : entry.purpose)
+
+const timeText = (entry: QueueEntry) =>
+	entry.minutes === undefined ? "time unknown" : formatMinutes(entry.minutes)
+
+const readinessHint = (entry: QueueEntry) =>
+	entry.readiness === undefined
+		? undefined
+		: unmetChecks(entry.readiness)
+				.map(
+					(check) =>
+						`${checkLabels[check.kind]}: ${unmetLabels[check.state].toLowerCase()}${check.detail ? `. ${check.detail}` : ""}`,
+				)
+				.join("\n")
+
+interface ReadinessCellProps {
+	entry: QueueEntry
+	expanded: boolean
+	onToggle: () => void
+}
+
+function ReadinessCell(props: ReadinessCellProps) {
+	const { entry } = props
+
+	if (entry.status === "printing") {
+		return <span className="text-sm font-medium text-live">On the bed</span>
+	}
+
+	if (entry.readiness === undefined) return <span />
+
+	const mark = markOf(entry.readiness)
+	const ready = mark === "ready"
+	const Icon = ready || entry.printAnyway ? Check : mark === "failed" ? TriangleAlert : CircleHelp
+	const label = ready ? "Ready" : entry.printAnyway ? "Print anyway" : "Not ready"
+
+	return (
+		<button
+			type="button"
+			title={ready ? undefined : readinessHint(entry)}
+			aria-label={`${label}, ${entry.title}. Show the details`}
+			aria-expanded={props.expanded}
+			onClick={props.onToggle}
+			className={cn(
+				"flex min-h-9 min-w-0 items-center gap-1.5 rounded-md px-1 text-left text-sm font-medium hover:bg-muted",
+				ready && "text-live",
+				!ready && !entry.printAnyway && mark === "failed" && "text-late",
+			)}
+		>
+			<Icon aria-hidden className="size-4 shrink-0" />
+			<span className="truncate">{label}</span>
+		</button>
+	)
+}
+
+interface RowMenuProps {
+	entry: QueueEntry
+}
+
+function RowMenu(props: RowMenuProps) {
+	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
+	const close = (status: "cancelled" | "done") =>
+		updateStatus.mutate({ id: props.entry.id, status })
+
+	return (
+		<Menu.Root>
+			<Menu.Trigger
+				render={
+					<Button
+						variant="ghost"
+						size="icon"
+						disabled={updateStatus.isPending}
+						aria-label={`More for ${props.entry.title}`}
+					/>
+				}
+			>
+				<Ellipsis aria-hidden />
+			</Menu.Trigger>
+			<Menu.Portal>
+				<Menu.Positioner align="end" sideOffset={4} className="z-50">
+					<Menu.Popup className="flex min-w-36 flex-col rounded-md border bg-background p-1 text-sm text-foreground shadow-md outline-none">
+						<Menu.Item
+							onClick={() => close("done")}
+							className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
+						>
+							Done
+						</Menu.Item>
+						<Menu.Item
+							onClick={() => close("cancelled")}
+							className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
+						>
+							Cancel the run
+						</Menu.Item>
+					</Menu.Popup>
+				</Menu.Positioner>
+			</Menu.Portal>
+		</Menu.Root>
+	)
+}
+
+// One run as a single line for a desktop screen. Clicking the name opens the row onto everything the card shows: the reasons, print anyway, the ticks and the start question.
+export function QueueRow(props: QueueRowProps) {
+	const run = useRunChanges(props.entry)
+	const entry = run.entry
+	const printing = entry.status === "printing"
+	const detailsId = useId()
+	const [expanded, setExpanded] = useState(false)
+	const [asking, setAsking] = useState(false)
+	const start = useRunStart(entry)
+	const sortable = useSortable({
+		id: entry.id,
+		index: props.index,
+		group: props.group,
+		type: props.group,
+		accept: props.group,
+		disabled: { draggable: printing, droppable: false },
+	})
+
+	const askToStart = () => {
+		setExpanded(true)
+		setAsking(true)
+	}
+
+	return (
+		<li
+			ref={sortable.ref}
+			className={cn(
+				"tile",
+				entry.late && "border-l-4 border-late",
+				expanded && "ring-1 ring-foreground/20",
+				sortable.isDragging && "ring-2 ring-ring",
+			)}
+		>
+			<div className={cn(rowColumns, "min-h-16 py-2 pr-2 pl-1")}>
+				{/* The handle stays mounted while printing because dnd-kit turns a row without one into a disabled button around its contents. */}
+				<button
+					type="button"
+					ref={sortable.handleRef}
+					className={cn(
+						"flex h-10 cursor-grab touch-none items-center justify-center text-muted-foreground hover:text-foreground active:cursor-grabbing",
+						printing && "invisible",
+					)}
+					aria-label={`Drag ${entry.title} to reorder`}
+				>
+					<GripVertical className="size-4" />
+				</button>
+				<span className="text-center text-sm font-semibold tabular-nums">{props.number}</span>
+				<div className="size-12">
+					<PlatePicture plateId={entry.plateId} name={entry.title} size="row" />
+				</div>
+				<button
+					type="button"
+					aria-expanded={expanded}
+					aria-controls={expanded ? detailsId : undefined}
+					onClick={() => setExpanded(!expanded)}
+					className="flex min-w-0 items-center gap-2 rounded-md px-1 py-1 text-left hover:bg-muted"
+				>
+					<span className="min-w-0 flex-1">
+						<span className="block truncate font-medium">{entry.title}</span>
+						<span className="block truncate text-xs text-muted-foreground">
+							{entry.designSlug ?? "outside fab"}
+							<span className="@3xl:hidden"> · {purposeText(entry)}</span>
+						</span>
+					</span>
+					<ChevronDown
+						aria-hidden
+						className={cn("size-4 shrink-0 text-muted-foreground", expanded && "rotate-180")}
+					/>
+				</button>
+				<span className={cn(wideOnly, "truncate text-sm")}>{purposeText(entry)}</span>
+				<span className={cn(wideOnly, "truncate text-sm", entry.late && "font-medium text-late")}>
+					{dueText(entry)}
+				</span>
+				<span className="text-sm tabular-nums">
+					<span className={cn("block font-medium", entry.late && "text-late")}>
+						{formatClock(entry.estimatedFinishAt)}
+					</span>
+					<span className="block text-xs text-muted-foreground @3xl:hidden">{timeText(entry)}</span>
+				</span>
+				<span className={cn(wideOnly, "text-sm tabular-nums")}>{timeText(entry)}</span>
+				<ReadinessCell entry={entry} expanded={expanded} onToggle={() => setExpanded(!expanded)} />
+				<div className="flex items-center justify-end gap-1">
+					{start.startable && !start.busy && (
+						<Button
+							size="sm"
+							className="h-8"
+							variant={start.failed ? "outline" : "default"}
+							aria-expanded={asking}
+							onClick={askToStart}
+						>
+							<Play />
+							{start.retrySafe ? "Retry" : "Start"}
+						</Button>
+					)}
+					<RowMenu entry={entry} />
+				</div>
+			</div>
+			{expanded && (
+				<div
+					id={detailsId}
+					className="grid gap-x-6 gap-y-3 border-t px-3 pt-1 pb-3 @3xl:grid-cols-3"
+				>
+					<div className="-mx-3 min-w-0">
+						<RunReadiness entry={entry} onChange={run.change} defaultOpen />
+					</div>
+					<div className="-mx-3 min-w-0">
+						<RunTicks entry={entry} number={props.number} onChange={run.change} defaultOpen />
+					</div>
+					<div className="flex min-w-0 flex-col gap-2 pt-2">
+						<StartStatus start={start} />
+						{asking && start.startable && (
+							<StartSheet entry={entry} onClose={() => setAsking(false)} />
+						)}
+						{entry.notes && <p className="text-xs text-muted-foreground">{entry.notes}</p>}
+					</div>
+				</div>
+			)}
+			{run.failed && (
+				<p role="alert" className="px-3 pb-2 text-sm font-medium text-late">
+					{problemText("The change was not saved", run.failed)}
+				</p>
+			)}
+		</li>
+	)
+}
