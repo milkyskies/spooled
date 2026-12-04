@@ -13,7 +13,15 @@ export type OpenPanel = {
 	readonly files: ReadonlyArray<string>
 }
 
-// The parts of Studio that cua-driver cannot reach: closed menus, the ticks of checkboxes, and the system file panel. Pressing them must not bring Studio to the front either.
+// A rectangle in points, measured from the top left corner of the window's frame, title bar included.
+export type Frame = {
+	readonly x: number
+	readonly y: number
+	readonly width: number
+	readonly height: number
+}
+
+// The parts of Studio that cua-driver cannot reach: closed menus, the ticks of checkboxes, where buttons sit, and the system file panel. Pressing them must not bring Studio to the front either.
 export class AppControls extends Context.Service<
 	AppControls,
 	{
@@ -37,6 +45,12 @@ export class AppControls extends Context.Service<
 			windowTitle: string,
 			position: number,
 		) => Effect.Effect<void, DriverFault>
+		// Every button of the window whose description is the label, in the order the window lists them. cua-driver's tree has no frames.
+		readonly buttonFrames: (
+			pid: number,
+			windowTitle: string,
+			label: string,
+		) => Effect.Effect<ReadonlyArray<Frame>, DriverFault>
 		readonly closeWindow: (pid: number, windowTitle: string) => Effect.Effect<void, DriverFault>
 		// None when Studio shows no file panel.
 		readonly openPanel: (pid: number) => Effect.Effect<Option.Option<OpenPanel>, DriverFault>

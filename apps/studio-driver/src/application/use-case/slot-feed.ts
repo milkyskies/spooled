@@ -17,7 +17,7 @@ export const findSlotButton = (elements: ReadonlyArray<AxElement>, slot: SlotNam
 			(element) =>
 				element.role === "AXButton" && Option.isSome(element.index) && sameTitle(element, slot),
 		),
-	).pipe(Option.flatMap((element) => element.index))
+	).pipe(Option.flatMap((element) => Option.all({ index: element.index, title: element.title })))
 
 const wordsFor = (command: FeedCommand) =>
 	command.kind === "slot-load"
@@ -38,7 +38,7 @@ export const feedSlot = (command: FeedCommand, page: DevicePage) =>
 		if (Option.isNone(slot))
 			return yield* controlMissing(`Studio's Device tab shows no slot ${command.slot}`)
 
-		yield* driver.pressElement(page.pid, page.window.window_id, slot.value)
+		yield* driver.pressElement(page.pid, page.window.window_id, slot.value.index)
 		yield* Effect.sleep(timing.settle)
 
 		const button = findButton(yield* readElements(page.pid, page.window.window_id), label)

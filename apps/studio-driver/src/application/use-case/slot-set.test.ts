@@ -1,18 +1,21 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
+import { parseAxTree } from "../../domain/models/ax-element"
 import type { Command, CommandStatus } from "../../domain/models/command"
 import type { Failure } from "../../domain/models/failure"
 import type { FilamentPreset } from "../../domain/services/preset-files"
 import {
-	cameraStoppedShot,
-	deviceSlotsShot,
+	deviceSlotSetTree,
 	type FakeStudio,
 	fakeStudioLayer,
+	mainWindowId,
 	makeFakeStudio,
+	realSlotFrames,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
 import { checkStudio } from "./check-studio"
-import { aliasOf, rowCandidates, vendorOf } from "./slot-set"
+import { findSlotButton } from "./slot-feed"
+import { aliasOf, pencilPoint, rowCandidates, vendorOf } from "./slot-set"
 import { submitCommand } from "./submit-command"
 
 const black = "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle"
@@ -28,7 +31,12 @@ const preset = (name: string, vendor: string): FilamentPreset => ({
 const held = [preset(white, "ELEGOO"), preset(black, "ELEGOO"), preset(genesis, "GENESIS")]
 
 const slotStudio = (overrides: Partial<FakeStudio> = {}) =>
-	makeFakeStudio({ mainShot: deviceSlotsShot, presetFiles: held, ...overrides })
+	makeFakeStudio({
+		tree: deviceSlotSetTree,
+		deviceTree: deviceSlotSetTree,
+		presetFiles: held,
+		...overrides,
+	})
 
 const run = (studio: FakeStudio, command: Command) =>
 	Effect.gen(function* () {
@@ -63,6 +71,33 @@ describe("the names slot-set looks for", () => {
 	})
 })
 
+describe("the slot on the real Device tab", () => {
+	const elements = parseAxTree(deviceSlotSetTree)
+
+	it("finds the slot's button below its name, whether the slot holds a spool or not", () => {
+		expect(findSlotButton(elements, "A2")).toEqual(Option.some({ index: 29, title: "A2 PETG" }))
+		expect(findSlotButton(elements, "A1")).toEqual(Option.some({ index: 26, title: "A1" }))
+		expect(findSlotButton(elements, "Ext")).toEqual(Option.some({ index: 38, title: "Ext PLA" }))
+	})
+
+	it("puts the pencil under the material's name, where the real screenshot draws it", () => {
+		const screenshot = { png: new Uint8Array(), width: 2984, height: 1858 }
+		const [a2] = realSlotFrames.get("A2 PETG") ?? []
+
+		expect(
+			Option.flatMap(Option.fromNullishOr(a2), (frame) => pencilPoint(frame, screenshot, 1492)),
+		).toEqual(Option.some({ x: 2014, y: 1210 }))
+	})
+
+	it("finds no pencil on a frame too short to hold one", () => {
+		const screenshot = { png: new Uint8Array(), width: 2984, height: 1858 }
+
+		expect(pencilPoint({ x: 930, y: 507, width: 28, height: 28 }, screenshot, 1492)).toEqual(
+			Option.none(),
+		)
+	})
+})
+
 describe("slot-set", () => {
 	it.live(
 		"opens the slot's pencil, picks the preset under its brand, checks Studio's field, and confirms",
@@ -74,12 +109,25 @@ describe("slot-set", () => {
 
 				expect(status.state).toBe("sent")
 				expect(studio.slotsSent).toEqual([{ slot: "A2", filament: aliasOf(black) }])
+				expect(studio.presses[0]).toBe(29)
 				expect(studio.refreshedSlots).toEqual([])
 				expect(Option.isNone(studio.setting)).toBe(true)
 				expect(Option.isNone(studio.picker)).toBe(true)
 			})
 		},
 	)
+
+	it.live("clicks the pencil from the button's frame when pressing the slot opens nothing", () => {
+		const studio = slotStudio({ pressOpensSetting: false })
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, setA2)
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks[0]?.windowId).toBe(mainWindowId)
+			expect(studio.slotsSent).toEqual([{ slot: "A2", filament: aliasOf(black) }])
+		})
+	})
 
 	it.live("confirms straight away when the slot already shows the preset", () => {
 		const studio = slotStudio({ slotFilaments: new Map([["A2", aliasOf(black)]]) })
@@ -90,8 +138,8 @@ describe("slot-set", () => {
 		})
 	})
 
-	it.live("fails as ControlMissing when the pencil does not open AMS Materials Setting", () => {
-		const studio = slotStudio({ pencilOpens: false })
+	it.live("fails as ControlMissing when the pencil does not open Materials Setting", () => {
+		const studio = slotStudio({ pencilOpens: false, pressOpensSetting: false })
 
 		return Effect.gen(function* () {
 			const status = yield* run(studio, setA2)
@@ -102,12 +150,29 @@ describe("slot-set", () => {
 	})
 
 	it.live("fails as ControlMissing when the Device tab shows no such slot", () => {
-		const studio = slotStudio({ mainShot: cameraStoppedShot })
+		const withoutA2 = deviceSlotSetTree
+			.split("\n")
+			.filter((line) => !/"A2( PETG)?"/u.test(line))
+			.join("\n")
+		const studio = slotStudio({ tree: withoutA2, deviceTree: withoutA2 })
 
 		return Effect.gen(function* () {
 			const status = yield* run(studio, setA2)
 
 			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing" })
+			expect(studio.clicks).toEqual([])
+			expect(studio.presses).toEqual([])
+		})
+	})
+
+	it.live("fails as ControlMissing, without a click, when the empty slot shows no pencil", () => {
+		const studio = slotStudio()
+
+		return Effect.gen(function* () {
+			const status = yield* run(studio, { ...setA2, slot: "A1" })
+
+			expect(errorOf(status)).toMatchObject({ kind: "ControlMissing" })
+			expect(studio.presses).toEqual([26])
 			expect(studio.clicks).toEqual([])
 		})
 	})

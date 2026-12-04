@@ -75,9 +75,9 @@ describe("the slot buttons on the Device page", () => {
 	const elements = parseAxTree(deviceIdleTree)
 
 	it("picks the slot itself, not its name above it", () => {
-		expect(findSlotButton(elements, "A1")).toEqual(Option.some(73))
-		expect(findSlotButton(elements, "A2")).toEqual(Option.some(76))
-		expect(findSlotButton(elements, "Ext")).toEqual(Option.some(85))
+		expect(findSlotButton(elements, "A1")).toEqual(Option.some({ index: 73, title: "A1" }))
+		expect(findSlotButton(elements, "A2")).toEqual(Option.some({ index: 76, title: "A2 PETG" }))
+		expect(findSlotButton(elements, "Ext")).toEqual(Option.some({ index: 85, title: "Ext PLA" }))
 	})
 })
 

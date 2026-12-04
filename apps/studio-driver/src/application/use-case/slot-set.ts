@@ -2,17 +2,19 @@ import { Effect, Option } from "effect"
 import type { SlotSet } from "../../domain/models/command"
 import { badRequest, controlMissing, dialogOpen, printerRefused } from "../../domain/models/failure"
 import type { StudioWindow } from "../../domain/models/studio-window"
+import { AppControls, type Frame } from "../../domain/services/app-controls"
 import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import type { FilamentPreset } from "../../domain/services/preset-files"
 import { PresetFiles } from "../../domain/services/preset-files"
 import { dialogText, type TextLine, toClickSpace } from "../../domain/services/screen-text"
 import { keepCameraStopped } from "./keep-camera-stopped"
-import { openDevicePage } from "./open-device-page"
+import { openDevicePage, readElements } from "./open-device-page"
 import { refuseOpenDialogs, studioWindows } from "./print-job"
+import { findSlotButton } from "./slot-feed"
 import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
 
-export const settingTitle = "AMS Materials Setting"
+export const settingTitle = "Materials Setting"
 export const selectTitle = "Select Filament"
 const libraryTitle = "Add to Filament Library?"
 
@@ -31,27 +33,21 @@ const shown = (line: TextLine) => line.text.trim().replace(/\s+/gu, " ")
 const lineMatching = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
 	Option.fromNullishOr(lines.find((line) => pattern.test(shown(line).toLowerCase())))
 
-// The slot's name as the Device tab draws it above the slot. An X2D with two external holders still shows one "Ext".
-export const findSlotLabel = (lines: ReadonlyArray<TextLine>, slot: string) =>
-	Option.fromNullishOr(lines.find((line) => shown(line).toLowerCase() === slot.toLowerCase()))
+// The pencil sits under the material's name, this many points below the top edge of the slot's 52 by 80 point button, as measured on the real Device tab on 2026-12-04. An empty slot draws no pencil.
+export const pencilBelowTop = 58
 
-// Offsets from the centre of the slot's name, in points. The name is AMSrefresh, a 28 point window whose click re-reads the spool's RFID, so it is never clicked. The 52 by 80 point slot starts 4 points below it; a click on its body selects the slot, and AMSLib opens its editor only from the strip along its bottom edge, 51 to 65 points into the slot. Load and Unload sit at least 59 points below that strip. UNVERIFIED: taken from AMSItem.cpp, never measured on the real Device tab.
-export const slotBodyBelowName = 48
-export const pencilBelowName = 78
+// The pencil's centre in cua-driver's click space. Screenshots are at the display's pixel scale, so points are turned into pixels by the window's width in points.
+export const pencilPoint = (slot: Frame, screenshot: Screenshot, windowWidth: number) => {
+	if (slot.height <= pencilBelowTop) return Option.none()
 
-// A point that many points below the name's centre, in cua-driver's click space. Screenshots are at the display's pixel scale, so points are turned into pixels by the window's width in points.
-export const belowName = (
-	name: TextLine,
-	screenshot: Screenshot,
-	windowWidth: number,
-	points: number,
-) => {
 	const pixelsPerPoint = windowWidth > 0 ? screenshot.width / windowWidth : 1
 
-	return toClickSpace({
-		x: name.x + name.width / 2,
-		y: name.y + name.height / 2 + points * pixelsPerPoint,
-	})
+	return Option.some(
+		toClickSpace({
+			x: (slot.x + slot.width / 2) * pixelsPerPoint,
+			y: (slot.y + pencilBelowTop) * pixelsPerPoint,
+		}),
+	)
 }
 
 const asciiWords = (text: string) =>
@@ -170,7 +166,7 @@ const openBrand = (pid: number, setting: StudioWindow, vendor: string) =>
 const closeWindow = (pid: number, window: StudioWindow) =>
 	pressText(pid, window, /^close$/u).pipe(Effect.ignore)
 
-// Picks the preset in Select Filament and checks Studio's Filament field shows it. Nothing reaches the printer until AMS Materials Setting's Confirm, so a row that turns out to be another preset is simply replaced by the next one.
+// Picks the preset in Select Filament and checks Studio's Filament field shows it. Nothing reaches the printer until Materials Setting's Confirm, so a row that turns out to be another preset is simply replaced by the next one.
 const chooseFilament = (pid: number, setting: StudioWindow, alias: string, vendor: string) =>
 	Effect.gen(function* () {
 		const tried: Array<string> = []
@@ -208,7 +204,28 @@ const chooseFilament = (pid: number, setting: StudioWindow, alias: string, vendo
 // Studio hides Confirm while the printer prints, unless the printer supports changing slots then, and says so in a tip.
 const refusalTip = /not supported/u
 
-// Sets a slot's filament on the Device tab: the slot's pencil opens AMS Materials Setting, its Filament field opens Select Filament, and Confirm sends the setting to the printer. Done means Studio closed AMS Materials Setting. Only the printer's next report proves the slot changed, and spooled waits for it.
+// Studio has no accessibility element for the pencil, so the click is placed from the frame System Events gives the slot's button.
+const clickPencil = (pid: number, main: StudioWindow, slot: string, button: string) =>
+	Effect.gen(function* () {
+		const driver = yield* CuaDriver
+		const frames = yield* AppControls.use((controls) =>
+			controls.buttonFrames(pid, main.title, button),
+		)
+		const screenshot = yield* driver.screenshot(main.window_id)
+		const pencil = Option.fromNullishOr(frames.at(-1)).pipe(
+			Option.flatMap((frame) => pencilPoint(frame, screenshot, main.bounds.width)),
+		)
+
+		if (Option.isNone(pencil))
+			return yield* controlMissing(`Studio's Device tab shows no pencil on ${slot}`, {
+				button,
+				frames: frames.map((frame) => JSON.stringify(frame)).join(" ") || "none",
+			})
+
+		yield* driver.clickAt(pid, main.window_id, pencil.value.x, pencil.value.y)
+	})
+
+// Sets a slot's filament on the Device tab: pressing the slot's button opened Materials Setting on the real Device tab, and the slot's pencil opens it otherwise, its Filament field opens Select Filament, and Confirm sends the setting to the printer. Done means Studio closed Materials Setting. Only the printer's next report proves the slot changed, and spooled waits for it.
 export const setSlot = (command: SlotSet) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
@@ -229,25 +246,22 @@ export const setSlot = (command: SlotSet) =>
 		const page = yield* openDevicePage
 		yield* keepCameraStopped(page)
 
-		const { screenshot, lines } = yield* readWindow(page.window)
-		const name = findSlotLabel(lines, command.slot)
+		const slot = findSlotButton(yield* readElements(pid, main.window_id), command.slot)
 
-		if (Option.isNone(name))
+		if (Option.isNone(slot))
 			return yield* controlMissing(`Studio's Device tab shows no slot named ${command.slot}`)
 
-		const at = (points: number) => belowName(name.value, screenshot, main.bounds.width, points)
-		const body = at(slotBodyBelowName)
-		const pencil = at(pencilBelowName)
-
-		yield* driver.clickAt(pid, main.window_id, body.x, body.y)
+		yield* driver.pressElement(pid, main.window_id, slot.value.index)
 		yield* settle
-		yield* driver.clickAt(pid, main.window_id, pencil.x, pencil.y)
+
+		if (Option.isNone(yield* findWindow(pid, settingTitle)))
+			yield* clickPencil(pid, main, command.slot, slot.value.title)
 
 		const setting = yield* waitForWindow(pid, settingTitle)
 
 		if (Option.isNone(setting))
 			return yield* controlMissing(
-				`Clicking ${command.slot}'s pencil on the Device tab did not open ${settingTitle}`,
+				`Neither ${command.slot}'s button nor its pencil on the Device tab opened ${settingTitle}`,
 			)
 
 		const alias = aliasOf(command.preset)

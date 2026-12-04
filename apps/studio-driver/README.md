@@ -74,19 +74,19 @@ Every failed command answers `{ state: "failed", error: { kind, message, retry, 
 - `fix` says what the owner or an agent should do first.
 - `detail` holds named facts as text: a dialog's words, the asked and ticked presets, cua-driver's output, and the paths of the evidence saved below.
 
-| kind                | retry     | When                                                                                                                                                             |
-| ------------------- | --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `StudioMissing`     | after-fix | Studio is not running or shows no main window.                                                                                                                   |
-| `Busy`              | safe      | Another command holds Studio.                                                                                                                                    |
-| `DialogOpen`        | after-fix | Studio shows a dialog the driver did not open or cannot answer. `detail.dialog` has its text.                                                                    |
-| `ControlMissing`    | never     | A control the driver finds by its label is gone after a Studio update. The code needs a fix, and spooled sends the self-check's phone alert.                     |
-| `SelectionMismatch` | after-fix | Batch Preset Management ticked other presets than the command named. Nothing was deleted.                                                                        |
-| `NotConfirmed`      | safe      | The driver pressed what it should, but Studio never showed the result in time. spooled reports it as `never` for print-send until it has read the printer again. |
-| `PrinterRefused`    | after-fix | Studio or the printer said no: a busy printer, a grey Send, a pre-print warning.                                                                                 |
-| `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                                                                                         |
-| `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                                                                                                      |
-| `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.                                                                              |
-| `PermissionMissing` | after-fix | macOS refused CuaDriver or `bun` a privacy permission. `fix` names the app and the System Settings pane; "Permissions under launchd" has the clicks.             |
+| kind                | retry     | When                                                                                                                                                                       |
+| ------------------- | --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `StudioMissing`     | after-fix | Studio is not running or shows no main window.                                                                                                                             |
+| `Busy`              | safe      | Another command holds Studio.                                                                                                                                              |
+| `DialogOpen`        | after-fix | Studio shows a dialog the driver did not open or cannot answer. `detail.dialog` has its text.                                                                              |
+| `ControlMissing`    | never     | A control the driver looks for is not where it expects. Studio may have changed, or the driver's finder is wrong. The fix asks for the evidence folder and the self-check. |
+| `SelectionMismatch` | after-fix | Batch Preset Management ticked other presets than the command named. Nothing was deleted.                                                                                  |
+| `NotConfirmed`      | safe      | The driver pressed what it should, but Studio never showed the result in time. spooled reports it as `never` for print-send until it has read the printer again.           |
+| `PrinterRefused`    | after-fix | Studio or the printer said no: a busy printer, a grey Send, a pre-print warning.                                                                                           |
+| `BadRequest`        | after-fix | The command cannot work as asked, such as a preset Studio does not hold.                                                                                                   |
+| `FileUnavailable`   | safe      | The file the command names could not be downloaded or read.                                                                                                                |
+| `DriverCrashed`     | never     | cua-driver failed or the driver hit a bug. `detail` holds the output or the defect.                                                                                        |
+| `PermissionMissing` | after-fix | macOS refused CuaDriver or `bun` a privacy permission. `fix` names the app and the System Settings pane; "Permissions under launchd" has the clicks.                       |
 
 spooled adds two kinds of its own: `DriverUnreachable` (safe) when it cannot reach the driver, and `SlotsDiffer` when Studio's slots for a print differ from spooled's. An answer spooled cannot decode becomes `DriverCrashed` with the raw body in `detail`.
 
@@ -120,10 +120,10 @@ On 2026-12-03, during the first real delete test, the manager opened with `GENES
 `{ kind: "slot-set", slot: "A1".."A4" | "Ext", preset }` sets an AMS slot's filament on the Device tab, the way the owner does by hand. The steps come from Studio's source (`AMSItem.cpp`, `AMSMaterialsSetting.cpp`, `FilamentSelectDialog.cpp`).
 
 1. **Check the preset.** It must be a user preset Studio holds, or the command fails as BadRequest. Studio lists a user preset in the slot dialog only when it inherits nothing, names the X2D in `compatible_printers` and has a `filament_id`, which spooled's presets do.
-2. **Find the slot.** The slot's name ("A2") is drawn above the slot, and the driver reads it from the Device page's screenshot. The name is AMSrefresh, whose click re-reads the spool's RFID, so the driver never clicks it.
-3. **Open AMS Materials Setting.** The slot and its pencil are drawn, with no accessibility element. The driver clicks the slot's body 48 points below the name's centre to select it, then the pencil strip 78 points below. Load and Unload sit at least 59 points below that strip.
-4. **Choose the filament.** If AMS Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
-5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when AMS Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
+2. **Find the slot.** The driver finds the slot's button in the accessibility tree the way load and unload do: `AXButton "A2 PETG"` for a filled slot, the second `AXButton "A1"` for an empty one. The first button with the slot's name re-reads the spool's RFID, so the driver never presses it. Vision does not read the name, which Studio draws inside a round icon.
+3. **Open Materials Setting.** The driver presses the slot's button. On the real Device tab on 2026-12-04 that press alone opened Materials Setting. When no dialog opens, the driver clicks the pencil instead: it has no accessibility element, so the driver asks System Events for the button's frame and clicks 58 points below its top, centred, where the real Device tab draws the pencil under the material. That walk takes about 5 seconds. An empty slot draws no pencil and fails as ControlMissing.
+4. **Choose the filament.** If Materials Setting does not already show the preset's alias (its name without `@BBL X2D 0.4 nozzle`), the driver clicks the field beside "Filament". Select Filament opens on Filament Manager, whose search covers spools only. So the driver opens System presets, clicks the preset's brand (`filament_vendor`, or Other), and clicks the row with the alias. Vision misreads Japanese, and two Elegoo PETG aliases differ only in Japanese. So every row with the alias's Latin words is a candidate, top first, and after each Confirm the driver reads the field's exact text from the accessibility tree. A wrong row is replaced by the next. Nothing reaches the printer until step 5.
+5. **Confirm.** The driver presses Confirm, and Save Only if Studio asks "Add to Filament Library?". `sent` when Materials Setting closes. A tip that setting slots while printing is not supported fails as PrinterRefused. A dialog that stays open fails as DialogOpen with its text. On any failure the driver closes the dialogs it opened.
 
 Only the printer's report proves the slot changed. spooled waits up to 20 seconds for the slot's report to show `tray_info_idx` equal to the preset's `filament_id`, and the material and temperature range spooled holds. [Slot write-back](../../docs/specs/spools/slot-write-back.md) lists how a write fails.
 
@@ -151,7 +151,7 @@ Studio 02.09 draws its Device tab's controls as a web page. WebKit lists that pa
 
 `load` and `unload` are `found` when the Device page lists the Load and Unload buttons, greyed out or not. `speed` is `found` when the Device page lists a button labelled with a percent, or its screenshot shows a percent beside Lamp. `temperatures` is `found` when it lists all four temperature fields, or its screenshot shows all four heater rows. The self-check presses none of them.
 
-`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's screenshot shows the name A1 or Ext. A Studio with no printer connected shows no slots.
+`presets` is `found` when System Events finds File > Import > Import Configs... and File > Batch Preset Management without opening the menus. `slots` is `found` when the Device page's tree lists the button of slot A1 or Ext. A Studio with no printer connected shows no slots.
 
 `print` is `found` when Studio's program is at `STUDIO_APP_PATH`, because the driver hands files to Studio through it. The print button and the Send print job dialog live on Studio's Prepare and Preview tabs, and the self-check stays on the Device tab, so a renamed print button or dialog shows up only as a failed print-prepare with its reason.
 
@@ -192,7 +192,7 @@ cua-driver 0.1.5 takes a click in the full-resolution pixels of the window's scr
 
 ## Not yet verified on the real printer
 
-- **slot-set is UNVERIFIED.** On 2026-12-03 Studio had lost its cloud connection and showed "No printer", so the Device tab had no AMS. The click offsets, the Select Filament layout and the field's text in the tree come from Studio's source. The first real run sets A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle" with the owner watching.
+- **slot-set ran once on the real Studio.** On 2026-12-04 it set A2 to "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle", which A2 already held: pressing A2's button opened Materials Setting, the field already showed the alias, and Confirm closed it. Still UNVERIFIED: the pencil click, which that run never needed; choosing a different preset in Select Filament; and an empty slot.
 - **slot-load and slot-unload are UNVERIFIED.** Only the idle Device page with no slot selected has been seen, on 2026-12-04. Whether pressing a slot's accessibility button selects it and enables Load, whether a press of Load or Unload goes through as an accessibility press, and which Ext the page shows are untested. The first real test unloads and loads one AMS slot with the owner at the printer.
 - presets-import and presets-delete ran end to end on the real Studio on 2026-12-03: a throwaway preset was imported and deleted, and the seven real presets were untouched.
 
