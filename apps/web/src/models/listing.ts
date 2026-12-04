@@ -52,6 +52,7 @@ export class Listing extends Data.Class<{
 	readonly sizes: ReadonlyArray<ListingSize>
 	readonly findings: ReadonlyArray<ListingFinding>
 	readonly outOfDateFields: ReadonlyArray<ListingTextField>
+	readonly updatedAt: Date
 }> {
 	static fromApi(dto: ListingDetail): Listing {
 		return new Listing({
@@ -82,6 +83,7 @@ export class Listing extends Data.Class<{
 			sizes: dto.sizes,
 			findings: dto.findings,
 			outOfDateFields: dto.outOfDateFields,
+			updatedAt: new Date(dto.updatedAt),
 		})
 	}
 

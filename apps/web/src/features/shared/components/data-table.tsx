@@ -30,6 +30,10 @@ interface DataTableProps<Row> {
 	sort: TableSort | undefined
 	empty: ReactNode
 	className?: string
+	// How one row reads at phone width, where a list stands in for the table. Without it the table shows at every width.
+	item?: (row: Row) => ReactNode
+	// With no detail panel beside the table, a click opens the row at once; the arrow keys still only move the highlight.
+	openOnClick?: boolean
 	onSelect: (id: string) => void
 	onOpen: (id: string) => void
 	onSortChange: (sort: TableSort) => void
@@ -93,13 +97,33 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
 		if (next !== undefined && next !== props.selectedId) props.onSelect(next)
 	}
 
+	const item = props.item
+
 	const choose = (id: string) => {
+		if (props.openOnClick) {
+			props.onOpen(id)
+
+			return
+		}
+
 		props.onSelect(id)
 		tableRef.current?.focus({ preventScroll: true })
 	}
 
 	return (
 		<div className={cn("@container/table min-w-0", props.className)}>
+			{item && (
+				<ul aria-label={props.label} className="flex flex-col md:hidden">
+					{rows.length === 0 && (
+						<li className="py-6 text-sm text-muted-foreground">{props.empty}</li>
+					)}
+					{rows.map((row) => (
+						<li key={props.rowId(row)} className="border-b">
+							{item(row)}
+						</li>
+					))}
+				</ul>
+			)}
 			<table
 				ref={tableRef}
 				// biome-ignore lint/a11y/noNoninteractiveElementToInteractiveRole: ARIA in HTML allows a grid role on a table, and the grid role is what lets the rows carry aria-selected.
@@ -107,7 +131,10 @@ export function DataTable<Row>(props: DataTableProps<Row>) {
 				aria-label={props.label}
 				aria-activedescendant={selectedShown ? rowDomId(props.selectedId ?? "") : undefined}
 				tabIndex={0}
-				className="w-full table-fixed border-separate border-spacing-0 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+				className={cn(
+					"w-full table-fixed border-separate border-spacing-0 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+					props.item && "hidden md:table",
+				)}
 				onKeyDown={handleKeyDown}
 			>
 				<thead className="sticky top-[2.8125rem] z-10 bg-background xl:top-0">
