@@ -8,7 +8,7 @@ export function LateEntries() {
 	const late = entries.filter((entry) => entry.late)
 
 	return (
-		<Panel title="Late" aside={late.length > 0 ? `${late.length} behind` : undefined}>
+		<Panel title="Late" as="h3" aside={late.length > 0 ? `${late.length} behind` : undefined}>
 			{late.length === 0 ? (
 				<p className="text-sm text-muted-foreground">Everything finishes on its due day.</p>
 			) : (

@@ -1,34 +1,16 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
-import { Link } from "@tanstack/react-router"
+import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
 import { Panel } from "@/features/shared/components/panel"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatClock, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
-import type { PrinterState, PrinterStatus } from "@/models/printer-status"
+import type { PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { PlateClearanceLine } from "./plate-clearance-line"
 import { PrinterCamera } from "./printer-camera"
 import { PrinterControls } from "./printer-controls"
 import { PrinterFaults } from "./printer-faults"
 import { PrintingWarning } from "./printing-warning"
-
-const stateLabel: Record<PrinterState, string> = {
-	offline: "Offline",
-	idle: "Idle",
-	printing: "Printing",
-	paused: "Paused",
-	finished: "Finished",
-	failed: "Failed",
-}
-
-const stateTone: Record<PrinterState, string> = {
-	offline: "text-muted-foreground",
-	idle: "text-foreground",
-	printing: "text-live",
-	paused: "text-foreground",
-	finished: "text-live",
-	failed: "text-late",
-}
 
 interface ReadingProps {
 	label: string
@@ -51,19 +33,15 @@ interface PrinterBodyProps {
 function PrinterBody(props: PrinterBodyProps) {
 	const status = props.status
 	const progress = status.progressPercent
+	const stage = stageLine(status)
 
 	return (
 		<div className="flex flex-col gap-3">
 			<div className="flex items-end justify-between gap-3">
 				<div className="min-w-0">
 					<p className={cn("type-figure", stateTone[status.state])}>{stateLabel[status.state]}</p>
-					<p className="mt-1 truncate text-sm">
-						{status.plate ??
-							(status.connected ? "No plate on the bed" : "No report from the printer")}
-					</p>
-					{status.stage !== undefined && status.stage !== stateLabel[status.state] && (
-						<p className="mt-1 text-sm font-medium">{status.stage}</p>
-					)}
+					<p className="mt-1 truncate text-sm">{plateLine(status)}</p>
+					{stage !== undefined && <p className="mt-1 text-sm font-medium">{stage}</p>}
 				</div>
 				{progress !== undefined && <p className="type-figure">{progress}%</p>}
 			</div>
@@ -98,12 +76,12 @@ function PrinterBody(props: PrinterBodyProps) {
 	)
 }
 
-export function PrinterCard() {
+export function PrintingNow() {
 	const { data: status } = useSuspenseQuery(getPrinterStatusQueryOptions())
 
 	return (
 		<Panel
-			title="Printer"
+			title="Printing now"
 			aside={status.updatedAt ? `report ${formatAge(status.updatedAt)}` : "no report yet"}
 		>
 			<div className="flex flex-col gap-4 tile p-4">
@@ -114,9 +92,6 @@ export function PrinterCard() {
 				<SlotWarning lines={status.slotLines} />
 				<PrinterFaults status={status} />
 				<PrintingWarning />
-				<Link to="/printer" className="flex min-h-11 items-center text-sm font-medium underline">
-					Slots, temperatures and speed are on the Printer tab
-				</Link>
 			</div>
 		</Panel>
 	)

@@ -24,6 +24,7 @@ export function OrdersToShip() {
 	return (
 		<Panel
 			title="To ship"
+			as="h3"
 			aside={orders.length > 0 ? `${dueNow.length} today · ${orders.length} paid` : undefined}
 		>
 			{orders.length === 0 ? (

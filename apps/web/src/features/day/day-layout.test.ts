@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { exampleQueueEntry } from "@/features/queue/example-queue-entry"
-import { dayWindow, layoutBlocks, layoutPins } from "./day-layout"
+import { dayWindow, layoutBlocks, layoutPins, layoutPrinted, recentlyPrinted } from "./day-layout"
 
 const now = new Date(2026, 10, 30, 0, 30)
 
@@ -107,5 +107,41 @@ describe("layoutPins", () => {
 			{ dueOn: "2026-11-29", leftPercent: 0, overdue: true, late: true },
 			{ dueOn: "2026-11-30", leftPercent: 50, overdue: false, late: false },
 		])
+	})
+})
+
+describe("printed runs", () => {
+	const morning = new Date(2026, 11, 4, 10, 20)
+	const run = (id: string, startedAt: Date, finishedAt: Date) => ({
+		id,
+		title: id,
+		startedAt,
+		finishedAt,
+		outcome: "success" as const,
+	})
+
+	it("reaches the window back to a print that finished in the last six hours", () => {
+		const printed = [run("charm", new Date(2026, 11, 4, 7, 10), new Date(2026, 11, 4, 9, 0))]
+		const window = dayWindow(morning, [], printed)
+		const [block] = layoutPrinted(printed, window)
+
+		expect(window.start).toEqual(new Date(2026, 11, 4, 7, 0))
+		expect(block?.leftPercent).toBeCloseTo((10 / (51 * 60)) * 100)
+		expect(block?.widthPercent).toBeCloseTo((110 / (51 * 60)) * 100)
+	})
+
+	it("reaches back no further than six hours for a long print", () => {
+		const printed = [run("tray", new Date(2026, 11, 3, 18, 0), new Date(2026, 11, 4, 8, 0))]
+		const window = dayWindow(morning, [], printed)
+
+		expect(window.start).toEqual(new Date(2026, 11, 4, 4, 0))
+		expect(layoutPrinted(printed, window)[0]?.leftPercent).toBe(0)
+	})
+
+	it("leaves out a print that finished before the last six hours", () => {
+		const printed = [run("old", new Date(2026, 11, 4, 1, 0), new Date(2026, 11, 4, 3, 0))]
+
+		expect(recentlyPrinted(printed, morning)).toEqual([])
+		expect(dayWindow(morning, [], printed).start).toEqual(new Date(2026, 11, 4, 10, 0))
 	})
 })

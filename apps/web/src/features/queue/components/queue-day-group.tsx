@@ -43,7 +43,7 @@ export function QueueDayGroup(props: QueueDayGroupProps) {
 					if (changes.length > 0) reorder.mutate({ changes })
 				}}
 			>
-				<ol className="flex flex-wrap items-start gap-3">
+				<ol className="flex flex-col gap-3">
 					{props.day.entries.map((entry, index) => (
 						<QueueCard
 							key={entry.id}

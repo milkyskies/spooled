@@ -1,15 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router"
-import { DayStrip } from "@/features/day/components/day-strip"
-import { PanelBoundary } from "@/features/shared/components/panel-boundary"
+import { createFileRoute, Navigate } from "@tanstack/react-router"
 
+// The day strip now heads the Now page. Old bookmarks and phone shortcuts to /day land there.
 export const Route = createFileRoute("/_layout/day")({
-	component: DayPage,
+	component: () => <Navigate to="/" replace />,
 })
-
-function DayPage() {
-	return (
-		<PanelBoundary>
-			<DayStrip />
-		</PanelBoundary>
-	)
-}

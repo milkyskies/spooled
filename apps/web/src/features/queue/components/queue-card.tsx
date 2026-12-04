@@ -53,7 +53,7 @@ export function QueueCard(props: QueueCardProps) {
 		<li
 			ref={sortable.ref}
 			className={cn(
-				"relative flex w-full flex-col tile sm:w-60",
+				"relative flex w-full flex-col tile",
 				entry.late && "border-l-4 border-late",
 				sortable.isDragging && "ring-2 ring-ring",
 			)}

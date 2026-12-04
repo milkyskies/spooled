@@ -19,6 +19,7 @@ export function QueueBoard() {
 	return (
 		<Panel
 			title="Queue"
+			as="h3"
 			aside={
 				clearsAt
 					? `${entries.length} plates · ${formatMinutes(totalMinutes)} · clear ${formatClock(clearsAt)}${estimate}`
@@ -28,7 +29,7 @@ export function QueueBoard() {
 			{days.length === 0 ? (
 				<p className="text-sm text-muted-foreground">The rail is empty.</p>
 			) : (
-				<div className="flex flex-col gap-6 sm:flex-row sm:flex-wrap sm:gap-x-4">
+				<div className="flex flex-col gap-6">
 					{days.map((day, index) => (
 						<QueueDayGroup
 							key={day.dueOn ?? "no-date"}

@@ -1,9 +1,10 @@
-import { CameraOff, Maximize, Minimize, Radio, Square } from "lucide-react"
+import { Camera, CameraOff, Maximize, Minimize, Radio, Square } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { useNow } from "@/features/day/use-now"
+import { useSharedCamera } from "@/features/now/camera-context"
 import { cameraProblemText, offersRetry } from "@/features/now/camera-wording"
 import { openFullscreen } from "@/features/now/fullscreen"
-import { type CameraMode, useCamera, usePictureUrl } from "@/features/now/use-camera"
+import { type CameraMode, usePictureUrl } from "@/features/now/use-camera"
 import { Button } from "@/features/shared/ui/button"
 import { formatAge } from "@/lib/format"
 import { cn } from "@/lib/utils"
@@ -13,6 +14,7 @@ interface PictureProps {
 	picture: CameraPicture
 	mode: CameraMode
 	connected: boolean
+	onWatch: () => void
 }
 
 function Picture(props: PictureProps) {
@@ -55,9 +57,9 @@ function Picture(props: PictureProps) {
 				<button
 					type="button"
 					className="block size-full"
-					disabled={!isLive || isFullscreen}
-					onClick={enterFullscreen}
-					aria-label="Show the live picture full screen"
+					disabled={isFullscreen || (!isLive && !props.connected)}
+					onClick={isLive ? enterFullscreen : props.onWatch}
+					aria-label={isLive ? "Show the live picture full screen" : "Watch the camera live"}
 				>
 					<img
 						src={url}
@@ -89,18 +91,38 @@ function Picture(props: PictureProps) {
 
 interface PrinterCameraProps {
 	connected: boolean
+	// A thumbnail for the rail: a tap opens the live view, and the Watch live and Stop buttons stay on the Now page.
+	thumbnail?: boolean
 }
 
 export function PrinterCamera(props: PrinterCameraProps) {
-	const camera = useCamera()
+	const camera = useSharedCamera()
 	const mode = camera.mode
+	const showButtons = props.connected && props.thumbnail !== true
 
 	if (mode.kind === "closed" && !props.connected) return null
 
 	return (
 		<div className="flex flex-col gap-2">
-			{camera.picture && (
-				<Picture picture={camera.picture} mode={mode} connected={props.connected} />
+			{camera.picture ? (
+				<Picture
+					picture={camera.picture}
+					mode={mode}
+					connected={props.connected}
+					onWatch={camera.watchLive}
+				/>
+			) : (
+				props.thumbnail === true &&
+				props.connected && (
+					<button
+						type="button"
+						onClick={camera.watchLive}
+						className="flex aspect-video w-full items-center justify-center gap-2 rounded-md bg-muted text-sm text-muted-foreground hover:text-foreground"
+					>
+						<Camera aria-hidden className="size-4" />
+						Watch live
+					</button>
+				)
 			)}
 			{mode.kind === "problem" && (
 				<div className="flex items-start gap-2 rounded-md bg-late/15 px-3 py-2 text-sm">
@@ -113,7 +135,7 @@ export function PrinterCamera(props: PrinterCameraProps) {
 					)}
 				</div>
 			)}
-			{props.connected && (
+			{showButtons && (
 				<div className="flex gap-2">
 					{mode.kind === "live" ? (
 						<Button variant="outline" onClick={camera.stop}>

@@ -9,6 +9,7 @@ import {
 	feedQuestion,
 	pendingFeed,
 } from "@/features/printer/slot-feed-wording"
+import type { TileView } from "@/features/printer/use-tile-views"
 import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
 import { useStudio } from "@/features/shared/use-studio"
@@ -25,7 +26,6 @@ import { useSendPrinterCommand } from "@/services/api/printer/use-send-printer-c
 import { getPrinterSlotsQueryOptions } from "@/services/api/printer-slot/get-printer-slots-query-options"
 import { useLoadSpool } from "@/services/api/printer-slot/use-load-spool"
 import { getSpoolsQueryOptions } from "@/services/api/spool/get-spools-query-options"
-import type { TileView } from "./ams-panel"
 import { SlotPanel } from "./slot-panel"
 import { SlotFailure, StateLine } from "./slot-state-view"
 

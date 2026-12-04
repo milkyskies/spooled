@@ -89,7 +89,7 @@ export function PrinterControls(props: PrinterControlsProps) {
 							: ` at ${props.status.progressPercent}%`}
 						? This cannot be undone.
 					</p>
-					<div className="flex gap-2">
+					<div className="flex flex-wrap gap-2">
 						<Button onClick={() => setAsking(undefined)}>Keep printing</Button>
 						<Button variant="destructive" onClick={() => go({ kind: "stop" })}>
 							Stop and cancel this print

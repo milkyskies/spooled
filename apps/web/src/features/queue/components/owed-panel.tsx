@@ -23,7 +23,7 @@ export function OwedPanel() {
 	const nextDue = owed.runs.find((run) => run.dueOn !== undefined)?.dueOn
 
 	return (
-		<Panel title="Owed" aside={owedHeadline(owed.runs, owed.unplanned)}>
+		<Panel title="Owed" as="h3" aside={owedHeadline(owed.runs, owed.unplanned)}>
 			{counts.length > 0 && (
 				<ul className="flex flex-col divide-y text-sm">
 					{counts.map((count) => (
