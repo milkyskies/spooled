@@ -1,101 +1,102 @@
 # Skip an object
 
-A plate often holds several copies of one part. When one copy comes loose or warps, the rest of the plate can still finish, and a skip tells the printer to stop printing that one copy and carry on with the others. The printer's own screen has this, and so does Bambu Studio.
+A plate often holds several copies of one part. When one copy comes loose or warps, the rest of the plate can still finish, and a skip tells the printer to stop printing that one copy and carry on with the others. The printer's own screen has this, and so does Bambu Studio's Device tab.
 
-An example from the shop. The hook coupon plate prints four hooks. At layer 60 the owner sees on the camera that the front left hook has come off the plate. The owner opens Skip on the Now screen, taps the hook at the front left on a small drawing of the plate, confirms, and the printer stops printing that hook. Three hooks finish. Without the skip, the printer would go on laying plastic over a loose part and might tangle the head.
+An example from the shop. The hook coupon plate prints four hooks. At layer 60 the owner sees on the camera that the front left hook has come off the plate. The owner taps Skip objects on the Now screen, ticks "hook.stl 1 of 4" under the plate's top view, and confirms once. The Studio driver ticks the same hook in Studio's Skip Objects dialog and presses Skip. A minute later the printer's report lists the hook as skipped, and three hooks finish. Without the skip, the printer would go on laying plastic over a loose part and might tangle the head.
 
-spooled sends no command today and cannot name the objects of a plate. It does read the sliced file's list of filaments over FTPS from the printer's external storage, and it never reads the object list. Every command here goes through [sending commands to the printer](printer-commands.md).
+Every skip goes through Bambu Studio by way of the Studio driver, like pause, resume and stop ([commands through Bambu Studio](through-studio.md)). spooled never sends a command to the printer itself.
 
-**Status.** proposed, not built · **Owns.** how the owner picks objects to skip, what the printer is told, and how a skipped object reaches the record · **Needs.** the printer connection, Developer Mode, and the sliced file of the running print · **Size.** medium
+**Status.** built (as built below); the driver's Studio element names are taken from Studio's source and not yet seen on a real print · **Owns.** how the owner picks objects to skip, what the driver is told, and how a skip is judged · **Needs.** the printer connection, the Studio driver on the owner's Mac, and spooled's stored copy of the printing plate's sliced file · **Size.** medium
 
 ## Decision
 
-Proposal: a Skip button on the printer card while a print runs or is paused, opening a sheet with a drawing of the plate and a list of its objects. The owner taps one or more objects and confirms. The sheet needs the sliced file of the running print, because only that file says which objects exist, what they are called and where they stand. Without the file the button says "The object list is not available for this print" and nothing is sent.
+The owner decided to send commands through Bambu Studio. A skip follows the same route as pause, resume and stop: the phone asks spooled, spooled asks the Studio driver, and the driver presses Studio's own controls. The printer's next status reports decide whether the skip worked.
 
-Proposal: the file comes from spooled's own copy, never from a guess. A print started from [starting a print](start-print.md) has its file. A print sent from Studio goes to the printer's internal memory, which spooled cannot read, so its objects are unknown unless the owner gives spooled the file ([stored sliced file](../records/stored-sliced-file.md)). On our X2D the printer showed no external storage on 2026-12-01, which is why a Studio print is the usual case today.
+The object list comes from spooled's own stored copy of the plate's sliced file, the copy the plate had when the print started ([stored sliced file](../records/stored-sliced-file.md)). The printer's `slice_info.config` lists each object of a plate with its `identify_id` and name. The printer's skip and its report of skipped objects both use that id. Without the stored copy the sheet says "The object list is not available for this print" and nothing is sent.
+
+## The Studio route
+
+Studio's Device tab shows a Parts Skip button beside Pause and Stop while a print runs. The button has no label, only that tooltip. Studio shows it only for a printer that can skip objects, and enables it once the print is past its preparation.
+
+1. The driver presses Parts Skip. Studio opens a dialog titled Skip Objects. The dialog shows "Loading ..." while it downloads the plate's picture and object list from the printer.
+2. The loaded dialog lists every object of the plate in `identify_id` order: a tick box, then the object's name. Objects the printer already skipped are ticked and greyed. Under the list, a count reads "N /M Selected", and a Skip button sits below.
+3. spooled sends the driver every object of the plate with the ids to skip. The driver checks that Studio lists the same names in the same order. Copies of one part share a name, so the place in the list is what tells them apart.
+4. The driver ticks the rows at the asked places, checks that the count equals the number asked, and presses Skip.
+5. Studio asks "Skipping N objects. This action cannot be undone. Continue?" with one button, Continue. The driver presses Continue only for that exact text.
+6. When every object left would be ticked, Studio asks "Skipping all objects. The printing job will be stopped" instead, and sends a stop. The driver never answers that question: it closes both windows with Escape and the skip fails.
+
+The element names above come from Studio's source (`StatusPanel.cpp` and `PartSkipDialog.cpp` on GitHub). No print with several objects ran while the driver was built, so none of them has been seen in Studio's accessibility tree. The fake Studio in the driver's tests copies them.
 
 ## Behaviour
 
-1. The owner taps Skip. spooled finds the running print's file by the printer's own job number and plate number, never by the plate's name alone. Bambuddy found that matching by name offered the objects of an older print of the same name, and that an all-plates file lists every plate's objects, so the sheet shows only the running plate's.
-2. The sheet shows a drawing of the plate with one numbered mark per object, from the positions in the file, and below it a list: "1 Hook, front left" and so on. Copies of one part get a number and a position word, because their names are identical. Already skipped objects are crossed out.
-3. The owner taps one or more marks. Selecting an object highlights it in both the drawing and the list.
-4. Confirm reads "Skip hook 2 (front left)? The printer will not print it. This cannot be undone." With several objects it names each one.
-5. spooled sends the skip and waits up to 60 seconds for the printer's skipped list to show the object. Sixty seconds is Bambuddy's wait. The mark stays "skipping" until the list agrees, then turns crossed out.
-6. If the printer's list does not show the object after the wait, the mark returns to normal and the card says "The printer did not skip this object". Bambuddy takes the same step back, because it once showed objects as skipped on its own word while the printer printed them.
-
-Skipping is allowed from the second layer on. Bambuddy's sheet requires a layer above the first. Why is not checked.
-
-When the owner selects every remaining object, the sheet says "This stops the print" and sends nothing. The Stop button's own confirmation ([pause, resume and stop](pause-resume-stop.md)) takes over, which keeps the grams and the cancelled record in one place.
-
-## What the record learns
-
-A skipped object changes what the run produced. The finished print's record gets the list of skipped objects and a note "1 of 4 skipped". The run still counts as a success, and it needs review, because the plate's recorded outputs assume every copy came out. At the end, the owner is asked how many items came out, with the answer pre-filled as the total minus the skipped objects ([outcome question](../records/outcome-question.md)). Which product item each object stands for is not in the file, so for a plate of mixed parts the owner answers by hand. The queue entry's demand drops by the items made, so the order still owes the missing ones and [the plan](../records/orders-owed-prints.md) adds a run for them.
-
-The grams of a skipped object are not subtracted today. [Grams by layer](../records/grams-by-layer.md) owns that question, because the printer stops printing the object from the moment of the skip, and the plate's grams are then too high.
+1. **Which button.** While a print runs or is paused, the printer card shows Skip objects beside Pause, Resume and Stop.
+2. **The sheet.** Skip objects opens a sheet with the plate's top view from the sliced file, when the file has one, and a list of the plate's objects. Copies of one part read "hook.stl 1 of 4", "hook.stl 2 of 4" and so on. Objects the printer reports skipped are crossed out and cannot be ticked. A plate of one object says "Stop the print instead".
+3. **One question.** The owner ticks objects and taps Skip. The sheet asks once: "Skip hook.stl 1 of 4? The printer will not print it. This cannot be undone." Keep printing them sits first.
+4. **Pending.** The card shows "Skipping…" and every control is disabled until the skip settles.
+5. **Confirmed.** The skip ends when a printer report lists every asked object as skipped.
+6. **Timed out.** No such report within 2 minutes ends the skip with "Studio didn't get the command through" and a Retry button. The wait is longer than a pause's 20 seconds because Studio first downloads the plate's files from the printer.
+7. **Every object left.** When the ticked objects are every one still printing, the sheet says "This stops the print: no object would be left. Use Stop instead" and sends nothing. spooled refuses the same skip from an assistant.
+8. **Assistants.** GetPlateObjects lists the plate's objects with their ids and skipped marks. SkipObjects takes `objectIds` and returns the same command record as pause and stop. The tool's description says to skip only when the owner asked and named the objects.
 
 ## Edge cases
 
 | Situation | What happens |
 |---|---|
-| The print came from Studio and the file is not known | The button says the list is not available. Nothing is sent |
-| The file is known but the print is a multi-plate file | Only the running plate's objects are shown |
-| Two plates of different designs share a name | spooled uses the printer's job number to pick the file. Without a match, the list is not available |
-| Two phones skip different objects at once | The skips are sent one after the other, each after the previous settles, so the printer's list stays in order |
-| Two phones skip the same object | The second joins the first wait |
-| An assistant asks to skip | Refused ([sending commands](printer-commands.md)). The assistant can read the printer's skipped list |
-| The print pauses (filament, error) and then the owner skips | Allowed, because Bambuddy allows it while paused. Whether the X2D takes it while paused is not checked on our X2D |
-| The printer's skipped list shows an object the owner never skipped | It is shown as skipped. Someone used the printer's screen or Studio. The log says "state changed at the printer" |
-| The connection drops after the send | "Not known". After the reconnect, the printer's own list says which objects are skipped, and the marks follow it |
-| spooled restarts during a print | Skipped marks come from the printer's list, which the printer keeps. Nothing is stored by spooled |
-| A skip is confirmed on an object that is already done | The printer ignores it. "No effect seen" appears after the wait |
-| The print ends before the wait is over | The wait stops. The record still keeps the skipped list that was seen |
-| An object has support printed by the right nozzle | Whether the printer also skips that support is not checked on our X2D |
-| Only one object is on the plate | The button is hidden. Stop is the right control |
+| The print was sent from Studio by hand and spooled holds no copy of its file | The sheet says the list is not available. Nothing is sent |
+| The plate was sliced again during the print | The copy from before the print started is used, so the list matches what prints |
+| A multi-plate file | Only the printing plate's objects are listed, by the plate number the printer reports. Without a number, plate 1 is used, as Studio does |
+| Two designs have a plate of the printing plate's name | The list is not available |
+| Studio lists other names than spooled's copy | The driver closes the dialog and the skip fails with SelectionMismatch. Nothing is skipped |
+| A tick box does not take | The count disagrees, the driver closes the dialog, and the skip fails. Nothing is skipped |
+| The object was already skipped at the printer or in Studio | The printer's report lists it, and the sheet shows it crossed out |
+| The owner asks to skip only objects already skipped | Refused with "The printer has already skipped those objects" |
+| Studio cannot download the plate's files from the printer | Studio shows "Load skipping objects information failed". The driver closes the dialog and the skip fails with the dialog's words |
+| The plate was sliced without object labels | The list is not available, because the printer cannot skip its objects |
+| The printer does not offer skipping, or the print is still preparing | Studio hides or greys Parts Skip, and the skip fails with the driver's reason |
+| Another command is pending | Refused with "Another command is still waiting for the printer" |
+| The server restarts during a skip | The pending skip is forgotten. The printer's own skipped list still shows what happened |
 
 ## Errors
 
 | Failure | What the owner is told | What is kept |
 |---|---|---|
-| The file cannot be read | "The plate's file is damaged or missing" | A log row |
-| An object number is not in the file | The sheet never sends numbers it did not list | Nothing |
-| The printer refuses | The printer's reason, and the mark returns to normal | A log row |
-| Developer Mode off | "Developer Mode is off on the printer" | A log row |
-| No effect seen | "The printer did not skip this object" | A log row |
+| No stored copy, or the copy cannot be read | "The object list is not available for this print" and why | Nothing |
+| An id that is not on the plate, or every object left | The reason, and nothing is sent | Nothing |
+| Studio is missing, busy, or shows another dialog | The driver's reason | The failed command, with Retry when retry is safe |
+| Studio lists other objects or does not tick them | "Studio lists other objects than spooled's copy of the plate" or "Studio did not tick exactly the objects to skip" | The failed command and the driver's evidence |
+| Parts Skip is missing or greyed | The driver's reason | The failed command |
+| No report shows the skip in 2 minutes | "Studio didn't get the command through" | The failed command, with Retry |
 
 ## Alternatives
 
-- **Pick from a list of names only.** Works for plates of different parts, and fails for four identical hooks.
-- **Pick from a photo of the plate.** A camera picture shows the real plate, but needs LAN live view ([camera](../eyes/camera.md)), and the printer's numbering is only in the file.
-- **Read the file from the printer.** Works only for external storage. Our X2D showed none on 2026-12-01.
-- **Skip by layer count.** The printer's command takes object numbers, so this is not possible.
+- **Developer Mode.** The printer would take a skip straight from spooled, but Developer Mode needs LAN Only Mode, which cuts off Bambu Handy and the cloud. The owner chose Studio instead.
+- **Let the driver read the object list from Studio.** Studio's rows name objects but not their ids, so four identical hooks could not be told apart without spooled's copy of the file.
+- **Pick from a photo of the plate.** A camera picture shows the real plate, but the printer's numbering is only in the file.
 
 ## Consequences
 
-- The sliced file becomes something spooled must hold for each print, or the feature stays empty for Studio prints.
-- A run with a skipped object no longer counts as a plain success.
-- The drawing of the plate is spooled's own and must be tested against the printer's numbering on the real plate.
+- The sliced file is something spooled must hold for each print, or the sheet stays empty for prints sent from Studio by hand.
+- A Studio update can rename Parts Skip or the dialog. The driver then fails the skip with its reason, and the card shows it.
 
 ## Not in this feature
 
 - Stopping the whole print: [pause, resume and stop](pause-resume-stop.md).
 - Spotting a loose part by camera: [failure spotting](../eyes/failure-spotting.md).
-- Choosing which plate to print and its filaments: [starting a print](start-print.md).
+- What a skipped object does to the record and stock: below under Open.
 
 ## How we know it works
 
-- A plate of four hooks, three skipped one by one, ends with one hook and a note "3 of 4 skipped".
-- A print from Studio with no file shows no list and sends nothing.
-- A skip the printer ignores returns the mark to normal after the wait.
-- A restart of spooled during a print keeps the printer's own skipped marks.
-- On the real X2D with Developer Mode on: whether the printer's numbers match the numbers in the file, whether a skip works on layer two, while paused, and for objects with supports from the right nozzle. None of this has been seen.
+- Driver tests against the fake Studio: four identical hooks, two skipped by their place in id order; no Parts Skip button; a greyed one; other names than spooled's; an object already skipped; an id not on the plate; a failed download; a dialog that never loads; a tick box that does not take; a confirmation that would stop the print; the Send print job dialog in the way.
+- API tests: the object list from the stored copy for plate 2 with its top view and the printer's skipped marks; no stored copy; nothing printing; a skip confirmed by the printer's `s_obj` list; the 2-minute timeout; an id not on the plate; every object left; objects already skipped.
+- On the real X2D with the owner watching: Parts Skip, the Skip Objects dialog, its rows and its confirmation in Studio's accessibility tree, and a skip of one copy on a plate of several. None of this has been tried.
 
 ## Open
 
-- Whether spooled stores the file of every print it sees, so a Studio print can be skipped. The owner decides, with [stored sliced file](../records/stored-sliced-file.md).
-- Whether the second layer is the right earliest moment. Not checked on our X2D.
-- How a skipped object reaches stock when objects are not identical. The owner decides.
+- How a skipped object reaches the record and stock. The owner decides. Until then a run with a skipped object is recorded like any other.
+- Whether the grams of a skipped object come off the plate's grams. [Grams by layer](../records/grams-by-layer.md) owns that question.
+- Whether the X2D takes a skip while paused, and whether it skips the support the right nozzle prints for an object. Not checked on our X2D.
 
 ## Sources
 
-- Bambuddy: backend/app/services/bambu_mqtt.py (skipping objects and checking the printer's list), backend/app/api/routes/printers.py (the object list and the skip route), frontend/src/components/SkipObjectsModal.tsx, CHANGELOG.md (issues 2522, 3327 and the skip entries)
-- spooled: apps/api/src/infrastructure/printer/slice-info.ts, apps/api/src/infrastructure/printer/print-file-paths.ts, apps/api/src/infrastructure/printer/bambu-files.ts, docs/data-model-phase-2.md (print jobs and queue entries)
+- Bambu Studio on GitHub: src/slic3r/GUI/StatusPanel.cpp (the Parts Skip button), src/slic3r/GUI/PartSkipDialog.cpp (the dialog and its confirmation), src/slic3r/GUI/DeviceManager.cpp (`skip_objects` and `s_obj`)
+- spooled: apps/studio-driver/src/application/use-case/skip-objects.ts, apps/studio-driver/src/domain/services/skip-dialog.ts, apps/api/src/application/use-case/skip-objects.ts, apps/api/src/application/use-case/get-plate-objects.ts, apps/api/src/domain/services/plate-objects.ts, apps/web/src/features/now/components/skip-objects-sheet.tsx
