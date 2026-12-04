@@ -10347,6 +10347,27 @@ export const slicedFilesGetSlicedFile = async (id: string, options?: Parameters<
 
 
 
+export const getSlicedFilesGetPlatePictureUrl = (id: string,) => {
+
+
+
+
+  return `/api/plates/${id}/picture`
+}
+
+export const slicedFilesGetPlatePicture = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getSlicedFilesGetPlatePictureUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
 export const getSlicedFilesGetPrintJobSlicedFileUrl = (id: string,) => {
 
 

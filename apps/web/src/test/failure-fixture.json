@@ -699,6 +699,18 @@
 	{
 		"status": 404,
 		"failure": {
+			"kind": "PlatePictureNotFound",
+			"message": "The plate \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no kept sliced file with a plate picture.",
+			"retry": "after-fix",
+			"fix": "Store a sliced 3MF of the plate from Bambu Studio",
+			"detail": {
+				"plateId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 404,
+		"failure": {
 			"kind": "PlateVersionPictureNotFound",
 			"message": "The plate version \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\" has no preview picture.",
 			"retry": "after-fix",
