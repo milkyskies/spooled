@@ -1,7 +1,6 @@
 import { DateTime, Effect, Option, Schedule } from "effect"
 import { type DriverFailure, notConfirmed } from "../../domain/models/driver-failure"
 import type { PrinterReading } from "../../domain/models/live-printer-status"
-import type { PrinterFault } from "../../domain/models/printer-fault"
 import {
 	PrinterCommand,
 	PrinterCommandNotAllowed,
@@ -9,6 +8,7 @@ import {
 	PrinterControlNotSetUp,
 	type PrinterOrder,
 } from "../../domain/models/printer-command"
+import type { PrinterFault } from "../../domain/models/printer-fault"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { refusalOf } from "../../domain/services/printer-command-effect"
 import { PrinterCommands } from "../../domain/services/printer-commands"
@@ -60,7 +60,9 @@ const faultFailure = (faults: ReadonlyArray<PrinterFault>): DriverFailure => {
 		message: `The printer reported a fault: ${words.join("; ")}`,
 		retry: "after-fix",
 		fix: "Clear the fault on the printer's screen, then load or unload again",
-		detail: Object.fromEntries(faults.map((fault) => [fault.code, Option.getOrElse(fault.text, () => "")])),
+		detail: Object.fromEntries(
+			faults.map((fault) => [fault.code, Option.getOrElse(fault.text, () => "")]),
+		),
 	}
 }
 

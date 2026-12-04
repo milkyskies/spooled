@@ -356,7 +356,8 @@ describe("loading and unloading a slot", () => {
 				expect(Option.flatMap(yield* latest, ({ error }) => error)).toStrictEqual(
 					Option.some({
 						kind: "PrinterRefused",
-						message: "The printer reported a fault: 0700-8001-0002-0001 Failed to feed the filament",
+						message:
+							"The printer reported a fault: 0700-8001-0002-0001 Failed to feed the filament",
 						retry: "after-fix",
 						fix: "Clear the fault on the printer's screen, then load or unload again",
 						detail: { "0700-8001-0002-0001": "Failed to feed the filament" },
@@ -371,9 +372,7 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* printing
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(
-					Effect.flip,
-				)
+				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error).toMatchObject({ reason: "A print is running" })
 				expect(yield* Ref.get(driver.sent)).toStrictEqual([])
@@ -386,9 +385,7 @@ describe("loading and unloading a slot", () => {
 			Effect.gen(function* () {
 				yield* publish(idleFeeding([feed("left-nozzle", "ams1-1")]))
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(
-					Effect.flip,
-				)
+				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error).toMatchObject({ reason: "A1 is already loaded" })
 			}),
@@ -423,9 +420,7 @@ describe("loading and unloading a slot", () => {
 				yield* sendPrinterCommand({ kind: "pause" })
 				yield* publish(nothingLoaded)
 
-				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(
-					Effect.flip,
-				)
+				const error = yield* sendPrinterCommand({ kind: "slot-load", slot: "A1" }).pipe(Effect.flip)
 
 				expect(error._tag).toBe("PrinterCommandWaiting")
 			}),
