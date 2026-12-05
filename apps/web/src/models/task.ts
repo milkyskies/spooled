@@ -12,7 +12,10 @@ export class Task extends Data.Class<{
 	readonly text: string
 	readonly who: TaskWho
 	readonly doneAt: string | undefined
+	// What an open task waits for before it can be done. It stays out of the open list until then.
+	readonly waitingFor: string | undefined
 	readonly neededBeforePlates: ReadonlyArray<NeededBeforePlate>
+	readonly createdAt: string
 }> {
 	static fromApi(dto: TaskEncoded): Task {
 		return new Task({
@@ -22,7 +25,9 @@ export class Task extends Data.Class<{
 			text: dto.text,
 			who: dto.who,
 			doneAt: dto.doneAt ?? undefined,
+			waitingFor: dto.waitingFor ?? undefined,
 			neededBeforePlates: dto.neededBeforePlates,
+			createdAt: dto.createdAt,
 		})
 	}
 }

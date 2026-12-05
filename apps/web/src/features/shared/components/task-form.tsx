@@ -4,6 +4,7 @@ import { PlatePicker } from "@/features/shared/components/plate-picker"
 import { WhoPicker } from "@/features/shared/components/who-picker"
 import { Button } from "@/features/shared/ui/button"
 import { Field, FieldError, FieldLabel } from "@/features/shared/ui/field"
+import { Input } from "@/features/shared/ui/input"
 import { NativeSelect, NativeSelectOption } from "@/features/shared/ui/native-select"
 import { Textarea } from "@/features/shared/ui/textarea"
 import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
@@ -35,6 +36,7 @@ export function TaskForm(props: TaskFormProps) {
 	const [text, setText] = useState(props.start.text)
 	const [who, setWho] = useState(props.start.who)
 	const [designSlug, setDesignSlug] = useState(props.start.designSlug)
+	const [waitingFor, setWaitingFor] = useState(props.start.waitingFor ?? "")
 	const [plateIds, setPlateIds] = useState(props.start.neededBeforePlateIds)
 
 	const choices = designs
@@ -44,8 +46,17 @@ export function TaskForm(props: TaskFormProps) {
 	const submit = () => {
 		if (!text.trim() || props.busy) return
 
-		props.onSubmit({ text: text.trim(), who, designSlug, neededBeforePlateIds: plateIds }, () => {
+		const values = {
+			text: text.trim(),
+			who,
+			designSlug,
+			waitingFor: waitingFor.trim() || undefined,
+			neededBeforePlateIds: plateIds,
+		}
+
+		props.onSubmit(values, () => {
 			setText(props.start.text)
+			setWaitingFor(props.start.waitingFor ?? "")
 			setPlateIds(props.start.neededBeforePlateIds)
 		})
 	}
@@ -99,6 +110,18 @@ export function TaskForm(props: TaskFormProps) {
 				</Field>
 			)}
 			<WhoPicker legend="Who does it" options={whoOptions} value={who} onChange={setWho} />
+			<Field>
+				<FieldLabel htmlFor={`${id}-waiting`}>Waiting for</FieldLabel>
+				<Input
+					id={`${id}-waiting`}
+					autoComplete="off"
+					placeholder="Nothing, it can be done now"
+					maxLength={longestText}
+					value={waitingFor}
+					readOnly={props.busy}
+					onChange={(event) => setWaitingFor(event.target.value)}
+				/>
+			</Field>
 			<PlatePicker designSlug={designSlug} plateIds={plateIds} onChange={setPlateIds} />
 			{props.children}
 			<div className="grid grid-cols-2 gap-2">

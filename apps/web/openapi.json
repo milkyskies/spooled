@@ -1707,10 +1707,11 @@
 							"type": "string",
 							"enum": [
 								"open",
+								"waiting",
 								"done",
 								"all"
 							],
-							"description": "open, done, or all for both. Defaults to open."
+							"description": "open for the tasks that can be done now, waiting for the open tasks that wait for something, done, or all. Defaults to open."
 						},
 						"required": false
 					}
@@ -2009,6 +2010,20 @@
 														}
 													]
 												},
+												"waitingFor": {
+													"anyOf": [
+														{
+															"type": "string",
+															"description": "What the task waits for before anyone can do it, such as The splitter arrives or The glue has set. 1 to 1000 characters."
+														},
+														{
+															"type": "null"
+														},
+														{
+															"type": "null"
+														}
+													]
+												},
 												"neededBeforePlateIds": {
 													"type": "array",
 													"items": {
@@ -2209,6 +2224,17 @@
 												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
 												"format": "uuid",
 												"description": "Move the task directly before this one of the same design, an id from ListTasks. Pass null to move it last. Omit to keep its place."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"waitingFor": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "What the task waits for before anyone can do it, such as The splitter arrives or The glue has set. 1 to 1000 characters."
 											},
 											{
 												"type": "null"
@@ -41558,6 +41584,19 @@
 							}
 						]
 					},
+					"waitingFor": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 1000
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"position": {
 						"type": "integer",
 						"minimum": -9007199254740991,
@@ -41608,6 +41647,7 @@
 					"text",
 					"who",
 					"doneAt",
+					"waitingFor",
 					"position",
 					"neededBeforePlates",
 					"createdAt",

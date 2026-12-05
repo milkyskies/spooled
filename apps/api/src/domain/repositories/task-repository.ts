@@ -5,7 +5,8 @@ import type { Task, TaskId, TaskWho } from "../models/task"
 import type { Slug } from "../models/values"
 import type { DbError } from "./db-error"
 
-export type TaskState = "open" | "done" | "all"
+// open is the tasks that can be done now. unfinished adds the waiting ones, which still hold back the plates that need them.
+export type TaskState = "open" | "waiting" | "unfinished" | "done" | "all"
 
 export type TaskFilter = {
 	readonly designSlug?: Slug
@@ -15,6 +16,7 @@ export type TaskFilter = {
 
 export type NewTask = Pick<Task, "id" | "text" | "who"> & {
 	readonly designId: Option.Option<DesignId>
+	readonly waitingFor: Option.Option<string>
 	readonly neededBeforePlateIds: ReadonlyArray<PlateId>
 }
 
@@ -23,6 +25,8 @@ export type TaskPatch = {
 	readonly text?: string
 	readonly who?: TaskWho
 	readonly designId?: Option.Option<DesignId>
+	// None clears the wait.
+	readonly waitingFor?: Option.Option<string>
 	// Replaces the whole list.
 	readonly neededBeforePlateIds?: ReadonlyArray<PlateId>
 }

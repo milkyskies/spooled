@@ -19,7 +19,7 @@ One printable design. `slug` matches the folder name `projects/<slug>/` in the s
 
 - `id`, `slug` (unique), `name`, `status`: `idea | drafting | modelled | printed | selling | retired`, `notes` (nullable).
 - On update, an omitted `notes` keeps its value and `null` clears it.
-- The next step of a design is its first open task (part K of `data-model-phase-2.md`). A design read back carries `openTaskCount` and `firstOpenTask` (`id`, `text` and `who`, or null).
+- The next step of a design is its first open task that waits for nothing (part K of `data-model-phase-2.md`). A design read back carries `openTaskCount`, which leaves waiting tasks out, and `firstOpenTask` (`id`, `text` and `who`, or null).
 - `UpdateDesign` and `PATCH /api/designs/:slug` also take `newSlug`. The rename changes the one `slug` column and nothing else, because plates, tasks, prints, listings and queue entries point at the design by `id`. The old slug is kept in `design_slug_alias` (`slug` primary key, `designId` FK design, cascade delete), and every lookup by slug finds the design through it, so a report from fab that still sends the old slug lands. A slug never means two designs: a slug another design holds or has retired answers 409 `DuplicateDesignSlug`, on create and on rename. A design can take back its own old slug, which ends that alias. The agent write log moves with the design: its rows for the old slug are rewritten to the new one. The fab folder `projects/<slug>/` must be renamed by hand to match.
 - Nothing marks a design as sold or as the owner's own. A design that sells has products.
 - CAD files, drafts and measurements stay out of spooled.

@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 
 interface DoneTasksProps {
 	count: number
+	label?: string
 	children: ReactNode
 }
 
@@ -22,7 +23,7 @@ export function DoneTasks(props: DoneTasksProps) {
 				onClick={() => setOpen(!open)}
 			>
 				<ChevronDown aria-hidden className={cn("transition-transform", open && "rotate-180")} />
-				{props.count} done
+				{props.label ?? `${props.count} done`}
 			</Button>
 			{open && props.children}
 		</div>

@@ -4753,6 +4753,7 @@ export interface TaskEncoded {
   /** Who does the task. owner is the person who owns the business: buying, measuring, photographing, printing, deciding. agent is an AI assistant: modelling, writing, recording. */
   who: TaskEncodedWho;
   doneAt: string | null;
+  waitingFor: string | null;
   /**
      * @minimum -9007199254740991
      * @maximum 9007199254740991
@@ -5182,7 +5183,7 @@ export type TasksListTasksParams = {
   designSlug?: string;
   /** Only the tasks of owner (the person) or agent (an AI assistant). Omit for both. */
   who?: TasksListTasksWho;
-  /** open, done, or all for both. Defaults to open. */
+  /** open for the tasks that can be done now, waiting for the open tasks that wait for something, done, or all. Defaults to open. */
   state?: TasksListTasksState;
 };
 
@@ -5199,6 +5200,7 @@ export type TasksListTasksState = typeof TasksListTasksState[keyof typeof TasksL
 
 export const TasksListTasksState = {
   open: 'open',
+  waiting: 'waiting',
   done: 'done',
   all: 'all',
 } as const;
@@ -5221,6 +5223,7 @@ export type TasksCreateTasksBodyTasksItem = {
   who: TasksCreateTasksBodyTasksItemWho;
   designSlug?: string | null;
   beforeTaskId?: string | null;
+  waitingFor?: string | null;
   /**
      * The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design.
      * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
@@ -5254,6 +5257,7 @@ export type TasksUpdateTaskBody = {
   who?: TasksUpdateTaskBodyWho;
   designSlug?: string | null;
   beforeTaskId?: string | null;
+  waitingFor?: string | null;
   /**
      * The plates that must not be printed while the task is open, ids from ListPlates, each once. They may belong to any design.
      * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$

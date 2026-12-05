@@ -10,6 +10,7 @@ export interface TaskValues {
 	readonly text: string
 	readonly who: TaskWho
 	readonly designSlug: string | undefined
+	readonly waitingFor: string | undefined
 	readonly neededBeforePlateIds: ReadonlyArray<string>
 }
 
@@ -23,6 +24,7 @@ export const useCreateTask = () => {
 					{
 						...values,
 						designSlug: values.designSlug ?? null,
+						waitingFor: values.waitingFor ?? null,
 						neededBeforePlateIds: [...values.neededBeforePlateIds],
 					},
 				],

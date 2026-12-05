@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest"
-import { groupByDesign, moveTarget, splitTasks, withTicks } from "@/features/shared/task-list"
+import {
+	countOpen,
+	groupByDesign,
+	moveTarget,
+	splitTasks,
+	withTicks,
+} from "@/features/shared/task-list"
 import { Task, TaskTick } from "@/models/task"
 
 const at = new Date("2026-11-30T09:00:00Z")
@@ -12,7 +18,9 @@ const task = (id: string, fields: Partial<ConstructorParameters<typeof Task>[0]>
 		text: `Task ${id}`,
 		who: "owner",
 		doneAt: undefined,
+		waitingFor: undefined,
 		neededBeforePlates: [],
+		createdAt: "2026-11-01T09:00:00Z",
 		...fields,
 	})
 
@@ -46,6 +54,21 @@ describe("splitTasks", () => {
 
 		expect(ids(listed)).toEqual(["a", "b"])
 		expect(ids(done)).toEqual(["d", "c"])
+	})
+
+	it("keeps a waiting task out of the open list and out of the open count", () => {
+		const tasks = [
+			task("a"),
+			task("b", { waitingFor: "The splitter arrives" }),
+			task("c", { waitingFor: "The glue has set", doneAt: "2026-11-30T09:00:00Z" }),
+		]
+
+		const { listed, waiting, done } = splitTasks(tasks, "owner", new Set())
+
+		expect(ids(listed)).toEqual(["a"])
+		expect(ids(waiting)).toEqual(["b"])
+		expect(ids(done)).toEqual(["c"])
+		expect(countOpen(tasks, "owner")).toBe(1)
 	})
 })
 

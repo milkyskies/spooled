@@ -26,11 +26,14 @@ export function EditTask(props: EditTaskProps) {
 
 	const linked = props.task.neededBeforePlates.map((plate) => plate.id)
 
-	const save = ({ neededBeforePlateIds, ...values }: TaskValues) => {
+	const save = ({ neededBeforePlateIds, waitingFor, ...values }: TaskValues) => {
 		// Untouched links are not sent, so a link an agent adds meanwhile is not taken away.
 		const links = samePlates(neededBeforePlateIds, linked) ? {} : { neededBeforePlateIds }
 
-		update.mutate({ id: props.task.id, values, ...links }, { onSuccess: props.onClose })
+		update.mutate(
+			{ id: props.task.id, values, waitingFor: waitingFor ?? null, ...links },
+			{ onSuccess: props.onClose },
+		)
 	}
 
 	const target = (direction: MoveDirection) =>
@@ -50,6 +53,7 @@ export function EditTask(props: EditTaskProps) {
 				text: props.task.text,
 				who: props.task.who,
 				designSlug: props.task.designSlug,
+				waitingFor: props.task.waitingFor,
 				neededBeforePlateIds: linked,
 			}}
 			submitLabel="Save"
