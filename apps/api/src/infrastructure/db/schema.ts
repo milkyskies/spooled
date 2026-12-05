@@ -66,6 +66,7 @@ import { ReportedPrintState } from "../../domain/models/print-report"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
+import { ShoppingItemState } from "../../domain/models/shopping-item"
 import { SpoolStatus } from "../../domain/models/spool"
 import { SpoolChangeKind } from "../../domain/models/spool-change"
 import { StockReason } from "../../domain/models/stock"
@@ -1165,6 +1166,49 @@ export const workshopItemTable = pgTable(
 		check(
 			"workshop_item_supply_level_check",
 			sql`(${table.kind} = 'supply') = (${table.level} is not null)`,
+		),
+	],
+)
+
+export const shoppingItemNeededNameIndex = "shopping_item_needed_name_unique"
+export const shoppingItemDesignKey = "shopping_item_design_id_fkey"
+
+export const shoppingItemTable = pgTable(
+	"shopping_item",
+	{
+		id: uuid("id").primaryKey(),
+		name: text("name").notNull(),
+		count: integer("count").notNull(),
+		reason: text("reason"),
+		where: text("where_to_buy").notNull(),
+		link: text("link"),
+		designId: uuid("design_id"),
+		addedBy: text("added_by").notNull(),
+		state: text("state").notNull(),
+		settledAt: timestamp("settled_at", { withTimezone: true, mode: "date" }),
+		expenseId: uuid("expense_id"),
+		...timestamps(),
+	},
+	(table) => [
+		uniqueIndex(shoppingItemNeededNameIndex)
+			.on(sql`lower(btrim(${table.name}))`)
+			.where(sql`${table.state} = 'needed'`),
+		index("shopping_item_state_index").on(table.state, table.settledAt),
+		foreignKey({
+			name: shoppingItemDesignKey,
+			columns: [table.designId],
+			foreignColumns: [designTable.id],
+		}).onDelete("set null"),
+		foreignKey({
+			name: "shopping_item_expense_id_fkey",
+			columns: [table.expenseId],
+			foreignColumns: [expenseTable.id],
+		}).onDelete("set null"),
+		check("shopping_item_state_check", isOneOf(table.state, ShoppingItemState.literals)),
+		check("shopping_item_count_check", sql`${table.count} > 0`),
+		check(
+			"shopping_item_settled_check",
+			sql`(${table.state} = 'needed') = (${table.settledAt} is null)`,
 		),
 	],
 )

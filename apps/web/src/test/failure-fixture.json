@@ -911,7 +911,9 @@
 			"message": "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates: SHRIMP-HOTEL-S.",
 			"retry": "after-fix",
 			"detail": {
-				"productSkus": ["SHRIMP-HOTEL-S"]
+				"productSkus": [
+					"SHRIMP-HOTEL-S"
+				]
 			}
 		}
 	},
@@ -1083,6 +1085,43 @@
 		}
 	},
 	{
+		"status": 404,
+		"failure": {
+			"kind": "ShoppingItemNotFound",
+			"message": "No shopping item has the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"fix": "Use an id from ListShoppingList",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "ShoppingItemAlreadyNeeded",
+			"message": "\"Cable ties\" is already on the shopping list as needed. Capital letters do not make a name different.",
+			"retry": "after-fix",
+			"fix": "Change the item that is already needed, or drop one of the two",
+			"detail": {
+				"name": "Cable ties"
+			}
+		}
+	},
+	{
+		"status": 409,
+		"failure": {
+			"kind": "ShoppingItemSettled",
+			"message": "\"Cable ties\" is already bought.",
+			"retry": "after-fix",
+			"fix": "Put it back on the list with UpdateShoppingItem and state needed first",
+			"detail": {
+				"name": "Cable ties",
+				"state": "bought"
+			}
+		}
+	},
+	{
 		"status": 409,
 		"failure": {
 			"kind": "TooManyPrintPhotos",
@@ -1102,7 +1141,9 @@
 			"retry": "after-fix",
 			"fix": "Send a JPEG, PNG or WebP picture",
 			"detail": {
-				"supported": ["image/png"]
+				"supported": [
+					"image/png"
+				]
 			}
 		}
 	},

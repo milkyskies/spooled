@@ -35,6 +35,8 @@ const kindsInToolNames: ReadonlyArray<readonly [word: string, kind: AgentWriteSu
 	["Task", "task"],
 	["WorkshopItem", "workshopItem"],
 	["Expense", "expense"],
+	["ShoppingItem", "shoppingItem"],
+	["MarkBought", "shoppingItem"],
 ]
 
 const refOf = (payload: object, field: string): Option.Option<string> => {

@@ -16283,6 +16283,861 @@
 				}
 			}
 		},
+		"/api/shopping": {
+			"get": {
+				"tags": [
+					"shopping"
+				],
+				"operationId": "shopping.listShoppingList",
+				"parameters": [
+					{
+						"name": "show",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"enum": [
+								"needed",
+								"recent"
+							],
+							"description": "needed lists what is still to buy, and is the default. recent lists what was bought or dropped in the last 14 days, newest first."
+						},
+						"required": false
+					},
+					{
+						"name": "where",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"description": "Only the items whose where contains this text, ignoring capitals, such as 100-yen or amazon."
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/ShoppingItemEncoded"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"shopping"
+				],
+				"operationId": "shopping.addShoppingItem",
+				"parameters": [],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ShoppingItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShoppingItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"description": "What to buy, such as cable ties or M3 heat-set inserts. Capital letters do not make it different."
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9999,
+										"description": "How many to buy. Leave it out for one."
+									},
+									"reason": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Why it is needed, in one line, such as for the shrimp hotel lids."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"where": {
+										"type": "string",
+										"description": "Where to buy it, in your own words, such as 100-yen shop, Amazon or hardware store. Use a where already on the list when it fits, so the items group together."
+									},
+									"link": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^https?:\\/\\/\\S+$",
+												"maxLength": 2000,
+												"description": "A product page, such as an Amazon listing."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"designSlug": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The design it is for, a slug from ListDesigns."
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"name",
+									"where"
+								],
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/shopping/{id}": {
+			"patch": {
+				"tags": [
+					"shopping"
+				],
+				"operationId": "shopping.updateShoppingItem",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ShoppingItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShoppingItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"name": {
+										"type": "string",
+										"description": "What to buy, such as cable ties or M3 heat-set inserts. Capital letters do not make it different."
+									},
+									"count": {
+										"type": "integer",
+										"minimum": 1,
+										"maximum": 9999,
+										"description": "How many to buy."
+									},
+									"reason": {
+										"anyOf": [
+											{
+												"type": "string",
+												"description": "Why it is needed, in one line, such as for the shrimp hotel lids."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"where": {
+										"type": "string",
+										"description": "Where to buy it, in your own words, such as 100-yen shop, Amazon or hardware store. Use a where already on the list when it fits, so the items group together."
+									},
+									"link": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^https?:\\/\\/\\S+$",
+												"maxLength": 2000,
+												"description": "A product page. Omit to keep the current link. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"designSlug": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+												"maxLength": 100,
+												"description": "The design it is for, a slug from ListDesigns. Omit to keep the current design. Pass null to clear it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"state": {
+										"type": "string",
+										"enum": [
+											"needed"
+										],
+										"description": "Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it. Use MarkBought and DropShoppingItem for the other states."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/shopping/{id}/bought": {
+			"post": {
+				"tags": [
+					"shopping"
+				],
+				"operationId": "shopping.markShoppingItemBought",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ShoppingItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShoppingItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"application/json": {
+							"schema": {
+								"type": "object",
+								"properties": {
+									"priceYen": {
+										"type": "integer",
+										"minimum": 0,
+										"maximum": 2147483647,
+										"description": "What was paid for all of them, in yen. When given, an expense is recorded as RecordExpense would, so the money pages count it. Leave it out when the price is on a receipt recorded another way."
+									},
+									"category": {
+										"type": "string",
+										"enum": [
+											"equipment",
+											"tools",
+											"parts",
+											"supplies",
+											"packaging",
+											"filament_other",
+											"shipping_supplies",
+											"fees",
+											"other"
+										],
+										"description": "The expense category, used only with priceYen. Leave it out for supplies."
+									},
+									"spentOn": {
+										"type": "string",
+										"pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+										"format": "date",
+										"description": "The day it was bought, as YYYY-MM-DD in Japan, used only with priceYen. Leave it out for today."
+									}
+								},
+								"additionalProperties": false
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/shopping/{id}/dropped": {
+			"post": {
+				"tags": [
+					"shopping"
+				],
+				"operationId": "shopping.dropShoppingItem",
+				"parameters": [
+					{
+						"name": "id",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "ShoppingItem",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ShoppingItemEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/reports/cash": {
 			"get": {
 				"tags": [
@@ -28176,7 +29031,8 @@
 								"task",
 								"filament",
 								"workshopItem",
-								"expense"
+								"expense",
+								"shoppingItem"
 							],
 							"description": "The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind."
 						},
@@ -29829,7 +30685,8 @@
 									"task",
 									"filament",
 									"workshopItem",
-									"expense"
+									"expense",
+									"shoppingItem"
 								],
 								"description": "The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind."
 							},
@@ -35497,6 +36354,133 @@
 					"inYen",
 					"outYen",
 					"netYen"
+				],
+				"additionalProperties": false
+			},
+			"ShoppingItemEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"name": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"count": {
+						"type": "integer",
+						"minimum": 1,
+						"maximum": 9999
+					},
+					"reason": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"where": {
+						"type": "string",
+						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+						"minLength": 1,
+						"maxLength": 200
+					},
+					"link": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designSlug": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+								"maxLength": 100
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"designName": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"addedBy": {
+						"type": "string",
+						"description": "The name of the API key that added it, such as moss or the owner's app."
+					},
+					"state": {
+						"type": "string",
+						"enum": [
+							"needed",
+							"bought",
+							"dropped"
+						],
+						"description": "needed is still to buy. bought has been bought. dropped will not be bought after all."
+					},
+					"settledAt": {
+						"anyOf": [
+							{
+								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"expenseId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"createdAt": {
+						"type": "string"
+					},
+					"updatedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"name",
+					"count",
+					"reason",
+					"where",
+					"link",
+					"designSlug",
+					"designName",
+					"addedBy",
+					"state",
+					"settledAt",
+					"expenseId",
+					"createdAt",
+					"updatedAt"
 				],
 				"additionalProperties": false
 			},
@@ -41217,6 +42201,9 @@
 		},
 		{
 			"name": "workshopItems"
+		},
+		{
+			"name": "shopping"
 		},
 		{
 			"name": "reports"

@@ -423,6 +423,7 @@ export const AgentWriteEncodedSubjectKind = {
   filament: 'filament',
   workshopItem: 'workshopItem',
   expense: 'expense',
+  shoppingItem: 'shoppingItem',
 } as const;
 
 export interface AgentWriteEncoded {
@@ -2712,6 +2713,52 @@ export interface CashTotalEncoded {
      * @maximum 9007199254740991
      */
   netYen: number;
+}
+
+/**
+ * needed is still to buy. bought has been bought. dropped will not be bought after all.
+ */
+export type ShoppingItemEncodedState = typeof ShoppingItemEncodedState[keyof typeof ShoppingItemEncodedState];
+
+
+export const ShoppingItemEncodedState = {
+  needed: 'needed',
+  bought: 'bought',
+  dropped: 'dropped',
+} as const;
+
+export interface ShoppingItemEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  name: string;
+  /**
+     * @minimum 1
+     * @maximum 9999
+     */
+  count: number;
+  reason: string | null;
+  /**
+     * @minLength 1
+     * @maxLength 200
+     * @pattern ^\S[\s\S]*\S$|^\S$|^$
+     */
+  where: string;
+  link: string | null;
+  designSlug: string | null;
+  designName: string | null;
+  /** The name of the API key that added it, such as moss or the owner's app. */
+  addedBy: string;
+  /** needed is still to buy. bought has been bought. dropped will not be bought after all. */
+  state: ShoppingItemEncodedState;
+  settledAt: string | null;
+  expenseId: string | null;
+  createdAt: string;
+  updatedAt: string;
 }
 
 /**
@@ -7031,6 +7078,99 @@ export type WorkshopItemsUpdateWorkshopItemBody = {
   expenseId?: string | null;
 };
 
+export type ShoppingListShoppingListParams = {
+  /** needed lists what is still to buy, and is the default. recent lists what was bought or dropped in the last 14 days, newest first. */
+  show?: ShoppingListShoppingListShow;
+  /** Only the items whose where contains this text, ignoring capitals, such as 100-yen or amazon. */
+  where?: string;
+};
+
+export type ShoppingListShoppingListShow = typeof ShoppingListShoppingListShow[keyof typeof ShoppingListShoppingListShow];
+
+
+export const ShoppingListShoppingListShow = {
+  needed: 'needed',
+  recent: 'recent',
+} as const;
+
+export type ShoppingAddShoppingItemBody = {
+  /** What to buy, such as cable ties or M3 heat-set inserts. Capital letters do not make it different. */
+  name: string;
+  /**
+     * How many to buy. Leave it out for one.
+     * @minimum 1
+     * @maximum 9999
+     */
+  count?: number;
+  reason?: string | null;
+  /** Where to buy it, in your own words, such as 100-yen shop, Amazon or hardware store. Use a where already on the list when it fits, so the items group together. */
+  where: string;
+  link?: string | null;
+  designSlug?: string | null;
+};
+
+/**
+ * Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it. Use MarkBought and DropShoppingItem for the other states.
+ */
+export type ShoppingUpdateShoppingItemBodyState = typeof ShoppingUpdateShoppingItemBodyState[keyof typeof ShoppingUpdateShoppingItemBodyState];
+
+
+export const ShoppingUpdateShoppingItemBodyState = {
+  needed: 'needed',
+} as const;
+
+export type ShoppingUpdateShoppingItemBody = {
+  /** What to buy, such as cable ties or M3 heat-set inserts. Capital letters do not make it different. */
+  name?: string;
+  /**
+     * How many to buy.
+     * @minimum 1
+     * @maximum 9999
+     */
+  count?: number;
+  reason?: string | null;
+  /** Where to buy it, in your own words, such as 100-yen shop, Amazon or hardware store. Use a where already on the list when it fits, so the items group together. */
+  where?: string;
+  link?: string | null;
+  designSlug?: string | null;
+  /** Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it. Use MarkBought and DropShoppingItem for the other states. */
+  state?: ShoppingUpdateShoppingItemBodyState;
+};
+
+/**
+ * The expense category, used only with priceYen. Leave it out for supplies.
+ */
+export type ShoppingMarkShoppingItemBoughtBodyCategory = typeof ShoppingMarkShoppingItemBoughtBodyCategory[keyof typeof ShoppingMarkShoppingItemBoughtBodyCategory];
+
+
+export const ShoppingMarkShoppingItemBoughtBodyCategory = {
+  equipment: 'equipment',
+  tools: 'tools',
+  parts: 'parts',
+  supplies: 'supplies',
+  packaging: 'packaging',
+  filament_other: 'filament_other',
+  shipping_supplies: 'shipping_supplies',
+  fees: 'fees',
+  other: 'other',
+} as const;
+
+export type ShoppingMarkShoppingItemBoughtBody = {
+  /**
+     * What was paid for all of them, in yen. When given, an expense is recorded as RecordExpense would, so the money pages count it. Leave it out when the price is on a receipt recorded another way.
+     * @minimum 0
+     * @maximum 2147483647
+     */
+  priceYen?: number;
+  /** The expense category, used only with priceYen. Leave it out for supplies. */
+  category?: ShoppingMarkShoppingItemBoughtBodyCategory;
+  /**
+     * The day it was bought, as YYYY-MM-DD in Japan, used only with priceYen. Leave it out for today.
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+  spentOn?: string;
+};
+
 export type ReportsGetOwnPrintsParams = {
   /** @pattern ^[+-]?(?:\d+(?:\.\d+)?|\.\d+)(?:[Ee][+-]?\d+)?$ */
   year?: string;
@@ -7886,6 +8026,7 @@ export const AssistantsListAgentWritesSubjectKind = {
   filament: 'filament',
   workshopItem: 'workshopItem',
   expense: 'expense',
+  shoppingItem: 'shoppingItem',
 } as const;
 
 /**
@@ -9983,6 +10124,120 @@ export const workshopItemsDeleteWorkshopItem = async (id: string, options?: Para
   {
     ...options,
     method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getShoppingListShoppingListUrl = (params?: ShoppingListShoppingListParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/shopping?${stringifiedParams}` : `/api/shopping`
+}
+
+export const shoppingListShoppingList = async (params?: ShoppingListShoppingListParams, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingItemEncoded[]> => {
+
+  return apiFetch<ShoppingItemEncoded[]>(getShoppingListShoppingListUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getShoppingAddShoppingItemUrl = () => {
+
+
+
+
+  return `/api/shopping`
+}
+
+export const shoppingAddShoppingItem = async (shoppingAddShoppingItemBody: ShoppingAddShoppingItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingItemEncoded> => {
+
+  return apiFetch<ShoppingItemEncoded>(getShoppingAddShoppingItemUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(shoppingAddShoppingItemBody)
+  }
+);}
+
+
+
+export const getShoppingUpdateShoppingItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/shopping/${id}`
+}
+
+export const shoppingUpdateShoppingItem = async (id: string,
+    shoppingUpdateShoppingItemBody: ShoppingUpdateShoppingItemBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingItemEncoded> => {
+
+  return apiFetch<ShoppingItemEncoded>(getShoppingUpdateShoppingItemUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(shoppingUpdateShoppingItemBody)
+  }
+);}
+
+
+
+export const getShoppingMarkShoppingItemBoughtUrl = (id: string,) => {
+
+
+
+
+  return `/api/shopping/${id}/bought`
+}
+
+export const shoppingMarkShoppingItemBought = async (id: string,
+    shoppingMarkShoppingItemBoughtBody: ShoppingMarkShoppingItemBoughtBody, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingItemEncoded> => {
+
+  return apiFetch<ShoppingItemEncoded>(getShoppingMarkShoppingItemBoughtUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(shoppingMarkShoppingItemBoughtBody)
+  }
+);}
+
+
+
+export const getShoppingDropShoppingItemUrl = (id: string,) => {
+
+
+
+
+  return `/api/shopping/${id}/dropped`
+}
+
+export const shoppingDropShoppingItem = async (id: string, options?: Parameters<typeof apiFetch>[1]): Promise<ShoppingItemEncoded> => {
+
+  return apiFetch<ShoppingItemEncoded>(getShoppingDropShoppingItemUrl(id),
+  {
+    ...options,
+    method: 'POST'
 
 
   }

@@ -15,6 +15,7 @@ export const AgentWriteSubjectKind = Schema.Literals([
 	"filament",
 	"workshopItem",
 	"expense",
+	"shoppingItem",
 ]).annotate({
 	description:
 		"The kind of record an assistant's call was about, taken from the identifier it sent. A call that names no record has no kind.",
