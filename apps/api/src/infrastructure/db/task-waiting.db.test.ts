@@ -3,8 +3,10 @@ import { Effect, Option } from "effect"
 import { CompleteTaskInput, completeTask } from "../../application/use-case/complete-task"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateTasksInput, createTasks } from "../../application/use-case/create-tasks"
+import { getDesignBySlug } from "../../application/use-case/get-design-by-slug"
 import { ListTasksInput, listTasks } from "../../application/use-case/list-tasks"
 import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
+import { Slug } from "../../domain/models/values"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -85,6 +87,19 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("tasks that wait, against Postgr
 
 				expect(Option.getOrNull(later.waitingFor)).toBe("The render is approved")
 				expect(Option.getOrNull(kept.waitingFor)).toBe("The render is approved")
+			}),
+		)
+
+		it.effect("gives a design the first task that waits for nothing as its next step", () =>
+			Effect.gen(function* () {
+				const ids = yield* workshop
+
+				yield* changeTask({ id: ids.first, waitingFor: "The render is approved" })
+
+				const design = yield* getDesignBySlug({ slug: Slug.make("charger") })
+
+				expect(Option.getOrNull(design.firstOpenTask)?.text).toBe("Photograph the charger")
+				expect(design.openTaskCount).toBe(1)
 			}),
 		)
 
