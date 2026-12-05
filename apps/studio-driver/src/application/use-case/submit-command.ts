@@ -24,12 +24,14 @@ import {
 import type { AppControls } from "../../domain/services/app-controls"
 import type { CuaDriver, DriverError, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { ErrorInbox } from "../../domain/services/error-inbox"
 import { Evidence } from "../../domain/services/evidence"
 import type { PresetFiles } from "../../domain/services/preset-files"
 import type { PrintFiles } from "../../domain/services/print-file"
 import type { ScreenSession } from "../../domain/services/screen-session"
 import type { StudioBackend } from "../../domain/services/studio-backend"
 import { setSpeed, setTemperature } from "./device-settings"
+import { failureReport } from "./error-report"
 import { keepCameraStopped } from "./keep-camera-stopped"
 import { type DevicePage, openDevicePage } from "./open-device-page"
 import { deletePresets, importPresets } from "./presets"
@@ -214,6 +216,17 @@ const runInBackground = (id: string, command: Command, work: Work, limit: Durati
 			yield* Effect.logWarning(`${command.kind} failed`, Option.getOrUndefined(status.error))
 
 		yield* store.save(id, status)
+
+		// Reported after the status is saved, and in its own fiber, so the command never waits on the inbox and a send that fails never touches it.
+		if (status.state === "failed" && Option.isSome(status.error)) {
+			const inbox = yield* ErrorInbox
+
+			yield* Effect.forkDetach(
+				inbox
+					.report(failureReport(id, command.kind, status.error.value))
+					.pipe(Effect.ignoreCause({ log: "Warn", message: "could not report the failure" })),
+			)
+		}
 	}).pipe(Effect.ensuring(CommandStore.use((store) => store.release)))
 
 const unavailable = (error: CommandError | DriverError) =>
