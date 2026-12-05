@@ -7,6 +7,7 @@ import {
 	TaskId,
 	TaskText,
 	TaskWho,
+	WaitingFor,
 } from "../../domain/models/task"
 import type { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import type { TaskNotFound } from "../../domain/models/task-not-found"
@@ -37,6 +38,14 @@ export const UpdateTaskChanges = Schema.Struct({
 			TaskId.annotate({
 				description:
 					"Move the task directly before this one of the same design, an id from ListTasks. Pass null to move it last. Omit to keep its place.",
+			}),
+		),
+	),
+	waitingFor: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			WaitingFor.annotate({
+				description:
+					"What the task now waits for. Pass null when the wait is over, which puts the task back in the open list. Omit to keep it.",
 			}),
 		),
 	),
@@ -73,6 +82,7 @@ const storeChanges = (input: UpdateTaskInput) =>
 			...(input.text !== undefined && { text: input.text }),
 			...(input.who && { who: input.who }),
 			...(changesDesign && { designId }),
+			...(input.waitingFor && { waitingFor: input.waitingFor }),
 			...(input.neededBeforePlateIds && { neededBeforePlateIds: input.neededBeforePlateIds }),
 		})
 

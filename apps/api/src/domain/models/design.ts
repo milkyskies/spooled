@@ -21,7 +21,7 @@ export class Design extends Schema.Class<Design>("Design")({
 	name: Name,
 	status: DesignStatus,
 	openTaskCount: Schema.Int,
-	// The next step. Null means the design has no open task.
+	// The next step: the first open task that waits for nothing. Null means the design has none.
 	firstOpenTask: Schema.OptionFromNullOr(FirstOpenTask),
 	notes: Schema.OptionFromNullOr(Schema.String),
 	// When the design's picture was last stored. Null means the design has no picture.

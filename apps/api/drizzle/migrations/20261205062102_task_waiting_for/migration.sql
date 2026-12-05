@@ -1,0 +1,2 @@
+ALTER TABLE "task" ADD COLUMN "waiting_for" text;--> statement-breakpoint
+ALTER TABLE "task" ADD CONSTRAINT "task_waiting_for_check" CHECK (btrim("waiting_for") <> '' and char_length("waiting_for") <= 1000);

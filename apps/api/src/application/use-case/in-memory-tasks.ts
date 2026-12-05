@@ -49,6 +49,7 @@ export const makeTasksLive = (
 			...(patch.text !== undefined && { text: patch.text }),
 			...(patch.who && { who: patch.who }),
 			...(patch.designId && inDesign(patch.designId)),
+			...(patch.waitingFor && { waitingFor: patch.waitingFor }),
 			...(patch.neededBeforePlateIds && {
 				neededBeforePlates: waiting(patch.neededBeforePlateIds),
 			}),
@@ -87,6 +88,7 @@ export const makeTasksLive = (
 						who: task.who,
 						...inDesign(task.designId),
 						doneAt: Option.none(),
+						waitingFor: task.waitingFor,
 						position: 0,
 						neededBeforePlates: waiting(task.neededBeforePlateIds),
 						createdAt: new Date(0),

@@ -37,7 +37,8 @@ export const DesignRepositoryLive = Layer.effect(
 						),
 				})
 				.from(taskTable)
-				.where(isNull(taskTable.doneAt))
+				// A waiting task cannot be done yet, so it is neither counted nor the design's next step.
+				.where(and(isNull(taskTable.doneAt), isNull(taskTable.waitingFor)))
 				.groupBy(taskTable.designId)
 				.as("open_task")
 

@@ -27,6 +27,10 @@ export const withTicks = (
 
 const inView = (view: TaskView) => (task: Task) => view === "all" || task.who === view
 
+export const isWaiting = (task: Task) => task.doneAt === undefined && task.waitingFor !== undefined
+
+const isOpen = (task: Task) => task.doneAt === undefined && task.waitingFor === undefined
+
 // A task ticked on this visit stays in its place, so the rows under the finger do not move and a wrong tick is undone where it happened.
 export const splitTasks = (
 	tasks: ReadonlyArray<Task>,
@@ -36,7 +40,8 @@ export const splitTasks = (
 	const viewed = tasks.filter(inView(view))
 
 	return {
-		listed: viewed.filter((task) => task.doneAt === undefined || touched.has(task.id)),
+		listed: viewed.filter((task) => isOpen(task) || touched.has(task.id)),
+		waiting: viewed.filter((task) => isWaiting(task) && !touched.has(task.id)),
 		done: viewed
 			.filter((task) => task.doneAt !== undefined && !touched.has(task.id))
 			.toSorted((left, right) => (right.doneAt ?? "").localeCompare(left.doneAt ?? "")),
@@ -53,8 +58,9 @@ export const groupByDesign = (tasks: ReadonlyArray<Task>): ReadonlyArray<TaskGro
 	})
 }
 
+// A waiting task is not counted, because it cannot be done yet.
 export const countOpen = (tasks: ReadonlyArray<Task>, view: TaskView) =>
-	tasks.filter(inView(view)).filter((task) => task.doneAt === undefined).length
+	tasks.filter(inView(view)).filter(isOpen).length
 
 export type MoveDirection = "up" | "down"
 

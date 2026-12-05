@@ -392,14 +392,15 @@ The owner prints for the business and for themselves on one printer, and one des
 The only to-do list, shared by the owner and the agents. The owner ticks on a phone, agents read and tick over MCP.
 
 ### task
-- `id`, `designId` (nullable FK design, null for a task of no design), `text` (1 to 1000 characters after trimming), `who`: `owner | agent`, `doneAt` (null while open), `position` (int, the order within the design, or among the tasks of no design), `createdAt`, `updatedAt`.
+- `id`, `designId` (nullable FK design, null for a task of no design), `text` (1 to 1000 characters after trimming), `who`: `owner | agent`, `doneAt` (null while open), `waitingFor` (null, or 1 to 1000 characters after trimming: what the open task waits for, such as a delivery or another step), `position` (int, the order within the design, or among the tasks of no design), `createdAt`, `updatedAt`.
 - The API writes `designSlug` and `designName` in place of `designId`.
 
 ### Rules
 - `CreateTasks` takes a list and stores all of it or none. Each task goes last in its design, or before the task named in `beforeTaskId`, which must be of the same design. Several tasks before one task keep the order of the list.
+- `CreateTasks` and `UpdateTask` take `waitingFor`. A null `waitingFor` in `UpdateTask` clears the wait, which puts the task back in the open list.
 - `UpdateTask` changes text, `who`, design or place. A null `beforeTaskId` moves the task last. A task moved to another design goes last there unless `beforeTaskId` names a task of that design.
 - A done task keeps its position, so a reopened task returns to its place. `CompleteTask` on a done task keeps the first `doneAt`.
-- `ListTasks` returns everything in one answer, by design name with tasks of no design last, then by position. It filters by `designSlug`, `who` and `state` (`open`, `done` or `all`, open by default).
+- `ListTasks` returns everything in one answer, by design name with tasks of no design last, then by position. It filters by `designSlug`, `who` and `state`: `open` (not done and waiting for nothing, the default), `waiting` (not done and waiting), `done` or `all`.
 - `DeleteTask` is for a task added by mistake. A finished task is marked done.
 - HTTP: `GET` and `POST /api/tasks`, `PATCH` and `DELETE /api/tasks/:id`, `POST /api/tasks/:id/complete` and `POST /api/tasks/:id/reopen`.
 - The migration turned each stored `nextStep` into the design's first task, for `owner`, and dropped the column.
@@ -488,7 +489,7 @@ A plate that lists no filament leaves `temperatures`, `filament` and `tested` un
 
 ### Tasks needed before a print
 - A task holds `neededBeforePlateIds`: plates of any design. `CreateTasks` takes the list, empty by default, and `UpdateTask` replaces it. A task reads back `neededBeforePlates`, each with `id`, `name` and `designSlug`. An unknown plate answers 404 `PlateNotFound`.
-- Deleting a plate or a task drops the links. A done task blocks nothing, and reopening it blocks again.
+- Deleting a plate or a task drops the links. A done task blocks nothing, and reopening it blocks again. A waiting task is not done, so it blocks.
 
 ### task_needed_before_plate
 - `taskId` and `plateId` (both cascade delete). Primary key `(taskId, plateId)`.

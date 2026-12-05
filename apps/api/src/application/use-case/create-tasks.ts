@@ -7,6 +7,7 @@ import {
 	TaskId,
 	TaskText,
 	TaskWho,
+	WaitingFor,
 } from "../../domain/models/task"
 import type { TaskInAnotherDesign } from "../../domain/models/task-in-another-design"
 import type { TaskNotFound } from "../../domain/models/task-not-found"
@@ -36,6 +37,7 @@ export const NewTaskInput = Schema.Struct({
 				"Put the task directly before this one, an id from ListTasks with the same designSlug. Leave out to add it last.",
 		}),
 	),
+	waitingFor: Schema.OptionFromOptionalNullOr(WaitingFor),
 	neededBeforePlateIds: Schema.optionalKey(NeededBeforePlateIds),
 })
 export type NewTaskInput = typeof NewTaskInput.Type
@@ -59,6 +61,7 @@ const createTask = (input: NewTaskInput) =>
 			text: input.text,
 			who: input.who,
 			designId,
+			waitingFor: input.waitingFor,
 			neededBeforePlateIds: input.neededBeforePlateIds ?? [],
 		})
 		yield* placeInDesign(id, designId, input.beforeTaskId)
