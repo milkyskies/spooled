@@ -16821,7 +16821,7 @@
 										"enum": [
 											"needed"
 										],
-										"description": "Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it. Use MarkBought and DropShoppingItem for the other states."
+										"description": "Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to low. Use MarkBought and DropShoppingItem for the other states."
 									}
 								},
 								"additionalProperties": false
@@ -36387,10 +36387,17 @@
 						]
 					},
 					"where": {
-						"type": "string",
-						"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-						"minLength": 1,
-						"maxLength": 200
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+								"minLength": 1,
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"link": {
 						"anyOf": [
@@ -36418,6 +36425,18 @@
 						"anyOf": [
 							{
 								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"workshopItemId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
 							},
 							{
 								"type": "null"
@@ -36475,6 +36494,7 @@
 					"link",
 					"designSlug",
 					"designName",
+					"workshopItemId",
 					"addedBy",
 					"state",
 					"settledAt",

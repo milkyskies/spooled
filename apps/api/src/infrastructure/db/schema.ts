@@ -1180,9 +1180,10 @@ export const shoppingItemTable = pgTable(
 		name: text("name").notNull(),
 		count: integer("count").notNull(),
 		reason: text("reason"),
-		where: text("where_to_buy").notNull(),
+		where: text("where_to_buy"),
 		link: text("link"),
 		designId: uuid("design_id"),
+		workshopItemId: uuid("workshop_item_id"),
 		addedBy: text("added_by").notNull(),
 		state: text("state").notNull(),
 		settledAt: timestamp("settled_at", { withTimezone: true, mode: "date" }),
@@ -1198,6 +1199,11 @@ export const shoppingItemTable = pgTable(
 			name: shoppingItemDesignKey,
 			columns: [table.designId],
 			foreignColumns: [designTable.id],
+		}).onDelete("set null"),
+		foreignKey({
+			name: "shopping_item_workshop_item_id_fkey",
+			columns: [table.workshopItemId],
+			foreignColumns: [workshopItemTable.id],
 		}).onDelete("set null"),
 		foreignKey({
 			name: "shopping_item_expense_id_fkey",

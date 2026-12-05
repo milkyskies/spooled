@@ -10,12 +10,18 @@ import {
 	WorkshopItemName,
 } from "../../domain/models/workshop-item"
 import { WorkshopItemNotFound } from "../../domain/models/workshop-item-not-found"
+import type {
+	ShoppingItemRepository,
+	ShoppingItemWriteError,
+} from "../../domain/repositories/shopping-item-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import {
 	WorkshopItemRepository,
 	type WorkshopItemWriteError,
 } from "../../domain/repositories/workshop-item-repository"
+import type { IdGenerator } from "../../domain/services/id-generator"
 import { settleLevel } from "../../domain/services/workshop-item-level"
+import { followSupplyLevel } from "./follow-supply-level"
 
 export const UpdateWorkshopItemChanges = Schema.Struct({
 	kind: Schema.optionalKey(
@@ -61,7 +67,7 @@ export const UpdateWorkshopItemInput = Schema.Struct({
 })
 export type UpdateWorkshopItemInput = typeof UpdateWorkshopItemInput.Type
 
-// The level depends on the stored kind, so the row stays locked between reading it and writing the change.
+// The level depends on the stored kind, so the row stays locked between reading it and writing the change, and the shopping list follows the new level in the same transaction.
 const storeChanges = (input: UpdateWorkshopItemInput) =>
 	Effect.gen(function* () {
 		const items = yield* WorkshopItemRepository
@@ -94,6 +100,8 @@ const storeChanges = (input: UpdateWorkshopItemInput) =>
 			return yield* new WorkshopItemNotFound({ id: input.id })
 		}
 
+		yield* followSupplyLevel(updated.value, current.level)
+
 		return updated.value
 	})
 
@@ -101,8 +109,8 @@ export const updateWorkshopItem = (
 	input: UpdateWorkshopItemInput,
 ): Effect.Effect<
 	WorkshopItem,
-	WorkshopItemWriteError | WorkshopItemNotFound | LevelRequiresSupply,
-	WorkshopItemRepository | Transactor
+	WorkshopItemWriteError | ShoppingItemWriteError | WorkshopItemNotFound | LevelRequiresSupply,
+	WorkshopItemRepository | ShoppingItemRepository | Transactor | IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

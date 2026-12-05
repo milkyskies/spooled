@@ -12,8 +12,13 @@ import {
 	type ShoppingItemWriteError,
 } from "../../domain/repositories/shopping-item-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import type {
+	WorkshopItemRepository,
+	WorkshopItemWriteError,
+} from "../../domain/repositories/workshop-item-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { japanDate } from "../../domain/services/japan-date"
+import { setSupplyLevel } from "./follow-supply-level"
 import { lockShoppingItem, updatedOrMissing } from "./shopping-lock"
 
 export const MarkShoppingItemBoughtChanges = Schema.Struct({
@@ -68,6 +73,8 @@ const store = (input: MarkShoppingItemBoughtInput) =>
 						}),
 					)
 
+		yield* setSupplyLevel(item.workshopItemId, "have", (level) => level !== "have")
+
 		return yield* items
 			.update(item.id, {
 				...item,
@@ -94,7 +101,7 @@ const recordPrice = (
 			spentOn: on.spentOn,
 			category: on.category,
 			description: expenseDescription(item),
-			vendor: Option.some(item.where),
+			vendor: item.where,
 			amountYen,
 			depreciationYears: Option.none(),
 		})
@@ -106,8 +113,8 @@ export const markShoppingItemBought = (
 	input: MarkShoppingItemBoughtInput,
 ): Effect.Effect<
 	ShoppingItem,
-	ShoppingItemWriteError | ShoppingItemNotFound | ShoppingItemSettled,
-	ShoppingItemRepository | ExpenseRepository | Transactor | IdGenerator
+	ShoppingItemWriteError | WorkshopItemWriteError | ShoppingItemNotFound | ShoppingItemSettled,
+	ShoppingItemRepository | ExpenseRepository | WorkshopItemRepository | Transactor | IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

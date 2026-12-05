@@ -1,6 +1,7 @@
 import { Schema, SchemaTransformation } from "effect"
 import { ExpenseId } from "./expense"
 import { Name, Slug } from "./values"
+import { WorkshopItemId } from "./workshop-item"
 
 export const ShoppingItemId = Schema.String.check(Schema.isUUID()).pipe(
 	Schema.brand("ShoppingItemId"),
@@ -41,10 +42,17 @@ export class ShoppingItem extends Schema.Class<ShoppingItem>("ShoppingItem")({
 	name: Name,
 	count: ShoppingCount,
 	reason: Schema.OptionFromNullOr(Schema.String),
-	where: Name,
+	where: Schema.OptionFromNullOr(Name).annotate({
+		description:
+			"Where to buy it. None for an item a supply put on the list when its notes say nothing.",
+	}),
 	link: Schema.OptionFromNullOr(Schema.String),
 	designSlug: Schema.OptionFromNullOr(Slug),
 	designName: Schema.OptionFromNullOr(Schema.String),
+	workshopItemId: Schema.OptionFromNullOr(WorkshopItemId).annotate({
+		description:
+			"The supply on Tools that put it on the list by going low or out. Buying it sets that supply back to have.",
+	}),
 	addedBy: Schema.String.annotate({
 		description: "The name of the API key that added it, such as moss or the owner's app.",
 	}),

@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "444364d2-4ddc-4ff6-803c-c7394cfae0d5",
+  "id": "a38b0d1e-a43f-493e-84ca-d3aebfd0b426",
   "prevIds": [
     "bb8527cc-96d2-44e2-b7ef-088b68a3d31b"
   ],
@@ -7014,7 +7014,7 @@
     {
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -7046,6 +7046,19 @@
       "generated": null,
       "identity": null,
       "name": "design_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "shopping_item"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workshop_item_id",
       "entityType": "columns",
       "schema": "public",
       "table": "shopping_item"
@@ -10083,6 +10096,23 @@
       "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
       "name": "shopping_item_design_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "shopping_item"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        "workshop_item_id"
+      ],
+      "schemaTo": "public",
+      "tableTo": "workshop_item",
+      "columnsTo": [
+        "id"
+      ],
+      "onUpdate": "NO ACTION",
+      "onDelete": "SET NULL",
+      "name": "shopping_item_workshop_item_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "shopping_item"

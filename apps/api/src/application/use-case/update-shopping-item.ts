@@ -18,6 +18,11 @@ import {
 	type ShoppingItemWriteError,
 } from "../../domain/repositories/shopping-item-repository"
 import { Transactor } from "../../domain/repositories/transactor"
+import type {
+	WorkshopItemRepository,
+	WorkshopItemWriteError,
+} from "../../domain/repositories/workshop-item-repository"
+import { setSupplyLevel } from "./follow-supply-level"
 import { designIdOf } from "./shopping-design"
 import { lockShoppingItem, updatedOrMissing } from "./shopping-lock"
 
@@ -50,7 +55,7 @@ export const UpdateShoppingItemChanges = Schema.Struct({
 	state: Schema.optionalKey(
 		Schema.Literal("needed").annotate({
 			description:
-				"Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it. Use MarkBought and DropShoppingItem for the other states.",
+				"Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to low. Use MarkBought and DropShoppingItem for the other states.",
 		}),
 	),
 })
@@ -76,14 +81,19 @@ const storeChanges = (input: UpdateShoppingItemInput) =>
 		const newDesignId =
 			input.designSlug === undefined ? designId : yield* designIdOf(input.designSlug)
 
+		if (putBack) {
+			yield* setSupplyLevel(item.workshopItemId, "low", (level) => level === "have")
+		}
+
 		return yield* items
 			.update(input.id, {
 				name: input.name ?? item.name,
 				count: input.count ?? item.count,
 				reason: input.reason ?? item.reason,
-				where: input.where ?? item.where,
+				where: input.where === undefined ? item.where : Option.some(input.where),
 				link: input.link ?? item.link,
 				designId: newDesignId,
+				workshopItemId: item.workshopItemId,
 				state: putBack ? "needed" : item.state,
 				settledAt: putBack ? Option.none() : item.settledAt,
 				expenseId: putBack ? Option.none() : item.expenseId,
@@ -95,8 +105,12 @@ export const updateShoppingItem = (
 	input: UpdateShoppingItemInput,
 ): Effect.Effect<
 	ShoppingItem,
-	ShoppingItemWriteError | ShoppingItemNotFound | DesignNotFound,
-	ShoppingItemRepository | DesignRepository | ExpenseRepository | Transactor
+	ShoppingItemWriteError | WorkshopItemWriteError | ShoppingItemNotFound | DesignNotFound,
+	| ShoppingItemRepository
+	| DesignRepository
+	| ExpenseRepository
+	| WorkshopItemRepository
+	| Transactor
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

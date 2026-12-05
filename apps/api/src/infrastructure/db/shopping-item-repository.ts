@@ -4,6 +4,7 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { DesignId } from "../../domain/models/design"
 import { ShoppingItem, type ShoppingItemId } from "../../domain/models/shopping-item"
 import { ShoppingItemAlreadyNeeded } from "../../domain/models/shopping-item-errors"
+import type { WorkshopItemId } from "../../domain/models/workshop-item"
 import { DbError } from "../../domain/repositories/db-error"
 import {
 	type NewShoppingItem,
@@ -32,9 +33,10 @@ const toRow = (values: ShoppingItemValues) => ({
 	name: values.name,
 	count: values.count,
 	reason: Option.getOrNull(values.reason),
-	where: values.where,
+	where: Option.getOrNull(values.where),
 	link: Option.getOrNull(values.link),
 	designId: Option.getOrNull(values.designId),
+	workshopItemId: Option.getOrNull(values.workshopItemId),
 	state: values.state,
 	settledAt: Option.getOrNull(values.settledAt),
 	expenseId: Option.getOrNull(values.expenseId),
@@ -72,7 +74,7 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 					selectItems()
 						.where(and(eq(shoppingItemTable.state, "needed"), where))
 						.orderBy(
-							asc(sql`lower(${shoppingItemTable.where})`),
+							sql`lower(${shoppingItemTable.where}) asc nulls last`,
 							asc(shoppingItemTable.createdAt),
 							asc(shoppingItemTable.id),
 						),
@@ -123,6 +125,17 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 				)
 				.pipe(Effect.map(toLocked))
 
+		const findNeededForSupplyUpdate = (id: WorkshopItemId) =>
+			lockedItems
+				.first(
+					lockedSelect()
+						.where(
+							and(eq(shoppingItemTable.state, "needed"), eq(shoppingItemTable.workshopItemId, id)),
+						)
+						.for("update", { of: shoppingItemTable }),
+				)
+				.pipe(Effect.map(toLocked))
+
 		const readBack = (id: ShoppingItemId) =>
 			Effect.gen(function* () {
 				const found = yield* findById(id)
@@ -159,6 +172,7 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 			findById,
 			findForUpdate,
 			findNeededForUpdate,
+			findNeededForSupplyUpdate,
 			insert,
 			update,
 		})

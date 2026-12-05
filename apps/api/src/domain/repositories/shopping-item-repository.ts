@@ -2,11 +2,20 @@ import { Context, type Effect, type Option } from "effect"
 import type { DesignId } from "../models/design"
 import type { ShoppingItem, ShoppingItemId } from "../models/shopping-item"
 import type { ShoppingItemAlreadyNeeded } from "../models/shopping-item-errors"
+import type { WorkshopItemId } from "../models/workshop-item"
 import type { DbError } from "./db-error"
 
 export type ShoppingItemValues = Pick<
 	ShoppingItem,
-	"name" | "count" | "reason" | "where" | "link" | "state" | "settledAt" | "expenseId"
+	| "name"
+	| "count"
+	| "reason"
+	| "where"
+	| "link"
+	| "workshopItemId"
+	| "state"
+	| "settledAt"
+	| "expenseId"
 > & { readonly designId: Option.Option<DesignId> }
 
 export type NewShoppingItem = ShoppingItemValues & Pick<ShoppingItem, "id" | "addedBy">
@@ -38,6 +47,10 @@ export class ShoppingItemRepository extends Context.Service<
 		// The needed item with this name, ignoring case and surrounding spaces. Locks the row, so run it in a transaction.
 		readonly findNeededForUpdate: (
 			name: string,
+		) => Effect.Effect<Option.Option<LockedShoppingItem>, DbError>
+		// The needed item a supply put on the list. Locks the row, so run it in a transaction.
+		readonly findNeededForSupplyUpdate: (
+			id: WorkshopItemId,
 		) => Effect.Effect<Option.Option<LockedShoppingItem>, DbError>
 		readonly insert: (item: NewShoppingItem) => Effect.Effect<ShoppingItem, ShoppingItemWriteError>
 		// None means no item has the id.

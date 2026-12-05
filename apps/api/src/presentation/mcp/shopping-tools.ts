@@ -23,6 +23,7 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import type { ShoppingItemRepository } from "../../domain/repositories/shopping-item-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
+import type { WorkshopItemRepository } from "../../domain/repositories/workshop-item-repository"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
@@ -77,7 +78,12 @@ export const ShoppingToolkit = Toolkit.make(
 export const ShoppingToolHandlersLive = ShoppingToolkit.toLayer(
 	Effect.gen(function* () {
 		const services = yield* Effect.context<
-			ShoppingItemRepository | DesignRepository | ExpenseRepository | Transactor | IdGenerator
+			| ShoppingItemRepository
+			| DesignRepository
+			| ExpenseRepository
+			| WorkshopItemRepository
+			| Transactor
+			| IdGenerator
 		>()
 
 		return {

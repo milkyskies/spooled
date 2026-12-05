@@ -5,8 +5,13 @@ import { Duration, Effect, Option } from "effect"
 import { TestClock } from "effect/testing"
 import { AddShoppingItemInput, addShoppingItem } from "../../application/use-case/add-shopping-item"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
+import {
+	CreateWorkshopItemInput,
+	createWorkshopItem,
+} from "../../application/use-case/create-workshop-item"
 import { dropShoppingItem } from "../../application/use-case/drop-shopping-item"
 import { listShoppingList } from "../../application/use-case/list-shopping-list"
+import { listWorkshopItems } from "../../application/use-case/list-workshop-items"
 import {
 	MarkShoppingItemBoughtInput,
 	markShoppingItemBought,
@@ -15,6 +20,10 @@ import {
 	UpdateShoppingItemInput,
 	updateShoppingItem,
 } from "../../application/use-case/update-shopping-item"
+import {
+	UpdateWorkshopItemInput,
+	updateWorkshopItem,
+} from "../../application/use-case/update-workshop-item"
 import { ShoppingItemSettled } from "../../domain/models/shopping-item-errors"
 import { CurrentActor } from "../../domain/services/current-actor"
 import { expenseTable } from "./schema"
@@ -24,6 +33,11 @@ const add = decoded(AddShoppingItemInput, addShoppingItem)
 const markBought = decoded(MarkShoppingItemBoughtInput, markShoppingItemBought)
 const update = decoded(UpdateShoppingItemInput, updateShoppingItem)
 const addDesign = decoded(CreateDesignInput, createDesign)
+const addSupply = decoded(CreateWorkshopItemInput, createWorkshopItem)
+const changeSupply = decoded(UpdateWorkshopItemInput, updateWorkshopItem)
+
+const supplyLevel = (id: string) =>
+	listWorkshopItems({}).pipe(Effect.map((items) => items.find((item) => item.id === id)?.level))
 
 const asKey = (name: string) => Effect.provideService(CurrentActor, { name })
 
@@ -71,7 +85,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("shopping list", () => {
 				expect(second.id).toBe(first.id)
 				expect(second.count).toBe(5)
 				expect(second.reason).toEqual(Option.some("for the cable run; for the shrimp hotel crates"))
-				expect(second.where).toBe("100-yen shop")
+				expect(second.where).toEqual(Option.some("100-yen shop"))
 				expect(second.addedBy).toBe("moss")
 				expect(second.designSlug).toEqual(Option.some("shrimp-hotel"))
 
@@ -165,6 +179,76 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("shopping list", () => {
 
 				expect(again.id).not.toBe(item.id)
 				expect(again.state).toBe("needed")
+			}),
+		)
+
+		it.effect("puts a supply that goes low on the list, and follows its level", () =>
+			Effect.gen(function* () {
+				yield* fresh
+				const glue = yield* addSupply({
+					kind: "supply",
+					name: "Glue stick",
+					note: "100-yen shop\nthe purple one",
+				})
+
+				yield* changeSupply({ id: glue.id, level: "low" }).pipe(asKey("owner-app"))
+				const [low] = yield* listShoppingList({})
+
+				expect(low?.name).toBe("Glue stick")
+				expect(low?.reason).toEqual(Option.some("Low"))
+				expect(low?.where).toEqual(Option.some("100-yen shop"))
+				expect(low?.addedBy).toBe("owner-app")
+				expect(low?.workshopItemId).toEqual(Option.some(glue.id))
+
+				yield* changeSupply({ id: glue.id, level: "out" })
+				const [out] = yield* listShoppingList({})
+
+				expect(out?.id).toBe(low?.id)
+				expect(out?.reason).toEqual(Option.some("Out"))
+
+				yield* changeSupply({ id: glue.id, level: "have" })
+
+				expect(yield* listShoppingList({})).toEqual([])
+				expect((yield* listShoppingList({ show: "recent" })).map((item) => item.state)).toEqual([
+					"dropped",
+				])
+			}),
+		)
+
+		it.effect("sets the supply to have when its item is bought, and low when put back", () =>
+			Effect.gen(function* () {
+				yield* fresh
+				const tape = yield* addSupply({ kind: "supply", name: "Masking tape", level: "out" })
+				const [item] = yield* listShoppingList({})
+
+				expect(item?.where).toEqual(Option.none())
+
+				if (item === undefined) return
+
+				yield* markBought({ id: item.id })
+
+				expect(yield* supplyLevel(tape.id)).toEqual(Option.some("have"))
+				expect((yield* listShoppingList({ show: "recent" }))[0]?.state).toBe("bought")
+
+				yield* update({ id: item.id, state: "needed" })
+
+				expect(yield* supplyLevel(tape.id)).toEqual(Option.some("low"))
+				expect((yield* listShoppingList({})).map(({ id }) => id)).toEqual([item.id])
+			}),
+		)
+
+		it.effect("links a supply to an item already needed under its name", () =>
+			Effect.gen(function* () {
+				yield* fresh
+				const asked = yield* add({ name: "glue stick", reason: "for labels", where: "Daiso" })
+				const glue = yield* addSupply({ kind: "supply", name: "Glue stick" })
+
+				yield* changeSupply({ id: glue.id, level: "low" })
+				const needed = yield* listShoppingList({})
+
+				expect(needed.map((item) => [item.id, item.reason, item.workshopItemId])).toEqual([
+					[asked.id, Option.some("Low; for labels"), Option.some(glue.id)],
+				])
 			}),
 		)
 	})
