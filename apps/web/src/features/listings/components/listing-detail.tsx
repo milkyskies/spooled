@@ -92,6 +92,9 @@ function ListingBody(props: ListingBodyProps) {
 					<div className="flex flex-wrap items-center justify-between gap-x-3 px-3 pt-2 pb-1">
 						<h2 className="type-title">{listing.shopName}</h2>
 						<div className="flex flex-wrap gap-x-4">
+							<Link to="/products" search={{ product: listing.productId }} className={linkClass}>
+								Product
+							</Link>
 							<Link to="/designs/$slug" params={{ slug: listing.designSlug }} className={linkClass}>
 								Design
 							</Link>

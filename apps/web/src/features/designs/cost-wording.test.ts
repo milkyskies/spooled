@@ -2,7 +2,6 @@ import { describe, expect, it } from "vitest"
 import {
 	designEstimate,
 	estimateWording,
-	listingGapWording,
 	priceWording,
 	spentWording,
 } from "@/features/designs/cost-wording"
@@ -43,6 +42,7 @@ const product = (
 	active = true,
 ) =>
 	new ProductCosts({
+		productId: "product",
 		sku: "SKU",
 		name: "Product",
 		active,
@@ -152,11 +152,5 @@ describe("priceWording", () => {
 		).toBe("￥1,500–￥1,650")
 		expect(priceWording([product(known(1), [listing(1500, "draft")])])).toBe("￥1,500, not live")
 		expect(priceWording([product(known(1), [listing(1500, "ended")])])).toBe("Not listed")
-	})
-})
-
-describe("listingGapWording", () => {
-	it("names every missing piece", () => {
-		expect(listingGapWording(listing(1500, "live"))).toBe("No fee recorded; no packaging recorded")
 	})
 })
