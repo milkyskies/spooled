@@ -911,9 +911,7 @@
 			"message": "Nothing was saved, because spooled cannot change whether a print succeeded when it belongs to a product made from several plates: SHRIMP-HOTEL-S.",
 			"retry": "after-fix",
 			"detail": {
-				"productSkus": [
-					"SHRIMP-HOTEL-S"
-				]
+				"productSkus": ["SHRIMP-HOTEL-S"]
 			}
 		}
 	},
@@ -1141,9 +1139,7 @@
 			"retry": "after-fix",
 			"fix": "Send a JPEG, PNG or WebP picture",
 			"detail": {
-				"supported": [
-					"image/png"
-				]
+				"supported": ["image/png"]
 			}
 		}
 	},
