@@ -57,10 +57,12 @@ Do not touch other files without flagging it in the report.
 Write the failing tests first.
 
 Fixtures (offline):
+
 - `send-calibration-notice.png`: `cp ~/.local/state/spooled-studio-driver/send-dialog-calibration-notice-2026-12-05.png`. Its `.ocr.json`: RapidOCR 3.10.0 from `linux/helper/uv.lock` (`uv run` in **this** worktree's `linux/helper`), the same call as `read_text` at scale 1, boxes rounded to whole pixels, scores dropped, as `prepare-unsliced.ocr.json`.
 - `send-dialog-black.png`: 700 × 660, every pixel rgb(0, 0, 0), written with pngjs by a one-off script (not committed). The README line says it is synthetic: no black capture was saved on 12-05.
 
 Tests:
+
 - `screen-text.test.ts`: `isFlat` true for `send-dialog-black.png` and for a 700 × 660 all-white PNG; false for `send-calibration-notice.png`, `prepare-unsliced.png` and `filament-grouping.png` (2).
 - `send-dialog.test.ts`: on the notice fixture, mapping `[PETG → A2]`, `blockingStatus` none, `showsPrinter`, `findSendButton` (8).
 - `window-frame.test.ts` / `test_window_frame.py`: box `{x: 609, y: 217, width: 700}` with extents `1, 1, 20, 1` → (1299, 207), the measured point; no extents → error (10).
@@ -111,6 +113,7 @@ type SendView = Data.TaggedEnum<{
 ```
 
 Helper JSON ops (`studio_desktop.py`):
+
 - `{"op": "named", "title": T}` → `xdotool search --name '^' + re.escape(T) + '$'` (exit 1 with no output means none: return `[]`); keep only ids whose title equals T exactly; each as `NamedWindow`. Needs no AT-SPI, so it is handled before `studio_app`.
 - `{"op": "reveal", "window_id": N}` → `activate(N)`, then `xdotool mousemove --window N --sync 10 10` (the dialog's empty top-left margin). No click.
 - `{"op": "close_box", "window_id": N}` → criterion 10, `xdotool mousemove --sync X Y click 1`.
