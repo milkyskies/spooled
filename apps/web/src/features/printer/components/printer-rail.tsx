@@ -3,12 +3,15 @@ import { Link, useLocation } from "@tanstack/react-router"
 import { Check } from "lucide-react"
 import { BedPlatePicture } from "@/features/now/components/bed-plate-picture"
 import { PlateClearanceLine } from "@/features/now/components/plate-clearance-line"
+import { PrintOnBed } from "@/features/now/components/print-on-bed"
 import { PrinterCamera } from "@/features/now/components/printer-camera"
 import { PrinterControls } from "@/features/now/components/printer-controls"
 import { PrinterFaults } from "@/features/now/components/printer-faults"
+import { PrinterReady } from "@/features/now/components/printer-ready"
 import { PrintingWarning } from "@/features/now/components/printing-warning"
 import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
 import { printEndWording } from "@/features/printer/print-end"
+import { useRailView } from "@/features/printer/use-rail-view"
 import { lowGrams, type TileView, useTileViews } from "@/features/printer/use-tile-views"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
@@ -138,14 +141,19 @@ function RailSlots() {
 
 function RailPrinter() {
 	const { data: status } = useSuspenseQuery(getPrinterStatusQueryOptions())
+	const view = useRailView(status)
 
 	return (
 		<div className="flex flex-col gap-4">
-			<RailState status={status} />
+			{view.kind === "on-bed" && (
+				<PrintOnBed status={status} view={view} size="rail" headlineClassName="type-large" />
+			)}
+			{view.kind === "ready" && <PrinterReady last={view.last} headlineClassName="type-large" />}
+			{(view.kind === "running" || view.kind === "offline") && <RailState status={status} />}
 			<PrinterFaults status={status} />
 			<PrinterCamera connected={status.connected} thumbnail />
 			<PrinterControls status={status} />
-			<PlateClearanceLine printer={status.state} />
+			{view.kind !== "on-bed" && <PlateClearanceLine printer={status.state} />}
 			<SlotWarning lines={status.slotLines} />
 			<PrintingWarning />
 		</div>
