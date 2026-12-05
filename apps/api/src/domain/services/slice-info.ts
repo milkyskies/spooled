@@ -1,8 +1,8 @@
 import { Option, Result, Schema } from "effect"
 import { XMLParser } from "fast-xml-parser"
 import { strFromU8, unzipSync } from "fflate"
-import { SlicedFilament } from "../../domain/models/sliced-filament"
-import { SliceUnavailable } from "../../domain/services/printer-files"
+import { SlicedFilament } from "../models/sliced-filament"
+import { SliceUnavailable } from "./printer-files"
 
 const entry = "Metadata/slice_info.config"
 
@@ -35,7 +35,17 @@ const SliceInfo = Schema.Struct({
 export type SlicedPlate = {
 	readonly index: number
 	readonly filaments: ReadonlyArray<SlicedFilament>
+	// The slicer's prediction of how long the plate prints.
+	readonly seconds: Option.Option<number>
 }
+
+const metadataOf = (
+	metadata: ReadonlyArray<{ readonly key: string; readonly value: string }>,
+	key: string,
+) =>
+	Option.fromNullishOr(metadata.find((item) => item.key === key)).pipe(
+		Option.map((item) => Number(item.value)),
+	)
 
 const decodePlates = (document: unknown) =>
 	Schema.decodeUnknownOption(SliceInfo)(document).pipe(
@@ -43,9 +53,7 @@ const decodePlates = (document: unknown) =>
 			Option.all(
 				config.plate.map((plate) =>
 					Option.all({
-						index: Option.fromNullishOr(plate.metadata.find((item) => item.key === "index")).pipe(
-							Option.map((item) => Number(item.value)),
-						),
+						index: metadataOf(plate.metadata, "index"),
 						filaments: Schema.decodeUnknownOption(Schema.Array(SlicedFilament))(
 							(plate.filament ?? []).map((filament) => ({
 								id: filament.id,
@@ -53,6 +61,11 @@ const decodePlates = (document: unknown) =>
 								type: filament.type,
 								colour: filament.color,
 							})),
+						),
+						seconds: Option.some(
+							metadataOf(plate.metadata, "prediction").pipe(
+								Option.filter((seconds) => Number.isInteger(seconds) && seconds >= 0),
+							),
 						),
 					}),
 				),

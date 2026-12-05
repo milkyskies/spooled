@@ -20,6 +20,7 @@ export const NoPlateVersionsLive = Layer.succeed(PlateVersionRepository, {
 // No kept file is ever linked, because a plate with no versions has no pinned version to print.
 export const NoSlicedFilesLive = Layer.succeed(SlicedFileRepository, {
 	store: unused,
+	storeLoose: unused,
 	findForPlate: () => Effect.succeed([]),
 	findForPlateAt: () => Effect.succeed(Option.none()),
 	find: () => Effect.succeed(Option.none()),

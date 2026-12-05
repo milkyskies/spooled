@@ -21,6 +21,8 @@ export class SlicedFileRepository extends Context.Service<
 			file: NewSlicedFile,
 			at: Date,
 		) => Effect.Effect<{ readonly file: SlicedFileInfo; readonly alreadyStored: boolean }, DbError>
+		// Keeps one copy for each fingerprint, given to no plate, and returns the copy that was there before when there was one.
+		readonly storeLoose: (file: NewSlicedFile, at: Date) => Effect.Effect<SlicedFileInfo, DbError>
 		// The copies a plate was given, the latest first.
 		readonly findForPlate: (
 			plateId: PlateId,

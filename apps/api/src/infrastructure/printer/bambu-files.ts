@@ -8,10 +8,10 @@ import {
 	type SlicedFilaments,
 	SliceUnavailable,
 } from "../../domain/services/printer-files"
+import { readPrintedPlate, type SlicedPlate } from "../../domain/services/slice-info"
 import type { PrinterConnection } from "../config"
 import { readLayerFeed } from "./layer-feed"
 import { printFilePaths } from "./print-file-paths"
-import { readPrintedPlate, type SlicedPlate } from "./slice-info"
 
 class FtpFailed extends Data.TaggedError("FtpFailed")<{ readonly cause: unknown }> {}
 

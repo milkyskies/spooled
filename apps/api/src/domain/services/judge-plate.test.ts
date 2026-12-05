@@ -99,4 +99,18 @@ describe("judgePlate", () => {
 			reason: 'the designs banto and shrimp each have a plate named "hook-coupon"',
 		})
 	})
+
+	it("marks a name that no plate has as an unknown plate, and only that", () => {
+		const judgedAs = (match: PlateMatch) =>
+			judgePlate({ match, plateName: "spool adapter", start: seen, filaments: new Map() })
+
+		expect(judgedAs(PlateMatch.Unmatched())).toStrictEqual({
+			_tag: "Distrusted",
+			reason: 'no plate is recorded under the name "spool adapter"',
+			unknownPlate: true,
+		})
+		expect(
+			judgedAs(PlateMatch.Ambiguous({ name: "spool adapter", designSlugs: ["a", "b"] })),
+		).not.toHaveProperty("unknownPlate")
+	})
 })

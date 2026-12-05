@@ -12,6 +12,7 @@ import { ListedPrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { SlicedFile, SlicedFileId } from "../../domain/models/sliced-file"
 import { SpoolId } from "../../domain/models/spool"
 import { FilamentKey, Name, PositiveGrams, Slug } from "../../domain/models/values"
+import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { attributePrint } from "../../domain/services/attribute-print"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
@@ -79,15 +80,40 @@ const blackOnlyFile = new SlicedFile({
 
 const unused = () => Effect.die("not used")
 
-const keptRepository = (file: Option.Option<SlicedFile>) =>
-	Layer.succeed(SlicedFileRepository, {
-		store: unused,
-		findForPlate: unused,
-		findForPlateAt: () => Effect.succeed(file),
-		find: unused,
-		linkJob: unused,
-		findForJob: unused,
-	})
+const savedFileId = SlicedFileId.make("01902d4e-7a1c-7c3f-bf2a-0000000000f2")
+
+const runFirstSeenAt = new Date("2026-12-05T10:00:00Z")
+
+// The plate's kept copy, and the file a run started outside spooled saved under its own id.
+const keptRepository = (file: Option.Option<SlicedFile>, saved: Option.Option<SlicedFile>) =>
+	Layer.mergeAll(
+		Layer.succeed(SlicedFileRepository, {
+			store: unused,
+			storeLoose: unused,
+			findForPlate: unused,
+			findForPlateAt: () => Effect.succeed(file),
+			find: (id) => Effect.succeed(Option.filter(saved, (found) => found.id === id)),
+			linkJob: unused,
+			findForJob: unused,
+		}),
+		Layer.succeed(RunFileRepository, {
+			find: (at) =>
+				Effect.succeed(
+					Option.filter(saved, () => at.getTime() === runFirstSeenAt.getTime()).pipe(
+						Option.map((found) => ({
+							firstSeenAt: at,
+							slicedFileId: Option.some(found.id),
+							filaments: [],
+							seconds: Option.none(),
+							attempts: 0,
+							failure: Option.none(),
+						})),
+					),
+				),
+			saveFetched: unused,
+			saveFailure: unused,
+		}),
+	)
 
 const printerCannotRead = new SliceUnavailable({
 	kind: "unread",
@@ -99,10 +125,13 @@ const printerFiles = Layer.succeed(PrinterFiles, {
 	slicedLayers: () => Effect.fail(printerCannotRead),
 })
 
-const filesWith = (file: Option.Option<SlicedFile>) =>
+const filesWith = (
+	file: Option.Option<SlicedFile>,
+	saved: Option.Option<SlicedFile> = Option.none(),
+) =>
 	withKeptFiles.pipe(
 		Layer.provide(printerFiles),
-		Layer.provide(keptRepository(file)),
+		Layer.provide(keptRepository(file, saved)),
 		Layer.provide(makePlates({ plates: [plate] }).live),
 	)
 
@@ -121,6 +150,7 @@ const print = (changes: Partial<FinishedPrint> = {}): FinishedPrint => ({
 		gcodeFile: Option.none(),
 		subtaskName: Option.some("cradle"),
 		plateIndex: Option.none(),
+		runFirstSeenAt: Option.none(),
 	},
 	plate: Option.none(),
 	faults: Option.none(),
@@ -158,6 +188,7 @@ const attributed = (
 	finished: FinishedPrint,
 	file: Option.Option<SlicedFile>,
 	readSlots: ReadonlyArray<ListedPrinterSlot> = slots,
+	saved: Option.Option<SlicedFile> = Option.none(),
 ) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
@@ -178,7 +209,7 @@ const attributed = (
 				onSuccess: ({ keptFile }) => keptFile,
 			}),
 		)
-	}).pipe(Effect.provide(filesWith(file)))
+	}).pipe(Effect.provide(filesWith(file, saved)))
 
 const gramsBySpool = ({ filaments }: ReturnType<typeof attributePrint>) =>
 	Object.fromEntries(filaments.map(({ spoolId, grams }) => [spoolId, grams]))
@@ -318,5 +349,52 @@ describe("a kept file that may not be the file that ran", () => {
 
 			expect(result.filaments).toEqual([])
 		}),
+	)
+})
+
+describe("a print whose run saved its file", () => {
+	const savedFile = new SlicedFile({
+		...blackOnlyFile,
+		id: savedFileId,
+		filename: "cradle.gcode.3mf",
+	})
+	const savedRun = (changes: Partial<FinishedPrint> = {}) =>
+		print({
+			file: { ...print().file, runFirstSeenAt: Option.some(runFirstSeenAt) },
+			...changes,
+		})
+
+	it.effect("reads the saved file before the plate's kept copy, and names no kept file", () =>
+		Effect.gen(function* () {
+			const files = yield* PrinterFiles
+			const read = yield* files.slicedFilaments(savedRun().file, new Date(0))
+
+			expect(read).toStrictEqual({
+				filaments: [{ id: 1, grams: 12.5, type: "PETG", colour: "#000000" }],
+				keptFile: Option.none(),
+			})
+		}).pipe(Effect.provide(filesWith(Option.some(keptFile), Option.some(savedFile)))),
+	)
+
+	it.effect("charges the saved file's grams without checking it against the trays", () =>
+		Effect.gen(function* () {
+			const result = yield* attributed(
+				savedRun({ trayMapping: Option.some([0]) }),
+				Option.some(keptFile),
+				[slot("ams1-1", black, "elegoo-petg-black")],
+				Option.some(savedFile),
+			)
+
+			expect(gramsBySpool(result)).toEqual({ [black]: 12.5 })
+		}),
+	)
+
+	it.effect("falls back to the plate's kept copy when the run saved no file", () =>
+		Effect.gen(function* () {
+			const files = yield* PrinterFiles
+			const read = yield* files.slicedFilaments(savedRun().file, new Date(0))
+
+			expect(read.keptFile).toStrictEqual(Option.some("cradle.3mf"))
+		}).pipe(Effect.provide(filesWith(Option.some(keptFile)))),
 	)
 })

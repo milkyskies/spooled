@@ -2,6 +2,7 @@ import { Effect, Option, Result } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { RunRecord } from "../../domain/models/running-print"
+import type { SlicedFileId } from "../../domain/models/sliced-file"
 import type { SlotLoad } from "../../domain/models/slot-load"
 import { attributePrint } from "../../domain/services/attribute-print"
 import { failureReasonOf } from "../../domain/services/failure-reason"
@@ -24,10 +25,18 @@ const printerReport = {
 const lateEndNote = (gap: number) =>
 	`spooled restarted or lost the printer as this print ended, and heard the end ${gap} seconds after the last report before. The print ended within those ${gap} seconds before its end time.`
 
-// A run spooled started takes its start's plate and queue entry, whatever the printer called the file.
-const linkedTo = (startLink: Option.Option<RunLink>) => ({
+// What is known of the run a print came from.
+export type PrintRun = {
+	readonly startLink: Option.Option<RunLink>
+	// The file the run saved while it printed.
+	readonly slicedFileId: Option.Option<SlicedFileId>
+}
+
+// A run spooled started takes its start's plate and queue entry, whatever the printer called the file. A run that saved its file links to it.
+const linkedTo = ({ startLink, slicedFileId }: PrintRun) => ({
 	queueEntryId: Option.map(startLink, ({ queueEntryId }) => queueEntryId),
 	plateId: Option.flatMap(startLink, ({ plateId }) => plateId),
+	slicedFileId,
 })
 
 const plateOf = (print: FinishedPrint, startLink: Option.Option<RunLink>) =>
@@ -41,9 +50,9 @@ const withoutGrams = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	failureReason: Option.Option<string>,
-	startLink: Option.Option<RunLink>,
+	run: PrintRun,
 ) => ({
-	...linkedTo(startLink),
+	...linkedTo(run),
 	...printerReport,
 	notes: Option.map(print.endGapSeconds, lateEndNote),
 	failureReason,
@@ -52,7 +61,7 @@ const withoutGrams = (
 	minutes: print.startKnown
 		? Option.map(print.finishedAt, (end) => minutesBetween(print.startedAt, end))
 		: Option.none(),
-	plate: plateOf(print, startLink),
+	plate: plateOf(print, run.startLink),
 	outcome: print.outcome,
 	printerJobId: Option.some(print.printerJobId),
 	advancesQueue: true,
@@ -78,7 +87,7 @@ export const reportOfFinishedPrint = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	slots: ReadonlyArray<SlotLoad>,
-	startLink: Option.Option<RunLink> = Option.none(),
+	run: PrintRun,
 ) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
@@ -90,7 +99,7 @@ export const reportOfFinishedPrint = (
 			onSuccess: (found) => found.keptFile,
 		})
 		// The plate read at the start is checked against the run's plate name, which for a linked run is the start's.
-		const named = Option.match(plateOf(print, startLink), {
+		const named = Option.match(plateOf(print, run.startLink), {
 			onNone: () => print,
 			onSome: (plate) => ({ ...print, file: { ...print.file, subtaskName: Option.some(plate) } }),
 		})
@@ -100,7 +109,7 @@ export const reportOfFinishedPrint = (
 			(fault) => texts.find(fault.key).pipe(Effect.map((text) => ({ code: fault.code, text }))),
 		)
 		const report: ReportedPrint = {
-			...withoutGrams(print, setup, failureReasonOf(print.outcome, faults), startLink),
+			...withoutGrams(print, setup, failureReasonOf(print.outcome, faults), run),
 			needsReview: Option.some(attribution.needsReview),
 			reviewNote: attribution.reviewNote,
 			gramsEstimate: attribution.gramsEstimate,
@@ -121,7 +130,7 @@ export const reportOfUnsettledPrint = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	reason: string,
-	startLink: Option.Option<RunLink> = Option.none(),
+	run: PrintRun,
 ): ReportedPrint => ({
 	...withoutGrams(
 		print,
@@ -130,7 +139,7 @@ export const reportOfUnsettledPrint = (
 			print.outcome,
 			Option.getOrElse(print.faults, () => []).map(({ code }) => ({ code, text: Option.none() })),
 		),
-		startLink,
+		run,
 	),
 	...unchargedForReview(
 		`spooled could not settle this print, so no grams were recorded. The last attempt failed with: ${reason}`,
@@ -138,9 +147,13 @@ export const reportOfUnsettledPrint = (
 })
 
 // A job cannot be stored without a result, so an end nobody saw is stored as failed and flagged.
-export const reportOfUnseenEnd = (run: RunRecord, setup: PrintSetup): ReportedPrint => ({
+export const reportOfUnseenEnd = (
+	run: RunRecord,
+	setup: PrintSetup,
+	slicedFileId: Option.Option<SlicedFileId>,
+): ReportedPrint => ({
 	...printerReport,
-	...linkedTo(run.startLink),
+	...linkedTo({ startLink: run.startLink, slicedFileId }),
 	notes: Option.none(),
 	failureReason: Option.none(),
 	...unchargedForReview(

@@ -18,12 +18,34 @@ export const slotWarning = (line: SlotLine): string | undefined => {
 			return `${line.filamentName}: no slot holds it, ${grams(line.neededGrams)} needed`
 		case "Unknown":
 			return line.reason
+		case "Outside":
+			return undefined
 		default: {
 			const _exhaustive: never = line
 
 			return _exhaustive
 		}
 	}
+}
+
+type OutsideLine = Extract<SlotLine, { readonly _tag: "Outside" }>
+
+const outsideText = (line: OutsideLine) => {
+	if (line.filaments.length === 0) return "Printed outside spooled, grams unknown"
+
+	const uses = line.filaments
+		.map(({ grams, type }) => `${Math.round(grams * 100) / 100} g ${type}`)
+		.join(" and ")
+	const minutes = line.minutes === null ? "" : ` (about ${line.minutes} min)`
+
+	return `Printed outside spooled. The file uses ${uses}${minutes}.`
+}
+
+// What the card says of a print started outside spooled, or undefined for a print spooled knows.
+export const outsideNote = (lines: ReadonlyArray<SlotLine>): string | undefined => {
+	const outside = lines.find((line): line is OutsideLine => line._tag === "Outside")
+
+	return outside === undefined ? undefined : outsideText(outside)
 }
 
 export const slotWarnings = (lines: ReadonlyArray<SlotLine>): ReadonlyArray<string> =>
@@ -44,6 +66,7 @@ const fixOf = (line: SlotLine): string | undefined => {
 	switch (line._tag) {
 		case "Enough":
 		case "Unknown":
+		case "Outside":
 			return undefined
 		case "Short":
 			return "put a fuller spool in"

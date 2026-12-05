@@ -69,6 +69,7 @@ const unused = () => Effect.die("not used")
 const files = (file: Option.Option<SlicedFile>) =>
 	Layer.succeed(SlicedFileRepository, {
 		store: unused,
+		storeLoose: unused,
 		findForPlate: unused,
 		findForPlateAt: () => Effect.succeed(file),
 		find: unused,

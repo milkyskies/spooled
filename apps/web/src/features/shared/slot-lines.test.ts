@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { filamentChip, slotsUsed, slotWarning } from "./slot-lines"
+import { filamentChip, outsideNote, slotsUsed, slotWarning, slotWarnings } from "./slot-lines"
 
 const enough = {
 	_tag: "Enough" as const,
@@ -49,5 +49,29 @@ describe("slotsUsed", () => {
 		expect([
 			...slotsUsed([enough, noSlot, { _tag: "NoSpool", slot: "external", waiting: false }]),
 		]).toEqual(["ams1-2", "external"])
+	})
+})
+
+describe("a print started outside spooled", () => {
+	const unsaved = { _tag: "Outside" as const, filaments: [], minutes: null }
+	const saved = {
+		_tag: "Outside" as const,
+		filaments: [{ type: "PETG", colour: "#000000FF", grams: 4.63 }],
+		minutes: 19,
+	}
+
+	it("is a note and never a warning", () => {
+		expect(slotWarnings([unsaved, saved])).toEqual([])
+		expect(outsideNote([noSlot, saved])).toBe(
+			"Printed outside spooled. The file uses 4.63 g PETG (about 19 min).",
+		)
+	})
+
+	it("says the grams are unknown before the file is saved", () => {
+		expect(outsideNote([unsaved])).toBe("Printed outside spooled, grams unknown")
+	})
+
+	it("gives no note for a print spooled knows", () => {
+		expect(outsideNote([enough, noSlot])).toBeUndefined()
 	})
 })

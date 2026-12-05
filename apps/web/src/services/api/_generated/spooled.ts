@@ -1052,7 +1052,7 @@ export type LivePrinterStatusFeedsItem = {
 };
 
 /**
- * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns.
  */
 export type LivePrinterStatusSlotLinesItem = {
   _tag: 'Enough';
@@ -1137,6 +1137,19 @@ export type LivePrinterStatusSlotLinesItem = {
   _tag: 'Unknown';
   /** Why the check did not run, such as that the plate's grams are not known. */
   reason: string;
+} | {
+  _tag: 'Outside';
+  /** What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate. */
+  filaments: {
+  type: string;
+  colour: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  grams: number;
+}[];
+  minutes: number | null;
 };
 
 export interface PrinterFaultEncoded {
@@ -1290,7 +1303,7 @@ export type CheckedQueueEntryReadiness = {
 } | null;
 
 /**
- * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns.
  */
 export type CheckedQueueEntrySlotLinesItem = {
   _tag: 'Enough';
@@ -1375,6 +1388,19 @@ export type CheckedQueueEntrySlotLinesItem = {
   _tag: 'Unknown';
   /** Why the check did not run, such as that the plate's grams are not known. */
   reason: string;
+} | {
+  _tag: 'Outside';
+  /** What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate. */
+  filaments: {
+  type: string;
+  colour: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  grams: number;
+}[];
+  minutes: number | null;
 };
 
 export interface CheckedQueueEntry {
@@ -1541,7 +1567,7 @@ export type QueuedEntryReadiness = {
 } | null;
 
 /**
- * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass.
+ * Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns.
  */
 export type QueuedEntrySlotLinesItem = {
   _tag: 'Enough';
@@ -1626,6 +1652,19 @@ export type QueuedEntrySlotLinesItem = {
   _tag: 'Unknown';
   /** Why the check did not run, such as that the plate's grams are not known. */
   reason: string;
+} | {
+  _tag: 'Outside';
+  /** What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate. */
+  filaments: {
+  type: string;
+  colour: string;
+  /**
+     * @minimum 0
+     * @maximum 99999999.99
+     */
+  grams: number;
+}[];
+  minutes: number | null;
 };
 
 export type QueuedEntrySetupChangesItem = {

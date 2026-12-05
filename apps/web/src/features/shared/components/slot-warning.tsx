@@ -1,6 +1,7 @@
 import { TriangleAlert } from "lucide-react"
 import { Warning } from "@/features/shared/components/warning"
-import { slotWarnings } from "@/features/shared/slot-lines"
+import { outsideNote, slotWarnings } from "@/features/shared/slot-lines"
+import { cn } from "@/lib/utils"
 import type { SlotLine } from "@/models/slot-line"
 
 interface SlotWarningProps {
@@ -8,9 +9,14 @@ interface SlotWarningProps {
 	className?: string | undefined
 }
 
-// Only warns. A print started in Studio is never stopped for it.
+// Only warns. A print started in Studio is never stopped for it. A print started outside spooled gets a note instead, because spooled has no plate to check it against.
 export function SlotWarning(props: SlotWarningProps) {
 	const warnings = slotWarnings(props.lines)
+	const note = outsideNote(props.lines)
+
+	if (note !== undefined) {
+		return <p className={cn("text-sm text-muted-foreground", props.className)}>{note}</p>
+	}
 
 	if (warnings.length === 0) return null
 

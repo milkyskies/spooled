@@ -19,6 +19,7 @@ import { PrintJobId } from "../../domain/models/print-job-id"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
 import type { QueueEntryId } from "../../domain/models/queue-entry"
+import type { SlicedFileId } from "../../domain/models/sliced-file"
 import { SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { StockMovementId } from "../../domain/models/stock"
@@ -166,6 +167,8 @@ export type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	// The queue entry and plate of the start spooled made for the run, which win over the plate name.
 	readonly queueEntryId: Option.Option<QueueEntryId>
 	readonly plateId: Option.Option<PlateId>
+	// The file the run saved while it printed, which the job links to in place of its plate's file.
+	readonly slicedFileId: Option.Option<SlicedFileId>
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -206,20 +209,44 @@ const linkedEntry = (id: QueueEntryId) =>
 		)
 	})
 
-const reviewOf = (input: PrintJobToStore, match: PlateMatch) => {
-	const asGiven = {
+export const OUTSIDE_NOTE = "Printed outside spooled: link it to a plate, or keep it as a one-off."
+
+type Review = {
+	readonly needsReview: boolean
+	readonly reviewNote: Option.Option<string>
+}
+
+const flagged = (review: Review, note: string): Review => ({
+	needsReview: true,
+	reviewNote: Option.some([...Option.toArray(review.reviewNote), note].join(" ")),
+})
+
+const ambiguousNote = (input: PrintJobToStore, match: PlateMatch) =>
+	Option.liftPredicate(match, PlateMatch.$is("Ambiguous")).pipe(
+		Option.filter(() => input.outcome === "success"),
+		Option.map(
+			({ name, designSlugs }) =>
+				`The plate name "${name}" is on the designs ${designSlugs.join(" and ")}, so no plate or queue entry was matched.`,
+		),
+	)
+
+// A run spooled did not start, under a name no plate has, was printed outside spooled. Only a start spooled made gives a run its queue entry.
+const isOutside = (input: PrintJobToStore, match: PlateMatch) =>
+	Option.contains(input.source, "printer") &&
+	Option.isNone(input.queueEntryId) &&
+	PlateMatch.$is("Unmatched")(match)
+
+const reviewOf = (input: PrintJobToStore, match: PlateMatch): Review => {
+	const asGiven: Review = {
 		needsReview: Option.getOrElse(input.needsReview, () => false),
 		reviewNote: input.reviewNote,
 	}
+	const reviewed = Option.match(ambiguousNote(input, match), {
+		onNone: () => asGiven,
+		onSome: (note) => flagged(asGiven, note),
+	})
 
-	if (input.outcome !== "success" || !PlateMatch.$is("Ambiguous")(match)) return asGiven
-
-	const note = `The plate name "${match.name}" is on the designs ${match.designSlugs.join(" and ")}, so no plate or queue entry was matched.`
-
-	return {
-		needsReview: true,
-		reviewNote: Option.some([...Option.toArray(input.reviewNote), note].join(" ")),
-	}
+	return isOutside(input, match) ? flagged(reviewed, OUTSIDE_NOTE) : reviewed
 }
 
 // Runs inside one transaction, so the job, its spool deductions, its stock and its queue entry commit together or not at all.
@@ -292,6 +319,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 				...reviewOf(input, match),
 				gramsEstimate: input.gramsEstimate,
 				plateId: Option.map(printedPlate, (plate) => plate.id),
+				slicedFileId: input.slicedFileId,
 				...input.setup,
 			},
 			usages.map(({ spool, grams }) => ({ grams, ...recordedCharge(spool, grams) })),
@@ -431,6 +459,7 @@ export const recordPrintJob = (
 			advancesQueue: true,
 			queueEntryId: Option.none(),
 			plateId: Option.none(),
+			slicedFileId: Option.none(),
 			purpose: Option.some(input.purpose),
 		})
 	})

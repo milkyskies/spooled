@@ -68,7 +68,11 @@ type Judged = {
 // Decides what can be remembered of a run's plate, from the plate as it is stored now.
 export const judgePlate = ({ match, plateName, start, filaments }: Judged): PlateAtStart =>
 	PlateMatch.$match(match, {
-		Unmatched: () => distrusted(`no plate is recorded under the name "${plateName}"`),
+		Unmatched: (): PlateAtStart => ({
+			_tag: "Distrusted",
+			reason: `no plate is recorded under the name "${plateName}"`,
+			unknownPlate: true,
+		}),
 		Ambiguous: ({ designSlugs }) =>
 			distrusted(`the designs ${designSlugs.join(" and ")} each have a plate named "${plateName}"`),
 		Matched: ({ plate }) =>

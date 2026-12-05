@@ -2,11 +2,12 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import type { PlateAtStart } from "../models/plate-at-start"
 import { SlotName } from "../models/printer-slot"
-import { SlotLine } from "../models/slot-line"
+import { QueueEntryId } from "../models/queue-entry"
+import { isWarning, SlotLine } from "../models/slot-line"
 import type { SlotLoad } from "../models/slot-load"
 import { SpoolId } from "../models/spool"
 import { FilamentKey, Grams, Name, PositiveGrams } from "../models/values"
-import { type SlotBooks, slotLinesOfPlate, slotLinesOfRun } from "./slot-lines"
+import { describeSlotLine, type SlotBooks, slotLinesOfPlate, slotLinesOfRun } from "./slot-lines"
 
 const black = FilamentKey.make("petg-black")
 const white = FilamentKey.make("petg-white")
@@ -108,6 +109,16 @@ describe("slotLinesOfPlate", () => {
 })
 
 describe("slotLinesOfRun", () => {
+	const outsideRun = { startLink: Option.none(), file: Option.none() }
+	const spooledStart = {
+		startLink: Option.some({
+			startId: "start-1",
+			queueEntryId: QueueEntryId.make("01902d4e-7a1c-7c3f-bf2a-0000000000e1"),
+			plateId: Option.none(),
+			plateName: Name.make("hook"),
+		}),
+		file: Option.none(),
+	}
 	const plate: PlateAtStart = {
 		_tag: "Trusted",
 		plateName: Name.make("hook"),
@@ -128,6 +139,7 @@ describe("slotLinesOfRun", () => {
 				],
 				spools: [spool(spoolA, 18), spool(spoolB, 100), spool(spoolC, 900)],
 			}),
+			spooledStart,
 		)
 
 		expect(lines.map((line) => line._tag)).toEqual(["Short", "Enough"])
@@ -142,6 +154,7 @@ describe("slotLinesOfRun", () => {
 				slots: [slot("ams1-1", spoolB, white), slot("ams1-2", undefined, undefined)],
 				spools: [spool(spoolB, 100)],
 			}),
+			spooledStart,
 		)
 
 		expect(lines).toContainEqual(
@@ -157,6 +170,7 @@ describe("slotLinesOfRun", () => {
 				slots: [slot("ams1-2", spoolA, black)],
 				spools: [spool(spoolA, 18)],
 			}),
+			spooledStart,
 		)
 
 		expect(lines.map((line) => line._tag)).toEqual(["Short", "NoSlot"])
@@ -167,8 +181,48 @@ describe("slotLinesOfRun", () => {
 			{ _tag: "Distrusted", reason: "the plate lists no filament grams" },
 			mapping,
 			books({}),
+			outsideRun,
 		)
 
 		expect(line?._tag).toBe("Unknown")
+	})
+
+	describe("a run started outside spooled", () => {
+		const unknownPlate: PlateAtStart = {
+			_tag: "Distrusted",
+			reason: 'no plate is recorded under the name "spool adapter"',
+			unknownPlate: true,
+		}
+		const file = {
+			filaments: [{ type: "PETG", colour: "#000000FF", grams: Grams.make(4.63) }],
+			seconds: Option.some(1163),
+		}
+
+		it("gives one Outside line with the saved file's filaments and minutes", () => {
+			expect(
+				slotLinesOfRun(unknownPlate, mapping, books({}), {
+					...outsideRun,
+					file: Option.some(file),
+				}),
+			).toEqual([
+				SlotLine.cases.Outside.make({ filaments: file.filaments, minutes: Option.some(19) }),
+			])
+		})
+
+		it("gives an empty Outside line while no file is saved, which warns of nothing", () => {
+			const lines = slotLinesOfRun(unknownPlate, mapping, books({}), outsideRun)
+
+			expect(lines).toEqual([
+				SlotLine.cases.Outside.make({ filaments: [], minutes: Option.none() }),
+			])
+			expect(lines.filter(isWarning)).toEqual([])
+			expect(lines.flatMap((line) => Option.toArray(describeSlotLine(line)))).toEqual([])
+		})
+
+		it("says unknown for an unknown plate of a run spooled started", () => {
+			const [line] = slotLinesOfRun(unknownPlate, mapping, books({}), spooledStart)
+
+			expect(line?._tag).toBe("Unknown")
+		})
 	})
 })

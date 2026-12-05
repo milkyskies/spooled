@@ -6,11 +6,13 @@ import {
 	prunePrinterSamples,
 	recordPrinterSample,
 } from "../../application/use-case/record-printer-sample"
+import { saveRunFiles } from "../../application/use-case/save-run-files"
 import {
 	type CountdownSent,
 	updatePrintCountdown,
 } from "../../application/use-case/update-print-countdown"
 import { PrinterConfig, type PrinterConnection } from "../../infrastructure/config"
+import { CloudFilesLive } from "../../infrastructure/files/cloud-files"
 import { bambuFeedLive } from "../../infrastructure/printer/bambu-feed"
 import { bambuFilesLive } from "../../infrastructure/printer/bambu-files"
 import { withKeptFiles } from "../../infrastructure/printer/kept-files"
@@ -53,6 +55,13 @@ const countingDown = Effect.gen(function* () {
 	)
 })
 
+const runFileInterval = "15 seconds"
+
+const savingRunFiles = saveRunFiles.pipe(
+	keepFailures("printer-listener", "save the file of a print"),
+	Effect.repeat(Schedule.spaced(runFileInterval)),
+)
+
 // Following the printer keeps the books of every print, so a listener that stops is the owner's to hear of.
 const listen = followPrinter.pipe(keepFailures("printer-listener", "follow the printer"))
 
@@ -63,11 +72,13 @@ const listenerFor = (connection: PrinterConnection) =>
 			Effect.andThen(Effect.forkScoped(sampling)),
 			Effect.andThen(Effect.forkScoped(pruning)),
 			Effect.andThen(Effect.forkScoped(countingDown)),
+			Effect.andThen(Effect.forkScoped(savingRunFiles)),
 		),
 	).pipe(
 		Layer.provide([
 			bambuFeedLive(connection),
 			withKeptFiles.pipe(Layer.provide(bambuFilesLive(connection))),
+			CloudFilesLive,
 		]),
 	)
 

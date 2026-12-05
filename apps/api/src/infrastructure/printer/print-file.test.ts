@@ -2,14 +2,15 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option, Result } from "effect"
 import { strToU8, zipSync } from "fflate"
 import type { PrintFile } from "../../domain/models/finished-print"
+import { printedPlate, readPrintedPlate } from "../../domain/services/slice-info"
 import { printFilePaths } from "./print-file-paths"
-import { printedPlate, readPrintedPlate } from "./slice-info"
 
 const file = (fields: Partial<PrintFile>): PrintFile => ({
 	url: Option.none(),
 	gcodeFile: Option.some("/data/Metadata/plate_1.gcode"),
 	subtaskName: Option.some("clip"),
 	plateIndex: Option.some(1),
+	runFirstSeenAt: Option.none(),
 	...fields,
 })
 
@@ -34,7 +35,7 @@ describe("printFilePaths", () => {
 })
 
 describe("printedPlate", () => {
-	const plates = [{ index: 2, filaments: [] }]
+	const plates = [{ index: 2, filaments: [], seconds: Option.none() }]
 
 	it("refuses a file that holds another plate than the one printed", () => {
 		expect(printedPlate(plates, Option.some(1))).toEqual(Option.none())

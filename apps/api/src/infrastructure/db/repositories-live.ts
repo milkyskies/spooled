@@ -35,6 +35,7 @@ import { PrinterSlotRepositoryLive } from "./printer-slot-repository"
 import { ProductRepositoryLive } from "./product-repository"
 import { QueueRepositoryLive } from "./queue-repository"
 import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
+import { RunFileRepositoryLive } from "./run-file-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
 import { ShoppingItemRepositoryLive } from "./shopping-item-repository"
@@ -55,6 +56,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	DesignPictureRepositoryLive,
 	ActionRepositoryLive,
 	SlicedFileRepositoryLive,
+	RunFileRepositoryLive,
 	PrintPhotoRepositoryLive,
 	DesignSizeRepositoryLive,
 	ProductRepositoryLive,
