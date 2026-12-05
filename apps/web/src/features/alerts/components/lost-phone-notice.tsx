@@ -11,13 +11,15 @@ import { getAlertOverviewQueryOptions } from "@/services/api/alert/get-alert-ove
 // Shown when the server has dropped the registration of the browser the app is open in.
 export function LostPhoneNotice() {
 	const rememberedId = useRememberedPhone()
-	const onSettings = useLocation({ select: (location) => location.pathname === "/settings" })
+	const onSettings = useLocation({
+		select: (location) => location.pathname === "/settings" && location.search.section === "phone",
+	})
 	const overview = useQuery({
 		...getAlertOverviewQueryOptions(),
 		enabled: rememberedId !== undefined,
 	})
 
-	// Settings says so itself, beside the button that allows alerts again.
+	// The phone section of Settings says so itself, beside the button that allows alerts again.
 	if (onSettings || !overview.data) return null
 
 	if (thisPhone(rememberedId, overview.data.phones).kind !== "lost") return null
@@ -25,7 +27,11 @@ export function LostPhoneNotice() {
 	return (
 		<Warning icon={BellOff} title="This phone no longer receives alerts" className="mb-5">
 			<li className="flex flex-wrap gap-2 pt-1">
-				<Link to="/settings" className={cn(buttonVariants({ variant: "outline" }))}>
+				<Link
+					to="/settings"
+					search={{ section: "phone" }}
+					className={cn(buttonVariants({ variant: "outline" }))}
+				>
 					Open Settings
 				</Link>
 				<Button variant="ghost" onClick={() => rememberedPhone.forget()}>
