@@ -27,6 +27,7 @@ export function NewTaskForm(props: NewTaskFormProps) {
 				text: "",
 				who: props.who,
 				designSlug: props.designSlug,
+				waitingFor: undefined,
 				neededBeforePlateIds: [],
 			}}
 			fixedDesign={props.designSlug !== undefined}

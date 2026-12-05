@@ -3,6 +3,7 @@ import { Check, Pencil, RotateCcw } from "lucide-react"
 import { DetailPanel } from "@/features/shared/components/detail-panel"
 import { EditTask } from "@/features/shared/components/edit-task"
 import { NeededBefore } from "@/features/shared/components/needed-before"
+import { ReadyNow } from "@/features/shared/components/ready-now"
 import { failedTickWording } from "@/features/shared/components/task-row"
 import { Button } from "@/features/shared/ui/button"
 import type { FailedTick } from "@/features/shared/use-task-ticks"
@@ -75,6 +76,15 @@ export function TaskPanel(props: TaskPanelProps) {
 						<p className="whitespace-pre-wrap wrap-anywhere">{task.text}</p>
 						{!done && <NeededBefore task={task} />}
 					</div>
+					{task.waitingFor !== undefined && !done && (
+						<div className="flex flex-col items-start gap-2 rounded-md border border-dashed p-3">
+							<p className="text-sm">
+								<span className="text-muted-foreground">Waiting for </span>
+								<span className="wrap-anywhere">{task.waitingFor}</span>
+							</p>
+							<ReadyNow task={task} variant="default" />
+						</div>
+					)}
 					{props.failed && (
 						<p role="alert" className="text-sm font-medium text-late">
 							{failedTickWording(props.failed)}
@@ -93,7 +103,10 @@ export function TaskPanel(props: TaskPanelProps) {
 							</Button>
 						) : (
 							<>
-								<Button onClick={() => props.onToggle(task)}>
+								<Button
+									variant={task.waitingFor === undefined ? "default" : "outline"}
+									onClick={() => props.onToggle(task)}
+								>
 									<Check aria-hidden />
 									Mark done
 								</Button>

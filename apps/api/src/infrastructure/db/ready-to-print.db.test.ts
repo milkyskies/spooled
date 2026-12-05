@@ -431,6 +431,11 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgre
 
 				expect(notPassing(yield* readinessOf(plate.id))).toStrictEqual(["tasks fail"])
 
+				const waiting = yield* changeTask({ id, waitingFor: "The filament arrives" })
+
+				expect(Option.getOrNull(waiting.waitingFor)).toBe("The filament arrives")
+				expect(notPassing(yield* readinessOf(plate.id))).toStrictEqual(["tasks fail"])
+
 				const kept = yield* changeTask({ id, text: "Print the stand coupon" })
 
 				expect(kept.neededBeforePlates).toHaveLength(1)

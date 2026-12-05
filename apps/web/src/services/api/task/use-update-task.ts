@@ -8,7 +8,9 @@ import type { TaskValues } from "./use-create-task"
 
 interface UpdateTaskVariables {
 	readonly id: string
-	readonly values?: Omit<TaskValues, "neededBeforePlateIds">
+	readonly values?: Omit<TaskValues, "neededBeforePlateIds" | "waitingFor">
+	// null clears the wait and puts the task back in the open list.
+	readonly waitingFor?: string | null
 	readonly neededBeforePlateIds?: ReadonlyArray<string>
 	// null moves the task last.
 	readonly beforeTaskId?: string | null
@@ -24,6 +26,7 @@ export const useUpdateTask = () => {
 					...variables.values,
 					designSlug: variables.values.designSlug ?? null,
 				}),
+				...(variables.waitingFor !== undefined && { waitingFor: variables.waitingFor }),
 				...(variables.neededBeforePlateIds && {
 					neededBeforePlateIds: [...variables.neededBeforePlateIds],
 				}),

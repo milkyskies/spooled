@@ -20,6 +20,6 @@ export const readReadinessBooks = Effect.gen(function* () {
 		filaments: new Map(filaments.map((filament) => [filament.key, filament])),
 		spools: yield* spools.findAll({}),
 		slots: yield* slots.findAll(),
-		tasks: yield* tasks.findAll({ state: "open" }),
+		tasks: yield* tasks.findAll({ state: "unfinished" }),
 	} satisfies ReadinessBooks
 }).pipe(Effect.withSpan("readReadinessBooks"))

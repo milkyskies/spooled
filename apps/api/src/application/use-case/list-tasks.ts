@@ -18,8 +18,9 @@ export const ListTasksInput = Schema.Struct({
 		}),
 	),
 	state: Schema.optionalKey(
-		Schema.Literals(["open", "done", "all"]).annotate({
-			description: "open, done, or all for both. Defaults to open.",
+		Schema.Literals(["open", "waiting", "done", "all"]).annotate({
+			description:
+				"open for the tasks that can be done now, waiting for the open tasks that wait for something, done, or all. Defaults to open.",
 		}),
 	),
 })

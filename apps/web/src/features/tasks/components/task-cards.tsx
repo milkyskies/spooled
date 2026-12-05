@@ -5,6 +5,7 @@ import { DoneTasks } from "@/features/shared/components/done-tasks"
 import { LostTicks } from "@/features/shared/components/lost-ticks"
 import { Panel } from "@/features/shared/components/panel"
 import { TaskRow } from "@/features/shared/components/task-row"
+import { WaitingTasks } from "@/features/shared/components/waiting-tasks"
 import { WhoPicker } from "@/features/shared/components/who-picker"
 import { countOpen, groupByDesign, splitTasks, type TaskView } from "@/features/shared/task-list"
 import type { TaskTicks } from "@/features/shared/use-task-ticks"
@@ -21,7 +22,7 @@ export function TaskCards(props: TaskCardsProps) {
 	const [view, setView] = useState<TaskView>("owner")
 	const ticks = props.ticks
 
-	const { listed, done } = splitTasks(ticks.tasks, view, ticks.touched)
+	const { listed, waiting, done } = splitTasks(ticks.tasks, view, ticks.touched)
 	const groups = groupByDesign(listed)
 	const open = countOpen(ticks.tasks, view)
 
@@ -77,6 +78,12 @@ export function TaskCards(props: TaskCardsProps) {
 					))}
 				</div>
 			)}
+			<WaitingTasks
+				tasks={waiting}
+				showDesign
+				showWho={view === "all"}
+				className="max-w-3xl tile px-3 py-1"
+			/>
 			<DoneTasks count={done.length}>
 				<ul className="max-w-3xl tile px-3 py-1">
 					{done.map((task) => (

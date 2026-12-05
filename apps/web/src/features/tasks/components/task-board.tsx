@@ -37,6 +37,12 @@ export function TaskBoard(props: TaskBoardProps) {
 	return <TaskDesk {...props} ticks={ticks} />
 }
 
+const emptyText: Record<TaskShow, string> = {
+	open: "No open task passes these filters.",
+	waiting: "No task waits for anything.",
+	done: "No task is done yet.",
+}
+
 interface TaskDeskProps extends TaskBoardProps {
 	ticks: TaskTicks
 }
@@ -52,8 +58,8 @@ function TaskDesk(props: TaskDeskProps) {
 
 	const rows = filterTasks(ticks.tasks, { view, show, design }, ticks.touched)
 	const { listed } = splitTasks(ticks.tasks, view, ticks.touched)
+	const { waiting, done } = splitTasks(ticks.tasks, view, new Set())
 	const open = countOpen(ticks.tasks, view)
-	const done = filterTasks(ticks.tasks, { view, show: "done", design: undefined }, new Set()).length
 	const selected = ticks.tasks.find((task) => task.id === props.selectedId)
 	const besideTable = adding || selected !== undefined
 
@@ -102,7 +108,8 @@ function TaskDesk(props: TaskDeskProps) {
 							ticks.tasks.filter((task) => view === "all" || task.who === view),
 						)}
 						open={open}
-						done={done}
+						waiting={waiting.length}
+						done={done.length}
 						adding={adding}
 						onViewChange={setView}
 						onShowChange={setShow}
@@ -122,17 +129,15 @@ function TaskDesk(props: TaskDeskProps) {
 							rowId={(task) => task.id}
 							selectedId={adding ? undefined : props.selectedId}
 							sort={sort}
-							empty={
-								show === "done" ? "No task is done yet." : "No open task passes these filters."
-							}
+							empty={emptyText[show]}
 							onSelect={select}
 							onOpen={edit}
 							onSortChange={setSort}
 						/>
 						<p className="text-xs text-muted-foreground">
-							{show === "open"
-								? "Up and down choose a task, Enter edits it."
-								: "Up and down choose a task."}
+							{show === "done"
+								? "Up and down choose a task."
+								: "Up and down choose a task, Enter edits it."}
 						</p>
 					</>
 				)}

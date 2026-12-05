@@ -197,6 +197,7 @@ export const taskTable = pgTable(
 		text: text("text").notNull(),
 		who: text("who").notNull(),
 		doneAt: timestamp("done_at", { withTimezone: true, mode: "date" }),
+		waitingFor: text("waiting_for"),
 		position: integer("position").notNull(),
 		...timestamps(),
 	},
@@ -206,6 +207,10 @@ export const taskTable = pgTable(
 		check(
 			"task_text_check",
 			sql`btrim(${table.text}) <> '' and char_length(${table.text}) <= ${sql.raw(String(maxTaskText))}`,
+		),
+		check(
+			"task_waiting_for_check",
+			sql`btrim(${table.waitingFor}) <> '' and char_length(${table.waitingFor}) <= ${sql.raw(String(maxTaskText))}`,
 		),
 	],
 )

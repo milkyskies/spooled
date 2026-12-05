@@ -20,7 +20,9 @@ const tasks = rowReaders(TaskRow)
 const waitingPlates = rowReaders(Schema.Struct({ taskId: TaskId, ...WaitingPlate.fields }))
 
 const inState: Record<TaskState, SQL | undefined> = {
-	open: isNull(taskTable.doneAt),
+	open: and(isNull(taskTable.doneAt), isNull(taskTable.waitingFor)),
+	waiting: and(isNull(taskTable.doneAt), isNotNull(taskTable.waitingFor)),
+	unfinished: isNull(taskTable.doneAt),
 	done: isNotNull(taskTable.doneAt),
 	all: undefined,
 }
@@ -131,9 +133,12 @@ export const TaskRepositoryLive = Layer.effect(
 		const insert = ({ neededBeforePlateIds, ...task }: NewTask) =>
 			wrapDbError(
 				Effect.gen(function* () {
-					yield* db
-						.insert(taskTable)
-						.values({ ...task, designId: Option.getOrNull(task.designId), position: 0 })
+					yield* db.insert(taskTable).values({
+						...task,
+						designId: Option.getOrNull(task.designId),
+						waitingFor: Option.getOrNull(task.waitingFor),
+						position: 0,
+					})
 					yield* insertWaitingPlates(task.id, neededBeforePlateIds)
 				}),
 			)
@@ -148,6 +153,7 @@ export const TaskRepositoryLive = Layer.effect(
 							text: patch.text,
 							who: patch.who,
 							designId: patch.designId && Option.getOrNull(patch.designId),
+							waitingFor: patch.waitingFor && Option.getOrNull(patch.waitingFor),
 							updatedAt: sql`now()`,
 						})
 						.where(eq(taskTable.id, id))

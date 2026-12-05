@@ -17,6 +17,7 @@ interface TaskFiltersProps {
 	design: string | undefined
 	designs: ReadonlyArray<DesignOption>
 	open: number
+	waiting: number
 	done: number
 	adding: boolean
 	onViewChange: (view: TaskView) => void
@@ -28,6 +29,7 @@ interface TaskFiltersProps {
 export function TaskFilters(props: TaskFiltersProps) {
 	const shows = [
 		{ value: "open", label: `Open ${props.open}` },
+		{ value: "waiting", label: `Waiting ${props.waiting}` },
 		{ value: "done", label: `Done ${props.done}` },
 	] as const
 
@@ -40,7 +42,7 @@ export function TaskFilters(props: TaskFiltersProps) {
 				onChange={props.onViewChange}
 			/>
 			<WhoPicker
-				legend="Open or done"
+				legend="Open, waiting or done"
 				options={shows}
 				value={props.show}
 				onChange={props.onShowChange}

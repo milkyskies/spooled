@@ -1,7 +1,7 @@
 import { groupByDesign, splitTasks, type TaskView } from "@/features/shared/task-list"
 import type { Task } from "@/models/task"
 
-export type TaskShow = "open" | "done"
+export type TaskShow = "open" | "waiting" | "done"
 
 export const noDesign = "_none"
 
@@ -30,13 +30,14 @@ export const filterTasks = (
 	filter: TaskFilter,
 	touched: ReadonlySet<string>,
 ): ReadonlyArray<Task> => {
-	const { listed, done } = splitTasks(tasks, filter.view, touched)
-
-	if (filter.show === "open") {
-		return groupByDesign(listed)
+	const { listed, waiting, done } = splitTasks(tasks, filter.view, touched)
+	const inDesignOrder = (shown: ReadonlyArray<Task>) =>
+		groupByDesign(shown)
 			.flatMap((group) => group.tasks)
 			.filter(inDesign(filter.design))
-	}
+
+	if (filter.show === "open") return inDesignOrder(listed)
+	if (filter.show === "waiting") return inDesignOrder(waiting)
 
 	const reopened = listed.filter((task) => task.doneAt === undefined && touched.has(task.id))
 	const ticked = listed.filter((task) => task.doneAt !== undefined)
