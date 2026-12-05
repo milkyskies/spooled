@@ -12,7 +12,7 @@ import {
 	QueueEntryId,
 	QueuePriority,
 } from "../../domain/models/queue-entry"
-import { CalendarDate, Name } from "../../domain/models/values"
+import { CalendarDate } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -25,15 +25,14 @@ import { findQueueEntry } from "./find-queue-entry"
 import { readReadinessBooks } from "./read-readiness-books"
 import type { ReadinessServices } from "./readiness-services"
 
+export const PLATE_REQUIRED_MESSAGE =
+	"A queue entry needs a plate. Add the design and its plate first with CreateDesign and CreatePlate, then queue the plate by its plateId from ListPlates."
+
 export const AddQueueEntryInput = Schema.Struct({
-	plateId: Schema.OptionFromOptionalNullOr(
-		PlateId.annotate({ description: "The id of the plate to print, from ListPlates." }),
-	),
-	label: Schema.OptionFromOptionalNullOr(
-		Name.annotate({
-			description: "What to print. Required without a plateId, such as for a print outside fab.",
-		}),
-	),
+	plateId: PlateId.annotate({
+		description:
+			"The id of the plate to print, from ListPlates. Required: every run prints a recorded plate.",
+	}).pipe(Schema.annotateKey({ messageMissingKey: PLATE_REQUIRED_MESSAGE })),
 	minutes: Schema.OptionFromOptionalNullOr(
 		PrintMinutes.annotate({
 			description: "How long the run takes, in minutes. Defaults to the plate's.",
@@ -62,13 +61,7 @@ export const AddQueueEntryInput = Schema.Struct({
 		}),
 	),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
-}).check(
-	Schema.makeFilter(
-		(entry: { readonly plateId: Option.Option<unknown>; readonly label: Option.Option<unknown> }) =>
-			Option.isSome(entry.plateId) || Option.isSome(entry.label),
-		{ expected: "a plateId or a label" },
-	),
-)
+})
 export type AddQueueEntryInput = typeof AddQueueEntryInput.Type
 
 const findPlate = (id: PlateId) =>
@@ -130,29 +123,17 @@ const storeEntry = (input: AddQueueEntryInput) =>
 			yield* requireOrder(input.orderId.value)
 		}
 
-		const plate = yield* Option.match(input.plateId, {
-			onNone: () => Effect.succeedNone,
-			onSome: (id) => findPlate(id).pipe(Effect.map(Option.some)),
-		})
+		const plate = yield* findPlate(input.plateId)
 		const printAnyway = Option.getOrElse(input.printAnyway, () => false)
-		const readiness = yield* Option.match(plate, {
-			onNone: () => Effect.succeedNone,
-			onSome: (found) =>
-				readReadinessBooks.pipe(
-					Effect.flatMap((books) => checkPlate(found, input, books, printAnyway)),
-					Effect.map(Option.some),
-				),
-		})
+		const books = yield* readReadinessBooks
+		const readiness = yield* checkPlate(plate, input, books, printAnyway)
 		const id = QueueEntryId.make(yield* ids.nextId())
 
 		yield* queue.insert([
 			{
 				id,
 				plateId: input.plateId,
-				label: input.label,
-				minutes: Option.orElse(input.minutes, () =>
-					Option.flatMap(plate, (found) => found.minutes),
-				),
+				minutes: Option.orElse(input.minutes, () => plate.minutes),
 				purpose: input.purpose,
 				orderId: input.orderId,
 				dueOn: input.dueOn,
@@ -167,7 +148,7 @@ const storeEntry = (input: AddQueueEntryInput) =>
 			Effect.catchTag("QueueEntryNotFound", (cause) => Effect.fail(new DbError({ cause }))),
 		)
 
-		return checkEntry(stored, readiness)
+		return checkEntry(stored, Option.some(readiness))
 	})
 
 export const addQueueEntry = (

@@ -22608,37 +22608,10 @@
 								"type": "object",
 								"properties": {
 									"plateId": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
-												"format": "uuid",
-												"description": "The id of the plate to print, from ListPlates."
-											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
-									},
-									"label": {
-										"anyOf": [
-											{
-												"type": "string",
-												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-												"minLength": 1,
-												"maxLength": 200,
-												"description": "What to print. Required without a plateId, such as for a print outside fab."
-											},
-											{
-												"type": "null"
-											},
-											{
-												"type": "null"
-											}
-										]
+										"type": "string",
+										"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+										"format": "uuid",
+										"description": "The id of the plate to print, from ListPlates. Required: every run prints a recorded plate."
 									},
 									"minutes": {
 										"anyOf": [
@@ -22743,6 +22716,7 @@
 									}
 								},
 								"required": [
+									"plateId",
 									"purpose"
 								],
 								"additionalProperties": false

@@ -49,7 +49,7 @@ const PlanQueueTool = Tool.make("PlanQueue", {
 
 const AddQueueEntryTool = Tool.make("AddQueueEntry", {
 	description:
-		"Add one print run to the queue by hand, such as a personal print or a test coupon: a plate by its id from ListPlates, or a label for something that is no recorded plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run, so call it once per run wanted. A plate that is not ready to print is refused with PlateNotReady, which lists the checks that do not pass: tell the owner what they are. Never pass printAnyway unless the owner said to print anyway. A run with the purpose test skips the tested check, because a test print is how a filament gets tested.",
+		"Add one print run to the queue by hand, such as a personal print or a test coupon. Every run needs a plate: give its id from ListPlates. A call without a plateId is refused. If the thing to print has no design or plate yet, add them first with CreateDesign and CreatePlate, then queue the plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run, so call it once per run wanted. A plate that is not ready to print is refused with PlateNotReady, which lists the checks that do not pass: tell the owner what they are. Never pass printAnyway unless the owner said to print anyway. A run with the purpose test skips the tested check, because a test print is how a filament gets tested.",
 	parameters: AddQueueEntryInput,
 	success: CheckedQueueEntry,
 	failure: Failure,

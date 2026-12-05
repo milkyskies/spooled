@@ -1,6 +1,8 @@
 import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Layer, Option } from "effect"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
+import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { listQueue } from "../../application/use-case/list-queue"
 import { ClockTime } from "../../domain/models/alert-settings"
 import { PrintReport } from "../../domain/models/print-report"
@@ -9,6 +11,8 @@ import { SettingRepository } from "../../domain/repositories/setting-repository"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
+const addDesign = decoded(CreateDesignInput, createDesign)
+const addPlate = decoded(CreatePlateInput, createPlate)
 const addRun = decoded(AddQueueEntryInput, addQueueEntry)
 
 const reportAt = (reportedAt: Date, remainingMinutes: number) =>
@@ -64,7 +68,10 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the stored print report, agains
 					const reportedAt = new Date()
 
 					yield* (yield* PrintReportRepository).save(reportAt(reportedAt, 50))
-					yield* addRun({ label: "bell-lever", minutes: 60, purpose: "personal" })
+					yield* addDesign({ slug: "bell-lever", name: "Bell lever" })
+					const plate = yield* addPlate({ designSlug: "bell-lever", name: "lever", outputs: [] })
+
+					yield* addRun({ plateId: plate.id, minutes: 60, purpose: "personal", printAnyway: true })
 
 					const [queued] = yield* listQueue()
 					const ends = reportedAt.getTime() + 50 * 60_000

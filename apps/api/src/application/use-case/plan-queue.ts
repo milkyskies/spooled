@@ -72,8 +72,7 @@ const addPlannedRuns = Effect.gen(function* () {
 		ids.nextId().pipe(
 			Effect.map((id) => ({
 				id: QueueEntryId.make(id),
-				plateId: Option.some(plate.id),
-				label: Option.none(),
+				plateId: plate.id,
 				minutes: plate.minutes,
 				purpose: "stock" as const,
 				orderId,

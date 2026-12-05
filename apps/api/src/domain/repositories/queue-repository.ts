@@ -7,8 +7,6 @@ import type { DbError } from "./db-error"
 export type NewQueueEntry = Pick<
 	QueueEntry,
 	| "id"
-	| "plateId"
-	| "label"
 	| "minutes"
 	| "purpose"
 	| "orderId"
@@ -17,7 +15,7 @@ export type NewQueueEntry = Pick<
 	| "status"
 	| "printAnyway"
 	| "notes"
->
+> & { readonly plateId: PlateId }
 
 // A queue entry of a plate, and the print job that finished it.
 export type QueueRun = Pick<QueueEntry, "createdAt"> & {

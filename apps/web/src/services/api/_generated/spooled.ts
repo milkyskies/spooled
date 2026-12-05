@@ -7680,8 +7680,11 @@ export const QueueAddQueueEntryBodyPurpose = {
 } as const;
 
 export type QueueAddQueueEntryBody = {
-  plateId?: string | null;
-  label?: string | null;
+  /**
+     * The id of the plate to print, from ListPlates. Required: every run prints a recorded plate.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  plateId: string;
   minutes?: number | null;
   /** Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints. */
   purpose: QueueAddQueueEntryBodyPurpose;

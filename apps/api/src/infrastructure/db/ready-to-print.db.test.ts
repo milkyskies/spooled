@@ -1,6 +1,11 @@
 import { describe, expect, layer } from "@effect/vitest"
-import { Array as Arr, Effect, Layer, Option } from "effect"
-import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
+import { Array as Arr, Effect, Layer, Option, Schema } from "effect"
+import {
+	AddQueueEntryInput,
+	addQueueEntry,
+	PLATE_REQUIRED_MESSAGE,
+} from "../../application/use-case/add-queue-entry"
 import { completeTask } from "../../application/use-case/complete-task"
 import { CreateBedInput, createBed } from "../../application/use-case/create-bed"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
@@ -34,8 +39,10 @@ import {
 } from "../../application/use-case/update-queue-entry"
 import { UpdateTaskInput, updateTask } from "../../application/use-case/update-task"
 import { PlateId } from "../../domain/models/plate-id"
+import { QueueEntryId } from "../../domain/models/queue-entry"
 import type { Readiness } from "../../domain/models/readiness"
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { queueEntryTable } from "./schema"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -312,16 +319,52 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("ready to print, against Postgre
 			}),
 		)
 
-		it.effect("adds a run without a plate, which only its ticks keep from starting", () =>
+		it.effect("refuses a run without a plate", () =>
 			Effect.gen(function* () {
 				yield* readyWorkshop
 
-				const added = yield* addRun({ label: "Calibration cube", purpose: "personal" })
+				// An old caller's body, so it goes through the decode as unknown.
+				const refused = yield* Effect.flip(
+					Schema.decodeUnknownEffect(AddQueueEntryInput)({
+						label: "Calibration cube",
+						purpose: "personal",
+					}).pipe(Effect.flatMap(addQueueEntry)),
+				)
 
-				expect(added.readiness).toStrictEqual(Option.none())
-				expect(added.readyToStart).toBe(false)
+				expect(refused.message).toContain(PLATE_REQUIRED_MESSAGE)
+				expect(yield* listQueue()).toStrictEqual([])
+			}),
+		)
 
-				const ticked = yield* changeRun({ id: added.id, ...allTicked })
+		it.effect("stores an added run with no label", () =>
+			Effect.gen(function* () {
+				const { plate } = yield* readyWorkshop
+				const added = yield* addRun({ plateId: plate.id, purpose: "stock" })
+
+				expect(added.label).toStrictEqual(Option.none())
+			}),
+		)
+
+		it.effect("still lists and ticks an old run that has only a label", () =>
+			Effect.gen(function* () {
+				yield* readyWorkshop
+
+				const db = yield* makeWithDefaults()
+				const id = QueueEntryId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
+
+				yield* db.insert(queueEntryTable).values({
+					id,
+					label: "Calibration cube",
+					purpose: "personal",
+					status: "queued",
+				})
+				const [queued] = yield* listQueue()
+
+				expect(queued).toMatchObject({ id, label: Option.some("Calibration cube") })
+				expect(queued?.readiness).toStrictEqual(Option.none())
+				expect(queued?.readyToStart).toBe(false)
+
+				const ticked = yield* changeRun({ id, ...allTicked })
 
 				expect(ticked).toMatchObject({ printAnyway: false, readyToStart: true })
 			}),
