@@ -31,6 +31,8 @@ export class SlicedFileRepository extends Context.Service<
 			at: Date,
 		) => Effect.Effect<Option.Option<SlicedFile>, DbError>
 		readonly find: (id: SlicedFileId) => Effect.Effect<Option.Option<SlicedFile>, DbError>
+		// Links a print to the file it printed, replacing the link to its plate's latest file.
+		readonly linkJob: (jobId: PrintJobId, fileId: SlicedFileId) => Effect.Effect<void, DbError>
 		readonly findForJob: (
 			jobId: PrintJobId,
 		) => Effect.Effect<Option.Option<SlicedFileInfo>, DbError>

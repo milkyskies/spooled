@@ -95,6 +95,15 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.where(eq(slicedFileTable.id, id)),
 			)
 
+		const linkJob = (jobId: PrintJobId, fileId: SlicedFileId) =>
+			wrapDbError(
+				db
+					.update(printJobTable)
+					.set({ slicedFileId: fileId })
+					.where(eq(printJobTable.id, jobId))
+					.pipe(Effect.asVoid),
+			)
+
 		const findForJob = (jobId: PrintJobId) =>
 			infos.first(
 				db
@@ -104,6 +113,13 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.where(eq(printJobTable.id, jobId)),
 			)
 
-		return SlicedFileRepository.of({ store, findForPlate, findForPlateAt, find, findForJob })
+		return SlicedFileRepository.of({
+			store,
+			findForPlate,
+			findForPlateAt,
+			find,
+			linkJob,
+			findForJob,
+		})
 	}),
 )

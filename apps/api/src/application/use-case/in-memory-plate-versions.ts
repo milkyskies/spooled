@@ -1,5 +1,6 @@
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Option } from "effect"
 import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
+import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 
 const unused = () => Effect.die("not used")
 
@@ -14,4 +15,14 @@ export const NoPlateVersionsLive = Layer.succeed(PlateVersionRepository, {
 	findPicture: unused,
 	putPicture: unused,
 	removePicture: unused,
+})
+
+// No kept file is ever linked, because a plate with no versions has no pinned version to print.
+export const NoSlicedFilesLive = Layer.succeed(SlicedFileRepository, {
+	store: unused,
+	findForPlate: () => Effect.succeed([]),
+	findForPlateAt: () => Effect.succeed(Option.none()),
+	find: () => Effect.succeed(Option.none()),
+	linkJob: unused,
+	findForJob: () => Effect.succeed(Option.none()),
 })

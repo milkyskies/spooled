@@ -40,6 +40,7 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -365,6 +366,7 @@ type RecordServices =
 	| StockRepository
 	| PlateRepository
 	| PlateVersionRepository
+	| SlicedFileRepository
 	| QueueRepository
 	| OrderRepository
 	| Transactor

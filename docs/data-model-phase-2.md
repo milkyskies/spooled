@@ -620,7 +620,7 @@ The `setting` row with the key `alerts` holds one switch per event, and `quietHo
 - `plateId` (deleted with the plate), `plateVersionId` (nullable, set null when the version goes), `slicedFileId` and `storedAt`. One row for each upload, so a slice that comes back later is the latest again. The migration of 5 December 2026 filed every older row under the version newest when it was stored, or the plate's first version, and gave a plate with slices and no version its version 1.
 
 ### print_job
-- `slicedFileId` (nullable). Set when the print is recorded, to the latest file its plate had at the print's start, found by the plate name and the design. A print whose plate had no file keeps it null, and a file uploaded later is not linked back.
+- `slicedFileId` (nullable). Set when the print is recorded, to the latest file its plate had at the print's start, found by the plate name and the design. A print of a run pinned to an older version is linked instead to that version's newest file at the print's start. A print whose plate had no file keeps it null, and a file uploaded later is not linked back.
 
 ### print_event
 - `id`, `kind` (`print_started` or `print_ended`), `key` (unique), `printerJobId` (nullable), `printJobId` (nullable), `plateName` (nullable) and `occurredAt`. An event is never changed.

@@ -1,11 +1,15 @@
 import { describe, expect, layer } from "@effect/vitest"
-import { Effect, Layer, Option } from "effect"
+import { Effect, Layer, Option, Ref } from "effect"
 import { strToU8, zipSync } from "fflate"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
 import { deletePlateVersionPicture } from "../../application/use-case/delete-plate-version-picture"
+import { FailureLogDiscard } from "../../application/use-case/fake-failure-log"
+import { fakePrinterControl, makeFakeDriver } from "../../application/use-case/fake-printer-control"
 import { getPlateVersionPicture } from "../../application/use-case/get-plate-version-picture"
+import { getPrintJobSlicedFile } from "../../application/use-case/get-print-job-sliced-file"
+import { makePlateClearance } from "../../application/use-case/in-memory-plate-clearance"
 import { listPlateVersions } from "../../application/use-case/list-plate-versions"
 import { listQueue } from "../../application/use-case/list-queue"
 import {
@@ -23,6 +27,7 @@ import {
 	SetPlateVersionVerdictInput,
 	setPlateVersionVerdict,
 } from "../../application/use-case/set-plate-version-verdict"
+import { startPrint } from "../../application/use-case/start-print"
 import { storeSlicedFile } from "../../application/use-case/store-sliced-file"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
 import {
@@ -30,14 +35,22 @@ import {
 	updateQueueEntry,
 } from "../../application/use-case/update-queue-entry"
 import { HeldValue } from "../../domain/models/held-value"
+import { blankReading, PrinterReading } from "../../domain/models/live-printer-status"
 import type { PlateId } from "../../domain/models/plate-id"
 import { PrinterJobId } from "../../domain/models/print-job"
+import { SlotName } from "../../domain/models/printer-slot"
 import { PrintEnd } from "../../domain/models/running-print"
-import { Name, NonBlankText } from "../../domain/models/values"
+import { SlotLine } from "../../domain/models/slot-line"
+import { FilamentKey, Grams, Name, NonBlankText, PositiveGrams } from "../../domain/models/values"
+import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { unknownSetup } from "../../domain/services/current-setup"
+import { FileLinks } from "../../domain/services/file-links"
+import { IdGenerator } from "../../domain/services/id-generator"
 import { modelChanged } from "../../domain/services/print-start-checks"
-import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
+import { signedFileLinks } from "../files/signed-file-links"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -70,6 +83,59 @@ const slice = (
 		...(upload.modelHash === undefined ? {} : { modelHash: upload.modelHash }),
 		...(upload.commit === undefined ? {} : { commit: NonBlankText.make(upload.commit) }),
 		...(upload.note === undefined ? {} : { note: NonBlankText.make(upload.note) }),
+	})
+
+// Starts the run through a fake Studio driver and answers with the URL of the file it was sent. The plate has no filaments in these tests, so one ready slot stands in for them.
+const fileSentToDriver = (run: Effect.Success<ReturnType<typeof readRunToStart>>) =>
+	Effect.gen(function* () {
+		const driver = yield* makeFakeDriver
+		const clearance = yield* makePlateClearance
+		const slot = SlotName.make("ams1-1")
+
+		yield* Effect.gen(function* () {
+			yield* (yield* PrinterMonitor).publish(
+				blankReading({ connected: true, state: "idle", updatedAt: Option.none() }),
+			)
+			yield* (yield* PlateClearanceRepository).record({
+				state: "cleared",
+				clearedBy: Option.some({ kind: "owner" }),
+				at: new Date(0),
+				sender: "web",
+			})
+			yield* startPrint({
+				...run,
+				slotLines: [
+					SlotLine.cases.Enough.make({
+						slot,
+						filamentKey: FilamentKey.make("black-petg"),
+						filamentName: Name.make("Black PETG"),
+						neededGrams: PositiveGrams.make(10),
+						leftGrams: Grams.make(800),
+					}),
+				],
+				expected: [{ name: "Black PETG", material: "PETG", colourHex: Option.none(), slot }],
+			})
+			yield* Effect.sleep("50 millis")
+		}).pipe(
+			Effect.provide(
+				Layer.mergeAll(
+					fakePrinterControl(driver),
+					PrintStartsInMemory,
+					PrinterMonitorLive,
+					Layer.succeed(IdGenerator, { nextId: () => Effect.succeed("start-1") }),
+					Layer.succeed(
+						FileLinks,
+						signedFileLinks(Option.some("http://ceres:3000"), new Uint8Array(32)),
+					),
+					clearance.live,
+					FailureLogDiscard,
+				),
+			),
+		)
+
+		const [prepare] = yield* Ref.get(driver.sent)
+
+		return prepare?.kind === "print-prepare" ? prepare.fileUrl : undefined
 	})
 
 const pngBytes = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3])
@@ -303,6 +369,37 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				)
 				expect(versions[1]?.printJobIds).toStrictEqual([job.id])
 			}),
+		)
+
+		it.effect(
+			"a run pinned to v2 while v3 exists sends v2's file and records it on the print",
+			() =>
+				Effect.gen(function* () {
+					const plate = yield* workshop
+
+					yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+
+					const second = yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
+					const third = yield* slice(plate.id, { gcode: "G1 X3", modelHash: "c".repeat(64) })
+					const run = yield* addRun({ plateId: plate.id, purpose: "test", printAnyway: true })
+					const v2 = (yield* listPlateVersions({ plateId: plate.id })).find(
+						(version) => version.number === 2,
+					)
+
+					yield* changeRun({ id: run.id, pinnedVersionId: v2?.id ?? null })
+
+					const sent = yield* fileSentToDriver(yield* readRunToStart(run.id))
+					const job = yield* printOf("hook-coupon", 1)
+					const recorded = yield* getPrintJobSlicedFile({ id: job.id })
+					const versions = yield* listPlateVersions({ plateId: plate.id })
+
+					expect(third.version).toBe(3)
+					expect(sent).toContain(`/api/print-files/${second.file.id}?`)
+					expect(Option.map(recorded, (file) => file.id)).toStrictEqual(Option.some(second.file.id))
+					expect(versions.find((version) => version.number === 2)?.printJobIds).toStrictEqual([
+						job.id,
+					])
+				}),
 		)
 
 		it.effect("a run is not pinned to a version of another plate", () =>

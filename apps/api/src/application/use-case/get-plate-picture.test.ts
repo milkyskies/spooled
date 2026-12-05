@@ -31,6 +31,7 @@ const keeping = (file: Option.Option<SlicedFile>) =>
 		findForPlate: () => Effect.succeed(Option.toArray(file)),
 		findForPlateAt: unused,
 		find: () => Effect.succeed(file),
+		linkJob: unused,
 		findForJob: unused,
 	})
 
