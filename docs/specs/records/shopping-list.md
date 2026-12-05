@@ -24,7 +24,7 @@ Proposed, and built that way:
 
 - The first adder's where stays when a second adder merges into the item. The link and the design are filled in only if the item had none.
 - A reason already on the item, ignoring capitals, is not repeated. New reasons join with a semicolon.
-- Putting a bought item back on the list deletes the expense its price recorded, and sets its supply back to Low.
+- Putting a bought item back on the list deletes the expense its price recorded, and sets its supply back to the level it had before the purchase: Out stays Out, Low stays Low.
 - A second Bought on an item already bought changes nothing, so a double tap is harmless.
 - Where for a supply's item is the first line of the supply's notes.
 
@@ -120,7 +120,7 @@ Proposed, and built that way:
 - Bought twice changes nothing and records no expense.
 - An item bought 15 days ago is not in Bought recently. One bought today is.
 - A supply set to Low appears with the reason Low and the first line of its notes as where. Out changes the reason. Have drops it.
-- Buying a supply's item sets the supply to Have, and putting it back sets it to Low.
+- Buying a supply's item sets the supply to Have, and putting it back restores Low or Out, whichever it was.
 - The Tools line opens Shopping, and "A supply on Tools" opens the supply.
 - At 400 px, one tap marks an item bought and Undo puts it back.
 

@@ -744,14 +744,14 @@ A recorded print holds up to 10 photos. The owner adds them from the phone. The 
 What the owner should buy, written by any assistant or the owner. How it behaves is in [the shopping list](specs/records/shopping-list.md).
 
 ### shopping_item
-- `id`, `name`, `count` (above 0), `reason` (nullable), `where_to_buy` (nullable, free text), `link` (nullable), `designId` (nullable, set to null when the design is deleted), `workshopItemId` (nullable, the supply that put it there, set to null when the supply is deleted), `addedBy` (the API key's name), `state`: `needed | bought | dropped`, `settledAt` (null exactly while needed), `expenseId` (nullable, the expense a price on Bought recorded, set to null when the expense is deleted), timestamps.
+- `id`, `name`, `count` (above 0), `reason` (nullable), `where_to_buy` (nullable, free text), `link` (nullable), `designId` (nullable, set to null when the design is deleted), `workshopItemId` (nullable, the supply that put it there, set to null when the supply is deleted), `supplyLevelBefore` (nullable, the supply's level before Bought set it to `have`), `addedBy` (the API key's name), `state`: `needed | bought | dropped`, `settledAt` (null exactly while needed), `expenseId` (nullable, the expense a price on Bought recorded, set to null when the expense is deleted), timestamps.
 - One needed item per name: a unique index on the trimmed lowercase name where `state = 'needed'`. Bought and dropped items of the same name are kept.
 - The API answers with the design's slug and name in place of its id.
 
 ### Behaviour
 - Adding a name already needed adds the count and any new reason to that item, in one transaction. An add that loses the race to the unique index runs once more and adds to the winner.
 - Bought takes an optional price, category (supplies) and day (today in Japan). With a price it inserts an expense with the item's name and count as the description and its where as the vendor.
-- Putting an item back (`state: needed`) clears `settledAt`, deletes the expense of its price, and sets its supply from `have` to `low`.
+- Putting an item back (`state: needed`) clears `settledAt`, deletes the expense of its price, and sets its supply from `have` back to the level it had before the purchase, which `supplyLevelBefore` keeps (`low` when none was kept).
 - Bought sets the item's supply to `have`.
 - Needed items list in where order, items with no where last. Recent lists the items settled in the last 14 days, newest first.
 - Errors: 404 `ShoppingItemNotFound`, 409 `ShoppingItemAlreadyNeeded`, 409 `ShoppingItemSettled`, 404 `DesignNotFound`.
