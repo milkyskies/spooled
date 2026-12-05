@@ -109,6 +109,8 @@ const timing = Layer.succeed(DriverTiming, {
 	commandTimeout: Duration.seconds(2),
 	loadWait: Duration.millis(30),
 	sendWait: Duration.millis(30),
+	sliceWait: Duration.millis(200),
+	sliceIdle: Duration.millis(50),
 	printTimeout: Duration.seconds(2),
 	lockWait: Duration.millis(100),
 	healthTimeout: Duration.seconds(1),

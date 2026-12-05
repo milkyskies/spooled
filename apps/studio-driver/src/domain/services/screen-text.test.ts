@@ -6,7 +6,9 @@ import {
 	deviceIdleNarrowLines,
 	deviceIdleWideShot,
 	devicePageLines,
+	filamentGroupingShot,
 	lightDialogShot,
+	prepareUnslicedShot,
 } from "../../test-support/fake-studio"
 import { paint } from "../../test-support/paint"
 import {
@@ -15,14 +17,19 @@ import {
 	DialogAnswer,
 	findDeviceTab,
 	findFeedButton,
+	findLabelLine,
+	findSliceButton,
 	findSlotsOnScreen,
 	findSpeedLine,
 	isEmptySlot,
 	isGreyed,
+	isPaintedGreen,
 	mergeReads,
 	partNear,
 	readHeaterRows,
 	readPrinterName,
+	SliceStatus,
+	sliceStatus,
 	type TextLine,
 } from "./screen-text"
 
@@ -363,5 +370,51 @@ describe("the painted AMS panel on Linux", () => {
 
 		expect(isGreyed(paint(deviceIdleWideShot.png, button, [0, 174, 66]), load)).toBe(false)
 		expect(isGreyed(paint(deviceIdleWideShot.png, button, [255, 255, 255]), load)).toBe(false)
+	})
+})
+
+describe("the Linux Prepare tab of an unsliced plate", () => {
+	const lines = prepareUnslicedShot.lines
+	const png = prepareUnslicedShot.png
+
+	it("reads the plate as ready to slice, with Slice plate the line at x 1676, y 38", () => {
+		const status = sliceStatus(lines, png)
+
+		expect(status._tag).toBe("Idle")
+		expect(
+			SliceStatus.$match(status, {
+				Idle: ({ slice }) => Option.some({ text: slice.text, x: slice.x, y: slice.y }),
+				Sliced: () => Option.none(),
+				Slicing: () => Option.none(),
+				Unknown: () => Option.none(),
+			}),
+		).toEqual(Option.some({ text: "Slice plate", x: 1676, y: 38 }))
+	})
+
+	it("reads Slice plate filled green and Print plate grey", () => {
+		const slice = Option.getOrThrow(findLabelLine(lines, "Slice plate"))
+		const print = Option.getOrThrow(findLabelLine(lines, "Print plate"))
+
+		expect(print.x).toBe(1817)
+		expect(isPaintedGreen(png, slice)).toBe(true)
+		expect(isPaintedGreen(png, print)).toBe(false)
+	})
+
+	it("finds the slice button by its label", () => {
+		expect(Option.map(findSliceButton(lines), (line) => [line.text, line.x])).toEqual(
+			Option.some(["Slice plate", 1676]),
+		)
+		expect(
+			Option.map(
+				findSliceButton([{ text: "Slice all", x: 1676, y: 38, width: 70, height: 21 }]),
+				(line) => line.text,
+			),
+		).toEqual(Option.some("Slice all"))
+	})
+
+	it("finds OK in Studio's Filament grouping dialog", () => {
+		expect(
+			Option.map(findLabelLine(filamentGroupingShot.lines, "OK"), (line) => [line.x, line.y]),
+		).toEqual(Option.some([460, 289]))
 	})
 })

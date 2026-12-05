@@ -1,0 +1,11 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "Customized Preset"
+    - [1] AXGroup
+      - [2] AXGroup
+        - [3] AXImage
+        - [4] AXGroup
+        - [5] AXScrollArea
+          - [6] AXGroup
+            - [7] AXStaticText = "The 3mf has following customized filament or printer presets: -ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle -GENESIS PLA+ 白 @BBL X2D 0.4 nozzle Please confirm that the G-codes within these presets are safe to prevent any damage to the machine!"
+        - [8] AXButton actions=[click]
+        - [9] AXStaticText = "Don't show again"

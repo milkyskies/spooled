@@ -1,0 +1,10 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "Loading..."
+    - [1] AXGroup
+      - [2] AXGroup
+        - [3] AXGroup
+        - [4] AXGroup
+          - [5] AXGroup
+            - [6] AXStaticText = "Loading file: print.gcode.3mf"
+        - [7] AXProgressIndicator
+        - [8] AXGroup

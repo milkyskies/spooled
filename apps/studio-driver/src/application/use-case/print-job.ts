@@ -1,4 +1,4 @@
-import { Data, Duration, Effect, Option } from "effect"
+import { Clock, Data, Duration, Effect, Option } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
 import {
@@ -13,6 +13,9 @@ import {
 import {
 	findOtherDialogs,
 	findSendDialog,
+	findToasts,
+	groupingTitle,
+	isLoadingWindow,
 	pickMainWindow,
 	type StudioWindow,
 } from "../../domain/models/studio-window"
@@ -20,7 +23,16 @@ import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-s
 import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { PrintFiles } from "../../domain/services/print-file"
-import { dialogText, labelKey, type TextLine } from "../../domain/services/screen-text"
+import {
+	canvasText,
+	dialogText,
+	findPrintLine,
+	labelKey,
+	printButtonLabels,
+	SliceStatus,
+	sliceStatus,
+	type TextLine,
+} from "../../domain/services/screen-text"
 import {
 	blockingStatus,
 	findSendButton,
@@ -42,22 +54,8 @@ export type PrintResult = {
 
 const noResult: PrintResult = { mapping: Option.none(), prepareId: Option.none() }
 
-// The labels Studio's print button takes. Its drop-down relabels it, and only "Print plate" opens the Send print job dialog for the current plate; "Send" saves the file to the printer's storage instead.
-const printButtonLabels = [
-	"Print plate",
-	"Print all",
-	"Send",
-	"Send all",
-	"Export plate sliced file",
-	"Export all sliced file",
-	"Send to BFMC",
-	"Send to Multi-device",
-]
-
 const findPrintButton = (elements: ReadonlyArray<AxElement>) =>
 	Option.firstSomeOf(printButtonLabels.map((label) => findButton(elements, label)))
-
-const printButtonKeys = new Set(printButtonLabels.map(labelKey))
 
 // The print button as the accessibility tree lists it, or as a screenshot shows it where Studio leaves it out of the tree.
 type PrintButton = Data.TaggedEnum<{
@@ -65,9 +63,6 @@ type PrintButton = Data.TaggedEnum<{
 	Drawn: { readonly line: TextLine }
 }>
 const PrintButton = Data.taggedEnum<PrintButton>()
-
-const findDrawnPrintButton = (lines: ReadonlyArray<TextLine>) =>
-	Option.fromNullishOr(lines.find((line) => printButtonKeys.has(labelKey(line.text))))
 
 const showsPrintButton = (pid: number, main: StudioWindow) =>
 	Effect.gen(function* () {
@@ -80,9 +75,7 @@ const showsPrintButton = (pid: number, main: StudioWindow) =>
 
 		const { lines } = yield* readWindow(main)
 
-		return findDrawnPrintButton(lines).pipe(
-			Option.map((line): PrintButton => PrintButton.Drawn({ line })),
-		)
+		return findPrintLine(lines).pipe(Option.map((line): PrintButton => PrintButton.Drawn({ line })))
 	})
 
 // Patterns read a label key, with its spaces removed.
@@ -184,9 +177,11 @@ const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 		)
 	})
 
+// Studio's "Loading..." window is progress, not a question: its Cancel aborts the load. The driver answers the dialogs beside it and waits for it to go.
 const loadStep = (pid: number, main: StudioWindow) =>
 	Effect.gen(function* () {
-		const dialog = findOtherDialogs(yield* listWindows(pid), main.window_id)[0]
+		const windows = findOtherDialogs(yield* listWindows(pid), main.window_id)
+		const dialog = windows.find((window) => !isLoadingWindow(window))
 
 		if (dialog !== undefined) {
 			yield* answerLoadDialog(pid, dialog)
@@ -194,7 +189,197 @@ const loadStep = (pid: number, main: StudioWindow) =>
 			return Option.none<PrintButton>()
 		}
 
+		if (windows.some(isLoadingWindow)) return Option.none<PrintButton>()
+
 		return yield* showsPrintButton(pid, main)
+	})
+
+// After a load Studio may show an untitled toast, "Successfully synchronized Printer information", which closes by itself. The driver presses nothing in it, and never "Continue to sync filaments", and reads the plate once no toast has shown for settle.
+const waitForSyncToast = (pid: number, main: StudioWindow) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const started = yield* Clock.currentTimeMillis
+		const limit = Duration.toMillis(timing.dialogWait) * 3
+		let quietSince: number | undefined
+
+		while (true) {
+			const toasts = findToasts(yield* listWindows(pid), main.window_id)
+			const now = yield* Clock.currentTimeMillis
+
+			quietSince = toasts.length > 0 ? undefined : (quietSince ?? now)
+
+			if (quietSince !== undefined && now - quietSince >= Duration.toMillis(timing.settle)) return
+
+			if (now - started >= limit) return
+
+			yield* Effect.sleep(timing.pollEvery)
+		}
+	})
+
+const findGrouping = (windows: ReadonlyArray<StudioWindow>) =>
+	Option.fromNullishOr(
+		windows.find((window) => window.is_on_screen && window.title === groupingTitle),
+	)
+
+// Clicks OK in Filament grouping, which slices with the project's grouping, and touches nothing else in it. Without an OK it cancels, which slices nothing, and fails.
+const answerGroupingDialog = (pid: number, dialog: StudioWindow) =>
+	Effect.gen(function* () {
+		const { lines } = yield* readWindow(dialog)
+		const ok = findLine(lines, /^ok$/u)
+
+		if (Option.isSome(ok)) return yield* clickLine(pid, dialog, ok.value)
+
+		const cancel = findLine(lines, /^cancel$/u)
+
+		if (Option.isSome(cancel)) yield* clickLine(pid, dialog, cancel.value)
+
+		return yield* controlMissing("Studio's Filament grouping dialog shows no OK", {
+			dialog: dialogText(lines),
+		})
+	})
+
+const buttonWords =
+	/^(ok|cancel|close|no|yes|confirm|continue|retry|apply|save|don'tsave|discard)$/u
+
+// Any other titled window between Slice plate and Print plate is closed with Cancel, Close or No, or OK when OK is its only button, and fails the print.
+const closeSliceDialog = (pid: number, dialog: StudioWindow) =>
+	Effect.gen(function* () {
+		const { lines } = yield* readWindow(dialog)
+		const text = dialogText(lines)
+		const onlyOk = lines.filter((line) => buttonWords.test(labelKey(line.text))).length === 1
+		const answer = findLine(lines, /^cancel$/u).pipe(
+			Option.orElse(() => findLine(lines, /^close$/u)),
+			Option.orElse(() => findLine(lines, /^no$/u)),
+			Option.orElse(() => (onlyOk ? findLine(lines, /^ok$/u) : Option.none())),
+		)
+
+		if (Option.isSome(answer)) yield* clickLine(pid, dialog, answer.value)
+
+		return yield* dialogOpen(
+			`Studio answered while slicing plate 1: ${dialog.title}`,
+			`${dialog.title} ${text}`.trim(),
+		)
+	})
+
+const sliceDialog = (windows: ReadonlyArray<StudioWindow>, main: StudioWindow) =>
+	Option.fromNullishOr(
+		findOtherDialogs(windows, main.window_id).find((window) => window.title !== groupingTitle),
+	)
+
+const drawnPrintButton = (lines: ReadonlyArray<TextLine>) =>
+	Option.match(findPrintLine(lines), {
+		onNone: () => controlMissing("Studio's Print plate cannot be found after slicing"),
+		onSome: (line) => Effect.succeed<PrintButton>(PrintButton.Drawn({ line })),
+	})
+
+// After Slice plate: answers Filament grouping, then watches the plate until Print plate is green on two reads in a row, the plate stays ready to slice for sliceIdle, or sliceWait runs out.
+const watchSlice = (pid: number, main: StudioWindow, clickedAt: number) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const since = (start: number) => Clock.currentTimeMillis.pipe(Effect.map((now) => now - start))
+
+		while (true) {
+			const windows = yield* listWindows(pid)
+			const other = sliceDialog(windows, main)
+
+			if (Option.isSome(other)) return yield* closeSliceDialog(pid, other.value)
+
+			const grouping = findGrouping(windows)
+
+			if (Option.isSome(grouping)) {
+				yield* answerGroupingDialog(pid, grouping.value)
+
+				break
+			}
+
+			if ((yield* since(clickedAt)) >= Duration.toMillis(timing.dialogWait)) break
+
+			yield* Effect.sleep(timing.pollEvery)
+		}
+
+		let idleSince: number | undefined
+		let slicedReads = 0
+
+		while (true) {
+			const windows = yield* listWindows(pid)
+			const other = sliceDialog(windows, main)
+
+			if (Option.isSome(other)) return yield* closeSliceDialog(pid, other.value)
+
+			if (Option.isSome(findGrouping(windows))) {
+				idleSince = undefined
+				slicedReads = 0
+			} else {
+				const { screenshot, lines } = yield* readWindow(main)
+				const now = yield* Clock.currentTimeMillis
+				const status = sliceStatus(lines, screenshot.png)
+
+				if (SliceStatus.$is("Sliced")(status)) {
+					idleSince = undefined
+					slicedReads++
+
+					if (slicedReads >= 2) return yield* drawnPrintButton(lines)
+				} else if (SliceStatus.$is("Idle")(status)) {
+					slicedReads = 0
+					idleSince = idleSince ?? now
+
+					if (now - idleSince >= Duration.toMillis(timing.sliceIdle))
+						return yield* printerRefused(
+							"Studio could not slice plate 1",
+							"Look at the plate in Studio on ceres for why it does not slice, fix the project, and store the file again",
+							{ canvas: canvasText(lines, screenshot.width, status.slice) },
+						)
+				} else {
+					idleSince = undefined
+					slicedReads = 0
+				}
+			}
+
+			if ((yield* since(clickedAt)) >= Duration.toMillis(timing.sliceWait))
+				return yield* notConfirmed(
+					`Studio did not finish slicing plate 1 within ${seconds(timing.sliceWait)} seconds`,
+				)
+
+			yield* Effect.sleep(timing.pollEvery)
+		}
+	})
+
+// Studio opens a file that holds its meshes on Prepare, unsliced. A sliced plate goes on to Print plate; an unsliced plate 1 is sliced with the project's own settings first.
+const sliceIfNeeded = (pid: number, main: StudioWindow, command: PrintPrepare) =>
+	Effect.gen(function* () {
+		const { screenshot, lines } = yield* readWindow(main)
+		const status = sliceStatus(lines, screenshot.png)
+
+		if (SliceStatus.$is("Sliced")(status)) return yield* drawnPrintButton(lines)
+
+		if (SliceStatus.$is("Unknown")(status))
+			return yield* controlMissing(
+				"Studio shows neither Print plate nor Slice plate after loading the file",
+				{ dialog: dialogText(lines) },
+			)
+
+		if (SliceStatus.$is("Slicing")(status))
+			return yield* notConfirmed("Studio shows plate 1 neither sliced nor ready to slice", {
+				dialog: dialogText(lines),
+			})
+
+		const slice = status.slice
+
+		if (labelKey(slice.text) !== "sliceplate")
+			return yield* badRequest(
+				`Studio's slice button is set to "${slice.text.trim()}"`,
+				"Switch Studio's slice button back to Slice plate",
+			)
+
+		if (command.plate !== 1)
+			return yield* badRequest(
+				`Studio opened plate 1 unsliced and the driver cannot pick plate ${command.plate}`,
+				`Export plate ${command.plate} on its own with "Export plate sliced file"`,
+			)
+
+		yield* clickLine(pid, main, slice)
+
+		return yield* watchSlice(pid, main, yield* Clock.currentTimeMillis)
 	})
 
 const buttonLabel = (button: PrintButton) =>
@@ -257,12 +442,12 @@ const viewSendDialog = (pid: number) =>
 		return Option.some({ window: dialog.value, lines, screenshot })
 	})
 
-const closeSendDialog = (pid: number) =>
+const closeSendDialog = (pid: number, dialog: StudioWindow) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 
-		// Escape reaches the dialog's close handler, the same one as its close box, because the modal dialog is Studio's key window.
-		yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape"))
+		// Escape reaches the dialog's close handler, the same one as its close box. It names the dialog's window, so on Linux it never lands on the main window; on the Mac the modal dialog is already the key window.
+		yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape", dialog.window_id))
 
 		return yield* waitFor(
 			listWindows(pid).pipe(
@@ -336,7 +521,12 @@ export const preparePrint = (command: PrintPrepare) =>
 				`Studio did not load the file within ${seconds(timing.loadWait)} seconds`,
 			)
 
-		yield* pressPrintPlate(pid, main, loaded.value)
+		yield* waitForSyncToast(pid, main)
+
+		const { slicesUnslicedPlate } = yield* StudioBackend
+		const button = slicesUnslicedPlate ? yield* sliceIfNeeded(pid, main, command) : loaded.value
+
+		yield* pressPrintPlate(pid, main, button)
 
 		const ready = yield* waitFor(
 			viewSendDialog(pid).pipe(
@@ -357,7 +547,7 @@ export const preparePrint = (command: PrintPrepare) =>
 					"Studio did not open the Send print job dialog after Print plate",
 				)
 
-			yield* closeSendDialog(pid)
+			yield* closeSendDialog(pid, last.value.window)
 
 			return yield* notReady(last.value, timing.loadWait)
 		}
@@ -503,8 +693,8 @@ export const sendPrint = (command: PrintSend) =>
 export const cancelPrint = (command: PrintCancel) =>
 	Effect.gen(function* () {
 		const prepared = yield* PreparedPrints
-		const { pid } = yield* openPrepared(command.prepareId)
-		const closed = yield* closeSendDialog(pid)
+		const { pid, view } = yield* openPrepared(command.prepareId)
+		const closed = yield* closeSendDialog(pid, view.window)
 
 		if (Option.isNone(closed))
 			return yield* notConfirmed("Studio's Send print job dialog stayed open")

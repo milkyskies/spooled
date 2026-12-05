@@ -1,0 +1,492 @@
+[
+	{
+		"text": "EFile",
+		"x": 15,
+		"y": 3,
+		"width": 47,
+		"height": 21
+	},
+	{
+		"text": "×",
+		"x": 1892,
+		"y": 6,
+		"width": 18,
+		"height": 16
+	},
+	{
+		"text": "Prepare",
+		"x": 115,
+		"y": 38,
+		"width": 60,
+		"height": 21
+	},
+	{
+		"text": "Preview",
+		"x": 273,
+		"y": 37,
+		"width": 65,
+		"height": 23
+	},
+	{
+		"text": "Device",
+		"x": 443,
+		"y": 38,
+		"width": 53,
+		"height": 21
+	},
+	{
+		"text": " Project",
+		"x": 575,
+		"y": 35,
+		"width": 89,
+		"height": 27
+	},
+	{
+		"text": "中",
+		"x": 730,
+		"y": 40,
+		"width": 17,
+		"height": 17
+	},
+	{
+		"text": "Calibration",
+		"x": 753,
+		"y": 36,
+		"width": 83,
+		"height": 23
+	},
+	{
+		"text": "③",
+		"x": 868,
+		"y": 40,
+		"width": 19,
+		"height": 18
+	},
+	{
+		"text": "Filament Manager",
+		"x": 892,
+		"y": 37,
+		"width": 131,
+		"height": 23
+	},
+	{
+		"text": "Slice plate",
+		"x": 1676,
+		"y": 38,
+		"width": 77,
+		"height": 21
+	},
+	{
+		"text": "Printplate",
+		"x": 1817,
+		"y": 37,
+		"width": 78,
+		"height": 23
+	},
+	{
+		"text": "H",
+		"x": 12,
+		"y": 81,
+		"width": 19,
+		"height": 17
+	},
+	{
+		"text": "Printer",
+		"x": 36,
+		"y": 80,
+		"width": 54,
+		"height": 20
+	},
+	{
+		"text": "à",
+		"x": 468,
+		"y": 79,
+		"width": 21,
+		"height": 22
+	},
+	{
+		"text": "个",
+		"x": 944,
+		"y": 79,
+		"width": 17,
+		"height": 17
+	},
+	{
+		"text": "Sync info",
+		"x": 415,
+		"y": 166,
+		"width": 74,
+		"height": 26
+	},
+	{
+		"text": "Bambu Lab X2D",
+		"x": 91,
+		"y": 180,
+		"width": 131,
+		"height": 17
+	},
+	{
+		"text": "Texture...",
+		"x": 321,
+		"y": 178,
+		"width": 69,
+		"height": 20
+	},
+	{
+		"text": "Main Nozzle",
+		"x": 3,
+		"y": 232,
+		"width": 83,
+		"height": 20
+	},
+	{
+		"text": "Auxiliary Nozzle",
+		"x": 254,
+		"y": 231,
+		"width": 105,
+		"height": 23
+	},
+	{
+		"text": "AMS",
+		"x": 3,
+		"y": 263,
+		"width": 41,
+		"height": 22
+	},
+	{
+		"text": "AMS Notinstalled",
+		"x": 255,
+		"y": 264,
+		"width": 144,
+		"height": 20
+	},
+	{
+		"text": "Diameter",
+		"x": 3,
+		"y": 292,
+		"width": 70,
+		"height": 23
+	},
+	{
+		"text": "0.4",
+		"x": 107,
+		"y": 294,
+		"width": 33,
+		"height": 21
+	},
+	{
+		"text": "Diameter",
+		"x": 253,
+		"y": 292,
+		"width": 70,
+		"height": 23
+	},
+	{
+		"text": "0.4",
+		"x": 344,
+		"y": 293,
+		"width": 46,
+		"height": 22
+	},
+	{
+		"text": "Flow",
+		"x": 3,
+		"y": 320,
+		"width": 41,
+		"height": 22
+	},
+	{
+		"text": "Standard",
+		"x": 102,
+		"y": 321,
+		"width": 77,
+		"height": 20
+	},
+	{
+		"text": "Flow",
+		"x": 254,
+		"y": 320,
+		"width": 41,
+		"height": 22
+	},
+	{
+		"text": "Standard",
+		"x": 345,
+		"y": 321,
+		"width": 85,
+		"height": 20
+	},
+	{
+		"text": "Project Filaments",
+		"x": 9,
+		"y": 366,
+		"width": 149,
+		"height": 20
+	},
+	{
+		"text": "Purging volumes",
+		"x": 341,
+		"y": 365,
+		"width": 89,
+		"height": 20
+	},
+	{
+		"text": "à",
+		"x": 472,
+		"y": 367,
+		"width": 18,
+		"height": 18
+	},
+	{
+		"text": "Filament",
+		"x": 8,
+		"y": 401,
+		"width": 68,
+		"height": 20
+	},
+	{
+		"text": "+",
+		"x": 443,
+		"y": 401,
+		"width": 22,
+		"height": 21
+	},
+	{
+		"text": "area",
+		"x": 728,
+		"y": 409,
+		"width": 39,
+		"height": 67
+	},
+	{
+		"text": "* ELEGOO 高速 PET..",
+		"x": 45,
+		"y": 434,
+		"width": 158,
+		"height": 23
+	},
+	{
+		"text": "2",
+		"x": 263,
+		"y": 436,
+		"width": 20,
+		"height": 22
+	},
+	{
+		"text": "GENESIS PLA+ 白@...",
+		"x": 302,
+		"y": 437,
+		"width": 157,
+		"height": 19
+	},
+	{
+		"text": "Left nozzle only",
+		"x": 695,
+		"y": 464,
+		"width": 72,
+		"height": 214
+	},
+	{
+		"text": "+ Add Mixed Filament",
+		"x": 165,
+		"y": 474,
+		"width": 145,
+		"height": 20
+	},
+	{
+		"text": "三",
+		"x": 9,
+		"y": 519,
+		"width": 24,
+		"height": 18
+	},
+	{
+		"text": "Process",
+		"x": 28,
+		"y": 517,
+		"width": 65,
+		"height": 21
+	},
+	{
+		"text": "Global",
+		"x": 104,
+		"y": 518,
+		"width": 43,
+		"height": 18
+	},
+	{
+		"text": "Objects",
+		"x": 148,
+		"y": 517,
+		"width": 54,
+		"height": 21
+	},
+	{
+		"text": "Advanced三",
+		"x": 334,
+		"y": 516,
+		"width": 159,
+		"height": 23
+	},
+	{
+		"text": "Q Search plate, object and part.",
+		"x": 5,
+		"y": 548,
+		"width": 221,
+		"height": 24
+	},
+	{
+		"text": "Name",
+		"x": 4,
+		"y": 580,
+		"width": 48,
+		"height": 21
+	},
+	{
+		"text": "Fila.",
+		"x": 420,
+		"y": 579,
+		"width": 38,
+		"height": 22
+	},
+	{
+		"text": " Plate 1",
+		"x": 4,
+		"y": 603,
+		"width": 61,
+		"height": 20
+	},
+	{
+		"text": "holder",
+		"x": 35,
+		"y": 621,
+		"width": 49,
+		"height": 21
+	},
+	{
+		"text": "return-spring",
+		"x": 35,
+		"y": 642,
+		"width": 91,
+		"height": 20
+	},
+	{
+		"text": "Outside",
+		"x": 18,
+		"y": 659,
+		"width": 56,
+		"height": 21
+	},
+	{
+		"text": "Plate Settings",
+		"x": 10,
+		"y": 744,
+		"width": 107,
+		"height": 26
+	},
+	{
+		"text": "Plate type",
+		"x": 30,
+		"y": 792,
+		"width": 78,
+		"height": 26
+	},
+	{
+		"text": "Textured PEI PI...",
+		"x": 315,
+		"y": 793,
+		"width": 116,
+		"height": 20
+	},
+	{
+		"text": "Print sequence",
+		"x": 31,
+		"y": 825,
+		"width": 109,
+		"height": 23
+	},
+	{
+		"text": "By layer",
+		"x": 311,
+		"y": 825,
+		"width": 67,
+		"height": 24
+	},
+	{
+		"text": "Spiral vase",
+		"x": 31,
+		"y": 859,
+		"width": 80,
+		"height": 21
+	},
+	{
+		"text": "Firstlayer filament sequence",
+		"x": 31,
+		"y": 889,
+		"width": 201,
+		"height": 24
+	},
+	{
+		"text": "Auto",
+		"x": 312,
+		"y": 889,
+		"width": 44,
+		"height": 22
+	},
+	{
+		"text": "01",
+		"x": 1793,
+		"y": 886,
+		"width": 67,
+		"height": 47
+	},
+	{
+		"text": "Other layers filament sequence",
+		"x": 30,
+		"y": 921,
+		"width": 219,
+		"height": 24
+	},
+	{
+		"text": "Auto",
+		"x": 308,
+		"y": 922,
+		"width": 48,
+		"height": 21
+	},
+	{
+		"text": "Top",
+		"x": 556,
+		"y": 953,
+		"width": 36,
+		"height": 22
+	},
+	{
+		"text": "PLA/ABS/PETG",
+		"x": 1094,
+		"y": 950,
+		"width": 162,
+		"height": 16
+	},
+	{
+		"text": "SSS SURFACE",
+		"x": 1398,
+		"y": 941,
+		"width": 125,
+		"height": 34
+	},
+	{
+		"text": "Front",
+		"x": 551,
+		"y": 1000,
+		"width": 46,
+		"height": 18
+	},
+	{
+		"text": "X",
+		"x": 618,
+		"y": 1026,
+		"width": 13,
+		"height": 12
+	}
+]

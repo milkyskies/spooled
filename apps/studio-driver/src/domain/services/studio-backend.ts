@@ -9,6 +9,8 @@ export type StudioBackendShape = {
 	readonly slotFinder: "tree" | "screen"
 	// RapidOCR misses small text at scale 1, so the Linux backend also reads the Control and AMS panels enlarged 2x.
 	readonly zoomReads: boolean
+	// Studio on Linux opens a file that holds its meshes on Prepare, unsliced, so print-prepare slices the plate there. On the Mac a greyed Print plate fails the print.
+	readonly slicesUnslicedPlate: boolean
 	// What a StudioMissing failure tells the owner to do when its caller has nothing more precise.
 	readonly startStudioFix: string
 }
@@ -23,6 +25,7 @@ export const macBackend: StudioBackendShape = {
 	fileChooser: "folder-panel",
 	slotFinder: "tree",
 	zoomReads: false,
+	slicesUnslicedPlate: false,
 	startStudioFix: "Start Bambu Studio on the Mac, sign in, and leave its main window open",
 }
 
@@ -31,6 +34,7 @@ export const linuxBackend: StudioBackendShape = {
 	fileChooser: "path",
 	slotFinder: "screen",
 	zoomReads: true,
+	slicesUnslicedPlate: true,
 	startStudioFix:
 		"Restart Studio on ceres with `systemctl --user restart spooled-studio-session`, then check `/health` shows signedIn true",
 }

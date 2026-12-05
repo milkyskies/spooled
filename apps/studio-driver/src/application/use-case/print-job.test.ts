@@ -1,16 +1,25 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import type { Command, CommandStatus } from "../../domain/models/command"
-import { clickPoint } from "../../domain/services/screen-text"
+import { clickPoint, dialogText, type TextLine } from "../../domain/services/screen-text"
 import {
 	dialogWindowId,
 	downloadedPath,
 	drawnPrintPlate,
+	type FakeStudio,
 	fakeStudioLayer,
+	filamentGroupingShot,
+	groupingNoButtonsShot,
+	groupingNoOkShot,
+	loadingWindowId,
 	mainWindowId,
 	makeFakeStudio,
+	platerPrintLine,
+	platerSliceLine,
 	prepareTabTree,
 	sendWindowId,
+	slicingQuestionShot,
+	toastWindowId,
 } from "../../test-support/fake-studio"
 import {
 	customizedPresetShot,
@@ -162,6 +171,7 @@ describe("print-prepare", () => {
 				"Studio's Send print job dialog does not show the printer talos",
 			)
 			expect(studio.keys).toEqual(["escape"])
+			expect(studio.keyWindows).toEqual([sendWindowId])
 			expect(studio.sendDialog).toEqual(Option.none())
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
@@ -188,6 +198,353 @@ describe("print-prepare", () => {
 			expect(messageOf(second)).toBe("Studio already shows the Send print job dialog")
 			expect(kindOf(second)).toBe("DialogOpen")
 			expect(studio.opened).toEqual([downloadedPath])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+})
+
+const retryOf = (status: CommandStatus) =>
+	Option.match(status.error, { onNone: () => "", onSome: (error) => error.retry })
+
+const detailOf = (status: CommandStatus, key: string) =>
+	Option.match(status.error, { onNone: () => undefined, onSome: (error) => error.detail?.[key] })
+
+// Studio on ceres: the print and slice buttons are drawn, and the plate shows what the plater steps say after the load.
+const linuxStudio = (overrides: Partial<FakeStudio> = {}) =>
+	makeFakeStudio({
+		linux: true,
+		printButtonDrawn: true,
+		plater: [{ shows: "sliced" }],
+		...overrides,
+	})
+
+const at = (windowId: number, line: TextLine) => ({ windowId, ...clickPoint(line) })
+
+const lineOf = (lines: ReadonlyArray<TextLine>, text: string) =>
+	Option.getOrThrow(Option.fromNullishOr(lines.find((line) => line.text === text)))
+
+const sliceClick = at(mainWindowId, platerSliceLine)
+const printClick = at(mainWindowId, platerPrintLine)
+const groupingOk = at(dialogWindowId, lineOf(filamentGroupingShot.lines, "OK"))
+const groupingCancel = at(dialogWindowId, lineOf(filamentGroupingShot.lines, "Cancel"))
+const grouping = Option.some({ title: "Filament grouping", shot: filamentGroupingShot })
+
+const clicksOn = (studio: FakeStudio, click: { windowId: number; x: number; y: number }) =>
+	studio.clicks.filter(
+		(each) => each.windowId === click.windowId && each.x === click.x && each.y === click.y,
+	).length
+
+describe("print-prepare on Linux, where Studio may open the plate unsliced", () => {
+	it.live("waits through Studio's Loading window and presses nothing in it", () => {
+		const studio = linuxStudio({ loadingPolls: 3 })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.loadingShown).toBe(3)
+			expect(studio.clicks.filter((click) => click.windowId === loadingWindowId)).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"answers Customized Preset with OK after Loading, and leaves Don't show again alone",
+		() => {
+			const studio = linuxStudio({
+				loadingPolls: 2,
+				loadDialog: Option.some({ title: "Customized Preset", shot: customizedPresetShot }),
+			})
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(status.state).toBe("sent")
+				expect(studio.clicks.filter((click) => click.windowId === dialogWindowId)).toEqual([
+					at(dialogWindowId, lineOf(customizedPresetShot.lines, "OK")),
+				])
+				expect(studio.clicks.filter((click) => click.windowId === loadingWindowId)).toEqual([])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live("waits out the printer sync toast and presses nothing while it shows", () => {
+		const studio = linuxStudio({ toastPolls: 2 })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.toastShown).toBe(2)
+			expect(studio.clicks.filter((click) => click.windowId === toastWindowId)).toEqual([])
+			expect(studio.clicksWhileToast).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("presses Print plate on a sliced plate and never Slice plate", () => {
+		const studio = linuxStudio()
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(Option.isSome(status.mapping)).toBe(true)
+			expect(studio.clicks).toEqual([printClick])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"presses Print plate on a sliced plate even when the slice button reads Slice all",
+		() => {
+			const studio = linuxStudio({ plater: [{ shows: "sliced-slice-all" }] })
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(status.state).toBe("sent")
+				expect(studio.clicks).toEqual([printClick])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live(
+		"slices an unsliced plate: Slice plate, OK in Filament grouping, then Print plate once it is green twice",
+		() => {
+			const studio = linuxStudio({
+				plater: [{ shows: "idle" }],
+				sliceOpens: grouping,
+				sliceScript: [{ shows: "slicing", reads: 3 }, { shows: "sliced" }],
+			})
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(status.state).toBe("sent")
+				expect(Option.isSome(status.mapping)).toBe(true)
+				expect(studio.clicks).toEqual([sliceClick, groupingOk, printClick])
+				expect(studio.platerReads.map((read) => read.shows).slice(-3)).toEqual([
+					"slicing",
+					"sliced",
+					"sliced",
+				])
+				expect(Option.isSome(studio.sendDialog)).toBe(true)
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live("slices without the grouping dialog when it does not open", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceScript: [{ shows: "slicing", reads: 2 }, { shows: "sliced" }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks).toEqual([sliceClick, printClick])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("refuses a slice button that reads Slice all before clicking anything", () => {
+		const studio = linuxStudio({ plater: [{ shows: "idle-slice-all" }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("BadRequest")
+			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("refuses an unsliced plate 2, because Studio opened plate 1", () => {
+		const studio = linuxStudio({ slicedPlates: [2], plater: [{ shows: "idle" }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run({ ...prepare, plate: 2 })
+
+			expect(messageOf(status)).toBe(
+				"Studio opened plate 1 unsliced and the driver cannot pick plate 2",
+			)
+			expect(kindOf(status)).toBe("BadRequest")
+			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"fails as PrinterRefused when the plate stays ready to slice, with the canvas text",
+		() => {
+			const studio = linuxStudio({
+				plater: [{ shows: "idle" }],
+				sliceOpens: grouping,
+				sliceScript: [{ shows: "idle" }],
+			})
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(messageOf(status)).toBe("Studio could not slice plate 1")
+				expect(kindOf(status)).toBe("PrinterRefused")
+				expect(detailOf(status, "canvas")).toBe("Left nozzle only Object overlaps the plate edge")
+				expect(clicksOn(studio, printClick)).toBe(0)
+				expect(clicksOn(studio, sliceClick)).toBe(1)
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live("starts the idle count again after a read that is not idle", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: grouping,
+			sliceScript: [
+				{ shows: "idle", forMs: 30 },
+				{ shows: "slicing", reads: 1 },
+				{ shows: "idle" },
+			],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("PrinterRefused")
+
+			const slicing = studio.platerReads.find((read) => read.shows === "slicing")
+			const last = studio.platerReads.at(-1)
+
+			expect(slicing).toBeDefined()
+			// Without the restart the failure would come 50 ms after the first idle read, about 20 ms after the slicing read.
+			expect((last?.at ?? 0) - (slicing?.at ?? 0)).toBeGreaterThanOrEqual(40)
+			expect(clicksOn(studio, printClick)).toBe(0)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("cancels a Filament grouping dialog with no OK and fails as ControlMissing", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: Option.some({ title: "Filament grouping", shot: groupingNoOkShot }),
+			sliceScript: [{ shows: "sliced" }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe("Studio's Filament grouping dialog shows no OK")
+			expect(kindOf(status)).toBe("ControlMissing")
+			expect(detailOf(status, "dialog")).toBe(dialogText(groupingNoOkShot.lines))
+			expect(studio.clicks).toEqual([sliceClick, groupingCancel])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("presses nothing in a Filament grouping dialog with neither OK nor Cancel", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: Option.some({ title: "Filament grouping", shot: groupingNoButtonsShot }),
+			sliceScript: [{ shows: "sliced" }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe("Studio's Filament grouping dialog shows no OK")
+			expect(kindOf(status)).toBe("ControlMissing")
+			expect(studio.clicks).toEqual([sliceClick])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("presses nothing when Studio shows neither print nor slice button after the load", () => {
+		const studio = linuxStudio({ plater: [{ shows: "idle", reads: 1 }, { shows: "unknown" }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe(
+				"Studio shows neither Print plate nor Slice plate after loading the file",
+			)
+			expect(kindOf(status)).toBe("ControlMissing")
+			expect(detailOf(status, "dialog")).toBeDefined()
+			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("presses nothing when the plate already shows as slicing after the load", () => {
+		const studio = linuxStudio({ plater: [{ shows: "slicing" }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe("Studio shows plate 1 neither sliced nor ready to slice")
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(retryOf(status)).toBe("safe")
+			expect(detailOf(status, "dialog")).toMatch(/Slicing/u)
+			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("cancels another dialog that opens while slicing and fails as DialogOpen", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: Option.some({ title: "Bambu Studio", shot: slicingQuestionShot }),
+			sliceScript: [{ shows: "slicing" }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("DialogOpen")
+			expect(studio.clicks).toEqual([
+				sliceClick,
+				at(dialogWindowId, lineOf(slicingQuestionShot.lines, "Cancel")),
+			])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("gives up after sliceWait and never presses Print plate", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: grouping,
+			sliceScript: [{ shows: "slicing" }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toMatch(/^Studio did not finish slicing plate 1 within /u)
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(retryOf(status)).toBe("safe")
+			expect(clicksOn(studio, printClick)).toBe(0)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("sends Escape to the Send dialog's window, never to the main window", () => {
+		const studio = linuxStudio({
+			plater: [{ shows: "idle" }],
+			sliceOpens: grouping,
+			sliceScript: [{ shows: "slicing", reads: 1 }, { shows: "sliced" }],
+			sendShot: sendOtherPrinterShot,
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("PrinterRefused")
+			expect(studio.keys).toEqual(["escape"])
+			expect(studio.keyWindows).toEqual([sendWindowId])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("on the Mac fails a greyed Print plate as before and slices nothing", () => {
+		const studio = makeFakeStudio({
+			loadedTree: prepareTabTree.replace(
+				'"Print plate" actions=[AXPress]',
+				'"Print plate" DISABLED actions=[AXPress]',
+			),
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe("Studio shows Print plate greyed out")
+			expect(kindOf(status)).toBe("PrinterRefused")
+			expect(studio.presses).toEqual([])
+			expect(studio.clicks).toEqual([])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 })

@@ -17,13 +17,13 @@ Built on 2026-12-05:
 - A version made before uploads named a model takes the first `modelHash` it is given.
 - The answer adds `version`, `newVersion` and `settingsOnly` to what it returned before. `settingsOnly` is true when the file joined a version that already had another slice.
 - The tool `BeginPlateVersion` is gone. `ListPlateVersions` returns each version's model hash and its slices, newest first.
-- Every queued run carries the version it will print. It follows the newest version unless the owner pins an older one in the row's menu (`pinnedVersionId` on `UpdateQueueEntry`). A start sends the newest file of that version.
+- Every queued run carries the version it will print. It follows the newest version unless the owner pins an older one in the menu of the queue row or card (`pinnedVersionId` on `UpdateQueueEntry`). A start sends the newest file of that version.
 - The queue row, the queue card and Next up read "v3 · sliced 4 Dec 14:02", or "v2 · v3 exists" in amber for a run pinned to an older version. Hover shows the first eight characters of the file's hash.
 - A run that follows the newest version and whose last slice report names a STEP file reads "Model changed: slice again first", and Start is disabled with the same words. The server refuses the start too. A changed setting alone does not block. A run pinned to an older version prints that version's own file, so a model change does not block it.
 - Start on a run pinned to an older version asks "Print v2? v3 exists", and "Yes, print v2" starts it.
 - A print of a pinned run joins the pinned version.
 - The plate's list on its design shows "v3" with the model hash on hover, the commit and its subject, or "no commit", and each slice: "sliced 4 Dec 14:02" for the first and "settings changed 5 Dec" for each later one. A commit is a link when `VITE_FAB_COMMIT_URL` is set.
-- Not built: a pin from the queue card on a phone, which has no menu. A print of a pinned run is still linked to the plate's newest file in [stored sliced file](stored-sliced-file.md), though it joins the pinned version.
+- Not built: a print of a pinned run is still linked to the plate's newest file in [stored sliced file](stored-sliced-file.md), though it joins the pinned version.
 
 ## Decision
 

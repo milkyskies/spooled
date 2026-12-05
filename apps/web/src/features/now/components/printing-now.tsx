@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
 import { plateLine, stageLine, stateLabel, stateTone } from "@/features/now/printer-state-wording"
 import { printEndWording } from "@/features/printer/print-end"
+import { useRailView } from "@/features/printer/use-rail-view"
 import { Panel } from "@/features/shared/components/panel"
 import { SlotWarning } from "@/features/shared/components/slot-warning"
 import { formatAge, formatClock, formatMinutes } from "@/lib/format"
@@ -9,9 +10,11 @@ import type { PrinterStatus } from "@/models/printer-status"
 import { getPrinterStatusQueryOptions } from "@/services/api/printer/get-printer-status-query-options"
 import { BedPlatePicture } from "./bed-plate-picture"
 import { PlateClearanceLine } from "./plate-clearance-line"
+import { PrintOnBed } from "./print-on-bed"
 import { PrinterCamera } from "./printer-camera"
 import { PrinterControls } from "./printer-controls"
 import { PrinterFaults } from "./printer-faults"
+import { PrinterReady } from "./printer-ready"
 import { PrintingWarning } from "./printing-warning"
 
 interface ReadingProps {
@@ -86,16 +89,21 @@ function PrinterBody(props: PrinterBodyProps) {
 
 export function PrintingNow() {
 	const { data: status } = useSuspenseQuery(getPrinterStatusQueryOptions())
+	const view = useRailView(status)
 
 	return (
 		<Panel
-			title="Printing now"
+			title={view.kind === "running" ? "Printing now" : "Printer"}
 			aside={status.updatedAt ? `report ${formatAge(status.updatedAt)}` : "no report yet"}
 		>
 			<div className="flex flex-col gap-4 tile p-4">
-				<PrinterBody status={status} />
+				{view.kind === "on-bed" && (
+					<PrintOnBed status={status} view={view} size="card" headlineClassName="type-figure" />
+				)}
+				{view.kind === "ready" && <PrinterReady last={view.last} headlineClassName="type-figure" />}
+				{(view.kind === "running" || view.kind === "offline") && <PrinterBody status={status} />}
 				<PrinterControls status={status} />
-				<PlateClearanceLine printer={status.state} />
+				{view.kind !== "on-bed" && <PlateClearanceLine printer={status.state} />}
 				<PrinterCamera connected={status.connected} />
 				<SlotWarning lines={status.slotLines} />
 				<PrinterFaults status={status} />

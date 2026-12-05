@@ -3,13 +3,12 @@ import { GripVertical } from "lucide-react"
 import { useRunChanges } from "@/features/queue/use-run-changes"
 import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { problemText } from "@/features/shared/problem-text"
-import { Button } from "@/features/shared/ui/button"
 import { formatClock, formatDay, formatMinutes } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { QueueEntry } from "@/models/queue-entry"
-import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
 import { queueRunId } from "../queue-days"
 import { lateText } from "../run-plan-wording"
+import { closedByHand, PrintedButton, RowMenu } from "./queue-row"
 import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
 import { RunStart } from "./run-start"
@@ -52,7 +51,6 @@ export function QueueCard(props: QueueCardProps) {
 		accept: props.group,
 		disabled: { draggable: printing, droppable: false },
 	})
-	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
 
 	return (
 		<li
@@ -114,20 +112,9 @@ export function QueueCard(props: QueueCardProps) {
 					{problemText("The change was not saved", run.failed)}
 				</p>
 			)}
-			<div className="mt-auto grid grid-cols-2 gap-2 p-3">
-				<Button
-					variant="outline"
-					disabled={updateStatus.isPending}
-					onClick={() => updateStatus.mutate({ id: entry.id, status: "cancelled" })}
-				>
-					Cancel
-				</Button>
-				<Button
-					disabled={updateStatus.isPending}
-					onClick={() => updateStatus.mutate({ id: entry.id, status: "done" })}
-				>
-					Done
-				</Button>
+			<div className="mt-auto flex items-center justify-end gap-2 p-3">
+				{closedByHand(entry) && <PrintedButton entry={entry} className="h-9 flex-1" />}
+				<RowMenu entry={entry} />
 			</div>
 		</li>
 	)

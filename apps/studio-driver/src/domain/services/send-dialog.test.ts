@@ -48,6 +48,34 @@ describe("Studio's Send print job dialog", () => {
 		expect(sendIsEnabled(sendGreyShot)).toBe(false)
 	})
 
+	it("reads the mapping past the Flow Dynamics Calibration notice, which blocks nothing", () => {
+		const notice = (y: number) => [
+			{
+				text: "If the filament/nozzle of the main extruder hasn't changed, the last calibration value will be reused.",
+				x: 60,
+				y,
+				width: 700,
+				height: 14,
+			},
+			{
+				text: "The auxiliary extruder will use the system default value.",
+				x: 60,
+				y: y + 14,
+				width: 420,
+				height: 10,
+			},
+		]
+		const below = [...sendReadyShot.lines, ...notice(460)]
+		const aboveSlot = [...sendReadyShot.lines, ...notice(378)]
+		const plain = readMapping(sendReadyShot.lines, sendReadyShot.png)
+
+		expect(Option.isSome(plain)).toBe(true)
+		expect(readMapping(below, sendReadyShot.png)).toEqual(plain)
+		expect(readMapping(aboveSlot, sendReadyShot.png)).toEqual(plain)
+		expect(blockingStatus(below)).toEqual(Option.none())
+		expect(blockingStatus(aboveSlot)).toEqual(Option.none())
+	})
+
 	it("reads a status that stops the send", () => {
 		expect(blockingStatus(sendBusyShot.lines)).toEqual(
 			Option.some("The printer is busy on other print job"),
