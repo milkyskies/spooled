@@ -909,11 +909,18 @@ const PresetBundlesGroup = HttpApiGroup.make("presetBundles").add(
 	}),
 )
 
-// The Studio driver fetches a file to print with a signed link and no key. A wrong or old signature answers as a missing file.
-const PrintFilesGroup = HttpApiGroup.make("printFiles").add(
+const PrintFileQuery = { expires: Schema.NumberFromString, signature: Schema.String }
+
+// The Studio driver fetches a file to print with a signed link and no key. A wrong or old signature answers as a missing file. A link ends in the plate's name, which only names the download, so Studio and the printer show it.
+export const PrintFilesGroup = HttpApiGroup.make("printFiles").add(
 	HttpApiEndpoint.get("getPrintFile", "/print-files/:id", {
 		params: { id: SlicedFileId },
-		query: { expires: Schema.NumberFromString, signature: Schema.String },
+		query: PrintFileQuery,
+		success: SlicedFileBytes,
+	}),
+	HttpApiEndpoint.get("getNamedPrintFile", "/print-files/:id/:name", {
+		params: { id: SlicedFileId, name: Schema.String },
+		query: PrintFileQuery,
 		success: SlicedFileBytes,
 	}),
 )

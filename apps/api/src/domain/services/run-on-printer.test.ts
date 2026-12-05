@@ -94,6 +94,7 @@ const stored = (progress: number, updatedAt: Date): RunningPrint => ({
 		firstLayerAnnounced: true,
 		plate: Option.none(),
 		plateProvable: true,
+		startLink: Option.none(),
 	},
 	setup: unknownSetup,
 	startSlots: [],

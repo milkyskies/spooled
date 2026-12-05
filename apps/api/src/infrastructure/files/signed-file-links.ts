@@ -15,6 +15,13 @@ const sameText = (a: string, b: string) =>
 // A preset bundle's subject starts with a word no sliced file id has, so a link for one can never open the other.
 const presetSubject = (bundleId: string) => `presets:${bundleId}`
 
+// Studio names the project after the file it downloads, and the printer reports that name, so the link ends in the plate's name. The server ignores it.
+const fileNameOf = (plateName: string) => {
+	const safe = plateName.replace(/[^\w.-]/gu, "_").slice(0, 100)
+
+	return `${safe.length === 0 ? "print" : safe}.3mf`
+}
+
 export const signedFileLinks = (baseUrl: Option.Option<string>, key: Uint8Array) => {
 	const signedQuery = (subject: string) =>
 		Effect.gen(function* () {
@@ -35,10 +42,11 @@ export const signedFileLinks = (baseUrl: Option.Option<string>, key: Uint8Array)
 
 	return FileLinks.of({
 		setUp: Option.isSome(baseUrl),
-		sign: (slicedFileId) =>
+		sign: (slicedFileId, plateName = "") =>
 			signedQuery(slicedFileId).pipe(
 				Effect.map(
-					(query) => `${base}/api/print-files/${encodeURIComponent(slicedFileId)}?${query}`,
+					(query) =>
+						`${base}/api/print-files/${encodeURIComponent(slicedFileId)}/${fileNameOf(plateName)}?${query}`,
 				),
 			),
 		verify: ({ slicedFileId, expires, signature }) => check(slicedFileId, expires, signature),

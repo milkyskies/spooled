@@ -4,6 +4,7 @@ import type { DesignNotFound } from "../../domain/models/design-not-found"
 import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
+import type { PlateId } from "../../domain/models/plate-id"
 import {
 	type GramsEstimate,
 	PrinterJobId,
@@ -17,6 +18,7 @@ import {
 import { PrintJobId } from "../../domain/models/print-job-id"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { ProductNotFound } from "../../domain/models/product-not-found"
+import type { QueueEntryId } from "../../domain/models/queue-entry"
 import { SpoolId } from "../../domain/models/spool"
 import { SpoolNotFound } from "../../domain/models/spool-not-found"
 import { StockMovementId } from "../../domain/models/stock"
@@ -38,7 +40,7 @@ import type { PlateRepository } from "../../domain/repositories/plate-repository
 import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
 import type { ProductRepository } from "../../domain/repositories/product-repository"
-import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
 import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
@@ -161,6 +163,9 @@ export type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	readonly gramsEstimate: Option.Option<GramsEstimate>
 	// False for a print whose end nobody saw, so its queue entry is left to the owner.
 	readonly advancesQueue: boolean
+	// The queue entry and plate of the start spooled made for the run, which win over the plate name.
+	readonly queueEntryId: Option.Option<QueueEntryId>
+	readonly plateId: Option.Option<PlateId>
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -186,6 +191,19 @@ const lockSpool = (id: SpoolId) =>
 		}
 
 		return found.value
+	})
+
+// The entry of a run spooled started, while it still waits for the run.
+const linkedEntry = (id: QueueEntryId) =>
+	Effect.gen(function* () {
+		const queue = yield* QueueRepository
+
+		yield* queue.lock()
+
+		return Option.filter(
+			yield* queue.findById(id),
+			({ status }) => status === "queued" || status === "printing",
+		)
 	})
 
 const reviewOf = (input: PrintJobToStore, match: PlateMatch) => {
@@ -226,11 +244,14 @@ const storePrintJob = (input: PrintJobToStore) =>
 					Effect.map((product) => ({ productId: product.id, quantity: output.quantity })),
 				),
 		)
-		const match = yield* matchPrintedPlate(input.plate, designId)
+		const match = yield* matchPrintedPlate(input.plate, designId, input.plateId)
 		const matchedPlate = Option.liftPredicate(match, PlateMatch.$is("Matched")).pipe(
 			Option.map(({ plate }) => plate),
 		)
-		const entry = yield* matchRunEntry(match)
+		const entry = yield* Option.match(input.queueEntryId, {
+			onNone: () => matchRunEntry(match),
+			onSome: linkedEntry,
+		})
 		// A job that names no purpose takes it from the queue entry of its run, even one that failed, so an own print never counts as a product's failure.
 		const purpose = Option.getOrElse(input.purpose, () =>
 			Option.match(entry, { onNone: () => "stock" as const, onSome: (found) => found.purpose }),
@@ -408,6 +429,8 @@ export const recordPrintJob = (
 			setup,
 			gramsEstimate: Option.none(),
 			advancesQueue: true,
+			queueEntryId: Option.none(),
+			plateId: Option.none(),
 			purpose: Option.some(input.purpose),
 		})
 	})

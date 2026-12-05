@@ -5,12 +5,16 @@ import {
 	getPlatePicture,
 	type KeptPlatePicture,
 } from "../../application/use-case/get-plate-picture"
-import { getPrintFile } from "../../application/use-case/get-print-file"
+import { getPrintFile, type PrintFileLink } from "../../application/use-case/get-print-file"
 import { getPrintJobSlicedFile } from "../../application/use-case/get-print-job-sliced-file"
 import { getSlicedFile } from "../../application/use-case/get-sliced-file"
 import { listPlateSlicedFiles } from "../../application/use-case/list-plate-sliced-files"
 import { storeSlicedFile } from "../../application/use-case/store-sliced-file"
-import { maxSlicedFileBytes, type SlicedFile } from "../../domain/models/sliced-file"
+import {
+	maxSlicedFileBytes,
+	type SlicedFile,
+	type SlicedFileId,
+} from "../../domain/models/sliced-file"
 import { SlicedFileTooLarge } from "../../domain/models/sliced-file-errors"
 import { Api } from "./api"
 import { httpFailure } from "./http-failure"
@@ -71,11 +75,16 @@ export const SlicedFilesHandlersLive = HttpApiBuilder.group(Api, "slicedFiles", 
 		),
 )
 
+// The name at the end of a link is ignored: the signature covers the file id alone.
+export const servePrintFile = ({
+	params,
+	query,
+}: {
+	readonly params: { readonly id: SlicedFileId }
+	readonly query: Omit<PrintFileLink, "id">
+}) =>
+	getPrintFile({ id: params.id, ...query }).pipe(Effect.map(download), Effect.mapError(httpFailure))
+
 export const PrintFilesHandlersLive = HttpApiBuilder.group(Api, "printFiles", (handlers) =>
-	handlers.handle("getPrintFile", ({ params, query }) =>
-		getPrintFile({ id: params.id, ...query }).pipe(
-			Effect.map(download),
-			Effect.mapError(httpFailure),
-		),
-	),
+	handlers.handle("getPrintFile", servePrintFile).handle("getNamedPrintFile", servePrintFile),
 )

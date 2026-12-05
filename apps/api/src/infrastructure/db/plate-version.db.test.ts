@@ -184,6 +184,7 @@ const startRun = (plateName: string) =>
 				firstLayerAnnounced: false,
 				plate: Option.none(),
 				plateProvable: true,
+				startLink: Option.none(),
 				lastLayer: Option.none(),
 				layerCount: Option.none(),
 			},
@@ -394,7 +395,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 					const versions = yield* listPlateVersions({ plateId: plate.id })
 
 					expect(third.version).toBe(3)
-					expect(sent).toContain(`/api/print-files/${second.file.id}?`)
+					expect(sent).toContain(`/api/print-files/${second.file.id}/hook-coupon.3mf?`)
 					expect(Option.map(recorded, (file) => file.id)).toStrictEqual(Option.some(second.file.id))
 					expect(versions.find((version) => version.number === 2)?.printJobIds).toStrictEqual([
 						job.id,

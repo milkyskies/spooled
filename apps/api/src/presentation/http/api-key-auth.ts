@@ -12,7 +12,7 @@ const openPaths: ReadonlySet<string> = new Set(["/api/health", "/api/openapi.jso
 
 // A file for the Studio driver carries its own signature, which its handler checks.
 const signedPath =
-	/^\/api\/(print-files\/[0-9a-f-]+|preset-bundles\/[0-9a-f-]+\/spooled\.bbsflmt)$/u
+	/^\/api\/(print-files\/[0-9a-f-]+(\/[\w.-]+\.3mf)?|preset-bundles\/[0-9a-f-]+\/spooled\.bbsflmt)$/u
 
 const isOpen = (request: HttpServerRequest.HttpServerRequest) => {
 	const path = request.url.replace(/\?.*$/su, "")

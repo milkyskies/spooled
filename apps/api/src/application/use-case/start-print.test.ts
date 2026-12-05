@@ -16,7 +16,7 @@ import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import type { RunToStart } from "../../domain/services/print-start-checks"
 import { PrintStarts, PrintStartsInMemory } from "../../domain/services/print-starts"
-import { DriverProgress, type PrinterControl } from "../../domain/services/printer-control"
+import { DriverProgress, PrinterControl } from "../../domain/services/printer-control"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { signedFileLinks } from "../../infrastructure/files/signed-file-links"
 import { confirmPrintStart } from "./confirm-print-start"
@@ -86,6 +86,60 @@ const withDriver = <A, E>(
 					links,
 					clearance.live,
 					FailureLogDiscard,
+				),
+			),
+		)
+	})
+
+// What the latest start held each time a print-send reached the driver.
+const withSendWatched = <A, E>(
+	test: (
+		driver: FakeDriver,
+		atSend: Ref.Ref<ReadonlyArray<Option.Option<Date>>>,
+	) => Effect.Effect<A, E, Services | PlateClearanceRepository>,
+) =>
+	Effect.gen(function* () {
+		const driver = yield* makeFakeDriver
+		const clearance = yield* makePlateClearance
+		const atSend = yield* Ref.make<ReadonlyArray<Option.Option<Date>>>([])
+		const watched = Layer.effect(
+			PrinterControl,
+			Effect.gen(function* () {
+				const control = yield* PrinterControl
+				const starts = yield* PrintStarts
+
+				return PrinterControl.of({
+					...control,
+					send: (command) =>
+						(command.kind === "print-send"
+							? starts.latest.pipe(
+									Effect.orDie,
+									Effect.flatMap((start) =>
+										Ref.update(atSend, (seen) => [
+											...seen,
+											Option.flatMap(start, ({ sentAt }) => sentAt),
+										]),
+									),
+								)
+							: Effect.void
+						).pipe(Effect.andThen(control.send(command))),
+				})
+			}),
+		).pipe(Layer.provide(fakePrinterControl(driver)))
+
+		return yield* test(driver, atSend).pipe(
+			Effect.provide(
+				watched.pipe(
+					Layer.provideMerge(
+						Layer.mergeAll(
+							PrintStartsInMemory,
+							PrinterMonitorLive,
+							ids,
+							links,
+							clearance.live,
+							FailureLogDiscard,
+						),
+					),
 				),
 			),
 		)
@@ -276,7 +330,7 @@ describe("starting a print", () => {
 
 				expect(sent[0]).toMatchObject({ kind: "print-prepare", plate: 1 })
 				expect(sent[0]?.kind === "print-prepare" && sent[0].fileUrl).toMatch(
-					/^http:\/\/ceres:3000\/api\/print-files\/0f3c2a1e-5b6d-4c7e-8f90-1a2b3c4d5e6f\?expires=\d+&signature=[0-9a-f]{64}$/u,
+					/^http:\/\/ceres:3000\/api\/print-files\/0f3c2a1e-5b6d-4c7e-8f90-1a2b3c4d5e6f\/hook_coupon_plate\.3mf\?expires=\d+&signature=[0-9a-f]{64}$/u,
 				)
 				expect(sent[1]).toStrictEqual({ kind: "print-send", prepareId: "prep-1" })
 
@@ -357,6 +411,43 @@ describe("starting a print", () => {
 				const error = yield* startPrint(run).pipe(Effect.flip)
 
 				expect(error).toMatchObject({ reason: "A start is already in progress" })
+			}),
+		),
+	)
+
+	it.effect("records when it pressed Send before the print-send reaches the driver", () =>
+		withSendWatched((driver, atSend) =>
+			Effect.gen(function* () {
+				yield* ready
+				yield* Ref.set(
+					driver.prepared,
+					prepared([{ filament: "PETG", colourHex: "#FFFFFF", slot: "A2" }]),
+				)
+				yield* Ref.set(driver.progress, DriverProgress.Sent())
+				yield* TestClock.adjust("10 seconds")
+				yield* startPrint(run)
+				yield* TestClock.adjust("3 seconds")
+
+				const seen = yield* Ref.get(atSend)
+
+				expect(seen).toHaveLength(1)
+				expect(Option.isSome(seen[0] ?? Option.none())).toBe(true)
+				expect(Option.flatMap(yield* latest, ({ sentAt }) => sentAt)).toStrictEqual(
+					seen[0] ?? Option.none(),
+				)
+			}),
+		),
+	)
+
+	it.effect("records no Send when Studio cannot open the print", () =>
+		withDriver((driver) =>
+			Effect.gen(function* () {
+				yield* ready
+				yield* Ref.set(driver.prepared, DriverProgress.Failed({ failure: notOnTalos }))
+				yield* startPrint(run)
+				yield* TestClock.adjust("2 seconds")
+
+				expect(Option.flatMap(yield* latest, ({ sentAt }) => sentAt)).toStrictEqual(Option.none())
 			}),
 		),
 	)

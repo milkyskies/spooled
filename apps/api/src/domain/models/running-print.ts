@@ -1,4 +1,5 @@
 import { Schema } from "effect"
+import { RunLink } from "../services/run-link"
 import { FinishedPrint } from "./finished-print"
 import { heldValueSchema } from "./held-value"
 import { PlateAtStart } from "./plate-at-start"
@@ -56,6 +57,8 @@ export const RunRecord = Schema.Struct({
 	plate: Schema.OptionFromNullOr(PlateAtStart),
 	// False once the run was joined again without the proof its plate needs.
 	plateProvable: Schema.Boolean,
+	// The start spooled made for this run. Its plate name is the run's, whatever the printer calls the file.
+	startLink: Schema.OptionFromOptionalKey(RunLink),
 })
 export type RunRecord = typeof RunRecord.Type
 

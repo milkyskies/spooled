@@ -1,5 +1,5 @@
 import { Context, Effect, Layer, Option, Ref } from "effect"
-import type { PrintStart } from "../models/print-start"
+import { PrintStart } from "../models/print-start"
 import type { DbError } from "../repositories/db-error"
 
 // The latest print start. The server keeps it in Postgres, and a start a restart caught in progress is settled as failed when the server starts again.
@@ -14,11 +14,27 @@ export class PrintStarts extends Context.Service<
 			id: string,
 			change: (current: PrintStart) => PrintStart,
 		) => Effect.Effect<Option.Option<PrintStart>, DbError>
+		// Links a run to the start while it is the latest one, in any state, unless it already has a run. The start becomes started, with no error.
+		readonly linkRun: (
+			id: string,
+			firstSeenAt: Date,
+			at: Date,
+		) => Effect.Effect<Option.Option<PrintStart>, DbError>
 	}
 >()("PrintStarts") {}
 
 export const isInProgress = (start: PrintStart) =>
 	start.state === "preparing" || start.state === "starting"
+
+// The start once the printer reported the run it sent, even when the start had failed after Send.
+export const withRun = (start: PrintStart, firstSeenAt: Date, at: Date) =>
+	new PrintStart({
+		...start,
+		state: "started",
+		error: Option.none(),
+		runFirstSeenAt: Option.some(firstSeenAt),
+		settledAt: Option.some(at),
+	})
 
 // For tests that run without Postgres.
 export const PrintStartsInMemory = Layer.effect(
@@ -39,6 +55,19 @@ export const PrintStartsInMemory = Layer.effect(
 					if (Option.isNone(live)) return [Option.none(), current]
 
 					const next = Option.some(change(live.value))
+
+					return [next, next]
+				}),
+			linkRun: (id, firstSeenAt, at) =>
+				Ref.modify(held, (current) => {
+					const unlinked = Option.filter(
+						current,
+						(start) => start.id === id && Option.isNone(start.runFirstSeenAt),
+					)
+
+					if (Option.isNone(unlinked)) return [Option.none(), current]
+
+					const next = Option.some(withRun(unlinked.value, firstSeenAt, at))
 
 					return [next, next]
 				}),

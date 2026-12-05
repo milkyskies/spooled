@@ -12,6 +12,7 @@ import { reasonOf } from "./reason-of"
 import { type ReportedPrint, recordReportedPrint } from "./record-print-job"
 import { reportOfFinishedPrint, reportOfUnseenEnd, reportOfUnsettledPrint } from "./report-of-print"
 import { savePrintEvent } from "./save-print-event"
+import { startLinkedEntry } from "./start-linked-entry"
 
 // The job is stored, its question asked, its alert completed and the running print removed in one transaction, so a print is recorded once.
 const store = (print: RunningPrint, report: ReportedPrint) =>
@@ -48,14 +49,20 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 const reportOf = (print: RunningPrint, ended: EndedRun) =>
 	PrintEnd.match(ended.end, {
 		Seen: ({ print: finished }) =>
-			reportOfFinishedPrint(finished, print.setup, mergeSlots(print.startSlots, ended.slots)),
+			reportOfFinishedPrint(
+				finished,
+				print.setup,
+				mergeSlots(print.startSlots, ended.slots),
+				print.run.startLink,
+			),
 		NotSeen: () => Effect.succeed(reportOfUnseenEnd(print.run, print.setup)),
 	})
 
 // What can still be stored of a print once its retries have run out.
 const lastReportOf = (print: RunningPrint, ended: EndedRun, reason: string) =>
 	PrintEnd.match(ended.end, {
-		Seen: ({ print: finished }) => reportOfUnsettledPrint(finished, print.setup, reason),
+		Seen: ({ print: finished }) =>
+			reportOfUnsettledPrint(finished, print.setup, reason, print.run.startLink),
 		NotSeen: () => reportOfUnseenEnd(print.run, print.setup),
 	})
 
@@ -101,7 +108,7 @@ const settleEnded = (print: RunningPrint, ended: EndedRun) =>
 		}),
 	)
 
-// The start of a run is saved as an event with the work it leads to, and the run is marked in the same transaction, so the work is queued once.
+// The start of a run is saved as an event with the work it leads to, and the run is marked in the same transaction, so the work is queued once. A run spooled started moves its own queue entry in that transaction too.
 const saveStart = (print: RunningPrint) =>
 	Effect.gen(function* () {
 		const running = yield* RunningPrintRepository
@@ -115,7 +122,15 @@ const saveStart = (print: RunningPrint) =>
 				printJobId: Option.none(),
 				plateName: print.run.plateName,
 				occurredAt: print.run.firstSeenAt,
-			}).pipe(Effect.andThen(running.markQueueStarted(print.run.firstSeenAt))),
+			}).pipe(
+				Effect.andThen(
+					Option.match(print.run.startLink, {
+						onNone: () => Effect.void,
+						onSome: ({ queueEntryId }) => startLinkedEntry(queueEntryId),
+					}),
+				),
+				Effect.andThen(running.markQueueStarted(print.run.firstSeenAt)),
+			),
 		)
 	})
 

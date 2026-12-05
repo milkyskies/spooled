@@ -6,7 +6,8 @@ export class FileLinks extends Context.Service<
 	{
 		// False when spooled does not know the address the driver reaches it at.
 		readonly setUp: boolean
-		readonly sign: (slicedFileId: string) => Effect.Effect<string>
+		// The link ends in the plate's name, so Studio and the printer show that name for the print.
+		readonly sign: (slicedFileId: string, plateName?: string) => Effect.Effect<string>
 		readonly verify: (link: {
 			readonly slicedFileId: string
 			readonly expires: number
