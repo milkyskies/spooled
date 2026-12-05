@@ -1,9 +1,9 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "595f7644-448a-4615-a4f5-99664600a9b3",
+  "id": "dff14986-b6bb-4883-b412-d0390691ad1c",
   "prevIds": [
-    "bb8527cc-96d2-44e2-b7ef-088b68a3d31b"
+    "4e38ab84-ca7d-4cdf-9e2e-bc6e347cc215"
   ],
   "ddl": [
     {
@@ -7792,6 +7792,19 @@
       "table": "task"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "waiting_for",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "task"
+    },
+    {
       "type": "integer",
       "typeSchema": null,
       "notNull": true,
@@ -12072,6 +12085,13 @@
     {
       "value": "btrim(\"text\") <> '' and char_length(\"text\") <= 1000",
       "name": "task_text_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "task"
+    },
+    {
+      "value": "btrim(\"waiting_for\") <> '' and char_length(\"waiting_for\") <= 1000",
+      "name": "task_waiting_for_check",
       "entityType": "checks",
       "schema": "public",
       "table": "task"
