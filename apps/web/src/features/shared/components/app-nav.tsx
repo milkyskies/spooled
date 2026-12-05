@@ -11,6 +11,7 @@ import {
 	ReceiptText,
 	Settings,
 	Shapes,
+	ShoppingCart,
 	Store,
 	Wrench,
 } from "lucide-react"
@@ -41,6 +42,7 @@ const groups: ReadonlyArray<ScreenGroup> = [
 		screens: [
 			{ to: "/shelf", label: "Shelf", icon: Archive },
 			{ to: "/tools", label: "Tools", icon: Wrench },
+			{ to: "/shopping", label: "Shopping", icon: ShoppingCart },
 		],
 	},
 	{

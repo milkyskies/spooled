@@ -18,6 +18,7 @@ import {
 } from "../../application/use-case/update-workshop-item"
 import { Failure } from "../../domain/models/failure"
 import { WorkshopItem } from "../../domain/models/workshop-item"
+import type { ShoppingItemRepository } from "../../domain/repositories/shopping-item-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { WorkshopItemRepository } from "../../domain/repositories/workshop-item-repository"
 import type { IdGenerator } from "../../domain/services/id-generator"
@@ -41,7 +42,7 @@ const CreateWorkshopItemTool = Tool.make("CreateWorkshopItem", {
 
 const UpdateWorkshopItemTool = Tool.make("UpdateWorkshopItem", {
 	description:
-		"Record a change to one workshop item, found by its id from ListWorkshopItems: its kind (equipment, tool or supply), name, place, note, level or receipt. Only the fields you pass change. When the user is low on a supply, set level to low. When it has run out, set out. When it has been bought, set have. Equipment and tools have no level.",
+		"Record a change to one workshop item, found by its id from ListWorkshopItems: its kind (equipment, tool or supply), name, place, note, level or receipt. Only the fields you pass change. When the user is low on a supply, set level to low. When it has run out, set out. When it has been bought, set have. Setting low or out puts the supply on the shopping list, and setting have takes it off unless it was bought. Equipment and tools have no level.",
 	parameters: UpdateWorkshopItemInput,
 	success: WorkshopItem,
 	failure: Failure,
@@ -64,7 +65,9 @@ export const WorkshopItemsToolkit = Toolkit.make(
 
 export const WorkshopItemsToolHandlersLive = WorkshopItemsToolkit.toLayer(
 	Effect.gen(function* () {
-		const services = yield* Effect.context<WorkshopItemRepository | Transactor | IdGenerator>()
+		const services = yield* Effect.context<
+			WorkshopItemRepository | ShoppingItemRepository | Transactor | IdGenerator
+		>()
 
 		return {
 			ListWorkshopItems: (input) =>

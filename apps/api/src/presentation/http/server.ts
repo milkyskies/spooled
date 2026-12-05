@@ -33,6 +33,7 @@ import { ProductsHandlersLive } from "./product-handlers"
 import { QueueHandlersLive } from "./queue-handlers"
 import { ReportsHandlersLive } from "./report-handlers"
 import { SettingsHandlersLive } from "./settings-handlers"
+import { ShoppingHandlersLive } from "./shopping-handlers"
 import { PrintFilesHandlersLive, SlicedFilesHandlersLive } from "./sliced-file-handlers"
 import { SpoolsHandlersLive } from "./spool-handlers"
 import { StockHandlersLive } from "./stock-handlers"
@@ -60,6 +61,7 @@ const ApiRoutes = HttpApiBuilder.layer(Api, { openapiPath: "/api/openapi.json" }
 		PackagingHandlersLive,
 		ExpensesHandlersLive,
 		WorkshopItemsHandlersLive,
+		ShoppingHandlersLive,
 		ReportsHandlersLive,
 		PrinterSlotsHandlersLive,
 		NozzlesHandlersLive,

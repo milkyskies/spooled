@@ -37,6 +37,7 @@ import { QueueRepositoryLive } from "./queue-repository"
 import { ReorderSettingsRepositoryLive } from "./reorder-settings-repository"
 import { RunningPrintRepositoryLive } from "./running-print-repository"
 import { SettingRepositoryLive } from "./setting-repository"
+import { ShoppingItemRepositoryLive } from "./shopping-item-repository"
 import { SlicedFileRepositoryLive } from "./sliced-file-repository"
 import { SpoolChargeRepositoryLive } from "./spool-charge-repository"
 import { SpoolRepositoryLive } from "./spool-repository"
@@ -85,6 +86,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	RunningPrintRepositoryLive,
 	TrayProfileRepositoryLive,
 	WorkshopItemRepositoryLive,
+	ShoppingItemRepositoryLive,
 	NozzleRepositoryLive,
 	BedRepositoryLive,
 	FittedRepositoryLive,

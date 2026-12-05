@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
+import { AddShoppingItemInput } from "../../application/use-case/add-shopping-item"
 import { AdjustSpoolChanges } from "../../application/use-case/adjust-spool"
 import { AnswerPrintQuestionChanges } from "../../application/use-case/answer-print-question"
 import { SetPrinterBaselineInput } from "../../application/use-case/change-upkeep"
@@ -35,12 +36,14 @@ import { OwedPrints } from "../../application/use-case/list-owed-prints"
 import { ListPlatesInput } from "../../application/use-case/list-plates"
 import { ListPrintJobsInput } from "../../application/use-case/list-print-jobs"
 import { ListProductsInput } from "../../application/use-case/list-products"
+import { ListShoppingListInput } from "../../application/use-case/list-shopping-list"
 import { ListSpoolsInput } from "../../application/use-case/list-spools"
 import { ListStockInput } from "../../application/use-case/list-stock"
 import { ListStockMovementsInput } from "../../application/use-case/list-stock-movements"
 import { ListTasksInput } from "../../application/use-case/list-tasks"
 import { ListWorkshopItemsInput } from "../../application/use-case/list-workshop-items"
 import { LoadSpoolChanges } from "../../application/use-case/load-spool"
+import { MarkShoppingItemBoughtChanges } from "../../application/use-case/mark-shopping-item-bought"
 import { OwnerUpkeepDonePayload } from "../../application/use-case/mark-upkeep-done"
 import { PlanQueueResult } from "../../application/use-case/plan-queue"
 import { PreviewSpoolImportInput } from "../../application/use-case/preview-spool-import"
@@ -77,6 +80,7 @@ import { UpdateProductChanges } from "../../application/use-case/update-product"
 import { UpdateQueueEntryChanges } from "../../application/use-case/update-queue-entry"
 import { UpdateReorderSettingsChanges } from "../../application/use-case/update-reorder-settings"
 import { UpdateSettingsInput } from "../../application/use-case/update-settings"
+import { UpdateShoppingItemChanges } from "../../application/use-case/update-shopping-item"
 import { UpdateTaskChanges } from "../../application/use-case/update-task"
 import { UpdateWorkshopItemChanges } from "../../application/use-case/update-workshop-item"
 import { Action, ActionId, ActionState } from "../../domain/models/action"
@@ -131,6 +135,7 @@ import { QueueDay } from "../../domain/models/queue-day"
 import { CheckedQueueEntry, QueuedEntry, QueueEntryId } from "../../domain/models/queue-entry"
 import { ReorderForecast, ReorderSettings } from "../../domain/models/reorder"
 import { Settings } from "../../domain/models/settings"
+import { ShoppingItem, ShoppingItemId } from "../../domain/models/shopping-item"
 import { SlicedFileId, SlicedFileInfo, StoredSlicedFile } from "../../domain/models/sliced-file"
 import { SlotMismatch } from "../../domain/models/slot-mismatch"
 import { ListedSpool, Spool, SpoolId } from "../../domain/models/spool"
@@ -603,6 +608,31 @@ const WorkshopItemsGroup = HttpApiGroup.make("workshopItems").add(
 	}),
 )
 
+const ShoppingGroup = HttpApiGroup.make("shopping").add(
+	HttpApiEndpoint.get("listShoppingList", "/shopping", {
+		query: ListShoppingListInput,
+		success: Schema.Array(ShoppingItem),
+	}),
+	HttpApiEndpoint.post("addShoppingItem", "/shopping", {
+		payload: AddShoppingItemInput,
+		success: ShoppingItem,
+	}),
+	HttpApiEndpoint.patch("updateShoppingItem", "/shopping/:id", {
+		params: { id: ShoppingItemId },
+		payload: UpdateShoppingItemChanges,
+		success: ShoppingItem,
+	}),
+	HttpApiEndpoint.post("markShoppingItemBought", "/shopping/:id/bought", {
+		params: { id: ShoppingItemId },
+		payload: MarkShoppingItemBoughtChanges,
+		success: ShoppingItem,
+	}),
+	HttpApiEndpoint.post("dropShoppingItem", "/shopping/:id/dropped", {
+		params: { id: ShoppingItemId },
+		success: ShoppingItem,
+	}),
+)
+
 const ReportsGroup = HttpApiGroup.make("reports").add(
 	HttpApiEndpoint.get("getCashTotal", "/reports/cash", {
 		success: CashTotal,
@@ -1006,6 +1036,7 @@ export class Api extends HttpApi.make("api")
 		PackagingGroup,
 		ExpensesGroup,
 		WorkshopItemsGroup,
+		ShoppingGroup,
 		ReportsGroup,
 		PrinterSlotsGroup,
 		NozzlesGroup,

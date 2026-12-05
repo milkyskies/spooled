@@ -83,6 +83,11 @@ import {
 import { ProductNotFound } from "./product-not-found"
 import { QueueEntryNotFound } from "./queue-entry-not-found"
 import { SetResultLocked } from "./set-result-locked"
+import {
+	ShoppingItemAlreadyNeeded,
+	ShoppingItemNotFound,
+	ShoppingItemSettled,
+} from "./shopping-item-errors"
 import { SlicedFileNotFound, SlicedFileTooLarge, UnsupportedSlicedFile } from "./sliced-file-errors"
 import { SpoolFileInvalid } from "./spool-file"
 import { SpoolNotFound } from "./spool-not-found"
@@ -319,6 +324,11 @@ export const failureSamples: ReadonlyArray<Failing> = [
 		limit: "nozzleMaxC",
 		limitC: 270,
 	}),
+	sample(ShoppingItemNotFound, "ShoppingItemNotFound", {
+		id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+	}),
+	sample(ShoppingItemAlreadyNeeded, "ShoppingItemAlreadyNeeded", { name: "Cable ties" }),
+	sample(ShoppingItemSettled, "ShoppingItemSettled", { name: "Cable ties", state: "bought" }),
 	sample(TooManyPrintPhotos, "TooManyPrintPhotos", {
 		printJobId: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
 		maxPhotos: 6,

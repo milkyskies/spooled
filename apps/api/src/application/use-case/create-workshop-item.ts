@@ -9,12 +9,18 @@ import {
 	WorkshopItemLevel,
 	WorkshopItemName,
 } from "../../domain/models/workshop-item"
+import type {
+	ShoppingItemRepository,
+	ShoppingItemWriteError,
+} from "../../domain/repositories/shopping-item-repository"
+import { Transactor } from "../../domain/repositories/transactor"
 import {
 	WorkshopItemRepository,
 	type WorkshopItemWriteError,
 } from "../../domain/repositories/workshop-item-repository"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { settleLevel } from "../../domain/services/workshop-item-level"
+import { followSupplyLevel } from "./follow-supply-level"
 
 export const CreateWorkshopItemInput = Schema.Struct({
 	kind: WorkshopItemKind,
@@ -46,8 +52,8 @@ export const createWorkshopItem = (
 	input: CreateWorkshopItemInput,
 ): Effect.Effect<
 	WorkshopItem,
-	WorkshopItemWriteError | LevelRequiresSupply,
-	WorkshopItemRepository | IdGenerator
+	WorkshopItemWriteError | ShoppingItemWriteError | LevelRequiresSupply,
+	WorkshopItemRepository | ShoppingItemRepository | Transactor | IdGenerator
 > =>
 	Effect.gen(function* () {
 		const items = yield* WorkshopItemRepository
@@ -56,8 +62,17 @@ export const createWorkshopItem = (
 			settleLevel({ kind: input.kind, current: Option.none(), sent: input.level }),
 		)
 		const id = WorkshopItemId.make(yield* ids.nextId())
+		const transactor = yield* Transactor
 
-		return yield* items.insert({ ...input, id, level })
+		return yield* transactor.run(
+			Effect.gen(function* () {
+				const item = yield* items.insert({ ...input, id, level })
+
+				yield* followSupplyLevel(item, Option.none())
+
+				return item
+			}),
+		)
 	}).pipe(
 		Effect.withSpan("createWorkshopItem", { attributes: { "workshop_item.kind": input.kind } }),
 	)

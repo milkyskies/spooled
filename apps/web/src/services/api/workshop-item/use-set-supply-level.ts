@@ -1,6 +1,7 @@
 import { createOptimisticMutationHook } from "@/lib/query/create-optimistic-mutation-hook"
 import { type SupplyLevel, WorkshopItem } from "@/models/workshop-item"
 import { workshopItemsUpdateWorkshopItem } from "@/services/api/_generated/spooled"
+import { shoppingKeys } from "@/services/api/shopping/shopping-keys"
 import { workshopItemKeys } from "./workshop-item-keys"
 
 interface SetSupplyLevelVariables {
@@ -47,5 +48,5 @@ export const useSetSupplyLevel = createOptimisticMutationHook<
 			)
 		},
 	},
-	invalidateKeys: () => [workshopItemKeys.list()],
+	invalidateKeys: () => [workshopItemKeys.list(), shoppingKeys.all],
 })

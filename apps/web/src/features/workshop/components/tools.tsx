@@ -5,7 +5,7 @@ import type { TableSort } from "@/features/shared/table-sort"
 import { Checkbox } from "@/features/shared/ui/checkbox"
 import { Input } from "@/features/shared/ui/input"
 import { useListBesideDetail } from "@/features/shared/use-media-query"
-import { ShoppingList } from "@/features/workshop/components/shopping-list"
+import { SuppliesOnList } from "@/features/workshop/components/supplies-on-list"
 import { ToolPanel, ToolView } from "@/features/workshop/components/tool-detail"
 import { ToolTable } from "@/features/workshop/components/tool-table"
 import {
@@ -15,7 +15,6 @@ import {
 	toolKinds,
 	toolRows,
 } from "@/features/workshop/tool-rows"
-import { groupShopping } from "@/features/workshop/workshop-groups"
 import { cn } from "@/lib/utils"
 import type { WorkshopItem } from "@/models/workshop-item"
 import { getBedsQueryOptions } from "@/services/api/bed/get-beds-query-options"
@@ -79,7 +78,6 @@ export function Tools(props: ToolsProps) {
 	const all = toolRows(items.data, nozzles.data, beds.data, fitted.data)
 	const rows = filterTools(all, { text, kind, shopping })
 	const selected = all.find((row) => row.id === props.selectedId)
-	const shoppingGroups = groupShopping(items.data)
 
 	// A row shows its own failure, except when the supply was deleted elsewhere and the refetch takes the row away.
 	const removed = failed && !items.data.some((item) => item.id === failed.id) ? failed : undefined
@@ -98,7 +96,7 @@ export function Tools(props: ToolsProps) {
 
 	return (
 		<div className="flex flex-col gap-8">
-			{shoppingGroups.length > 0 && <ShoppingList groups={shoppingGroups} />}
+			<SuppliesOnList />
 			<div
 				className={cn(
 					"grid items-start gap-6",
