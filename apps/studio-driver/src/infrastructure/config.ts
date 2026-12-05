@@ -1,7 +1,7 @@
 import { homedir, tmpdir } from "node:os"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
-import { Config, Option } from "effect"
+import { Config, Option, Redacted } from "effect"
 
 const bundledOcr = fileURLToPath(new URL("../../bin/ocr", import.meta.url))
 const bundledHelper = fileURLToPath(
@@ -97,4 +97,16 @@ export const PresetsConfig = Config.all({
 			: join(homedir(), "Downloads", "spooled"),
 	),
 	studioConfigPath: pathOr("STUDIO_CONFIG_PATH", join(studioSupport, "BambuStudio.conf")),
+})
+
+// moss-gateway's error inbox, where every failed command is reported once. Both optional: with either unset nothing is sent. The token is the project secret moss made with `herd errors sender spooled`.
+export const ErrorInboxConfig = Config.all({
+	url: Config.option(Config.String("ERROR_INBOX_URL")).pipe(
+		Config.map((value) => value.pipe(Option.filter((url) => url.trim() !== ""))),
+	),
+	token: Config.option(Config.Redacted("ERROR_INBOX_TOKEN")).pipe(
+		Config.map((value) =>
+			value.pipe(Option.filter((token) => Redacted.value(token).trim() !== "")),
+		),
+	),
 })

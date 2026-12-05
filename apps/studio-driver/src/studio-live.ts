@@ -5,6 +5,7 @@ import { linuxBackend, macBackend, StudioBackend } from "./domain/services/studi
 import { backend } from "./infrastructure/config"
 import { CuaDriverLive } from "./infrastructure/cua-driver-cli"
 import { DesktopHelperLive } from "./infrastructure/desktop-helper"
+import { ErrorInboxLive } from "./infrastructure/error-inbox/error-inbox-live"
 import { FolderEvidenceLive } from "./infrastructure/folder-evidence"
 import { IoregScreenSessionLive } from "./infrastructure/ioreg-screen-session"
 import {
@@ -57,6 +58,7 @@ export const StudioLive = Layer.mergeAll(
 	IdGeneratorLive,
 	StudioPresetFilesLive,
 	TimingLive,
+	ErrorInboxLive,
 ).pipe(
 	Layer.provideMerge(FolderEvidenceLive.pipe(Layer.provide(DesktopLive))),
 	Layer.provide(BunServices.layer),
