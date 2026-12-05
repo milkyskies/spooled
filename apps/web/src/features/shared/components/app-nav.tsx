@@ -6,6 +6,7 @@ import {
 	JapaneseYen,
 	ListTodo,
 	type LucideIcon,
+	Package,
 	Printer,
 	Settings,
 	Shapes,
@@ -46,6 +47,7 @@ const groups: ReadonlyArray<ScreenGroup> = [
 		screens: [
 			{ to: "/designs", label: "Designs", icon: Shapes },
 			{ to: "/listings", label: "Listings", icon: Store },
+			{ to: "/orders", label: "Orders", icon: Package },
 			{ to: "/money", label: "Money", icon: JapaneseYen },
 		],
 	},
