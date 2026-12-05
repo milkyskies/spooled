@@ -29,7 +29,7 @@ import { answerTool } from "./tool-failure"
 
 const ListShoppingListTool = Tool.make("ListShoppingList", {
 	description:
-		"Read the owner's shopping list: what to buy, how many, why, where to buy it and for which design. By default it lists what is still needed, grouped by where. Pass show recent for what was bought or dropped in the last 14 days. Pass where to see one shop's items, such as 100-yen.",
+		"Read the owner's shopping list: what to buy, how many, why, where to buy it and for which design. By default it lists what is still needed, in where order. Pass show recent for what was bought or dropped in the last 14 days. Pass where to see one shop's items, such as 100-yen.",
 	parameters: ListShoppingListInput,
 	success: Schema.Struct({ items: Schema.Array(ShoppingItem) }),
 	failure: Failure,
