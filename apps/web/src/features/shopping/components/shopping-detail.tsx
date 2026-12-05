@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { Link } from "@tanstack/react-router"
 import { ExternalLink } from "lucide-react"
 import { type FormEvent, useId, useState } from "react"
 import { DetailPanel } from "@/features/shared/components/detail-panel"
@@ -49,7 +50,7 @@ const draftOf = (item: ShoppingItem) => ({
 	name: item.name,
 	count: String(item.count),
 	reason: item.reason ?? "",
-	where: item.where,
+	where: item.where ?? "",
 	link: item.link ?? "",
 	designSlug: item.designSlug ?? "",
 })
@@ -71,8 +72,7 @@ export function ShoppingDetail(props: ShoppingDetailProps) {
 		setDraft((current) => ({ ...current, [field]: value }))
 
 	const count = Number.parseInt(draft.count, 10)
-	const complete =
-		draft.name.trim() !== "" && draft.where.trim() !== "" && Number.isFinite(count) && count > 0
+	const complete = draft.name.trim() !== "" && Number.isFinite(count) && count > 0
 
 	const save = (event: FormEvent) => {
 		event.preventDefault()
@@ -85,7 +85,7 @@ export function ShoppingDetail(props: ShoppingDetailProps) {
 				name: draft.name.trim(),
 				count,
 				reason: orNull(draft.reason),
-				where: draft.where.trim(),
+				...(draft.where.trim() === "" ? {} : { where: draft.where.trim() }),
 				link: orNull(draft.link),
 				designSlug: orNull(draft.designSlug),
 			},
@@ -118,6 +118,15 @@ export function ShoppingDetail(props: ShoppingDetailProps) {
 					<p className="truncate text-xs text-muted-foreground">
 						Added by {props.item.addedBy} on {whenWording(props.item.createdAt, new Date())}
 					</p>
+					{props.item.workshopItemId && (
+						<Link
+							to="/tools"
+							search={{ item: props.item.workshopItemId }}
+							className="text-xs font-medium underline underline-offset-2"
+						>
+							A supply on Tools
+						</Link>
+					)}
 				</div>
 			}
 			onClose={props.onClose}

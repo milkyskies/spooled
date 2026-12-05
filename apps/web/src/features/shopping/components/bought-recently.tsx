@@ -32,7 +32,8 @@ export function BoughtRecently(props: BoughtRecentlyProps) {
 							</p>
 							<p className="truncate text-xs text-muted-foreground">
 								{settledWording(item)}
-								{item.settledAt && ` ${whenWording(item.settledAt, now)}`} · {item.where}
+								{item.settledAt && ` ${whenWording(item.settledAt, now)}`}
+								{item.where && ` · ${item.where}`}
 							</p>
 						</div>
 						<Button

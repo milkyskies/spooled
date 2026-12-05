@@ -2,11 +2,15 @@ import type { ShoppingItem } from "@/models/shopping-item"
 
 export interface WhereGroup {
 	readonly key: string
-	readonly where: string
+	readonly where: string | undefined
 	readonly items: ReadonlyArray<ShoppingItem>
 }
 
-const whereKey = (where: string) => where.trim().toLowerCase()
+const whereKey = (where: string | undefined) => where?.trim().toLowerCase() ?? ""
+
+export const noWhere = "Where not set"
+
+export const whereLabel = (group: WhereGroup) => group.where ?? noWhere
 
 // Each adder writes where in their own words, so the same shop with other capitals still lands in one group.
 export const groupByWhere = (items: ReadonlyArray<ShoppingItem>): ReadonlyArray<WhereGroup> => {
@@ -23,9 +27,12 @@ export const groupByWhere = (items: ReadonlyArray<ShoppingItem>): ReadonlyArray<
 		})
 	}
 
-	return [...groups.values()].sort((a, b) => a.key.localeCompare(b.key))
+	// The items with no where come last, after every shop.
+	return [...groups.values()].sort((a, b) =>
+		a.key === "" || b.key === "" ? (a.key === "" ? 1 : -1) : a.key.localeCompare(b.key),
+	)
 }
 
 // The wheres already used, so a new item can pick one instead of writing another spelling.
 export const knownWheres = (items: ReadonlyArray<ShoppingItem>): ReadonlyArray<string> =>
-	groupByWhere(items).map((group) => group.where)
+	groupByWhere(items).flatMap((group) => (group.where === undefined ? [] : [group.where]))

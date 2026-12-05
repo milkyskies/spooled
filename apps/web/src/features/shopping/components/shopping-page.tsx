@@ -10,7 +10,7 @@ import { BoughtRecently } from "@/features/shopping/components/bought-recently"
 import { QuickAdd } from "@/features/shopping/components/quick-add"
 import { ShoppingChecklist } from "@/features/shopping/components/shopping-checklist"
 import { ShoppingDetail } from "@/features/shopping/components/shopping-detail"
-import { groupByWhere, knownWheres } from "@/features/shopping/shopping-groups"
+import { groupByWhere, knownWheres, whereLabel } from "@/features/shopping/shopping-groups"
 import { whenWording } from "@/features/shopping/shopping-wording"
 import type { ShoppingItem } from "@/models/shopping-item"
 import {
@@ -139,15 +139,15 @@ export function ShoppingPage(props: ShoppingPageProps) {
 					</p>
 				)}
 				{groups.map((group) => (
-					<section key={group.key} aria-label={group.where} className="flex flex-col gap-1">
+					<section key={group.key} aria-label={whereLabel(group)} className="flex flex-col gap-1">
 						<h2 className="flex items-baseline justify-between gap-3 text-sm font-medium">
-							{group.where}
+							{whereLabel(group)}
 							<span className="text-xs font-normal text-muted-foreground">
 								{group.items.length}
 							</span>
 						</h2>
 						<DataTable
-							label={group.where}
+							label={whereLabel(group)}
 							columns={columns}
 							rows={group.items}
 							rowId={(item) => item.id}

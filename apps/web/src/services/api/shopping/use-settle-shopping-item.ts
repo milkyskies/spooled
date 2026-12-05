@@ -5,6 +5,7 @@ import {
 	shoppingMarkShoppingItemBought,
 	shoppingUpdateShoppingItem,
 } from "@/services/api/_generated/spooled"
+import { workshopItemKeys } from "@/services/api/workshop-item/workshop-item-keys"
 import { shoppingKeys } from "./shopping-keys"
 
 interface SettleVariables {
@@ -79,5 +80,5 @@ export const useSettleShoppingItem = createOptimisticMutationHook<
 			client.setQueryData(shoppingKeys.recent(), saved.recent)
 		},
 	},
-	invalidateKeys: () => [shoppingKeys.all],
+	invalidateKeys: () => [shoppingKeys.all, workshopItemKeys.all],
 })

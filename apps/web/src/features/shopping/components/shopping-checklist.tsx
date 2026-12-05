@@ -2,7 +2,7 @@ import { Circle } from "lucide-react"
 import { useEffect, useRef, useState } from "react"
 import { problemText } from "@/features/shared/problem-text"
 import { Button } from "@/features/shared/ui/button"
-import type { WhereGroup } from "@/features/shopping/shopping-groups"
+import { type WhereGroup, whereLabel } from "@/features/shopping/shopping-groups"
 import { nameWithCount } from "@/features/shopping/shopping-wording"
 import { ShoppingItem } from "@/models/shopping-item"
 import { useSettleShoppingItem } from "@/services/api/shopping/use-settle-shopping-item"
@@ -85,9 +85,9 @@ export function ShoppingChecklist(props: ShoppingChecklistProps) {
 				<p className="py-6 text-sm text-muted-foreground">Nothing to buy.</p>
 			)}
 			{props.groups.map((group) => (
-				<section key={group.key} aria-label={group.where} className="flex flex-col">
+				<section key={group.key} aria-label={whereLabel(group)} className="flex flex-col">
 					<h2 className="flex items-baseline justify-between border-b pb-1 type-heading">
-						{group.where}
+						{whereLabel(group)}
 						<span className="text-xs font-normal text-muted-foreground">{group.items.length}</span>
 					</h2>
 					<ul>

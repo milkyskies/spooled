@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { groupByWhere } from "@/features/shopping/shopping-groups"
 import { ShoppingItem } from "@/models/shopping-item"
 
-const item = (name: string, where: string) =>
+const item = (name: string, where: string | undefined) =>
 	new ShoppingItem({
 		id: name,
 		name,
@@ -12,6 +12,7 @@ const item = (name: string, where: string) =>
 		link: undefined,
 		designSlug: undefined,
 		designName: undefined,
+		workshopItemId: undefined,
 		addedBy: "moss",
 		state: "needed",
 		settledAt: undefined,
@@ -19,16 +20,18 @@ const item = (name: string, where: string) =>
 	})
 
 describe("groupByWhere", () => {
-	it("puts the same where with other capitals in one group, in where order", () => {
+	it("puts the same where with other capitals in one group, in where order, with no where last", () => {
 		const groups = groupByWhere([
 			item("Sponges", "100-yen shop"),
 			item("PTFE tube", "Amazon"),
+			item("Glue stick", undefined),
 			item("Cable ties", "100-Yen Shop "),
 		])
 
 		expect(groups.map((group) => [group.where, group.items.map(({ name }) => name)])).toEqual([
 			["100-yen shop", ["Sponges", "Cable ties"]],
 			["Amazon", ["PTFE tube"]],
+			[undefined, ["Glue stick"]],
 		])
 	})
 })
