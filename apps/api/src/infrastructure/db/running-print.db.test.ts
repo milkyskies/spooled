@@ -28,7 +28,9 @@ import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted
 import { settlePrints } from "../../application/use-case/settle-prints"
 import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
 import { UpdatePlateInput, updatePlate } from "../../application/use-case/update-plate"
+import { PlateId } from "../../domain/models/plate-id"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
+import { QueueEntryId } from "../../domain/models/queue-entry"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
 import { AlertRepository } from "../../domain/repositories/alert-repository"
 import { BedRepository } from "../../domain/repositories/bed-repository"
@@ -403,6 +405,33 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 	() => {
 		// The tests share one database, so they run one at a time.
 		layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
+			it.effect("keeps a run's start link, and reads a run stored before runs had one", () =>
+				Effect.gen(function* () {
+					yield* workshop
+					yield* server(started())
+					const running = yield* RunningPrintRepository
+					const db = yield* makeWithDefaults()
+					const [print] = yield* running.findAll()
+
+					if (print === undefined) return yield* Effect.die("no running print was stored")
+
+					expect(print.run.startLink).toStrictEqual(Option.none())
+
+					const link = {
+						startId: "start-1",
+						queueEntryId: QueueEntryId.make("5d0f6a52-0f3f-4a0e-9d55-2a4a8f6d1c11"),
+						plateId: Option.some(PlateId.make("5d0f6a52-0f3f-4a0e-9d55-2a4a8f6d1c12")),
+						plateName: "hangers",
+					}
+
+					yield* running.update({ ...print.run, startLink: Option.some(link) })
+					expect((yield* running.findAll())[0]?.run.startLink).toStrictEqual(Option.some(link))
+
+					yield* db.execute(sql`update running_print set run = run - 'startLink'`)
+					expect((yield* running.findAll())[0]?.run.startLink).toStrictEqual(Option.none())
+				}),
+			)
+
 			it.effect("shows a running print in no list, stock or spool", () =>
 				Effect.gen(function* () {
 					yield* workshop

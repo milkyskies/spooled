@@ -121,7 +121,12 @@ export const readingOf = ({
 		state,
 		updatedAt,
 		faults,
-		plate: printedPlateName(Option.fromNullishOr(latest.subtaskName)),
+		// A run spooled started is shown under its plate's name, whatever the printer calls the file.
+		plate: Option.orElse(run, () => ended).pipe(
+			Option.flatMap(({ startLink }) => startLink),
+			Option.map(({ plateName }): string => plateName),
+			Option.orElse(() => printedPlateName(Option.fromNullishOr(latest.subtaskName))),
+		),
 		progressPercent: Option.fromNullishOr(latest.progress),
 		remainingMinutes: Option.fromNullishOr(latest.remainingMinutes),
 		layer: Option.fromNullishOr(latest.layer),

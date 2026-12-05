@@ -66,7 +66,7 @@ const fail = (
 const prepare = (start: PrintStart, file: FileToStart) =>
 	Effect.gen(function* () {
 		const links = yield* FileLinks
-		const fileUrl = yield* links.sign(file.id)
+		const fileUrl = yield* links.sign(file.id, start.plateName)
 
 		return yield* runOnDriver({ kind: "print-prepare", fileUrl, plate: file.plate }).pipe(
 			Effect.timeoutOption(prepareWindow),
@@ -144,6 +144,14 @@ const carryOut = (start: PrintStart, run: RunToStart, file: FileToStart) =>
 		}
 
 		const sendCommand: DriverCommand = { kind: "print-send", prepareId: progress.prepareId }
+		const sentAt = yield* DateTime.nowAsDate
+
+		// Recorded first, so a run the printer reports soon after is known to be this start's, even if Send never answers.
+		yield* (yield* PrintStarts).update(
+			start.id,
+			(current) => new PrintStart({ ...current, sentAt: Option.some(sentAt) }),
+		)
+
 		const sent = yield* runOnDriver(sendCommand).pipe(
 			Effect.timeoutOption(commandWindow),
 			Effect.catchTag("DriverFailed", ({ failure }) =>
@@ -200,6 +208,8 @@ export const startPrint = (run: RunToStart) =>
 			mismatches: [],
 			requestedAt: yield* DateTime.nowAsDate,
 			settledAt: Option.none(),
+			sentAt: Option.none(),
+			runFirstSeenAt: Option.none(),
 		})
 
 		if (!(yield* starts.begin(start))) {

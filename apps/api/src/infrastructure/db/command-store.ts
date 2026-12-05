@@ -5,7 +5,7 @@ import { SqlClient } from "effect/sql"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand } from "../../domain/models/printer-command"
 import { StudioJob } from "../../domain/models/studio-job"
-import { isInProgress, PrintStarts } from "../../domain/services/print-starts"
+import { isInProgress, PrintStarts, withRun } from "../../domain/services/print-starts"
 import { PrinterCommands } from "../../domain/services/printer-commands"
 import { StudioJobs } from "../../domain/services/studio-jobs"
 import { wrapDbError } from "./query"
@@ -90,6 +90,35 @@ const makeCommandStore = <A extends Command, I>(
 				),
 			)
 
+		// Changes the latest command of the family, whether or not it is still open, when changed gives a new record.
+		const changeLatest = (id: string, changed: (latest: A) => Option.Option<A>) =>
+			wrapDbError(
+				sql.withTransaction(
+					Effect.gen(function* () {
+						const [row] = yield* db
+							.select({ id: commandTable.id, record: commandTable.record })
+							.from(commandTable)
+							.where(inFamily)
+							.orderBy(desc(commandTable.requestedAt))
+							.limit(1)
+							.for("update")
+
+						if (row === undefined || row.id !== id) return Option.none<A>()
+
+						const next = changed(yield* decode(row.record))
+
+						if (Option.isNone(next)) return next
+
+						yield* db
+							.update(commandTable)
+							.set({ record: yield* encode(next.value), open: isOpen(next.value) })
+							.where(eq(commandTable.id, id))
+
+						return next
+					}),
+				),
+			)
+
 		// The latest command of each slot, ordered by slot, as Postgres orders the slot names.
 		const latestBySlot = wrapDbError(
 			db
@@ -100,7 +129,7 @@ const makeCommandStore = <A extends Command, I>(
 				.pipe(Effect.flatMap((rows) => decodeAll(rows.map(({ record }) => record)))),
 		)
 
-		return { latest, begin, change, latestBySlot }
+		return { latest, begin, change, changeLatest, latestBySlot }
 	})
 
 const noSlot = () => Option.none<string>()
@@ -136,6 +165,18 @@ export const PrinterCommandsLive = Layer.effect(
 export const PrintStartsLive = Layer.effect(
 	PrintStarts,
 	makeCommandStore("print-start", PrintStart, isInProgress, noSlot).pipe(
-		Effect.map(({ latest, begin, change }) => PrintStarts.of({ latest, begin, update: change })),
+		Effect.map(({ latest, begin, change, changeLatest }) =>
+			PrintStarts.of({
+				latest,
+				begin,
+				update: change,
+				linkRun: (id, firstSeenAt, at) =>
+					changeLatest(id, (start) =>
+						Option.isSome(start.runFirstSeenAt)
+							? Option.none()
+							: Option.some(withRun(start, firstSeenAt, at)),
+					),
+			}),
+		),
 	),
 )

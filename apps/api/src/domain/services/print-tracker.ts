@@ -23,6 +23,7 @@ import {
 	startTimeBefore,
 	taskIdBefore,
 } from "./run-continuity"
+import type { RunLink } from "./run-link"
 
 // The codes a Bambu printer reports when the user cancels. A cancelled print ends as FAILED like any other.
 export const cancelCodes: ReadonlySet<number> = new Set([0x0300400c, 0x0500400e])
@@ -83,6 +84,8 @@ type Run = {
 	readonly olderFaults: ReadonlySet<string>
 	// The faults listed during the run, oldest first. Kept in memory only, so a restart forgets them.
 	readonly faults: ReadonlyArray<SeenFault>
+	// The start spooled made for this run. Its plate name stands for the run, whatever the printer calls the file.
+	readonly startLink: Option.Option<RunLink>
 }
 
 export type PrintTracker = {
@@ -137,9 +140,12 @@ const isSameJob = (run: Run, status: PrinterStatus, unseen: boolean) => {
 		Confirmed: ({ value }) => matchesTask(value),
 	})
 
+	// A linked run's plate name is not what the printer calls it, so only an unlinked run is told apart by name.
 	return (
 		sameTask &&
-		(status.subtaskName === undefined || Option.contains(run.plateName, status.subtaskName.trim()))
+		(status.subtaskName === undefined ||
+			Option.isSome(run.startLink) ||
+			Option.contains(run.plateName, status.subtaskName.trim()))
 	)
 }
 
@@ -213,9 +219,10 @@ const observe = (run: Run, status: PrinterStatus, latest: PrinterStatus): Run =>
 		cancelCodes.has(status.printError ?? 0) ||
 		(cancelCodes.has(status.failReason ?? 0) &&
 			!Option.contains(run.earlierFailReason, status.failReason))
-	const printedName = isPrinting(latest)
-		? printedPlateName(Option.fromNullishOr(latest.subtaskName))
-		: Option.none()
+	const printedName =
+		isPrinting(latest) && Option.isNone(run.startLink)
+			? printedPlateName(Option.fromNullishOr(latest.subtaskName))
+			: Option.none()
 
 	return rename({
 		...run,
@@ -368,6 +375,7 @@ const recordOf = (run: Run): RunRecord => {
 			Unconfirmed: ({ plateProvable }) => plateProvable,
 			Rejoined: () => false,
 		}),
+		startLink: run.startLink,
 	}
 }
 
@@ -400,6 +408,7 @@ const runOf = (record: RunRecord): Run => ({
 	}),
 	olderFaults: new Set(),
 	faults: [],
+	startLink: record.startLink,
 })
 
 export const resumedTracker = (record: RunRecord): PrintTracker => ({
@@ -462,9 +471,14 @@ const announceStart = (tracker: PrintTracker): Step => {
 		tracker.run,
 		(run) => Option.isNone(run.jobName) && isFollowed(run) && isPrinting(tracker.latest),
 	)
-	const plate = printedPlateName(Option.fromNullishOr(tracker.latest.subtaskName))
+	if (Option.isNone(starting)) return [tracker, []]
 
-	if (Option.isNone(starting) || Option.isNone(plate)) return [tracker, []]
+	const plate = runPlateName({
+		startLink: starting.value.startLink,
+		plateName: printedPlateName(Option.fromNullishOr(tracker.latest.subtaskName)),
+	})
+
+	if (Option.isNone(plate)) return [tracker, []]
 
 	const jobName = Option.some(jobNameOf(starting.value))
 	const run = Option.some({ ...starting.value, jobName })
@@ -510,6 +524,25 @@ export const rememberPlate = (tracker: PrintTracker, plate: PlateAtStart): Print
 	})),
 })
 
+// The run's plate name: the name of the start spooled made for it, else the name the printer reported.
+export const runPlateName = (
+	run: Pick<RunRecord, "startLink"> & { readonly plateName: Option.Option<string> },
+): Option.Option<string> =>
+	Option.match(run.startLink, {
+		onNone: () => run.plateName,
+		onSome: ({ plateName }) => Option.some(plateName),
+	})
+
+// Ties the run on the printer to the start spooled made for it, so the run takes the start's plate name.
+export const linkRun = (tracker: PrintTracker, link: RunLink): PrintTracker => ({
+	...tracker,
+	run: Option.map(tracker.run, (run) => ({
+		...run,
+		startLink: Option.some(link),
+		plateName: Option.some(link.plateName),
+	})),
+})
+
 // A run as it appears, before anything of the report that shows it is taken in. It holds what the printer shows then as provisional, because that can be the print before's.
 const appearingRun = (
 	{ requestedFileUrl }: PrintTracker,
@@ -543,6 +576,7 @@ const appearingRun = (
 		continuity: RunContinuity.Unbroken(),
 		olderFaults: new Set(faultsOf(latest).map(({ key }) => key)),
 		faults: [],
+		startLink: Option.none(),
 	}
 }
 
@@ -569,7 +603,10 @@ const holdOn = (tracker: PrintTracker, status: PrinterStatus, phase: Phase): Hel
 
 	if (phase === "idle") return gone
 
-	return Judgement.$match(judgeRun(run.continuity, run, { status, phase }), {
+	// A linked run's plate name is not what the printer calls it, so the name says nothing of which print this is.
+	const held = Option.isSome(run.startLink) ? { ...run, plateName: Option.none() } : run
+
+	return Judgement.$match(judgeRun(run.continuity, held, { status, phase }), {
 		SamePrint: ({ continuity }): Held => ({
 			run: Option.some({ ...run, continuity }),
 			gone: Option.none(),

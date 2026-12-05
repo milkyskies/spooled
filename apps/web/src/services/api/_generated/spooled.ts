@@ -855,6 +855,8 @@ export interface PrintStartEncoded {
   mismatches: string[];
   requestedAt: string;
   settledAt: string | null;
+  sentAt?: string;
+  runFirstSeenAt?: string;
 }
 
 /**
@@ -7753,6 +7755,11 @@ export type PrintFilesGetPrintFileParams = {
   signature: string;
 };
 
+export type PrintFilesGetNamedPrintFileParams = {
+  expires: string;
+  signature: string;
+};
+
 export type StudioDeleteStudioPresetsBody = {
   /** @minItems 1 */
   names: [string, ...string[]];
@@ -11225,6 +11232,38 @@ export const printFilesGetPrintFile = async (id: string,
     params: PrintFilesGetPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
 
   return apiFetch<Blob>(getPrintFilesGetPrintFileUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getPrintFilesGetNamedPrintFileUrl = (id: string,
+    name: string,
+    params: PrintFilesGetNamedPrintFileParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/print-files/${id}/${name}?${stringifiedParams}` : `/api/print-files/${id}/${name}`
+}
+
+export const printFilesGetNamedPrintFile = async (id: string,
+    name: string,
+    params: PrintFilesGetNamedPrintFileParams, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getPrintFilesGetNamedPrintFileUrl(id,name,params),
   {
     ...options,
     method: 'GET'

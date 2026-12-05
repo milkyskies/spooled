@@ -44,6 +44,7 @@ const onThePrinter: RunningPrint = {
 		firstLayerAnnounced: true,
 		plate: Option.none(),
 		plateProvable: true,
+		startLink: Option.none(),
 	},
 	setup: unknownSetup,
 	startSlots: [],

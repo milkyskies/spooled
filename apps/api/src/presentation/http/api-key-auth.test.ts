@@ -67,6 +67,8 @@ const Routes = Layer.mergeAll(
 	HttpRouter.add("POST", "/api/health", ok),
 	HttpRouter.add("GET", "/api/docs", ok),
 	HttpRouter.add("GET", "/api/designs", ok),
+	HttpRouter.add("GET", "/api/print-files/:id", ok),
+	HttpRouter.add("GET", "/api/print-files/:id/:name", ok),
 	WhoAmIToolsLive,
 )
 
@@ -152,6 +154,20 @@ describe("API key authentication", () => {
 			expect((yield* send("/api/health", { method: "POST" })).status).toBe(401)
 
 			for (const path of ["/api/docs/", "//api/docs", "/API/designs", "/%61pi/designs"]) {
+				expect((yield* send(path)).status).toBe(401)
+			}
+		}),
+	)
+
+	it.effect("opens a print file's signed link, with or without the plate's file name", () =>
+		Effect.gen(function* () {
+			const send = yield* makeServer()
+			const file = "/api/print-files/0f3c2a1e-5b6d-4c7e-8f90-1a2b3c4d5e6f"
+
+			expect((yield* send(`${file}?expires=1&signature=ab`)).status).toBe(200)
+			expect((yield* send(`${file}/hook_coupon.3mf?expires=1&signature=ab`)).status).toBe(200)
+
+			for (const path of [`${file}/hook coupon.3mf`, `${file}/hook.gcode`, `${file}/a/b.3mf`]) {
 				expect((yield* send(path)).status).toBe(401)
 			}
 		}),

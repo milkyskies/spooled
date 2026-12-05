@@ -40,6 +40,7 @@ import { Action } from "../../domain/models/action"
 import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
 import type { BedId } from "../../domain/models/bed"
 import { DesignId } from "../../domain/models/design"
+import { notConfirmed } from "../../domain/models/driver-failure"
 import { Filament, FilamentId, Material, StudioFilamentId } from "../../domain/models/filament"
 import {
 	type FittedBed,
@@ -54,6 +55,7 @@ import { PlateId } from "../../domain/models/plate-id"
 import type { PrintJobRecord, PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { PrintReport } from "../../domain/models/print-report"
+import { PrintStart, type PrintStartState } from "../../domain/models/print-start"
 import { PrinterEvent } from "../../domain/models/printer-report"
 import { ListedPrinterSlot, PrinterSlot, SlotName } from "../../domain/models/printer-slot"
 import { ProductId } from "../../domain/models/product"
@@ -94,7 +96,7 @@ import { TrayProfileRepository } from "../../domain/repositories/tray-profile-re
 import { unknownSetup } from "../../domain/services/current-setup"
 import { describeFitted } from "../../domain/services/describe-fitted"
 import { IdGenerator } from "../../domain/services/id-generator"
-import { PrintStartsInMemory } from "../../domain/services/print-starts"
+import { PrintStarts, PrintStartsInMemory } from "../../domain/services/print-starts"
 import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { PrinterErrorTextsNone } from "../../domain/services/printer-error-texts"
 import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printer-feed"
@@ -373,6 +375,7 @@ const inMemoryActions = (waiting: Array<Action>) => {
 const makeTestLive = (
 	store: ReturnType<typeof makeStore>,
 	feed: Stream.Stream<PrinterEvent, PrinterConnectionLost>,
+	starts: Layer.Layer<PrintStarts> = PrintStartsInMemory,
 ) => {
 	let nextId = 0
 
@@ -398,7 +401,7 @@ const makeTestLive = (
 		PrinterCommandsInMemory,
 		StudioJobsInMemory,
 		TrayReadingsLive,
-		PrintStartsInMemory,
+		starts,
 		Layer.unwrap(makePlateClearance.pipe(Effect.map(({ live }) => live))),
 		Layer.succeed(PrinterFiles, {
 			slicedLayers: () =>
@@ -490,7 +493,8 @@ const makeTestLive = (
 						? Effect.fail(new DbError({ cause: "gone" }))
 						: Effect.succeed(store.plates),
 				),
-			findById: unused,
+			findById: (id) =>
+				Effect.sync(() => Option.fromNullishOr(store.plates.find((plate) => plate.id === id))),
 			insert: unused,
 			update: unused,
 			remove: unused,
@@ -503,7 +507,8 @@ const makeTestLive = (
 				Effect.sync(() =>
 					store.queue.filter((entry) => entry.status === "queued" || entry.status === "printing"),
 				),
-			findById: unused,
+			findById: (id) =>
+				Effect.sync(() => Option.fromNullishOr(store.queue.find((entry) => entry.id === id))),
 			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
@@ -952,6 +957,8 @@ describe("printer listener", () => {
 				needsReview: Option.none(),
 				reviewNote: Option.none(),
 				gramsEstimate: Option.none(),
+				queueEntryId: Option.none(),
+				plateId: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
 				advancesQueue: true,
@@ -2343,6 +2350,263 @@ describe("the stored print report", () => {
 			const restarted = yield* follow([later(0, PrinterEvent.Connected())], store)
 
 			expect(restarted.printReport.current).toStrictEqual(Option.some(report))
+		}),
+	)
+})
+
+describe("printer listener, a print spooled started", () => {
+	const hangers = Name.make("hangers")
+	const otherPlateId = PlateId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b40")
+	const hangersPlate = hookPlate({ name: hangers })
+	// A plate of the same name on another design, which name matching cannot tell apart.
+	const otherHangers = hookPlate({
+		id: otherPlateId,
+		designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b41"),
+		designSlug: Slug.make("towel-hooks"),
+		name: hangers,
+	})
+	const entry = exampleQueueEntry({
+		id: QueueEntryId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b42"),
+		plateId: Option.some(clipsPlateId),
+		plateName: Option.some(hangers),
+		designSlug: Option.some(clipsPlate.designSlug),
+		minutes: Option.some(60),
+		purpose: "personal",
+	})
+	const cloudUrl = "https://public-cdn.bblmw.com/upload/print.gcode.3mf"
+	// What the X2D reports for a file Studio downloaded from a link without a name.
+	const asDownloaded = (mapping: ReadonlyArray<number>) =>
+		message({ ...recorded.print, mapping, subtask_name: "print.gcode", url: cloudUrl })
+
+	// Studio pressed Send 50 seconds in, and the printer shows the run at one minute.
+	const sentAt = new Date(50_000)
+	const startOf = (state: PrintStartState) =>
+		new PrintStart({
+			id: "start-1",
+			queueEntryId: entry.id,
+			plateName: hangers,
+			state,
+			error:
+				state === "failed"
+					? Option.some(
+							notConfirmed("The printer did not start", "never", "Read the printer").failure,
+						)
+					: Option.none(),
+			mismatches: [],
+			requestedAt: new Date(10_000),
+			settledAt: state === "failed" ? Option.some(new Date(55_000)) : Option.none(),
+			sentAt: Option.some(sentAt),
+			runFirstSeenAt: Option.none(),
+		})
+
+	const sendsAndPrints = [
+		later(0, PrinterEvent.Connected()),
+		later(0, delta({ gcode_state: "IDLE" })),
+		later(
+			"1 minute",
+			delta({ gcode_state: "PREPARE", mc_percent: 0, subtask_name: "print.gcode" }),
+		),
+		later("2 minutes", asDownloaded(oneColour)),
+	]
+
+	const workshop = () => {
+		const store = unreadableStore([hangersPlate, otherHangers])
+		store.queue.push(entry)
+
+		return store
+	}
+
+	// The start is the latest one before the first report, as when start-print pressed Send.
+	const followStarted = (
+		moments: ReadonlyArray<Moment>,
+		store: ReturnType<typeof makeStore>,
+		start: Option.Option<PrintStart>,
+	) =>
+		Effect.gen(function* () {
+			const held: { starts: Option.Option<PrintStarts["Service"]> } = { starts: Option.none() }
+			const starts = Layer.effect(
+				PrintStarts,
+				Effect.gen(function* () {
+					const inMemory = yield* PrintStarts
+
+					if (Option.isSome(start)) yield* inMemory.begin(start.value).pipe(Effect.orDie)
+					held.starts = Option.some(inMemory)
+
+					return inMemory
+				}),
+			).pipe(Layer.provide(PrintStartsInMemory))
+
+			yield* followPrinter.pipe(Effect.provide(makeTestLive(store, replay(moments), starts)))
+
+			const latest = yield* Option.match(held.starts, {
+				onNone: () => Effect.succeedNone,
+				onSome: (service) => service.latest,
+			})
+
+			return { store, latest }
+		})
+
+	const platesShown = (store: ReturnType<typeof makeStore>) =>
+		new Set(store.readings.flatMap((reading) => Option.toArray(reading.plate)))
+
+	it.effect.each(["starting", "failed"] as const)(
+		"shows a %s start's run under its plate and keeps the link on the running print",
+		(state) =>
+			Effect.gen(function* () {
+				const { store, latest } = yield* followStarted(
+					sendsAndPrints,
+					workshop(),
+					Option.some(startOf(state)),
+				)
+
+				expect(platesShown(store)).toEqual(new Set(["hangers"]))
+				expect(
+					Option.map(latest, ({ state, error, runFirstSeenAt }) => ({
+						state,
+						error,
+						runFirstSeenAt,
+					})),
+				).toStrictEqual(
+					Option.some({
+						state: "started",
+						error: Option.none(),
+						runFirstSeenAt: Option.some(new Date(60_000)),
+					}),
+				)
+
+				const [print] = store.runningPrints.values()
+
+				expect(print?.run.plateName).toStrictEqual(Option.some("hangers"))
+				expect(print?.run.startLink).toStrictEqual(
+					Option.some({
+						startId: "start-1",
+						queueEntryId: entry.id,
+						plateId: Option.some(clipsPlateId),
+						plateName: "hangers",
+					}),
+				)
+				expect(store.queue.map(({ status }) => status)).toEqual(["printing"])
+				expect(store.waitingActions.map(({ subject }) => subject)).toEqual(["hangers"])
+			}),
+	)
+
+	it.effect.each(["starting", "failed"] as const)(
+		"records a %s start's run on its plate, with the plate's grams, and completes its entry",
+		(state) =>
+			Effect.gen(function* () {
+				const { store } = yield* followStarted(
+					[...sendsAndPrints, later("1 hour", finished)],
+					workshop(),
+					Option.some(startOf(state)),
+				)
+				const [job] = store.jobs
+
+				expect(store.jobs).toHaveLength(1)
+				expect(job).toMatchObject({
+					plate: Option.some("hangers"),
+					plateId: Option.some(clipsPlateId),
+					purpose: "personal",
+					needsReview: false,
+					gramsEstimate: Option.some("plate"),
+				})
+				expect(gramsBySpool(job)).toEqual({ [whiteId]: hookGrams })
+				expect(store.queue).toMatchObject([
+					{ id: entry.id, status: "done", printJobId: Option.some(job?.id) },
+				])
+			}),
+	)
+
+	it.effect(
+		"keeps a linked run across a dropped connection, though the printer names another file",
+		() =>
+			Effect.gen(function* () {
+				const { store } = yield* followStarted(
+					[
+						...sendsAndPrints,
+						later("10 minutes", PrinterEvent.Connected()),
+						later("1 second", asDownloaded(oneColour)),
+						later("1 hour", finished),
+					],
+					workshop(),
+					Option.some(startOf("starting")),
+				)
+
+				expect(store.jobs.map(({ plate, plateId }) => ({ plate, plateId }))).toStrictEqual([
+					{ plate: Option.some("hangers"), plateId: Option.some(clipsPlateId) },
+				])
+				expect(store.queue.map(({ status }) => status)).toEqual(["done"])
+			}),
+	)
+
+	it.effect("matches a print started by hand in Studio by the name the printer gives", () =>
+		Effect.gen(function* () {
+			const { store } = yield* followStarted(
+				[...sendsAndPrints, later("1 hour", finished)],
+				workshop(),
+				Option.none(),
+			)
+			const [job] = store.jobs
+
+			expect(platesShown(store)).toEqual(new Set(["print.gcode"]))
+			expect(job).toMatchObject({ plate: Option.some("print.gcode"), plateId: Option.none() })
+			expect(gramsBySpool(job)).toEqual({})
+			expect(store.queue.map(({ status }) => status)).toEqual(["queued"])
+		}),
+	)
+
+	it.effect.each([
+		{ case: "never pressed Send", start: { sentAt: Option.none() } },
+		{
+			case: "pressed Send more than 5 minutes before the run",
+			start: { sentAt: Option.some(new Date(-250_000)) },
+		},
+		{
+			case: "pressed Send more than 15 seconds after the run",
+			start: { sentAt: Option.some(new Date(76_000)) },
+		},
+	])("does not link a run to a start that $case", ({ start }) =>
+		Effect.gen(function* () {
+			const { store, latest } = yield* followStarted(
+				[...sendsAndPrints, later("1 hour", finished)],
+				workshop(),
+				Option.some(new PrintStart({ ...startOf("failed"), ...start })),
+			)
+
+			expect(store.jobs[0]?.plate).toStrictEqual(Option.some("print.gcode"))
+			expect(Option.flatMap(latest, ({ runFirstSeenAt }) => runFirstSeenAt)).toStrictEqual(
+				Option.none(),
+			)
+			expect(store.queue.map(({ status }) => status)).toEqual(["queued"])
+		}),
+	)
+
+	it.effect("does not link a second run to a start that already has its run", () =>
+		Effect.gen(function* () {
+			const { store } = yield* followStarted(
+				[
+					...sendsAndPrints,
+					later("10 seconds", finished),
+					later("10 seconds", delta({ gcode_state: "PREPARE", mc_percent: 0, task_id: "2907" })),
+					later(
+						"10 seconds",
+						message({
+							...recorded.print,
+							mapping: oneColour,
+							subtask_name: "print.gcode",
+							url: cloudUrl,
+							task_id: "2907",
+						}),
+					),
+					later("10 seconds", finished),
+				],
+				workshop(),
+				Option.some(startOf("starting")),
+			)
+
+			expect(store.jobs.map(({ plate }) => plate)).toStrictEqual([
+				Option.some("hangers"),
+				Option.some("print.gcode"),
+			])
 		}),
 	)
 })

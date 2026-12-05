@@ -38,6 +38,13 @@ export class PrintStart extends Schema.Class<PrintStart>("PrintStart")({
 	}),
 	requestedAt: Schema.Date,
 	settledAt: Schema.OptionFromNullOr(Schema.Date),
+	sentAt: Schema.OptionFromOptionalKey(Schema.Date).annotate({
+		description: "When Studio was told to press Send. Absent before that.",
+	}),
+	runFirstSeenAt: Schema.OptionFromOptionalKey(Schema.Date).annotate({
+		description:
+			"When the printer first reported the run this start sent. Absent until spooled linked a run to the start.",
+	}),
 }) {}
 
 export class PrintStartRefused extends Schema.TaggedError<PrintStartRefused>()(

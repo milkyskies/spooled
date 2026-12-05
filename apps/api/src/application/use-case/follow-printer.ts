@@ -11,19 +11,24 @@ import {
 } from "effect"
 import { blankReading, PrinterReading } from "../../domain/models/live-printer-status"
 import { distrusted } from "../../domain/models/plate-at-start"
+import type { PlateId } from "../../domain/models/plate-id"
 import type { PrintReport } from "../../domain/models/print-report"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { PrinterEvent } from "../../domain/models/printer-report"
 import type { RunStart } from "../../domain/models/run-start"
 import { PrintEnd, type RunningPrint, RunRecord } from "../../domain/models/running-print"
 import type { SlotLoad } from "../../domain/models/slot-load"
+import { Name } from "../../domain/models/values"
 import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
+import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { completeSetup, printSetup, unknownSetup } from "../../domain/services/current-setup"
 import { PrintReportChange, printReportChange } from "../../domain/services/print-report-change"
+import { PrintStarts } from "../../domain/services/print-starts"
 import {
+	linkRun,
 	newPrintTracker,
 	PrintChange,
 	type PrintTracker,
@@ -36,6 +41,7 @@ import { PrinterFeed } from "../../domain/services/printer-feed"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { ProblemReading, problemReading } from "../../domain/services/printer-problem"
 import { readingOf } from "../../domain/services/printer-reading"
+import { type RunLink, startOfRun } from "../../domain/services/run-link"
 import { TrayReadings } from "../../domain/services/tray-readings"
 import { alertFilamentShort } from "./alert-filament-short"
 import { alertPrintEnd } from "./alert-print-end"
@@ -146,9 +152,9 @@ const linkCodes = (run: Option.Option<RunRecord>, setup: PrintSetup) =>
 		return yield* transactor.run(link)
 	}).pipe(noteUnlessInterrupted("save the printer's codes", setup))
 
-// A plate that cannot be read is never charged from.
-const readPlate = (plateName: string, start: RunStart) =>
-	readPlateAtStart(plateName, start).pipe(
+// A plate that cannot be read is never charged from. A run spooled started is read by its plate id.
+const readPlate = (plateName: string, start: RunStart, plateId: Option.Option<PlateId>) =>
+	readPlateAtStart(plateName, start, plateId).pipe(
 		noteUnlessInterrupted(
 			"read the plate of the print",
 			distrusted("spooled could not read the plate when the print started"),
@@ -162,7 +168,13 @@ const rememberStartedPlates = (tracker: PrintTracker, changes: ReadonlyArray<Pri
 		changes.filter(PrintChange.$is("Started")),
 		() => tracker,
 		(held, { plateName, start }) =>
-			readPlate(plateName, start).pipe(Effect.map((plate) => rememberPlate(held, plate))),
+			readPlate(
+				plateName,
+				start,
+				Option.flatMap(held.run, ({ startLink }) => startLink).pipe(
+					Option.flatMap(({ plateId }) => plateId),
+				),
+			).pipe(Effect.map((plate) => rememberPlate(held, plate))),
 	)
 
 // The gap runs from the last report of the run, or from its first sight when no report was heard, to the report that showed its end.
@@ -310,13 +322,58 @@ const startsRun = (before: PrintTracker, after: PrintTracker) =>
 		Option.exists(after.run, (run) => run.firstSeenAt === firstSeenAt),
 	)
 
+// The run the printer first reports soon after spooled pressed Send is that start's run, whatever the printer calls the file. A failed link is only logged, and the run is matched by name.
+const linkToStart = (tracker: PrintTracker) =>
+	Effect.gen(function* () {
+		const starts = yield* PrintStarts
+		const queue = yield* QueueRepository
+
+		if (Option.isNone(tracker.run)) return tracker
+
+		const { firstSeenAt } = tracker.run.value
+		const start = startOfRun(yield* starts.latest, firstSeenAt)
+
+		if (Option.isNone(start)) return tracker
+
+		const entry = yield* queue.findById(start.value.queueEntryId)
+		const link: RunLink = {
+			startId: start.value.id,
+			queueEntryId: start.value.queueEntryId,
+			plateId: Option.flatMap(entry, ({ plateId }) => plateId),
+			plateName: Name.make(start.value.plateName),
+		}
+		const linked = linkRun(tracker, link)
+		const at = yield* DateTime.nowAsDate
+		const saved = yield* starts.linkRun(start.value.id, firstSeenAt, at)
+
+		return Option.isSome(saved) ? linked : tracker
+	}).pipe(noteUnlessInterrupted("link the run to the start spooled made", tracker))
+
+// A start reported in the report that linked its run carries the start's plate name.
+const withLinkedNames = (tracker: PrintTracker, changes: ReadonlyArray<PrintChange>) =>
+	Option.match(
+		Option.flatMap(tracker.run, ({ startLink }) => startLink),
+		{
+			onNone: () => changes,
+			onSome: ({ plateName }) =>
+				changes.map((change) =>
+					PrintChange.$is("Started")(change)
+						? PrintChange.Started({ ...change, plateName })
+						: change,
+				),
+		},
+	)
+
 // Follows one event and stores what it changed. The setup is read once, as the run appears, so a nozzle changed after the print is not charged to it. The first layer only fills in an item that the read could not trust.
 const track = (followed: Followed, event: PrinterEvent) =>
 	Effect.gen(function* () {
 		const monitor = yield* PrinterMonitor
 		const now = yield* DateTime.nowAsDate
-		const [next, changes] = trackPrint(followed.tracker, event, now)
-		const startSetup = startsRun(followed.tracker, next) ? yield* readSetup : followed.setup
+		const [stepped, reported] = trackPrint(followed.tracker, event, now)
+		const starting = startsRun(followed.tracker, stepped)
+		const next = starting ? yield* linkToStart(stepped) : stepped
+		const changes = withLinkedNames(next, reported)
+		const startSetup = starting ? yield* readSetup : followed.setup
 		const tracker = yield* rememberStartedPlates(next, changes)
 		const setup = changes.some(PrintChange.$is("FirstLayer"))
 			? yield* linkCodes(runToStore(tracker), startSetup)

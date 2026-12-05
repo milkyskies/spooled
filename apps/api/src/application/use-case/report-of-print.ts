@@ -9,6 +9,7 @@ import { startedAtOf } from "../../domain/services/print-tracker"
 import { printedPlateName } from "../../domain/services/printed-plate-name"
 import { PrinterErrorTexts } from "../../domain/services/printer-error-texts"
 import { PrinterFiles } from "../../domain/services/printer-files"
+import type { RunLink } from "../../domain/services/run-link"
 import type { ReportedPrint } from "./record-print-job"
 
 const minutesBetween = (from: Date, to: Date) =>
@@ -23,12 +24,26 @@ const printerReport = {
 const lateEndNote = (gap: number) =>
 	`spooled restarted or lost the printer as this print ended, and heard the end ${gap} seconds after the last report before. The print ended within those ${gap} seconds before its end time.`
 
+// A run spooled started takes its start's plate and queue entry, whatever the printer called the file.
+const linkedTo = (startLink: Option.Option<RunLink>) => ({
+	queueEntryId: Option.map(startLink, ({ queueEntryId }) => queueEntryId),
+	plateId: Option.flatMap(startLink, ({ plateId }) => plateId),
+})
+
+const plateOf = (print: FinishedPrint, startLink: Option.Option<RunLink>) =>
+	Option.match(startLink, {
+		onNone: () => printedPlateName(print.file.subtaskName),
+		onSome: ({ plateName }) => Option.some(plateName),
+	})
+
 // The job of a finished print before any filament is charged to it.
 const withoutGrams = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	failureReason: Option.Option<string>,
+	startLink: Option.Option<RunLink>,
 ) => ({
+	...linkedTo(startLink),
 	...printerReport,
 	notes: Option.map(print.endGapSeconds, lateEndNote),
 	failureReason,
@@ -37,7 +52,7 @@ const withoutGrams = (
 	minutes: print.startKnown
 		? Option.map(print.finishedAt, (end) => minutesBetween(print.startedAt, end))
 		: Option.none(),
-	plate: printedPlateName(print.file.subtaskName),
+	plate: plateOf(print, startLink),
 	outcome: print.outcome,
 	printerJobId: Option.some(print.printerJobId),
 	advancesQueue: true,
@@ -63,6 +78,7 @@ export const reportOfFinishedPrint = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	slots: ReadonlyArray<SlotLoad>,
+	startLink: Option.Option<RunLink> = Option.none(),
 ) =>
 	Effect.gen(function* () {
 		const files = yield* PrinterFiles
@@ -73,13 +89,18 @@ export const reportOfFinishedPrint = (
 			onFailure: () => Option.none<string>(),
 			onSuccess: (found) => found.keptFile,
 		})
-		const attribution = attributePrint(print, sliced, slots, yield* readLayers(print), keptFile)
+		// The plate read at the start is checked against the run's plate name, which for a linked run is the start's.
+		const named = Option.match(plateOf(print, startLink), {
+			onNone: () => print,
+			onSome: (plate) => ({ ...print, file: { ...print.file, subtaskName: Option.some(plate) } }),
+		})
+		const attribution = attributePrint(named, sliced, slots, yield* readLayers(print), keptFile)
 		const faults = yield* Effect.forEach(
 			Option.getOrElse(print.faults, () => []),
 			(fault) => texts.find(fault.key).pipe(Effect.map((text) => ({ code: fault.code, text }))),
 		)
 		const report: ReportedPrint = {
-			...withoutGrams(print, setup, failureReasonOf(print.outcome, faults)),
+			...withoutGrams(print, setup, failureReasonOf(print.outcome, faults), startLink),
 			needsReview: Option.some(attribution.needsReview),
 			reviewNote: attribution.reviewNote,
 			gramsEstimate: attribution.gramsEstimate,
@@ -100,6 +121,7 @@ export const reportOfUnsettledPrint = (
 	print: FinishedPrint,
 	setup: PrintSetup,
 	reason: string,
+	startLink: Option.Option<RunLink> = Option.none(),
 ): ReportedPrint => ({
 	...withoutGrams(
 		print,
@@ -108,6 +130,7 @@ export const reportOfUnsettledPrint = (
 			print.outcome,
 			Option.getOrElse(print.faults, () => []).map(({ code }) => ({ code, text: Option.none() })),
 		),
+		startLink,
 	),
 	...unchargedForReview(
 		`spooled could not settle this print, so no grams were recorded. The last attempt failed with: ${reason}`,
@@ -117,6 +140,7 @@ export const reportOfUnsettledPrint = (
 // A job cannot be stored without a result, so an end nobody saw is stored as failed and flagged.
 export const reportOfUnseenEnd = (run: RunRecord, setup: PrintSetup): ReportedPrint => ({
 	...printerReport,
+	...linkedTo(run.startLink),
 	notes: Option.none(),
 	failureReason: Option.none(),
 	...unchargedForReview(

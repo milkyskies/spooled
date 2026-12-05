@@ -23,7 +23,7 @@ import { IdGenerator } from "../../domain/services/id-generator"
 import { examplePlate, examplePrintJob, exampleQueueEntry, exampleSpool } from "./example-records"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
 import { NoPlateVersionsLive, NoSlicedFilesLive } from "./in-memory-plate-versions"
-import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
+import { RecordPrintJobInput, recordPrintJob, recordReportedPrint } from "./record-print-job"
 
 const sealedId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
 const nearlyEmptyId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
@@ -138,7 +138,8 @@ const makeTestLive = (
 				Effect.sync(() =>
 					store.plates.filter((stored) => name === undefined || stored.name === name),
 				),
-			findById: unused,
+			findById: (id) =>
+				Effect.sync(() => Option.fromNullishOr(store.plates.find((stored) => stored.id === id))),
 			insert: unused,
 			update: unused,
 			remove: unused,
@@ -153,7 +154,7 @@ const makeTestLive = (
 						(entry) => entry.status === "queued" || entry.status === "printing",
 					),
 				),
-			findById: unused,
+			findById: (id) => Effect.sync(() => Option.fromNullishOr(store.entries.get(id))),
 			findRuns: unused,
 			insert: unused,
 			update: (id, patch) =>
@@ -507,5 +508,106 @@ describe("recordPrintJob", () => {
 			expect(store.movements).toStrictEqual([])
 			expect(store.entries.get(entry.id)?.status).toBe("queued")
 		}).pipe(Effect.provide(makeTestLive(store)))
+	})
+
+	describe("a run spooled started", () => {
+		const reported = (fields: {
+			readonly plate: string
+			readonly plateId: Option.Option<PlateId>
+			readonly queueEntryId: Option.Option<QueueEntryId>
+		}) =>
+			job({}).pipe(
+				Effect.map(({ purpose: _purpose, leftNozzleKey, rightNozzleKey, bedKey, ...input }) => ({
+					...input,
+					plate: Option.some(fields.plate),
+					source: Option.some("printer" as const),
+					setup: {
+						leftNozzleId: Option.none(),
+						rightNozzleId: Option.none(),
+						bedId: Option.none(),
+					},
+					gramsEstimate: Option.none(),
+					advancesQueue: true,
+					plateId: fields.plateId,
+					queueEntryId: fields.queueEntryId,
+				})),
+			)
+
+		it.effect("takes its plate and entry by id, though two designs share the plate's name", () => {
+			const clips = plate("c1", "clips", 4)
+			const other = new PlateRecord({
+				...plate("c2", "clips", 2),
+				designId: DesignId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b15"),
+				designSlug: Slug.make("hose-clip"),
+			})
+			const first = queued("d1", other, { priority: 5 })
+			const started = new QueueEntryRecord({
+				...queued("d2", clips),
+				status: "printing",
+				purpose: "personal",
+			})
+			const store = makeStore({ plates: [clips, other], entries: [first, started] })
+
+			return Effect.gen(function* () {
+				const stored = yield* recordReportedPrint(
+					yield* reported({
+						plate: "clips",
+						plateId: Option.some(clips.id),
+						queueEntryId: Option.some(started.id),
+					}),
+				)
+
+				expect(stored).toMatchObject({
+					needsReview: false,
+					plateId: Option.some(clips.id),
+					purpose: "personal",
+				})
+				expect(store.entries.get(started.id)).toMatchObject({
+					status: "done",
+					printJobId: Option.some(stored.id),
+				})
+				expect(store.entries.get(first.id)?.status).toBe("queued")
+			}).pipe(Effect.provide(makeTestLive(store)))
+		})
+
+		it.effect("takes the plate by id over the name the printer gave", () => {
+			const clips = plate("c1", "clips", 4)
+			const entry = queued("d1", clips)
+			const store = makeStore({ plates: [clips], entries: [entry] })
+
+			return Effect.gen(function* () {
+				const stored = yield* recordReportedPrint(
+					yield* reported({
+						plate: "print.gcode",
+						plateId: Option.some(clips.id),
+						queueEntryId: Option.some(entry.id),
+					}),
+				)
+
+				expect(stored.plateId).toStrictEqual(Option.some(clips.id))
+				expect(store.movements.map((movement) => movement.quantity)).toStrictEqual([4])
+				expect(store.entries.get(entry.id)?.status).toBe("done")
+			}).pipe(Effect.provide(makeTestLive(store)))
+		})
+
+		it.effect("leaves alone an entry that no longer waits", () => {
+			const clips = plate("c1", "clips", 4)
+			const cancelled = new QueueEntryRecord({ ...queued("d1", clips), status: "cancelled" })
+			const waiting = queued("d2", clips)
+			const store = makeStore({ plates: [clips], entries: [cancelled, waiting] })
+
+			return Effect.gen(function* () {
+				yield* recordReportedPrint(
+					yield* reported({
+						plate: "clips",
+						plateId: Option.some(clips.id),
+						queueEntryId: Option.some(cancelled.id),
+					}),
+				)
+
+				expect(store.entries.get(cancelled.id)?.status).toBe("cancelled")
+				expect(store.entries.get(waiting.id)?.status).toBe("queued")
+			}).pipe(Effect.provide(makeTestLive(store)))
+		})
 	})
 })

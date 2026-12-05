@@ -1,7 +1,11 @@
 import { describe, expect, layer } from "@effect/vitest"
+import { sql } from "drizzle-orm"
+import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option } from "effect"
 import { settleRestartedCommands } from "../../application/use-case/settle-restarted-commands"
+import { didNotStart } from "../../application/use-case/start-print"
 import type { DriverFailure } from "../../domain/models/driver-failure"
+import { notConfirmed } from "../../domain/models/driver-failure"
 import { PrintStart } from "../../domain/models/print-start"
 import { PrinterCommand } from "../../domain/models/printer-command"
 import { QueueEntryId } from "../../domain/models/queue-entry"
@@ -59,6 +63,8 @@ const start = new PrintStart({
 	mismatches: [],
 	requestedAt,
 	settledAt: Option.none(),
+	sentAt: Option.some(new Date("2026-12-04T08:00:05Z")),
+	runFirstSeenAt: Option.none(),
 })
 
 type Settled = {
@@ -170,6 +176,106 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					expect(
 						yield* afterRestart(StudioJobs.use((jobs) => jobs.begin(slotSet("job-2", "A1")))),
 					).toBe(true)
+				}),
+			)
+			it.effect("links a run to a start that failed after Send, once, across a restart", () =>
+				Effect.gen(function* () {
+					yield* emptyDatabase
+					const failedAt = new Date("2026-12-04T08:01:05Z")
+					const firstSeenAt = new Date("2026-12-04T08:00:20Z")
+					const linkedAt = new Date("2026-12-04T08:01:30Z")
+
+					yield* afterRestart(
+						PrintStarts.use((starts) =>
+							Effect.gen(function* () {
+								yield* starts.begin(start)
+								yield* starts.update(
+									start.id,
+									(current) =>
+										new PrintStart({
+											...current,
+											state: "failed",
+											error: Option.some(
+												notConfirmed(didNotStart, "never", "Read the printer").failure,
+											),
+											settledAt: Option.some(failedAt),
+										}),
+								)
+							}),
+						),
+					)
+
+					const linked = yield* afterRestart(
+						PrintStarts.use((starts) => starts.linkRun(start.id, firstSeenAt, linkedAt)),
+					)
+					const expected = new PrintStart({
+						...start,
+						state: "started",
+						error: Option.none(),
+						settledAt: Option.some(linkedAt),
+						runFirstSeenAt: Option.some(firstSeenAt),
+					})
+
+					expect(linked).toStrictEqual(Option.some(expected))
+					expect(yield* afterRestart(PrintStarts.use((starts) => starts.latest))).toStrictEqual(
+						Option.some(expected),
+					)
+					expect(
+						yield* afterRestart(
+							PrintStarts.use((starts) => starts.linkRun(start.id, linkedAt, linkedAt)),
+						),
+					).toStrictEqual(Option.none())
+					expect(
+						yield* afterRestart(
+							PrintStarts.use((starts) => starts.linkRun("start-0", firstSeenAt, linkedAt)),
+						),
+					).toStrictEqual(Option.none())
+					// A linked start is no longer open, so a new start can begin.
+					expect(
+						yield* afterRestart(
+							PrintStarts.use((starts) =>
+								starts.begin(new PrintStart({ ...start, id: "start-2", sentAt: Option.none() })),
+							),
+						),
+					).toBe(true)
+					expect(
+						yield* afterRestart(
+							PrintStarts.use((starts) => starts.linkRun(start.id, firstSeenAt, linkedAt)),
+						),
+					).toStrictEqual(Option.none())
+				}),
+			)
+
+			it.effect("reads a start stored before starts recorded Send and their run", () =>
+				Effect.gen(function* () {
+					yield* emptyDatabase
+					const db = yield* makeWithDefaults()
+
+					yield* db.execute(sql`
+						insert into command (id, family, open, slot, record, requested_at)
+						values ('start-old', 'print-start', false, null, ${JSON.stringify({
+							id: "start-old",
+							queueEntryId: start.queueEntryId,
+							plateName: "coupon",
+							state: "started",
+							error: null,
+							mismatches: [],
+							requestedAt: requestedAt.toISOString(),
+							settledAt: "2026-12-04T08:00:30.000Z",
+						})}::jsonb, ${requestedAt.toISOString()}::timestamptz)
+					`)
+
+					const latest = yield* afterRestart(PrintStarts.use((starts) => starts.latest))
+
+					expect(
+						Option.map(latest, ({ sentAt, runFirstSeenAt, state }) => ({
+							sentAt,
+							runFirstSeenAt,
+							state,
+						})),
+					).toStrictEqual(
+						Option.some({ sentAt: Option.none(), runFirstSeenAt: Option.none(), state: "started" }),
+					)
 				}),
 			)
 		})
