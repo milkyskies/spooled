@@ -12,7 +12,12 @@ const normalise = labelKey
 // Slot labels as Studio's transition_tridid writes them: AMS slots A1 to D4 and beyond, AMS HT units HT-A to HT-H, AMS lite Q1 to Q4, the external spool Ext, Ext-L or Ext-R, a hotend rack's numbered feeds, and "-" for a filament Studio could not map.
 const slotLabel = /^(?:[a-h]\d{1,2}|ht-[a-h]|q[1-4]|ext(?:-[lr])?|\d{1,2}(?:-ext)?|[a-h]|-)$/u
 
-const isSlot = (line: TextLine) => slotLabel.test(normalise(line.text))
+// Each slot box ends in a dropdown arrow, which RapidOCR may read as a character, such as "A2~" on Linux. Only these trailing characters are dropped; anything else still fails the strict match.
+const dropdownArrow = /[\s~vV⌄˅∨>]+$/u
+
+const slotText = (line: TextLine) => line.text.replace(dropdownArrow, "").trim()
+
+const isSlot = (line: TextLine) => slotLabel.test(normalise(slotText(line)))
 
 const findTitled = (lines: ReadonlyArray<TextLine>, pattern: RegExp) =>
 	Option.fromNullishOr(lines.find((line) => pattern.test(normalise(line.text))))
@@ -98,7 +103,7 @@ export const readMapping = (
 			{
 				filament: name.text.trim(),
 				colourHex: dominantColour(image, name).pipe(Option.map(hex)),
-				slot: slot.text.trim(),
+				slot: slotText(slot),
 			},
 		]
 	})

@@ -20,6 +20,16 @@ const Frames = Schema.Array(
 		height: Schema.Number,
 	}),
 )
+const NamedWindows = Schema.Array(
+	Schema.Struct({
+		window_id: Schema.Number,
+		title: Schema.String,
+		mapped: Schema.Boolean,
+		hidden: Schema.Boolean,
+		listed: Schema.Boolean,
+		bounds: Schema.Struct({ width: Schema.Number, height: Schema.Number }),
+	}),
+)
 const Checkboxes = Schema.Array(Schema.Struct({ label: Schema.String, ticked: Schema.Boolean }))
 
 const ignored = Schema.Unknown
@@ -201,6 +211,11 @@ export const LinuxAppControlsLive = Layer.effect(
 						return yield* pressButton(shown.value, "Open")
 					}),
 				),
+			namedWindows: (_pid, title) => provided(helperCall({ op: "named", title }, NamedWindows)),
+			revealWindow: (_pid, windowId) =>
+				provided(helperCall({ op: "reveal", window_id: windowId }, ignored)).pipe(Effect.asVoid),
+			closeBox: (_pid, windowId) =>
+				provided(helperCall({ op: "close_box", window_id: windowId }, ignored)).pipe(Effect.asVoid),
 			cancelOpenPanel: () =>
 				provided(
 					Effect.gen(function* () {

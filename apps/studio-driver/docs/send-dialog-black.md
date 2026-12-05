@@ -46,6 +46,7 @@ Do not touch other files without flagging it in the report.
 
 - No HTTP or result-shape change. No new failure kinds.
 - No change to slicing, loading, toast or grouping logic from #184. No change to `readMapping` beyond what the new fixture proves it already needs: if the real OCR does not give PETG → A2, **stop and report** with the `.ocr.json` (do not tune the reader in this handoff).
+- Decided by moss on 2026-12-05 after the real OCR read the notice's slot as `A2~`: `readMapping` drops trailing dropdown-arrow characters (`~`, `v`, `V`, `⌄`, `˅`, `∨`, `>` and whitespace) from a slot label before the strict match, because each slot box ends in a painted arrow that RapidOCR can read as a character. The match stays strict otherwise. No 2x crop read in this change.
 - Do not change the helper's `windows` op or `is_on_screen` semantics: other commands depend on them.
 - Never `windowclose`, `windowkill`, `windowquit` or XKillClient. Never activate an unmapped window. No key presses to the Send dialog on Linux.
 - Do not run anything on display :77, touch the live driver unit, or touch `~/src/spooled-studio-driver-linux-gaps`. Everything here is offline.

@@ -213,7 +213,7 @@ export const setSlot = (command: SlotSet) =>
 	Effect.gen(function* () {
 		const { pid, main, windows } = yield* studioWindows
 
-		yield* refuseOpenDialogs(windows, main)
+		yield* refuseOpenDialogs(pid, windows, main)
 
 		const preset = (yield* PresetFiles.use((files) => files.userPresets)).find(
 			(held) => held.name === command.preset,

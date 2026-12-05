@@ -11,6 +11,8 @@ export class DriverTiming extends Context.Service<
 		readonly commandTimeout: Duration.Duration
 		// How long Studio gets to load a sliced file, and to open and fill the Send print job dialog.
 		readonly loadWait: Duration.Duration
+		// How long the Send print job dialog may stay black on Linux after the driver first raises it.
+		readonly paintWait: Duration.Duration
 		// How long Studio gets to send a print job and close its dialog after Send is pressed.
 		readonly sendWait: Duration.Duration
 		// How long Studio gets to slice a plate it opened unsliced, from the Slice plate click until Print plate is green.
@@ -31,6 +33,7 @@ export const defaultTiming = {
 	pollEvery: Duration.millis(250),
 	commandTimeout: Duration.seconds(30),
 	loadWait: Duration.seconds(60),
+	paintWait: Duration.seconds(20),
 	sendWait: Duration.seconds(90),
 	sliceWait: Duration.minutes(4),
 	sliceIdle: Duration.seconds(5),

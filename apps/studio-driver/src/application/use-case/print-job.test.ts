@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Option } from "effect"
+import { Duration, Effect, Option } from "effect"
 import type { Command, CommandStatus } from "../../domain/models/command"
 import { clickPoint, dialogText, type TextLine } from "../../domain/services/screen-text"
 import {
@@ -513,7 +513,7 @@ describe("print-prepare on Linux, where Studio may open the plate unsliced", () 
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
-	it.live("sends Escape to the Send dialog's window, never to the main window", () => {
+	it.live("closes a dialog that shows another printer with its close box, and sends no key", () => {
 		const studio = linuxStudio({
 			plater: [{ shows: "idle" }],
 			sliceOpens: grouping,
@@ -525,8 +525,9 @@ describe("print-prepare on Linux, where Studio may open the plate unsliced", () 
 			const status = yield* run(prepare)
 
 			expect(kindOf(status)).toBe("PrinterRefused")
-			expect(studio.keys).toEqual(["escape"])
-			expect(studio.keyWindows).toEqual([sendWindowId])
+			expect(studio.closeBoxes).toEqual([sendWindowId])
+			expect(studio.keys).toEqual([])
+			expect(studio.sendDialog).toEqual(Option.none())
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
@@ -545,6 +546,214 @@ describe("print-prepare on Linux, where Studio may open the plate unsliced", () 
 			expect(kindOf(status)).toBe("PrinterRefused")
 			expect(studio.presses).toEqual([])
 			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+})
+
+// Studio on ceres on 2026-12-05: the Send dialog missing from the window list, black until raised, and deaf to Escape.
+const blackSendStudio = (overrides: Partial<FakeStudio> = {}) =>
+	linuxStudio({ sendListed: false, escapeClosesSend: false, ...overrides })
+
+const sendWindowJson = JSON.stringify({
+	window_id: sendWindowId,
+	mapped: true,
+	hidden: false,
+	listed: false,
+})
+
+describe("the Send print job dialog on Linux, found by name, woken and closed with its close box", () => {
+	it.live("finds the unlisted black dialog by name, raises it once and reads the mapping", () => {
+		const studio = blackSendStudio({ sendFlatUntilReveals: 1 })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(Option.isSome(status.mapping)).toBe(true)
+			expect(studio.reveals).toEqual([sendWindowId])
+			expect(studio.keys).toEqual([])
+			expect(studio.clicks).toEqual([printClick])
+			expect(studio.closeBoxes).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("raises a dialog that stays black at most once per settle until it paints", () => {
+		const studio = blackSendStudio({
+			sendFlatUntilReveals: 3,
+			timing: { settle: Duration.millis(20), loadWait: Duration.seconds(1) },
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.reveals).toEqual([sendWindowId, sendWindowId, sendWindowId])
+
+			const gaps = studio.revealTimes
+				.slice(1)
+				.map((at, index) => at - (studio.revealTimes[index] ?? 0))
+
+			expect(gaps.every((gap) => gap >= 20)).toBe(true)
+			expect(studio.keys).toEqual([])
+			expect(studio.clicks).toEqual([printClick])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("closes a dialog that never paints with its close box and fails as NotConfirmed", () => {
+		const studio = blackSendStudio({
+			sendFlatUntilReveals: Number.POSITIVE_INFINITY,
+			timing: { settle: Duration.millis(10), loadWait: Duration.seconds(1) },
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe(
+				"Studio's Send print job dialog stayed blank for 0.1 seconds after the driver raised it",
+			)
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(retryOf(status)).toBe("safe")
+			expect(detailOf(status, "sendWindow")).toBe(sendWindowJson)
+			expect(studio.closeBoxes).toEqual([sendWindowId])
+			expect(studio.keys).toEqual([])
+			expect(studio.clicks).toEqual([printClick])
+			expect(studio.sendDialog).toEqual(Option.none())
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("fails a black dialog the same way when loadWait ends before paintWait", () => {
+		const studio = blackSendStudio({ sendFlatUntilReveals: Number.POSITIVE_INFINITY })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toMatch(
+				/^Studio's Send print job dialog stayed blank for [\d.]+ seconds after the driver raised it$/u,
+			)
+			expect(detailOf(status, "sendWindow")).toBe(sendWindowJson)
+			expect(studio.closeBoxes).toEqual([sendWindowId])
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"never raises Studio's unmapped Send window, and lists the windows when none opens",
+		() => {
+			const studio = blackSendStudio({ sendHiddenStale: true, sendOpens: false })
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(messageOf(status)).toBe(
+					"Studio did not open the Send print job dialog after Print plate",
+				)
+				expect(kindOf(status)).toBe("NotConfirmed")
+				expect(detailOf(status, "windows")).toMatch(new RegExp(`#${mainWindowId} on`, "u"))
+				expect(detailOf(status, "windows")).not.toMatch(/Send print job/u)
+				expect(studio.reveals).toEqual([])
+				expect(studio.closeBoxes).toEqual([])
+				expect(studio.keys).toEqual([])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live("takes the mapped dialog over a larger unmapped one", () => {
+		const studio = blackSendStudio({ sendHiddenStale: true, sendFlatUntilReveals: 1 })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.reveals).toEqual([sendWindowId])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("refuses to start while an unlisted Send dialog is open", () => {
+		const studio = blackSendStudio()
+
+		return Effect.gen(function* () {
+			yield* run(prepare)
+
+			const second = yield* run(prepare)
+
+			expect(messageOf(second)).toBe("Studio already shows the Send print job dialog")
+			expect(studio.opened).toEqual([downloadedPath])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("print-send finds the unlisted dialog by name and presses Send", () => {
+		const studio = blackSendStudio()
+
+		return Effect.gen(function* () {
+			const prepareId = prepareIdOf(yield* run(prepare))
+			const status = yield* run({ kind: "print-send", prepareId })
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks).toContainEqual(sendClick)
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("print-send raises a prepared dialog that went black before it reads it", () => {
+		const studio = blackSendStudio()
+
+		return Effect.gen(function* () {
+			const prepareId = prepareIdOf(yield* run(prepare))
+
+			studio.sendFlatUntilReveals = 1
+
+			const status = yield* run({ kind: "print-send", prepareId })
+
+			expect(status.state).toBe("sent")
+			expect(studio.reveals).toEqual([sendWindowId])
+			expect(studio.clicks).toContainEqual(sendClick)
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("print-send reads Studio's failure from the unlisted dialog", () => {
+		const studio = blackSendStudio({ onSend: "fails" })
+
+		return Effect.gen(function* () {
+			const prepareId = prepareIdOf(yield* run(prepare))
+			const status = yield* run({ kind: "print-send", prepareId })
+
+			expect(messageOf(status)).toBe(
+				"Studio answered: Failed to send the print job. Please try again.",
+			)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("print-cancel closes the dialog with its close box and sends no key", () => {
+		const studio = blackSendStudio()
+
+		return Effect.gen(function* () {
+			const prepareId = prepareIdOf(yield* run(prepare))
+			const status = yield* run({ kind: "print-cancel", prepareId })
+
+			expect(status.state).toBe("sent")
+			expect(studio.closeBoxes).toEqual([sendWindowId])
+			expect(studio.keys).toEqual([])
+			expect(studio.clicks).not.toContainEqual(sendClick)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("on the Mac never looks up, raises or close-boxes the dialog", () => {
+		const studio = makeFakeStudio()
+
+		return Effect.gen(function* () {
+			const first = prepareIdOf(yield* run(prepare))
+
+			yield* run({ kind: "print-cancel", prepareId: first })
+
+			const second = prepareIdOf(yield* run(prepare))
+
+			yield* run({ kind: "print-send", prepareId: second })
+
+			expect(studio.keys).toEqual(["escape"])
+			expect(studio.namedLookups).toEqual([])
+			expect(studio.reveals).toEqual([])
+			expect(studio.closeBoxes).toEqual([])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 })

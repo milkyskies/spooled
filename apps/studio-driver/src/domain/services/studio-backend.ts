@@ -11,6 +11,8 @@ export type StudioBackendShape = {
 	readonly zoomReads: boolean
 	// Studio on Linux opens a file that holds its meshes on Prepare, unsliced, so print-prepare slices the plate there. On the Mac a greyed Print plate fails the print.
 	readonly slicesUnslicedPlate: boolean
+	// How the Send print job dialog is found. The Mac's window list shows it. On Linux the window list once left it out, so it is looked up by its title, woken when it is black, and closed with its close box, since it ignores Escape there.
+	readonly sendDialogWindow: "listed" | "named"
 	// What a StudioMissing failure tells the owner to do when its caller has nothing more precise.
 	readonly startStudioFix: string
 }
@@ -26,6 +28,7 @@ export const macBackend: StudioBackendShape = {
 	slotFinder: "tree",
 	zoomReads: false,
 	slicesUnslicedPlate: false,
+	sendDialogWindow: "listed",
 	startStudioFix: "Start Bambu Studio on the Mac, sign in, and leave its main window open",
 }
 
@@ -35,6 +38,7 @@ export const linuxBackend: StudioBackendShape = {
 	slotFinder: "screen",
 	zoomReads: true,
 	slicesUnslicedPlate: true,
+	sendDialogWindow: "named",
 	startStudioFix:
 		"Restart Studio on ceres with `systemctl --user restart spooled-studio-session`, then check `/health` shows signedIn true",
 }

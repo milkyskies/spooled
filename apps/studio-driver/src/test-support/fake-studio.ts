@@ -6,7 +6,7 @@ import { findSlotButton, settingTitle } from "../application/use-case/slot-butto
 import { pencilPoint, selectTitle } from "../application/use-case/slot-set"
 import { parseAxTree } from "../domain/models/ax-element"
 import { fileUnavailable, type PermissionMissing } from "../domain/models/failure"
-import { infoDialogTitle, StudioWindow } from "../domain/models/studio-window"
+import { infoDialogTitle, StudioWindow, sendDialogTitle } from "../domain/models/studio-window"
 import {
 	AppControls,
 	type Checkbox,
@@ -44,6 +44,8 @@ export const mainWindowId = 30934
 export const dialogWindowId = 31600
 // Studio's own Send print job window, hidden in windows.json until a print opens it.
 export const sendWindowId = 31427
+// A second Send print job window Studio keeps unmapped between prints, which only a lookup by name finds on Linux.
+export const staleSendWindowId = 31428
 export const downloadedPath = "/tmp/spooled-studio-driver/hook.gcode.3mf"
 export const presetDownloadPath = "/tmp/spooled/spooled.bbsflmt"
 
@@ -146,6 +148,13 @@ export const prepareUnslicedShot = shotFixture("linux/prepare-unsliced")
 
 // Studio's Filament grouping dialog on Linux, which Slice plate opens on a two-nozzle printer, with the project's Custom grouping.
 export const filamentGroupingShot = shotFixture("linux/filament-grouping")
+
+// Studio's Send print job dialog on Linux on 2026-12-05, painted after the driver raised it, with the Flow Dynamics Calibration notice. RapidOCR read it at scale 1.
+export const sendNoticeShot = shotFixture("linux/send-calibration-notice")
+
+// A synthetic all-black capture of the same size: the Send dialog as Xvfb shows it before Studio paints it. RapidOCR reads nothing in it.
+const sendBlackPng = new Uint8Array(fixture("linux/send-dialog-black.png"))
+export const sendBlackShot: Shot = { png: sendBlackPng, ...pngSize(sendBlackPng), lines: [] }
 
 // The same dialog as OCR might read it without its OK, or without either button. Each copy gets bytes of its own, because the fake reader finds a shot's lines by its PNG.
 export const groupingNoOkShot: Shot = {
@@ -450,6 +459,24 @@ export type FakeStudio = {
 	sendDialog: Option.Option<Shot>
 	onSend: "closes" | "fails" | "preprint"
 	preprintShot: Shot
+	// False leaves the Send window out of listWindows, as _NET_CLIENT_LIST left it out on Linux on 2026-12-05.
+	sendListed: boolean
+	// The Send window captures black until revealWindow was called on it this many times. Infinity never paints.
+	sendFlatUntilReveals: number
+	// namedWindows also answers an unmapped Send window, as Studio keeps one between prints.
+	sendHiddenStale: boolean
+	// False ignores Escape in the Send dialog, as Studio on Linux does.
+	escapeClosesSend: boolean
+	// False makes Print plate open no Send dialog at all.
+	sendOpens: boolean
+	// The window ids revealWindow and closeBox were called with, and the titles namedWindows looked up.
+	reveals: Array<number>
+	// When each reveal came, at the same index as reveals.
+	revealTimes: Array<number>
+	closeBoxes: Array<number>
+	namedLookups: Array<string>
+	// Timings that replace the fake's own, such as a loadWait longer than paintWait.
+	timing: Partial<DriverTiming["Service"]>
 	// Studio's user folder.
 	presetFiles: Array<FilamentPreset>
 	// The presets inside the .bbsflmt the import downloads.
@@ -578,6 +605,16 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	sendDialog: Option.none(),
 	onSend: "closes",
 	preprintShot: preprintCheckShot,
+	sendListed: true,
+	sendFlatUntilReveals: 0,
+	sendHiddenStale: false,
+	escapeClosesSend: true,
+	sendOpens: true,
+	reveals: [],
+	revealTimes: [],
+	closeBoxes: [],
+	namedLookups: [],
+	timing: {},
 	presetFiles: heldPresetsOf(checkboxesOf(managerFilamentTree)),
 	bundle: [],
 	saveAs: (preset) => preset,
@@ -897,6 +934,16 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		]
 	}
 
+	const sendFlat = () =>
+		Option.isSome(studio.sendDialog) &&
+		studio.reveals.filter((id) => id === sendWindowId).length < studio.sendFlatUntilReveals
+	const openSend = () => {
+		if (studio.sendOpens) studio.sendDialog = Option.some(studio.sendShot)
+	}
+	const sendBounds = savedWindows.find((window) => window.window_id === sendWindowId)?.bounds ?? {
+		width: 700,
+		height: 692,
+	}
 	const mainShot = () =>
 		platerActive()
 			? platerShot(platerState)
@@ -917,7 +964,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === pickerWindowId) return pickerShot()
 
-		if (windowId === sendWindowId) return Option.getOrElse(studio.sendDialog, () => emptyShot)
+		if (windowId === sendWindowId)
+			return sendFlat() ? sendBlackShot : Option.getOrElse(studio.sendDialog, () => emptyShot)
 
 		if (windowId === speedWindowId) return speedShot()
 
@@ -1404,8 +1452,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 
 		if (x === print.x && y === print.y) {
-			if (platerState === "sliced" || platerState === "sliced-slice-all")
-				studio.sendDialog = Option.some(studio.sendShot)
+			if (platerState === "sliced" || platerState === "sliced-slice-all") openSend()
 
 			return true
 		}
@@ -1427,16 +1474,18 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		listWindows: () =>
 			Effect.sync(() =>
 				withLoadAndToast([
-					...savedWindows.map((window) =>
-						window.window_id === sendWindowId
-							? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
-							: window.window_id === mainWindowId
-								? Option.match(studio.mainBounds, {
-										onNone: () => window,
-										onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
-									})
-								: window,
-					),
+					...savedWindows
+						.filter((window) => studio.sendListed || window.window_id !== sendWindowId)
+						.map((window) =>
+							window.window_id === sendWindowId
+								? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
+								: window.window_id === mainWindowId
+									? Option.match(studio.mainBounds, {
+											onNone: () => window,
+											onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
+										})
+									: window,
+						),
 					...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
 					...Option.toArray(Option.as(studio.manager, managerWindow)),
 					...Option.toArray(Option.as(studio.panel, panelWindow)),
@@ -1515,7 +1564,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 						}
 
 						if (showsPrintButton(studio.tree) && index === 2) {
-							studio.sendDialog = Option.some(studio.sendShot)
+							openSend()
 
 							return
 						}
@@ -1540,7 +1589,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					showsPrintButton(studio.tree) &&
 					hits({ ...studio.mainShot, lines: [drawnPrintPlate] }, /^printplate$/iu, x, y)
 				) {
-					studio.sendDialog = Option.some(studio.sendShot)
+					openSend()
 
 					return
 				}
@@ -1569,7 +1618,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				studio.keyWindows.push(windowId)
 
 				if (key === "escape") {
-					studio.sendDialog = Option.none()
+					if (studio.escapeClosesSend) studio.sendDialog = Option.none()
 					studio.setting = Option.none()
 					studio.speedPopup = false
 
@@ -1711,6 +1760,51 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.panel = Option.none()
 			}),
+		namedWindows: (_pid, title) =>
+			Effect.sync(() => {
+				studio.namedLookups.push(title)
+
+				if (title !== sendDialogTitle) return []
+
+				return [
+					...(studio.sendHiddenStale
+						? [
+								{
+									window_id: staleSendWindowId,
+									title,
+									mapped: false,
+									hidden: true,
+									listed: false,
+									// Larger than the live one, so a pick by area alone would take it.
+									bounds: { width: 900, height: 800 },
+								},
+							]
+						: []),
+					...(Option.isSome(studio.sendDialog)
+						? [
+								{
+									window_id: sendWindowId,
+									title,
+									mapped: true,
+									hidden: false,
+									listed: studio.sendListed,
+									bounds: { width: sendBounds.width, height: sendBounds.height },
+								},
+							]
+						: []),
+				]
+			}),
+		revealWindow: (_pid, windowId) =>
+			Effect.sync(() => {
+				studio.reveals.push(windowId)
+				studio.revealTimes.push(Date.now())
+			}),
+		closeBox: (_pid, windowId) =>
+			Effect.sync(() => {
+				studio.closeBoxes.push(windowId)
+
+				if (windowId === sendWindowId) studio.sendDialog = Option.none()
+			}),
 	})
 
 	const presets = PresetFiles.of({
@@ -1785,6 +1879,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			printTimeout: Duration.seconds(2),
 			lockWait: Duration.millis(100),
 			healthTimeout: Duration.seconds(1),
+			paintWait: Duration.millis(100),
+			...studio.timing,
 		}),
 		Layer.succeed(PrintFiles, files),
 		Layer.succeed(AppControls, controls),

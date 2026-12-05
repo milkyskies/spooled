@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { sendNoticeShot } from "../../test-support/fake-studio"
 import {
 	sendBusyShot,
 	sendGreyShot,
@@ -74,6 +75,33 @@ describe("Studio's Send print job dialog", () => {
 		expect(readMapping(aboveSlot, sendReadyShot.png)).toEqual(plain)
 		expect(blockingStatus(below)).toEqual(Option.none())
 		expect(blockingStatus(aboveSlot)).toEqual(Option.none())
+	})
+
+	it("reads a slot whose dropdown arrow OCR took for a character, and nothing looser", () => {
+		const withSlot = (text: string) =>
+			sendReadyShot.lines.map((line) => (line.text === "A2" ? { ...line, text } : line))
+
+		for (const text of ["A2~", "A2 v", "A2V", "A2⌄", "A2˅", "A2∨", "A2>", "A2 ~ "])
+			expect(
+				Option.map(readMapping(withSlot(text), sendReadyShot.png), (mapping) => mapping[0]?.slot),
+			).toEqual(Option.some("A2"))
+
+		expect(
+			Option.map(readMapping(withSlot("A2x"), sendReadyShot.png), (mapping) =>
+				mapping.map((each) => each.slot),
+			),
+		).toEqual(Option.some(["Ext"]))
+	})
+
+	it("reads the real dialog on Linux past its calibration notice, and leaves Don't show again alone", () => {
+		const mapping = readMapping(sendNoticeShot.lines, sendNoticeShot.png)
+
+		expect(
+			Option.map(mapping, (slots) => slots.map(({ filament, slot }) => ({ filament, slot }))),
+		).toEqual(Option.some([{ filament: "PETG", slot: "A2" }]))
+		expect(blockingStatus(sendNoticeShot.lines)).toEqual(Option.none())
+		expect(showsPrinter(sendNoticeShot.lines)).toBe(true)
+		expect(Option.isSome(findSendButton(sendNoticeShot.lines))).toBe(true)
 	})
 
 	it("reads a status that stops the send", () => {
