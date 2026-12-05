@@ -8,7 +8,7 @@ export interface ExpenseGroup {
 	readonly expenses: ReadonlyArray<Expense>
 }
 
-const categoryLabels: Record<ExpenseCategory, string> = {
+export const categoryLabels: Record<ExpenseCategory, string> = {
 	equipment: "Equipment",
 	tools: "Tools",
 	parts: "Parts",
