@@ -215,25 +215,47 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("shopping list", () => {
 			}),
 		)
 
-		it.effect("sets the supply to have when its item is bought, and low when put back", () =>
+		it.effect(
+			"sets the supply to have when its item is bought, and back to low when put back",
+			() =>
+				Effect.gen(function* () {
+					yield* fresh
+					const tape = yield* addSupply({ kind: "supply", name: "Masking tape", level: "low" })
+					const [item] = yield* listShoppingList({})
+
+					expect(item?.where).toEqual(Option.none())
+
+					if (item === undefined) return
+
+					yield* markBought({ id: item.id })
+
+					expect(yield* supplyLevel(tape.id)).toEqual(Option.some("have"))
+					expect((yield* listShoppingList({ show: "recent" }))[0]?.state).toBe("bought")
+
+					yield* update({ id: item.id, state: "needed" })
+
+					expect(yield* supplyLevel(tape.id)).toEqual(Option.some("low"))
+					expect((yield* listShoppingList({})).map(({ id }) => id)).toEqual([item.id])
+				}),
+		)
+
+		it.effect("puts an out supply back to out when its bought item is put back", () =>
 			Effect.gen(function* () {
 				yield* fresh
-				const tape = yield* addSupply({ kind: "supply", name: "Masking tape", level: "out" })
-				const [item] = yield* listShoppingList({})
+				const tape = yield* addSupply({ kind: "supply", name: "Masking tape", level: "low" })
 
-				expect(item?.where).toEqual(Option.none())
+				yield* changeSupply({ id: tape.id, level: "out" })
+				const [item] = yield* listShoppingList({})
 
 				if (item === undefined) return
 
 				yield* markBought({ id: item.id })
 
 				expect(yield* supplyLevel(tape.id)).toEqual(Option.some("have"))
-				expect((yield* listShoppingList({ show: "recent" }))[0]?.state).toBe("bought")
 
 				yield* update({ id: item.id, state: "needed" })
 
-				expect(yield* supplyLevel(tape.id)).toEqual(Option.some("low"))
-				expect((yield* listShoppingList({})).map(({ id }) => id)).toEqual([item.id])
+				expect(yield* supplyLevel(tape.id)).toEqual(Option.some("out"))
 			}),
 		)
 

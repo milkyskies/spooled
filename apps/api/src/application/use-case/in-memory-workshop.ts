@@ -70,6 +70,7 @@ export const makeWorkshopLive = (
 
 					return added
 				}),
+			setSupplyLevelBefore: () => Effect.void,
 			update: () => Effect.succeedNone,
 		}),
 		Layer.succeed(Transactor, { run: (effect) => effect }),

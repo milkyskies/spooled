@@ -88,23 +88,27 @@ export const followSupplyLevel = (supply: WorkshopItem, before: Option.Option<Wo
 		yield* addFor(supply, now.value)
 	})
 
-// Buying the item tops the supply back up, and putting it back on the list marks the supply low again.
+// Buying the item tops the supply back up, and putting it back on the list restores the level it had. Returns the level the supply had when this changed it.
 export const setSupplyLevel = (
 	supplyId: Option.Option<WorkshopItem["id"]>,
 	level: WorkshopItemLevel,
 	when: (current: WorkshopItemLevel) => boolean,
 ) =>
 	Effect.gen(function* () {
-		if (Option.isNone(supplyId)) return
+		if (Option.isNone(supplyId)) return Option.none<WorkshopItemLevel>()
 
 		const supplies = yield* WorkshopItemRepository
 		const found = yield* supplies.findForUpdate(supplyId.value)
 
-		if (Option.isNone(found)) return
+		if (Option.isNone(found)) return Option.none<WorkshopItemLevel>()
 
 		const supply = found.value
 
-		if (supply.kind !== "supply" || !Option.exists(supply.level, when)) return
+		if (supply.kind !== "supply" || !Option.exists(supply.level, when)) {
+			return Option.none<WorkshopItemLevel>()
+		}
 
 		yield* supplies.update(supply.id, { ...supply, level: Option.some(level) })
+
+		return supply.level
 	})

@@ -7,6 +7,7 @@ CREATE TABLE "shopping_item" (
 	"link" text,
 	"design_id" uuid,
 	"workshop_item_id" uuid,
+	"supply_level_before" text,
 	"added_by" text NOT NULL,
 	"state" text NOT NULL,
 	"settled_at" timestamp with time zone,
@@ -15,6 +16,7 @@ CREATE TABLE "shopping_item" (
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "shopping_item_state_check" CHECK ("state" in ('needed', 'bought', 'dropped')),
 	CONSTRAINT "shopping_item_count_check" CHECK ("count" > 0),
+	CONSTRAINT "shopping_item_supply_level_before_check" CHECK ("supply_level_before" in ('have', 'low', 'out')),
 	CONSTRAINT "shopping_item_settled_check" CHECK (("state" = 'needed') = ("settled_at" is null))
 );
 --> statement-breakpoint

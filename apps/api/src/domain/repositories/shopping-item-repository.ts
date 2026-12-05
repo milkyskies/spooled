@@ -2,7 +2,7 @@ import { Context, type Effect, type Option } from "effect"
 import type { DesignId } from "../models/design"
 import type { ShoppingItem, ShoppingItemId } from "../models/shopping-item"
 import type { ShoppingItemAlreadyNeeded } from "../models/shopping-item-errors"
-import type { WorkshopItemId } from "../models/workshop-item"
+import type { WorkshopItemId, WorkshopItemLevel } from "../models/workshop-item"
 import type { DbError } from "./db-error"
 
 export type ShoppingItemValues = Pick<
@@ -30,6 +30,8 @@ export type ShoppingItemWriteError = DbError | ShoppingItemAlreadyNeeded
 export type LockedShoppingItem = {
 	readonly item: ShoppingItem
 	readonly designId: Option.Option<DesignId>
+	// The level the item's supply had before buying the item set it to have, so putting the item back can restore it.
+	readonly supplyLevelBefore: Option.Option<WorkshopItemLevel>
 }
 
 export class ShoppingItemRepository extends Context.Service<
@@ -53,6 +55,10 @@ export class ShoppingItemRepository extends Context.Service<
 			id: WorkshopItemId,
 		) => Effect.Effect<Option.Option<LockedShoppingItem>, DbError>
 		readonly insert: (item: NewShoppingItem) => Effect.Effect<ShoppingItem, ShoppingItemWriteError>
+		readonly setSupplyLevelBefore: (
+			id: ShoppingItemId,
+			level: Option.Option<WorkshopItemLevel>,
+		) => Effect.Effect<void, DbError>
 		// None means no item has the id.
 		readonly update: (
 			id: ShoppingItemId,

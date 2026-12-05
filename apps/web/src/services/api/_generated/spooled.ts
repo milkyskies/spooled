@@ -7106,7 +7106,7 @@ export type ShoppingAddShoppingItemBody = {
 };
 
 /**
- * Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to low. Use MarkBought and DropShoppingItem for the other states.
+ * Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to the level it had before. Use MarkBought and DropShoppingItem for the other states.
  */
 export type ShoppingUpdateShoppingItemBodyState = typeof ShoppingUpdateShoppingItemBodyState[keyof typeof ShoppingUpdateShoppingItemBodyState];
 
@@ -7129,7 +7129,7 @@ export type ShoppingUpdateShoppingItemBody = {
   where?: string;
   link?: string | null;
   designSlug?: string | null;
-  /** Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to low. Use MarkBought and DropShoppingItem for the other states. */
+  /** Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to the level it had before. Use MarkBought and DropShoppingItem for the other states. */
   state?: ShoppingUpdateShoppingItemBodyState;
 };
 

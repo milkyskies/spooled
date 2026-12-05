@@ -73,7 +73,13 @@ const store = (input: MarkShoppingItemBoughtInput) =>
 						}),
 					)
 
-		yield* setSupplyLevel(item.workshopItemId, "have", (level) => level !== "have")
+		const supplyLevelBefore = yield* setSupplyLevel(
+			item.workshopItemId,
+			"have",
+			(level) => level !== "have",
+		)
+
+		yield* items.setSupplyLevelBefore(item.id, supplyLevelBefore)
 
 		return yield* items
 			.update(item.id, {

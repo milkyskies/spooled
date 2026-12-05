@@ -11,6 +11,7 @@ import {
 } from "../../domain/models/shopping-item"
 import type { ShoppingItemNotFound } from "../../domain/models/shopping-item-errors"
 import { Slug } from "../../domain/models/values"
+import type { WorkshopItemLevel } from "../../domain/models/workshop-item"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import { ExpenseRepository } from "../../domain/repositories/expense-repository"
 import {
@@ -55,7 +56,7 @@ export const UpdateShoppingItemChanges = Schema.Struct({
 	state: Schema.optionalKey(
 		Schema.Literal("needed").annotate({
 			description:
-				"Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to low. Use MarkBought and DropShoppingItem for the other states.",
+				"Pass needed to put a bought or dropped item back on the list, such as to undo a tap. An expense recorded when it was bought is deleted with it, and a supply it was bought for goes back to the level it had before. Use MarkBought and DropShoppingItem for the other states.",
 		}),
 	),
 })
@@ -69,7 +70,7 @@ export type UpdateShoppingItemInput = typeof UpdateShoppingItemInput.Type
 const storeChanges = (input: UpdateShoppingItemInput) =>
 	Effect.gen(function* () {
 		const items = yield* ShoppingItemRepository
-		const { item, designId } = yield* lockShoppingItem(input.id)
+		const { item, designId, supplyLevelBefore } = yield* lockShoppingItem(input.id)
 		const putBack = input.state === "needed" && item.state !== "needed"
 
 		if (putBack && Option.isSome(item.expenseId)) {
@@ -82,7 +83,10 @@ const storeChanges = (input: UpdateShoppingItemInput) =>
 			input.designSlug === undefined ? designId : yield* designIdOf(input.designSlug)
 
 		if (putBack) {
-			yield* setSupplyLevel(item.workshopItemId, "low", (level) => level === "have")
+			const restored = Option.getOrElse(supplyLevelBefore, (): WorkshopItemLevel => "low")
+
+			yield* setSupplyLevel(item.workshopItemId, restored, (level) => level === "have")
+			yield* items.setSupplyLevelBefore(item.id, Option.none())
 		}
 
 		return yield* items

@@ -4,7 +4,7 @@ import { Effect, Layer, Option, Schema } from "effect"
 import { DesignId } from "../../domain/models/design"
 import { ShoppingItem, type ShoppingItemId } from "../../domain/models/shopping-item"
 import { ShoppingItemAlreadyNeeded } from "../../domain/models/shopping-item-errors"
-import type { WorkshopItemId } from "../../domain/models/workshop-item"
+import { type WorkshopItemId, WorkshopItemLevel } from "../../domain/models/workshop-item"
 import { DbError } from "../../domain/repositories/db-error"
 import {
 	type NewShoppingItem,
@@ -13,13 +13,14 @@ import {
 	type ShoppingItemWriteError,
 	type ShoppingListFilter,
 } from "../../domain/repositories/shopping-item-repository"
-import { rowReaders, violatedConstraint } from "./query"
+import { rowReaders, violatedConstraint, wrapDbError } from "./query"
 import { designTable, shoppingItemNeededNameIndex, shoppingItemTable } from "./schema"
 
 const items = rowReaders(ShoppingItem)
 const LockedRow = Schema.Struct({
 	...ShoppingItem.fields,
 	designId: Schema.OptionFromNullOr(DesignId),
+	supplyLevelBefore: Schema.OptionFromNullOr(WorkshopItemLevel),
 })
 const lockedItems = rowReaders(LockedRow)
 
@@ -93,14 +94,21 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 
 		const lockedSelect = () =>
 			db
-				.select({ ...itemColumns, designId: shoppingItemTable.designId })
+				.select({
+					...itemColumns,
+					designId: shoppingItemTable.designId,
+					supplyLevelBefore: shoppingItemTable.supplyLevelBefore,
+				})
 				.from(shoppingItemTable)
 				.leftJoin(designTable, eq(shoppingItemTable.designId, designTable.id))
 
-		const toLocked = Option.map(({ designId, ...item }: typeof LockedRow.Type) => ({
-			item: new ShoppingItem(item),
-			designId,
-		}))
+		const toLocked = Option.map(
+			({ designId, supplyLevelBefore, ...item }: typeof LockedRow.Type) => ({
+				item: new ShoppingItem(item),
+				designId,
+				supplyLevelBefore,
+			}),
+		)
 
 		const findForUpdate = (id: ShoppingItemId) =>
 			lockedItems
@@ -156,6 +164,14 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 					Effect.andThen(readBack(item.id)),
 				)
 
+		const setSupplyLevelBefore = (id: ShoppingItemId, level: Option.Option<WorkshopItemLevel>) =>
+			wrapDbError(
+				db
+					.update(shoppingItemTable)
+					.set({ supplyLevelBefore: Option.getOrNull(level) })
+					.where(eq(shoppingItemTable.id, id)),
+			).pipe(Effect.asVoid)
+
 		const update = (id: ShoppingItemId, values: ShoppingItemValues) =>
 			db
 				.update(shoppingItemTable)
@@ -174,6 +190,7 @@ export const ShoppingItemRepositoryLive = Layer.effect(
 			findNeededForUpdate,
 			findNeededForSupplyUpdate,
 			insert,
+			setSupplyLevelBefore,
 			update,
 		})
 	}),

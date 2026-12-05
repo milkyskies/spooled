@@ -1184,6 +1184,7 @@ export const shoppingItemTable = pgTable(
 		link: text("link"),
 		designId: uuid("design_id"),
 		workshopItemId: uuid("workshop_item_id"),
+		supplyLevelBefore: text("supply_level_before"),
 		addedBy: text("added_by").notNull(),
 		state: text("state").notNull(),
 		settledAt: timestamp("settled_at", { withTimezone: true, mode: "date" }),
@@ -1212,6 +1213,10 @@ export const shoppingItemTable = pgTable(
 		}).onDelete("set null"),
 		check("shopping_item_state_check", isOneOf(table.state, ShoppingItemState.literals)),
 		check("shopping_item_count_check", sql`${table.count} > 0`),
+		check(
+			"shopping_item_supply_level_before_check",
+			isOneOf(table.supplyLevelBefore, WorkshopItemLevel.literals),
+		),
 		check(
 			"shopping_item_settled_check",
 			sql`(${table.state} = 'needed') = (${table.settledAt} is null)`,

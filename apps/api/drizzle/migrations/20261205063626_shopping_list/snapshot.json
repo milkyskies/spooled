@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "a38b0d1e-a43f-493e-84ca-d3aebfd0b426",
+  "id": "595f7644-448a-4615-a4f5-99664600a9b3",
   "prevIds": [
     "bb8527cc-96d2-44e2-b7ef-088b68a3d31b"
   ],
@@ -7066,6 +7066,19 @@
     {
       "type": "text",
       "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "supply_level_before",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "shopping_item"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
@@ -11996,6 +12009,13 @@
     {
       "value": "\"count\" > 0",
       "name": "shopping_item_count_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "shopping_item"
+    },
+    {
+      "value": "\"supply_level_before\" in ('have', 'low', 'out')",
+      "name": "shopping_item_supply_level_before_check",
       "entityType": "checks",
       "schema": "public",
       "table": "shopping_item"
