@@ -19686,6 +19686,34 @@
 							"type": "string"
 						},
 						"required": false
+					},
+					{
+						"name": "modelHash",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "^[0-9a-f]{64}$",
+							"description": "The sha256 of the plate's STEP files, in lowercase hex."
+						},
+						"required": false
+					},
+					{
+						"name": "commit",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "\\S"
+						},
+						"required": false
+					},
+					{
+						"name": "note",
+						"in": "query",
+						"schema": {
+							"type": "string",
+							"pattern": "\\S"
+						},
+						"required": false
 					}
 				],
 				"security": [],
@@ -22565,6 +22593,19 @@
 													}
 												],
 												"description": "Pin the run where the owner dragged it, and the planner arranges every other run around it. Pass null to remove the pin and let spooled plan the run. Omit to keep it. Pin only when the owner says where a run goes."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"pinnedVersionId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "Print this older version of the run's plate, by its id from ListPlateVersions, instead of the newest. Pass null to follow the newest version again. Omit to keep it. Pin a version only when the owner asks for it."
 											},
 											{
 												"type": "null"
@@ -31888,6 +31929,18 @@
 							}
 						]
 					},
+					"pinnedVersionId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
 					"plateWashed": {
 						"type": "boolean",
 						"description": "The build plate has been washed."
@@ -32249,6 +32302,7 @@
 					"printAnyway",
 					"pinnedPlace",
 					"pinnedStartAt",
+					"pinnedVersionId",
 					"plateWashed",
 					"rightPlateOn",
 					"levelingOn",
@@ -32489,6 +32543,18 @@
 						"anyOf": [
 							{
 								"type": "string"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"pinnedVersionId": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+								"format": "uuid"
 							},
 							{
 								"type": "null"
@@ -32958,6 +33024,20 @@
 						},
 						"description": "What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known."
 					},
+					"version": {
+						"anyOf": [
+							{
+								"$ref": "#/components/schemas/RunVersionEncoded"
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"modelChanged": {
+						"type": "boolean",
+						"description": "True when the plate's last slice report names a STEP file changed since the newest slice, and the run follows the newest version. A start is refused until the plate is sliced again."
+					},
 					"filamentWarnings": {
 						"type": "array",
 						"items": {
@@ -33050,6 +33130,7 @@
 					"printAnyway",
 					"pinnedPlace",
 					"pinnedStartAt",
+					"pinnedVersionId",
 					"plateWashed",
 					"rightPlateOn",
 					"levelingOn",
@@ -33071,7 +33152,53 @@
 					"orderNumber",
 					"minutesUnknown",
 					"setupChanges",
+					"version",
+					"modelChanged",
 					"filamentWarnings"
+				],
+				"additionalProperties": false
+			},
+			"RunVersionEncoded": {
+				"type": "object",
+				"properties": {
+					"versionId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"number": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The number of the version the run will print."
+					},
+					"newestNumber": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The number of the plate's newest version with a slice. Higher than number when the run is pinned to an older version."
+					},
+					"fileId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid",
+						"description": "The sliced file a start sends."
+					},
+					"fingerprint": {
+						"type": "string",
+						"description": "The hash of the G-code a start sends, which names the file."
+					},
+					"slicedAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"versionId",
+					"number",
+					"newestNumber",
+					"fileId",
+					"fingerprint",
+					"slicedAt"
 				],
 				"additionalProperties": false
 			},
@@ -33093,6 +33220,18 @@
 						"minimum": -9007199254740991,
 						"maximum": 9007199254740991,
 						"description": "1 for the first version of the plate."
+					},
+					"modelHash": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "^[0-9a-f]{64}$",
+								"description": "The sha256 of the plate's STEP files, in lowercase hex."
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"commit": {
 						"anyOf": [
@@ -33198,6 +33337,13 @@
 						},
 						"description": "The prints of this version, oldest first."
 					},
+					"slices": {
+						"type": "array",
+						"items": {
+							"$ref": "#/components/schemas/VersionSliceEncoded"
+						},
+						"description": "The sliced files the version was given, newest first. A start sends the first."
+					},
 					"hasPicture": {
 						"type": "boolean",
 						"description": "True when a preview picture of this version's slice is stored."
@@ -33213,6 +33359,7 @@
 					"id",
 					"plateId",
 					"number",
+					"modelHash",
 					"commit",
 					"uncommitted",
 					"changed",
@@ -33220,9 +33367,38 @@
 					"verdictReason",
 					"measurements",
 					"printJobIds",
+					"slices",
 					"hasPicture",
 					"createdAt",
 					"updatedAt"
+				],
+				"additionalProperties": false
+			},
+			"VersionSliceEncoded": {
+				"type": "object",
+				"properties": {
+					"fileId": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"fingerprint": {
+						"type": "string",
+						"description": "The hash of the slice's G-code, which names the file."
+					},
+					"slicedAt": {
+						"type": "string"
+					},
+					"settingsOnly": {
+						"type": "boolean",
+						"description": "True when the version already had another slice, so this one changed only the settings."
+					}
+				},
+				"required": [
+					"fileId",
+					"fingerprint",
+					"slicedAt",
+					"settingsOnly"
 				],
 				"additionalProperties": false
 			},
@@ -33433,13 +33609,31 @@
 						"$ref": "#/components/schemas/SlicedFileInfoEncoded"
 					},
 					"alreadyStored": {
-						"type": "boolean"
+						"type": "boolean",
+						"description": "True when the same slice was stored before, for this plate or another."
+					},
+					"version": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991,
+						"description": "The number of the plate version the file joined."
+					},
+					"newVersion": {
+						"type": "boolean",
+						"description": "True when the upload named a model other than the newest version's."
+					},
+					"settingsOnly": {
+						"type": "boolean",
+						"description": "True when the file joined a version that already had another slice, so only the settings changed."
 					}
 				},
 				"required": [
 					"plateId",
 					"file",
-					"alreadyStored"
+					"alreadyStored",
+					"version",
+					"newVersion",
+					"settingsOnly"
 				],
 				"additionalProperties": false
 			},

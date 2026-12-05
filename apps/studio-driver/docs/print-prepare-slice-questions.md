@@ -35,6 +35,7 @@ No code, tests or fixtures were written. No live step (L0, L1, L2) was run, and 
 **Problem.** Criterion 5 covers Print plate grey with Slice plate green (`Idle`). Before the driver clicks anything, `sliceStatus` can also give `Slicing` (Slice plate grey or a progress line) or `Unknown` (neither button read). The spec does not say what print-prepare does then. Studio does not slice on load by itself, so these are faults.
 
 **Proposed answer.** Fail and press nothing:
+
 - `Unknown`: ControlMissing, "Studio shows neither Print plate nor Slice plate after loading the file".
 - `Slicing`: NotConfirmed, "Studio shows plate 1 neither sliced nor ready to slice", with retry `safe`.
 

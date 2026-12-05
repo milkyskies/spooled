@@ -2,6 +2,7 @@ import { Schema } from "effect"
 import { PictureType } from "./design-picture"
 import { PlateId } from "./plate-id"
 import { PrintJobId } from "./print-job-id"
+import { SlicedFileId } from "./sliced-file"
 import { Name, NonBlankText } from "./values"
 
 export const PlateVersionId = Schema.String.check(Schema.isUUID()).pipe(
@@ -26,18 +27,39 @@ export const Measurement = Schema.Struct({
 })
 export type Measurement = typeof Measurement.Type
 
+export const ModelHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u)).annotate({
+	description: "The sha256 of the plate's STEP files, in lowercase hex.",
+})
+
+// A distinct sliced file a version was given. Slicing the same model with other settings gives a version another one.
+export class VersionSlice extends Schema.Class<VersionSlice>("VersionSlice")({
+	fileId: SlicedFileId,
+	fingerprint: Schema.String.annotate({
+		description: "The hash of the slice's G-code, which names the file.",
+	}),
+	slicedAt: Schema.Date.annotate({ description: "When the version was last given this file." }),
+	settingsOnly: Schema.Boolean.annotate({
+		description:
+			"True when the version already had another slice, so this one changed only the settings.",
+	}),
+}) {}
+
 export class PlateVersion extends Schema.Class<PlateVersion>("PlateVersion")({
 	id: PlateVersionId,
 	plateId: PlateId,
 	number: Schema.Int.annotate({ description: "1 for the first version of the plate." }),
+	modelHash: Schema.OptionFromNullOr(ModelHash).annotate({
+		description:
+			"The hash of the plate's STEP files that began the version. Null for a version made before uploads named their model.",
+	}),
 	commit: Schema.OptionFromNullOr(NonBlankText).annotate({
-		description: "The commit the plate's files were at when it was sliced. Null when unknown.",
+		description: "The fab commit that made the version. Null when unknown.",
 	}),
 	uncommitted: Schema.Boolean.annotate({
 		description: "True when files were changed but not committed when the plate was sliced.",
 	}),
 	changed: Schema.OptionFromNullOr(NonBlankText).annotate({
-		description: "What changed since the previous version, in one or two sentences.",
+		description: "What changed since the previous version: the subject of the commit that made it.",
 	}),
 	verdict: Verdict.annotate({
 		description:
@@ -48,19 +70,14 @@ export class PlateVersion extends Schema.Class<PlateVersion>("PlateVersion")({
 	printJobIds: Schema.Array(PrintJobId).annotate({
 		description: "The prints of this version, oldest first.",
 	}),
+	slices: Schema.Array(VersionSlice).annotate({
+		description: "The sliced files the version was given, newest first. A start sends the first.",
+	}),
 	hasPicture: Schema.Boolean.annotate({
 		description: "True when a preview picture of this version's slice is stored.",
 	}),
 	createdAt: Schema.Date,
 	updatedAt: Schema.Date,
-}) {}
-
-export class BeganPlateVersion extends Schema.Class<BeganPlateVersion>("BeganPlateVersion")({
-	version: PlateVersion,
-	began: Schema.Boolean.annotate({
-		description:
-			"True when a new version began. False when the newest version had no print yet, so its slice was replaced.",
-	}),
 }) {}
 
 export const maxPlateVersionPictureBytes = 2 * 1024 * 1024

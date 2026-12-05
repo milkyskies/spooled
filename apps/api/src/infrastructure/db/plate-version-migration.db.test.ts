@@ -1,6 +1,6 @@
 import { cpSync, mkdtempSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, relative, sep } from "node:path"
 import { describe, expect, layer } from "@effect/vitest"
 import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
@@ -15,19 +15,31 @@ const Rows = Schema.Struct({ rows: Schema.Array(Schema.Record(Schema.String, Sch
 const rowsOf = (result: unknown) =>
 	Schema.decodeUnknownEffect(Rows)(result).pipe(Effect.map(({ rows }) => rows))
 
-const versionsMigration = "plate_versions"
+const versionsMigration = "20261202024051_plate_versions"
+const modelMigration = "20261205032941_plate_version_model"
 
-// The migrations as they stood before plate versions, copied so that the last one can be applied on its own.
-const beforeVersions = () => {
+// The migrations as they stood before the given one, copied so that the rest can be applied on top.
+const migrationsBefore = (migration: string) => {
 	const folder = mkdtempSync(join(tmpdir(), "migrations-"))
 
 	cpSync(migrations, folder, {
 		recursive: true,
-		filter: (source) => !source.includes(versionsMigration),
+		filter: (source) => {
+			const [name = ""] = relative(migrations, source).split(sep)
+
+			return name < migration
+		},
 	})
 
 	return folder
 }
+
+const freshSchema = (db: Effect.Success<ReturnType<typeof makeWithDefaults>>) =>
+	Effect.gen(function* () {
+		yield* db.execute(sql`drop schema if exists drizzle cascade`)
+		yield* db.execute(sql`drop schema public cascade`)
+		yield* db.execute(sql`create schema public`)
+	})
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("the plate versions migration", () => {
 	layer(TestLive, { concurrent: false })((it) => {
@@ -37,10 +49,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the plate versions migration", 
 				Effect.gen(function* () {
 					const db = yield* makeWithDefaults()
 
-					yield* db.execute(sql`drop schema if exists drizzle cascade`)
-					yield* db.execute(sql`drop schema public cascade`)
-					yield* db.execute(sql`create schema public`)
-					yield* migrate(db, { migrationsFolder: beforeVersions() })
+					yield* freshSchema(db)
+					yield* migrate(db, { migrationsFolder: migrationsBefore(versionsMigration) })
 
 					const design = "01902d4e-7a1c-7c3f-bf2a-000000000001"
 					const hooks = "01902d4e-7a1c-7c3f-bf2a-000000000011"
@@ -101,7 +111,72 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the plate versions migration", 
 						[failure, hooks, 1],
 						[trial, clips, 1],
 					])
-					expect(after).toEqual(before)
+					// Later migrations add columns, so only the columns that were there before are compared.
+					expect(
+						after.map((row, index) =>
+							Object.fromEntries(Object.keys(before[index] ?? {}).map((key) => [key, row[key]])),
+						),
+					).toEqual(before)
+				}),
+		)
+
+		it.effect(
+			"files every kept slice under the version newest when it was stored, and gives an unversioned plate version 1",
+			() =>
+				Effect.gen(function* () {
+					const db = yield* makeWithDefaults()
+
+					yield* freshSchema(db)
+					yield* migrate(db, { migrationsFolder: migrationsBefore(modelMigration) })
+
+					const design = "01902d4e-7a1c-7c3f-bf2a-000000000001"
+					const hooks = "01902d4e-7a1c-7c3f-bf2a-000000000011"
+					const clips = "01902d4e-7a1c-7c3f-bf2a-000000000012"
+					const one = "01902d4e-7a1c-7c3f-bf2a-000000000031"
+					const two = "01902d4e-7a1c-7c3f-bf2a-000000000032"
+					const early = "01902d4e-7a1c-7c3f-bf2a-000000000041"
+					const middle = "01902d4e-7a1c-7c3f-bf2a-000000000042"
+					const late = "01902d4e-7a1c-7c3f-bf2a-000000000043"
+
+					yield* db.execute(
+						sql`insert into design (id, slug, name, status) values (${design}, 'banto-mount', 'Banto mount', 'modelled')`,
+					)
+					yield* db.execute(
+						sql`insert into plate (id, design_id, name) values (${hooks}, ${design}, 'hook-coupon'), (${clips}, ${design}, 'cable-clips')`,
+					)
+					yield* db.execute(
+						sql`insert into plate_version (id, plate_id, number, created_at) values
+						(${one}, ${hooks}, 1, '2026-12-02T00:00:00Z'),
+						(${two}, ${hooks}, 2, '2026-12-04T00:00:00Z')`,
+					)
+					yield* db.execute(
+						sql`insert into sliced_file (id, fingerprint, filename, size_bytes, bytes) values
+						(${early}, 'early', 'a.3mf', 1, '\\x00'),
+						(${middle}, 'middle', 'b.3mf', 1, '\\x00'),
+						(${late}, 'late', 'c.3mf', 1, '\\x00')`,
+					)
+					yield* db.execute(
+						sql`insert into plate_sliced_file (plate_id, sliced_file_id, stored_at) values
+						(${hooks}, ${early}, '2026-12-01T00:00:00Z'),
+						(${hooks}, ${middle}, '2026-12-03T00:00:00Z'),
+						(${hooks}, ${late}, '2026-12-05T00:00:00Z'),
+						(${clips}, ${early}, '2026-12-01T00:00:00Z')`,
+					)
+
+					yield* migrate(db, { migrationsFolder: migrations })
+
+					const given = yield* rowsOf(
+						yield* db.execute(
+							sql`select g.plate_id, g.sliced_file_id, v.number from plate_sliced_file g join plate_version v on v.id = g.plate_version_id order by g.plate_id, g.stored_at`,
+						),
+					)
+
+					expect(given.map((row) => [row.plate_id, row.sliced_file_id, row.number])).toEqual([
+						[hooks, early, 1],
+						[hooks, middle, 1],
+						[hooks, late, 2],
+						[clips, early, 1],
+					])
 				}),
 		)
 	})

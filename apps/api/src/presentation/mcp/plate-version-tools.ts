@@ -1,10 +1,6 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
 import {
-	BeginPlateVersionInput,
-	beginPlateVersion,
-} from "../../application/use-case/begin-plate-version"
-import {
 	ListPlateVersionsInput,
 	listPlateVersions,
 } from "../../application/use-case/list-plate-versions"
@@ -21,7 +17,7 @@ import {
 	setPlateVersionVerdict,
 } from "../../application/use-case/set-plate-version-verdict"
 import { Failure } from "../../domain/models/failure"
-import { BeganPlateVersion, PlateVersion } from "../../domain/models/plate-version"
+import { PlateVersion } from "../../domain/models/plate-version"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrintJobRepository } from "../../domain/repositories/print-job-repository"
@@ -31,17 +27,9 @@ import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
 import { answerTool } from "./tool-failure"
 
-const BeginPlateVersionTool = Tool.make("BeginPlateVersion", {
-	description:
-		"Call this when a plate has been sliced, with the commit its files are at and, in one or two sentences, what changed. A version begins when the plate's newest version has already been printed. When the newest version has no print yet, its slice is replaced instead, so ten tries in the slicer leave one version. Do not call it for a slice with no change after a print. The result says whether a new version began and which number it got. The first version of a plate is number 1.",
-	parameters: BeginPlateVersionInput,
-	success: BeganPlateVersion,
-	failure: Failure,
-})
-
 const ListPlateVersionsTool = Tool.make("ListPlateVersions", {
 	description:
-		"Read a plate's versions, newest first, by the plate's id from ListPlates: each with its number, commit, what changed, the owner's verdict and reason, its measurements and the ids of its prints. Read this before changing a plate, including the versions that failed and why.",
+		"Read a plate's versions, newest first, by the plate's id from ListPlates: each with its number, the hash of the model that began it, the fab commit that made it and that commit's subject, its sliced files, the owner's verdict and reason, its measurements and the ids of its prints. Read this before changing a plate, including the versions that failed and why. Versions are made only by the slice upload: a new model hash begins the next version, and a new slice of the same model joins the newest version as a settings change.",
 	parameters: ListPlateVersionsInput,
 	success: Schema.Struct({ versions: Schema.Array(PlateVersion) }),
 	failure: Failure,
@@ -72,7 +60,6 @@ const MovePrintToVersionTool = Tool.make("MovePrintToVersion", {
 })
 
 export const PlateVersionsToolkit = Toolkit.make(
-	BeginPlateVersionTool,
 	ListPlateVersionsTool,
 	SetPlateVersionVerdictTool,
 	SetPlateVersionMeasurementsTool,
@@ -92,7 +79,6 @@ export const PlateVersionsToolHandlersLive = PlateVersionsToolkit.toLayer(
 		>()
 
 		return {
-			BeginPlateVersion: (input) => beginPlateVersion(input).pipe(answerTool(services)),
 			ListPlateVersions: (input) =>
 				listPlateVersions(input).pipe(
 					Effect.map((versions) => ({ versions })),

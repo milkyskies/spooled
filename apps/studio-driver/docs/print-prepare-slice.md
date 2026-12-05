@@ -7,6 +7,7 @@
 Holder v2 failed three times on 2026-12-04 (17:34, 17:38, 17:48). The stored `print.gcode.3mf` holds its meshes as well as plate 1's G-code. Studio (`Plater.cpp`, `load_files`) opens a file as sliced on Preview only when it has **no model objects**, so this file opened on Prepare, not sliced, with Print plate grey. The driver clicked the grey, drawn Print plate and waited for a dialog that never came. Now, when the plate Studio opened is not sliced, the driver presses Slice plate, waits for the slice, and goes on to Print plate. Studio slices with the settings saved in the project. When the plate is already sliced, nothing changes.
 
 The same work fixes two faults found on 2026-12-04:
+
 - **Loading.** `loadStep` took Studio's "Loading..." progress window for a question and pressed its Cancel, which aborted the load (17:34, `fixtures/linux/loading.*`).
 - **Customized Preset.** The note "The 3mf has following customized filament or printer presets … confirm that the G-codes within these presets are safe" (`fixtures/linux/customized-preset.*`) was never reached, because Loading came first in the window list. moss answered it by hand.
 

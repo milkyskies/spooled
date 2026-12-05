@@ -41,6 +41,7 @@ const entry = (
 		printAnyway: false,
 		pinnedPlace: Option.none(),
 		pinnedStartAt: Option.none(),
+		pinnedVersionId: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,
@@ -132,6 +133,7 @@ describe("queue order", () => {
 			onPrinter: Option.none(),
 			setup: nothingFitted,
 			warningsFor: () => [],
+			versionOf: () => ({ version: Option.none(), modelChanged: false }),
 			settings: anyHourNoGap,
 			orderNumbers: new Map(),
 		}).entries
@@ -166,6 +168,7 @@ describe("queue order", () => {
 				onPrinter: Option.none(),
 				setup,
 				warningsFor: () => [],
+				versionOf: () => ({ version: Option.none(), modelChanged: false }),
 				settings: anyHourNoGap,
 				orderNumbers: new Map(),
 			}).entries[0]?.setupChanges

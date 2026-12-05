@@ -40,6 +40,7 @@ import { PrintJobRepository } from "../../domain/repositories/print-job-reposito
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { StockRepository } from "../../domain/repositories/stock-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -325,7 +326,12 @@ const storePrintJob = (input: PrintJobToStore) =>
 			yield* Option.match(matchedPlate, {
 				onNone: () => Effect.void,
 				onSome: (plate) =>
-					joinPlateVersion({ plateId: plate.id, printJobId: id, startedAt: input.startedAt }),
+					joinPlateVersion({
+						plateId: plate.id,
+						printJobId: id,
+						startedAt: input.startedAt,
+						pinned: Option.flatMap(entry, (found) => found.pinnedVersionId),
+					}),
 			})
 
 			if (input.advancesQueue && Option.isSome(entry)) {
@@ -360,6 +366,7 @@ type RecordServices =
 	| StockRepository
 	| PlateRepository
 	| PlateVersionRepository
+	| SlicedFileRepository
 	| QueueRepository
 	| OrderRepository
 	| Transactor

@@ -46,6 +46,7 @@ export const SlicedFilesHandlersLive = HttpApiBuilder.group(Api, "slicedFiles", 
 				Effect.flatMap((bytes) =>
 					storeSlicedFile({
 						plateId: params.id,
+						...query,
 						filename: query.filename ?? "plate.gcode.3mf",
 						bytes,
 					}),

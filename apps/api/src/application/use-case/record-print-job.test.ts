@@ -22,7 +22,7 @@ import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { examplePlate, examplePrintJob, exampleQueueEntry, exampleSpool } from "./example-records"
 import { bed, makeFittedLive, makeFittedStore, nozzle } from "./in-memory-fitted"
-import { NoPlateVersionsLive } from "./in-memory-plate-versions"
+import { NoPlateVersionsLive, NoSlicedFilesLive } from "./in-memory-plate-versions"
 import { RecordPrintJobInput, recordPrintJob } from "./record-print-job"
 
 const sealedId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
@@ -132,6 +132,7 @@ const makeTestLive = (
 			insert: unused,
 		}),
 		NoPlateVersionsLive,
+		NoSlicedFilesLive,
 		Layer.succeed(PlateRepository, {
 			findAll: ({ name }) =>
 				Effect.sync(() =>

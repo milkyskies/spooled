@@ -6,9 +6,35 @@ With this feature, each plate keeps a list of its versions. The hook coupon's ve
 
 Today spooled keeps each plate's newest slice and each print, and nothing joins a print to the model it came from. A new slice replaces the old one. The hook coupon's version 1 is written by hand in a notes file in the design's folder, and its sliced file is overwritten by the next slice.
 
-**Status.** built except the file copy, the settings-only choice and the history of moved prints, untried with the plate tool on the Mac · **Owns.** a plate's versions: when one begins, its verdict, its measurements, and which prints belong to it · **Needs.** nothing. The file copy needs the first step of [stored sliced file](stored-sliced-file.md) · **Size.** large
+**Status.** built except the history of moved prints. Versions come from the slice upload since 5 December 2026, untried with the plate tool on the Mac · **Owns.** a plate's versions: when one begins, its verdict, its measurements, and which prints belong to it · **Needs.** nothing. The file copy needs the first step of [stored sliced file](stored-sliced-file.md) · **Size.** large
+
+## As built
+
+Built on 2026-12-05:
+
+- `PUT /api/plates/{plateId}/sliced-file?filename=<name>.3mf&modelHash=<hex>&commit=<short sha>&note=<url-encoded commit subject>` is the only way a version begins. `modelHash` is the sha256 of the plate's STEP files in lowercase hex, worked out by the slice script. `commit` and `note` are optional.
+- A `modelHash` other than the newest version's begins the next version, with the commit and its subject as the note. The same `modelHash` keeps the newest version. An upload without `modelHash` files under the newest version, and a plate with no version gets version 1.
+- A version made before uploads named a model takes the first `modelHash` it is given.
+- The answer adds `version`, `newVersion` and `settingsOnly` to what it returned before. `settingsOnly` is true when the file joined a version that already had another slice.
+- The tool `BeginPlateVersion` is gone. `ListPlateVersions` returns each version's model hash and its slices, newest first.
+- Every queued run carries the version it will print. It follows the newest version unless the owner pins an older one in the menu of the queue row or card (`pinnedVersionId` on `UpdateQueueEntry`). A start sends the newest file of that version.
+- The queue row, the queue card and Next up read "v3 · sliced 4 Dec 14:02", or "v2 · v3 exists" in amber for a run pinned to an older version. Hover shows the first eight characters of the file's hash.
+- A run that follows the newest version and whose last slice report names a STEP file reads "Model changed: slice again first", and Start is disabled with the same words. The server refuses the start too. A changed setting alone does not block. A run pinned to an older version prints that version's own file, so a model change does not block it.
+- Start on a run pinned to an older version asks "Print v2? v3 exists", and "Yes, print v2" starts it.
+- A print of a pinned run joins the pinned version, and its kept file is that version's newest file at the print's start, the file the start sent.
+- The plate's list on its design shows "v3" with the model hash on hover, the commit and its subject, or "no commit", and each slice: "sliced 4 Dec 14:02" for the first and "settings changed 5 Dec" for each later one. A commit is a link when `VITE_FAB_COMMIT_URL` is set.
 
 ## Decision
+
+Agreed with the owner on 2026-12-05, after "I don't know if the one I'm pressing Start on is the new version or not":
+
+- A version number is what the owner reads ("v3"). The file's hash stays underneath as identity, shown short on hover.
+- Only a model change makes a new version. Slicing the same model again with other settings gives a new file and hash under the same version, noted "settings changed 5 Dec". This settles the open question on settings-only changes.
+- A version links to the fab commit that made it, with that commit's subject as its one-line note.
+- Versions are made by the slice upload, never by hand.
+- Every queue row and Next up shows the version a run will print. A run follows the newest version unless the owner pins it to an older one.
+- Start on a run whose model changed after its newest slice is disabled. Start on a run pinned to an older version asks first.
+- Variations, such as colours and sizes, are not versions.
 
 Agreed with the owner on 2026-12-01:
 
@@ -21,9 +47,9 @@ Agreed with the owner on 2026-12-01:
 - The design steps tell an assistant to read a plate's versions before changing the plate.
 - The notes file of the banto mount stays until this works. Its entry then moves here and the file goes.
 
-Proposal for the rest:
+Proposal for the rest, as amended on 2026-12-05:
 
-- **A version begins** when a plate is sliced and its newest version has already been printed. Slicing again before any print replaces the unprinted version's slice, so ten tries in the slicer leave one version.
+- **A version begins** when a slice arrives with a new model hash, printed or not. The proposal of 2026-12-01 replaced an unprinted version instead. The owner's decision of 2026-12-05 replaced that rule.
 - **A slice with no change** to the parts or the settings begins no version. A reprint belongs to the same version.
 - **A version holds** its number, the commit, whether files were changed but not committed, what changed in one or two sentences, its slice, its verdict with a reason, its measurements, and its prints.
 - **What changed** is written by the assistant that made the change.
@@ -33,7 +59,7 @@ Proposal for the rest:
 
 ## Behaviour
 
-1. An assistant changes the hook and slices the plate. The plate page shows "Version 2, not printed".
+1. An assistant changes the hook, commits and slices the plate. The upload names a new model hash, so the plate page shows "v2, not printed" with the commit's subject, and every queued run of the plate reads "v2 · sliced 5 Dec 14:02".
 2. The owner prints it. When the print is recorded, it joins version 2.
 3. The owner tells Claude "it locks now, 92.9 between the hooks". Claude writes the verdict and the measurement.
 4. The plate page lists the versions, newest first, each with its verdict, what changed and its prints.
@@ -44,8 +70,11 @@ Proposal for the rest:
 | Situation | What happens |
 |---|---|
 | Files are changed but not committed when the plate is sliced | The version keeps the last commit and says that uncommitted changes were in it |
-| The plate is sliced three times before printing | One version, with the newest slice |
-| Only the filament or a setting changed | A new version once the last one was printed, and the change names the setting |
+| The model is changed and sliced three times before printing | Three versions. Each model is its own version |
+| Only the filament or a setting changed | The same version, with a new file noted "settings changed 5 Dec" |
+| The model changed and the plate was not sliced again | The run reads "Model changed: slice again first" and Start is disabled |
+| A run is pinned to an older version | The row reads "v2 · v3 exists" in amber. Start asks "Print v2? v3 exists" |
+| An upload names no model hash | The file joins the newest version |
 | The same version is printed twice with different results | Both prints join the version. The verdict stays one |
 | Studio slices the plate again before sending | The print joins the newest version of the plate, marked as sliced again in Studio |
 | A print began before the newest version was made | The print joins the version that was newest at its start |
@@ -55,7 +84,7 @@ Proposal for the rest:
 | spooled does not answer when the plate is sliced | The slice is saved on the Mac, and the version is made when the slice is sent later |
 | A plate is renamed | Its versions stay with it |
 | A plate is deleted | Refused while the plate has versions with prints |
-| Two assistants slice the same plate at once | The second slice replaces the first, because neither was printed. Each is told the version number it got |
+| Two assistants slice the same plate at once | The uploads take the queue lock in turn. Each is told the version number it got |
 | Prints older than this feature | They join no version. The hook coupon's version 1 is entered by hand |
 
 ## Errors
@@ -89,16 +118,15 @@ Proposal for the rest:
 
 ## How we know it works
 
-- Slice twice without printing: one version.
-- Slice, print, change, slice: two versions, and the print is on the first.
-- Slice with no change after a print: no new version.
+- Slice the same model twice with other settings: one version, two files, the second a settings change.
+- Slice, print, change the model, slice: two versions, and the print is on the first.
+- Pin a run to version 1: the queue reads "v1 · v2 exists" and a start sends version 1's file.
 - A print that succeeded shows on a version marked failed.
 - The hook coupon's version 1 shows its three measurements and its print.
 - A fresh assistant, asked what was wrong with the hooks, answers from spooled alone.
 
 ## Open
 
-- Is a settings-only change a version, as proposed, or a note on the same version? The owner decides.
 - May an assistant set a verdict on its own, from a photo or a measurement? The proposal says no. The owner decides.
 - Should the sold product name the version it is printed from? The owner decides.
 - How long are the files of failed versions kept? The owner decides.
@@ -106,5 +134,5 @@ Proposal for the rest:
 ## Sources
 
 - Bambuddy: none
-- spooled: apps/api/src/infrastructure/db/schema.ts, apps/api/src/application/use-case/update-print-job.ts
+- spooled: apps/api/src/infrastructure/db/schema.ts, apps/api/src/application/use-case/update-print-job.ts, apps/api/src/application/use-case/store-sliced-file.ts, apps/api/src/domain/services/run-version.ts
 - fab: tools/print/plate.py, docs/making/plates.md, projects/banto-mount/NOTES.md

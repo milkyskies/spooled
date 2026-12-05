@@ -36,6 +36,7 @@ export type QueueEntryPatch = Partial<
 		| "printAnyway"
 		| "pinnedPlace"
 		| "pinnedStartAt"
+		| "pinnedVersionId"
 		| "plateWashed"
 		| "rightPlateOn"
 		| "levelingOn"

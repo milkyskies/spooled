@@ -85,6 +85,7 @@ const keptRepository = (file: Option.Option<SlicedFile>) =>
 		findForPlate: unused,
 		findForPlateAt: () => Effect.succeed(file),
 		find: unused,
+		linkJob: unused,
 		findForJob: unused,
 	})
 

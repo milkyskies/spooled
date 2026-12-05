@@ -6,14 +6,20 @@ import type { DbError } from "./db-error"
 
 export type NewPlateVersion = Pick<
 	PlateVersion,
-	"id" | "plateId" | "number" | "commit" | "uncommitted" | "changed"
+	"id" | "plateId" | "number" | "modelHash" | "commit" | "uncommitted" | "changed"
 >
 
 // An absent key keeps the stored value.
 export type PlateVersionPatch = Partial<
 	Pick<
 		PlateVersion,
-		"commit" | "uncommitted" | "changed" | "verdict" | "verdictReason" | "measurements"
+		| "modelHash"
+		| "commit"
+		| "uncommitted"
+		| "changed"
+		| "verdict"
+		| "verdictReason"
+		| "measurements"
 	>
 >
 
@@ -22,6 +28,10 @@ export class PlateVersionRepository extends Context.Service<
 	{
 		// Newest first.
 		readonly findByPlate: (plateId: PlateId) => Effect.Effect<ReadonlyArray<PlateVersion>, DbError>
+		// Every version of the plates, newest first within a plate.
+		readonly findByPlates: (
+			plateIds: ReadonlyArray<PlateId>,
+		) => Effect.Effect<ReadonlyArray<PlateVersion>, DbError>
 		readonly findById: (id: PlateVersionId) => Effect.Effect<Option.Option<PlateVersion>, DbError>
 		readonly insert: (version: NewPlateVersion) => Effect.Effect<void, DbError>
 		readonly update: (id: PlateVersionId, patch: PlateVersionPatch) => Effect.Effect<void, DbError>

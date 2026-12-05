@@ -29,7 +29,10 @@ import {
 	nozzle,
 } from "../../application/use-case/in-memory-fitted"
 import { makePlateClearance } from "../../application/use-case/in-memory-plate-clearance"
-import { NoPlateVersionsLive } from "../../application/use-case/in-memory-plate-versions"
+import {
+	NoPlateVersionsLive,
+	NoSlicedFilesLive,
+} from "../../application/use-case/in-memory-plate-versions"
 import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
 import { recordReportedPrint } from "../../application/use-case/record-print-job"
 import { runDueActions } from "../../application/use-case/run-due-actions"
@@ -479,6 +482,7 @@ const makeTestLive = (
 			update: unused,
 		}),
 		NoPlateVersionsLive,
+		NoSlicedFilesLive,
 		Layer.succeed(PlateRepository, {
 			findAll: () =>
 				Effect.suspend(() =>

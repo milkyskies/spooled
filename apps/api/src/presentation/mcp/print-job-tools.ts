@@ -21,6 +21,7 @@ import type { PrintQuestionRepository } from "../../domain/repositories/print-qu
 import type { ProductRepository } from "../../domain/repositories/product-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { SettingRepository } from "../../domain/repositories/setting-repository"
+import type { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import type { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import type { StockRepository } from "../../domain/repositories/stock-repository"
@@ -91,6 +92,7 @@ export const PrintJobsToolHandlersLive = PrintJobsToolkit.toLayer(
 			| StockRepository
 			| PlateRepository
 			| PlateVersionRepository
+			| SlicedFileRepository
 			| QueueRepository
 			| OrderRepository
 			| NozzleRepository

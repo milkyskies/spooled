@@ -1,23 +1,31 @@
-import { asc, desc, eq, inArray, sql } from "drizzle-orm"
+import { asc, desc, eq, inArray, max, min, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Effect, Layer, Option, Schema, Struct } from "effect"
+import { Array as Arr, Effect, Layer, Option, Order, Schema, Struct } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
 import {
 	Measurement,
 	PlateVersion,
 	PlateVersionId,
 	PlateVersionPicture,
+	VersionSlice,
 } from "../../domain/models/plate-version"
 import { PrintJobId } from "../../domain/models/print-job-id"
+import { SlicedFileId } from "../../domain/models/sliced-file"
 import {
 	type NewPlateVersion,
 	type PlateVersionPatch,
 	PlateVersionRepository,
 } from "../../domain/repositories/plate-version-repository"
 import { rowReaders, wrapDbError } from "./query"
-import { plateVersionPictureTable, plateVersionPrintTable, plateVersionTable } from "./schema"
+import {
+	plateSlicedFileTable,
+	plateVersionPictureTable,
+	plateVersionPrintTable,
+	plateVersionTable,
+	slicedFileTable,
+} from "./schema"
 
-const versionFields = Struct.omit(PlateVersion.fields, ["printJobIds", "hasPicture"])
+const versionFields = Struct.omit(PlateVersion.fields, ["printJobIds", "slices", "hasPicture"])
 
 const VersionRow = Schema.Struct(versionFields)
 type VersionRow = typeof VersionRow.Type
@@ -28,6 +36,34 @@ const linkRows = rowReaders(
 	Schema.Struct({ printJobId: PrintJobId, plateVersionId: PlateVersionId }),
 )
 const pictureRows = rowReaders(Schema.Struct({ id: PlateVersionId }))
+const SliceRow = Schema.Struct({
+	versionId: PlateVersionId,
+	fileId: SlicedFileId,
+	fingerprint: Schema.String,
+	firstAt: Schema.Date,
+	slicedAt: Schema.Date,
+})
+type SliceRow = typeof SliceRow.Type
+
+const sliceRows = rowReaders(SliceRow)
+
+const byFirstGiven = Order.mapInput(Order.Date, (row: SliceRow) => row.firstAt)
+const byLastGiven = Order.flip(Order.mapInput(Order.Date, (slice: VersionSlice) => slice.slicedAt))
+
+// The first file a version was given came with its model. Every later one changed only the settings.
+const versionSlices = (rows: ReadonlyArray<SliceRow>) =>
+	Arr.sort(
+		Arr.sort(rows, byFirstGiven).map(
+			(row, index) =>
+				new VersionSlice({
+					fileId: row.fileId,
+					fingerprint: row.fingerprint,
+					slicedAt: row.slicedAt,
+					settingsOnly: index > 0,
+				}),
+		),
+		byLastGiven,
+	)
 
 const encodeMeasurements = Schema.encodeSync(Schema.Array(Measurement))
 
@@ -36,7 +72,7 @@ export const PlateVersionRepositoryLive = Layer.effect(
 	Effect.gen(function* () {
 		const db = yield* makeWithDefaults()
 
-		// The prints and the pictures live in tables of their own, so they are read for the whole list at once.
+		// The prints, the slices and the pictures live in tables of their own, so they are read for the whole list at once.
 		const withRelations = (rows: ReadonlyArray<VersionRow>) =>
 			Effect.gen(function* () {
 				if (rows.length === 0) return []
@@ -59,6 +95,20 @@ export const PlateVersionRepositoryLive = Layer.effect(
 						.where(inArray(plateVersionPictureTable.plateVersionId, ids)),
 				)
 				const pictured = new Set(withPicture.map((row) => row.id))
+				const slices = yield* sliceRows.many(
+					db
+						.select({
+							versionId: plateSlicedFileTable.plateVersionId,
+							fileId: slicedFileTable.id,
+							fingerprint: slicedFileTable.fingerprint,
+							firstAt: min(plateSlicedFileTable.storedAt),
+							slicedAt: max(plateSlicedFileTable.storedAt),
+						})
+						.from(plateSlicedFileTable)
+						.innerJoin(slicedFileTable, eq(plateSlicedFileTable.slicedFileId, slicedFileTable.id))
+						.where(inArray(plateSlicedFileTable.plateVersionId, ids))
+						.groupBy(plateSlicedFileTable.plateVersionId, slicedFileTable.id),
+				)
 
 				return rows.map(
 					(row) =>
@@ -67,6 +117,7 @@ export const PlateVersionRepositoryLive = Layer.effect(
 							printJobIds: links
 								.filter((link) => link.plateVersionId === row.id)
 								.map((link) => link.printJobId),
+							slices: versionSlices(slices.filter((slice) => slice.versionId === row.id)),
 							hasPicture: pictured.has(row.id),
 						}),
 				)
@@ -82,6 +133,19 @@ export const PlateVersionRepositoryLive = Layer.effect(
 						.orderBy(desc(plateVersionTable.number)),
 				)
 				.pipe(Effect.flatMap(withRelations))
+
+		const findByPlates = (plateIds: ReadonlyArray<PlateId>) =>
+			plateIds.length === 0
+				? Effect.succeed([])
+				: versions
+						.many(
+							db
+								.select()
+								.from(plateVersionTable)
+								.where(inArray(plateVersionTable.plateId, plateIds))
+								.orderBy(asc(plateVersionTable.plateId), desc(plateVersionTable.number)),
+						)
+						.pipe(Effect.flatMap(withRelations))
 
 		const findById = (id: PlateVersionId) =>
 			versions.first(db.select().from(plateVersionTable).where(eq(plateVersionTable.id, id))).pipe(
@@ -100,6 +164,7 @@ export const PlateVersionRepositoryLive = Layer.effect(
 					.insert(plateVersionTable)
 					.values({
 						...version,
+						modelHash: Option.getOrNull(version.modelHash),
 						commit: Option.getOrNull(version.commit),
 						changed: Option.getOrNull(version.changed),
 					})
@@ -112,6 +177,7 @@ export const PlateVersionRepositoryLive = Layer.effect(
 				db
 					.update(plateVersionTable)
 					.set({
+						modelHash: patch.modelHash && Option.getOrNull(patch.modelHash),
 						commit: patch.commit && Option.getOrNull(patch.commit),
 						uncommitted: patch.uncommitted,
 						changed: patch.changed && Option.getOrNull(patch.changed),
@@ -172,6 +238,7 @@ export const PlateVersionRepositoryLive = Layer.effect(
 
 		return PlateVersionRepository.of({
 			findByPlate,
+			findByPlates,
 			findById,
 			insert,
 			update,

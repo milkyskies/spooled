@@ -1,4 +1,5 @@
 import { useSuspenseQuery } from "@tanstack/react-query"
+import { RunVersionLabel } from "@/features/queue/components/run-version"
 import { PlatePicture } from "@/features/shared/components/plate-picture"
 import { PrintAnywayMark } from "@/features/shared/components/print-anyway-mark"
 import { ReadinessMark } from "@/features/shared/components/readiness-mark"
@@ -28,6 +29,7 @@ export function NextUp() {
 										.filter(Boolean)
 										.join(" · ")}
 								</p>
+								<RunVersionLabel entry={next} className="block truncate text-sm" />
 							</div>
 							<div className={cn("shrink-0 text-right text-sm", next.late && "text-late")}>
 								<p>{next.dueOn ? `due ${formatDay(next.dueOn)}` : "no due date"}</p>

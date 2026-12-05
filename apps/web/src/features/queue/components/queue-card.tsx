@@ -13,6 +13,7 @@ import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
 import { RunStart } from "./run-start"
 import { RunTicks } from "./run-ticks"
+import { RunVersionLabel } from "./run-version"
 
 interface QueueCardProps {
 	entry: QueueEntry
@@ -84,6 +85,7 @@ export function QueueCard(props: QueueCardProps) {
 				<div className="min-w-0">
 					<h3 className="type-title break-words">{entry.title}</h3>
 					<p className="text-xs text-muted-foreground">{entry.designSlug ?? "outside fab"}</p>
+					<RunVersionLabel entry={entry} className="block text-xs" />
 				</div>
 			</div>
 			<RunReadiness entry={entry} onChange={run.change} />

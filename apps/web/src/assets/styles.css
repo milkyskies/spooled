@@ -33,6 +33,7 @@
 	--color-selected-foreground: var(--selected-foreground);
 	--color-late: var(--late);
 	--color-live: var(--live);
+	--color-caution: var(--caution);
 	--radius-sm: var(--radius);
 	--radius-md: var(--radius);
 	--radius-lg: var(--radius);
@@ -59,6 +60,7 @@
 	--ring: #228dc5;
 	--late: #c22b45;
 	--live: #137666;
+	--caution: #8f5200;
 	--swatch-edge: #788692;
 	--plate-ground: #e3e9ed;
 	--radius: 3px;
@@ -84,6 +86,7 @@
 	--ring: #86cdf0;
 	--late: #ff7085;
 	--live: #5fd0b9;
+	--caution: #f2b65a;
 	--swatch-edge: #a9b6c0;
 	--plate-ground: #dde4e9;
 }

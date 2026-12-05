@@ -1,5 +1,8 @@
 import { Effect, Option, Schema, Struct } from "effect"
 import { DueDateSetByOrder } from "../../domain/models/due-date-set-by-order"
+import type { PlateId } from "../../domain/models/plate-id"
+import { PlateVersionId } from "../../domain/models/plate-version"
+import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
 import {
 	type CheckedQueueEntry,
 	PinnedPlace,
@@ -14,6 +17,7 @@ import { CalendarDate, Moment } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { untickedRun } from "../../domain/services/check-queue-entry"
@@ -75,6 +79,14 @@ export const UpdateQueueEntryChanges = Schema.Struct({
 			}),
 		),
 	),
+	pinnedVersionId: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			PlateVersionId.annotate({
+				description:
+					"Print this older version of the run's plate, by its id from ListPlateVersions, instead of the newest. Pass null to follow the newest version again. Omit to keep it. Pin a version only when the owner asks for it.",
+			}),
+		),
+	),
 	plateWashed: Schema.optionalKey(runChecklist.plateWashed),
 	rightPlateOn: Schema.optionalKey(runChecklist.rightPlateOn),
 	levelingOn: Schema.optionalKey(runChecklist.levelingOn),
@@ -96,6 +108,17 @@ const pinColumns = (pin: Option.Option<QueuePin>) =>
 				: { pinnedPlace: Option.none(), pinnedStartAt: Option.some(pinned.notBefore) },
 	})
 
+// A run prints only versions of its own plate.
+const requireVersionOfRun = (versionId: PlateVersionId, plateId: Option.Option<PlateId>) =>
+	Effect.gen(function* () {
+		const versions = yield* PlateVersionRepository
+		const version = yield* versions.findById(versionId)
+
+		if (!Option.exists(version, (found) => Option.contains(plateId, found.plateId))) {
+			return yield* new PlateVersionNotFound({ id: versionId })
+		}
+	})
+
 // Runs inside one transaction under the queue lock, so a print job recorded at the same moment cannot be overwritten.
 const storeChanges = (input: UpdateQueueEntryInput) =>
 	Effect.gen(function* () {
@@ -115,6 +138,10 @@ const storeChanges = (input: UpdateQueueEntryInput) =>
 			return yield* new DueDateSetByOrder({ orderId: orderId.value })
 		}
 
+		if (input.pinnedVersionId !== undefined && Option.isSome(input.pinnedVersionId)) {
+			yield* requireVersionOfRun(input.pinnedVersionId.value, found.value.plateId)
+		}
+
 		// An entry moved out of done no longer belongs to the job that finished it.
 		const reopened = input.status !== undefined && input.status !== status
 		// An entry that goes back to waiting is run afresh, so what was ticked for the last run no longer holds.
@@ -132,8 +159,13 @@ export const updateQueueEntry = (
 	input: UpdateQueueEntryInput,
 ): Effect.Effect<
 	CheckedQueueEntry,
-	DbError | QueueEntryNotFound | DueDateSetByOrder,
-	QueueRepository | OrderRepository | PlateRepository | ReadinessServices | Transactor
+	DbError | QueueEntryNotFound | DueDateSetByOrder | PlateVersionNotFound,
+	| QueueRepository
+	| OrderRepository
+	| PlateRepository
+	| PlateVersionRepository
+	| ReadinessServices
+	| Transactor
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

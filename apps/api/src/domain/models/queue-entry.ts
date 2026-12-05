@@ -4,10 +4,12 @@ import { FilamentWarning } from "./filament-warning"
 import { NozzleDiameterMm } from "./nozzle"
 import { OrderId, PlatformOrderId } from "./order"
 import { PlateId } from "./plate-id"
+import { PlateVersionId } from "./plate-version"
 import { PrintMinutes, PrintPurpose } from "./print-job"
 import { PrintJobId } from "./print-job-id"
 import { SetupChange } from "./print-setup"
 import { Readiness } from "./readiness"
+import { SlicedFileId } from "./sliced-file"
 import { SlotLine } from "./slot-line"
 import { CalendarDate, Name, Slug } from "./values"
 
@@ -72,6 +74,10 @@ export class QueueEntry extends Schema.Class<QueueEntry>("QueueEntry")({
 		description:
 			"The time the owner dragged the run to on the day strip. The run starts no earlier, and the planner arranges the others around it. Null when the run is not pinned to a time.",
 	}),
+	pinnedVersionId: Schema.OptionFromNullOr(PlateVersionId).annotate({
+		description:
+			"The older plate version the owner pinned the run to. Null when the run follows the newest version.",
+	}),
 	...runChecklist,
 	notes: Schema.OptionFromNullOr(Schema.String),
 	createdAt: Schema.Date,
@@ -104,6 +110,21 @@ export class CheckedQueueEntry extends QueueEntryRecord.extend<CheckedQueueEntry
 	}),
 }) {}
 
+// The plate version a run will print, and the file a start sends.
+export class RunVersion extends Schema.Class<RunVersion>("RunVersion")({
+	versionId: PlateVersionId,
+	number: Schema.Int.annotate({ description: "The number of the version the run will print." }),
+	newestNumber: Schema.Int.annotate({
+		description:
+			"The number of the plate's newest version with a slice. Higher than number when the run is pinned to an older version.",
+	}),
+	fileId: SlicedFileId.annotate({ description: "The sliced file a start sends." }),
+	fingerprint: Schema.String.annotate({
+		description: "The hash of the G-code a start sends, which names the file.",
+	}),
+	slicedAt: Schema.Date.annotate({ description: "When that file was sliced." }),
+}) {}
+
 export class QueuedEntry extends CheckedQueueEntry.extend<QueuedEntry>("QueuedEntry")({
 	estimatedStartAt: Schema.Date.annotate({
 		description:
@@ -130,6 +151,14 @@ export class QueuedEntry extends CheckedQueueEntry.extend<QueuedEntry>("QueuedEn
 	setupChanges: Schema.Array(SetupChange).annotate({
 		description:
 			"What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known.",
+	}),
+	version: Schema.OptionFromNullOr(RunVersion).annotate({
+		description:
+			"The plate version a waiting run will print: the newest unless the owner pinned an older one. Null for a run without a plate, a plate with no slice, and the run on the printer.",
+	}),
+	modelChanged: Schema.Boolean.annotate({
+		description:
+			"True when the plate's last slice report names a STEP file changed since the newest slice, and the run follows the newest version. A start is refused until the plate is sliced again.",
 	}),
 	filamentWarnings: Schema.Array(FilamentWarning).annotate({
 		description:
