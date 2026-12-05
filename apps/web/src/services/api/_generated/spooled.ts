@@ -1395,6 +1395,7 @@ export interface CheckedQueueEntry {
   printAnyway: boolean;
   pinnedPlace: number | null;
   pinnedStartAt: string | null;
+  pinnedVersionId: string | null;
   /** The build plate has been washed. */
   plateWashed: boolean;
   /** The build plate the plate was sliced for is on the printer. */
@@ -1488,6 +1489,31 @@ export const QueuedEntryReadinessChecksItemState = {
   fail: 'fail',
   unknown: 'unknown',
 } as const;
+
+export interface RunVersionEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  versionId: string;
+  /**
+     * The number of the version the run will print.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  number: number;
+  /**
+     * The number of the plate's newest version with a slice. Higher than number when the run is pinned to an older version.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  newestNumber: number;
+  /**
+     * The sliced file a start sends.
+     * @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
+     */
+  fileId: string;
+  /** The hash of the G-code a start sends, which names the file. */
+  fingerprint: string;
+  slicedAt: string;
+}
 
 export type QueuedEntryFilamentWarningsItemUntestedOnItemPosition = typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition[keyof typeof QueuedEntryFilamentWarningsItemUntestedOnItemPosition];
 
@@ -1678,6 +1704,7 @@ export interface QueuedEntry {
   printAnyway: boolean;
   pinnedPlace: number | null;
   pinnedStartAt: string | null;
+  pinnedVersionId: string | null;
   /** The build plate has been washed. */
   plateWashed: boolean;
   /** The build plate the plate was sliced for is on the printer. */
@@ -1708,6 +1735,9 @@ export interface QueuedEntry {
   minutesUnknown: boolean;
   /** What to change on the printer before this run, because what is fitted differs from what the plate was sliced for. An empty list means everything known agrees. The setup check of readiness also requires both sides to be known. */
   setupChanges: QueuedEntrySetupChangesItem[];
+  version: RunVersionEncoded | null;
+  /** True when the plate's last slice report names a STEP file changed since the newest slice, and the run follows the newest version. A start is refused until the plate is sliced again. */
+  modelChanged: boolean;
   /** The filaments of the plate that have no limits, or are not tested on what is fitted. An unknown or contradicted nozzle or build plate gives no test warning. The temperatures and tested checks of readiness cover the same filaments. */
   filamentWarnings: QueuedEntryFilamentWarningsItem[];
 }
@@ -1777,6 +1807,16 @@ export type PlateVersionEncodedMeasurementsItem = {
   note?: string | null;
 };
 
+export interface VersionSliceEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  fileId: string;
+  /** The hash of the slice's G-code, which names the file. */
+  fingerprint: string;
+  slicedAt: string;
+  /** True when the version already had another slice, so this one changed only the settings. */
+  settingsOnly: boolean;
+}
+
 export interface PlateVersionEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -1788,6 +1828,7 @@ export interface PlateVersionEncoded {
      * @maximum 9007199254740991
      */
   number: number;
+  modelHash: string | null;
   commit: string | null;
   /** True when files were changed but not committed when the plate was sliced. */
   uncommitted: boolean;
@@ -1801,6 +1842,8 @@ export interface PlateVersionEncoded {
      * @items.pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$
      */
   printJobIds: string[];
+  /** The sliced files the version was given, newest first. A start sends the first. */
+  slices: VersionSliceEncoded[];
   /** True when a preview picture of this version's slice is stored. */
   hasPicture: boolean;
   createdAt: string;
@@ -1876,7 +1919,18 @@ export interface StoredSlicedFileEncoded {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   plateId: string;
   file: SlicedFileInfoEncoded;
+  /** True when the same slice was stored before, for this plate or another. */
   alreadyStored: boolean;
+  /**
+     * The number of the plate version the file joined.
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  version: number;
+  /** True when the upload named a model other than the newest version's. */
+  newVersion: boolean;
+  /** True when the file joined a version that already had another slice, so only the settings changed. */
+  settingsOnly: boolean;
 }
 
 export type PlateRecordNozzleDiameterMm = typeof PlateRecordNozzleDiameterMm[keyof typeof PlateRecordNozzleDiameterMm] | null;
@@ -7442,6 +7496,15 @@ export type PlatesUpdatePlateBody = {
 
 export type SlicedFilesPutPlateSlicedFileParams = {
   filename?: string;
+  /**
+   * The sha256 of the plate's STEP files, in lowercase hex.
+   * @pattern ^[0-9a-f]{64}$
+   */
+  modelHash?: string;
+  /** @pattern \S */
+  commit?: string;
+  /** @pattern \S */
+  note?: string;
 };
 
 export type ActionsListActionsParams = {
@@ -7587,6 +7650,7 @@ export type QueueUpdateQueueEntryBody = {
   /** Print the run although its plate is not ready to print. Never set it unless the owner said to print anyway. Omit to keep it. */
   printAnyway?: boolean;
   pin?: QueueUpdateQueueEntryBodyPin;
+  pinnedVersionId?: string | null;
   /** The build plate has been washed. */
   plateWashed?: boolean;
   /** The build plate the plate was sliced for is on the printer. */

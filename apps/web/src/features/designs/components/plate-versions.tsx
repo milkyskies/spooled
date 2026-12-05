@@ -1,6 +1,13 @@
 import { useQuery } from "@tanstack/react-query"
+import { env } from "@/config/env"
 import { VersionPicture } from "@/features/designs/components/version-picture"
-import { differenceText, printsText, verdictText } from "@/features/designs/plate-version-wording"
+import {
+	differenceText,
+	printsText,
+	sliceText,
+	verdictText,
+} from "@/features/designs/plate-version-wording"
+import { shortHash } from "@/features/queue/run-version-wording"
 import { cn } from "@/lib/utils"
 import type { PlateVersion } from "@/models/plate-version"
 import { getPlateVersionsQueryOptions } from "@/services/api/plate/get-plate-versions-query-options"
@@ -13,16 +20,55 @@ interface VersionSheetProps {
 	version: PlateVersion
 }
 
+interface CommitLineProps {
+	version: PlateVersion
+}
+
+// The fab commit that made the version, with its subject as the version's note.
+function CommitLine(props: CommitLineProps) {
+	const { commit, changed, uncommitted } = props.version
+
+	if (commit === undefined) {
+		return (
+			<p className="text-sm wrap-anywhere">
+				<span className="text-muted-foreground">no commit</span>
+				{changed && ` · ${changed}`}
+			</p>
+		)
+	}
+
+	return (
+		<p className="text-sm wrap-anywhere">
+			{env.VITE_FAB_COMMIT_URL ? (
+				<a
+					href={`${env.VITE_FAB_COMMIT_URL}${commit}`}
+					target="_blank"
+					rel="noreferrer"
+					className="font-mono text-xs underline underline-offset-2"
+				>
+					{commit}
+				</a>
+			) : (
+				<span className="font-mono text-xs">{commit}</span>
+			)}
+			{uncommitted && <span className="text-muted-foreground"> with uncommitted changes</span>}
+			{changed && ` · ${changed}`}
+		</p>
+	)
+}
+
 function VersionSheet(props: VersionSheetProps) {
 	const { version } = props
-	const sliceNote = version.commit
-		? `${version.commit}${version.uncommitted ? ", with uncommitted changes" : ""}`
-		: undefined
 
 	return (
 		<li className="flex flex-col gap-2 border-t pt-2">
 			<div className="flex items-baseline justify-between gap-2">
-				<h4 className="type-title">Version {version.number}</h4>
+				<h4
+					className="type-title"
+					title={version.modelHash ? `Model ${shortHash(version.modelHash)}` : undefined}
+				>
+					v{version.number}
+				</h4>
 				<span className="text-xs text-muted-foreground">
 					{printsText(version.printJobIds.length)}
 				</span>
@@ -39,8 +85,16 @@ function VersionSheet(props: VersionSheetProps) {
 					<span className="font-normal text-foreground"> · {version.verdictReason}</span>
 				)}
 			</p>
-			{version.changed && <p className="text-sm wrap-anywhere">{version.changed}</p>}
-			{sliceNote && <p className="text-xs text-muted-foreground wrap-anywhere">{sliceNote}</p>}
+			<CommitLine version={version} />
+			{version.slices.length > 0 && (
+				<ul className="flex flex-col text-xs text-muted-foreground">
+					{version.slices.map((slice) => (
+						<li key={slice.fileId} title={`File ${shortHash(slice.fingerprint)}`}>
+							{sliceText(slice)}
+						</li>
+					))}
+				</ul>
+			)}
 			{version.measurements.length > 0 && (
 				<ul className="flex flex-col gap-1">
 					{version.measurements.map((measurement) => (

@@ -2,6 +2,11 @@ import { useQuery } from "@tanstack/react-query"
 import { Play } from "lucide-react"
 import { useId, useState } from "react"
 import { isStarting, startQuestion, startWords } from "@/features/queue/run-start-wording"
+import {
+	isBehind,
+	modelChangedText,
+	olderVersionQuestion,
+} from "@/features/queue/run-version-wording"
 import { Button } from "@/features/shared/ui/button"
 import { canRetry, failureText } from "@/models/failure"
 import type { QueueEntry } from "@/models/queue-entry"
@@ -27,6 +32,8 @@ export function StartSheet(props: StartSheetProps) {
 	const clear = useClearPlate()
 	const start = useStartPrint()
 	const cleared = clearance?.state === "cleared"
+	const older =
+		props.entry.version && isBehind(props.entry.version) ? props.entry.version : undefined
 
 	return (
 		<div
@@ -51,6 +58,7 @@ export function StartSheet(props: StartSheetProps) {
 				</div>
 			)}
 			<p className="text-sm">{startQuestion}</p>
+			{older && <p className="text-sm font-medium text-caution">{olderVersionQuestion(older)}</p>}
 			<div className="grid grid-cols-2 gap-2">
 				<Button variant="outline" onClick={props.onClose}>
 					Keep it queued
@@ -59,7 +67,7 @@ export function StartSheet(props: StartSheetProps) {
 					disabled={!cleared || start.isPending}
 					onClick={() => start.mutate(props.entry.id, { onSuccess: props.onClose })}
 				>
-					Start
+					{older ? `Yes, print v${older.number}` : "Start"}
 				</Button>
 			</div>
 			{start.isError && (
@@ -84,7 +92,7 @@ export const useRunStart = (entry: QueueEntry) => {
 		retrySafe: failed && latest.error !== undefined && canRetry(latest.error),
 		startable: entry.status === "queued" && entry.plateName !== undefined,
 		// Unknown until the printer status first loads, and the start then refuses with the same words anyway.
-		blockedBy: printer?.startBlockedBy,
+		blockedBy: entry.modelChanged ? modelChangedText : printer?.startBlockedBy,
 	}
 }
 

@@ -19,6 +19,26 @@ const pinOf = (dto: QueuedEntry): QueuePin | undefined => {
 	return undefined
 }
 
+// The plate version a waiting run will print, and when its file was sliced.
+export interface RunVersion {
+	readonly versionId: string
+	readonly number: number
+	readonly newestNumber: number
+	readonly fingerprint: string
+	readonly slicedAt: Date
+}
+
+const versionOf = (dto: QueuedEntry): RunVersion | undefined =>
+	dto.version
+		? {
+				versionId: dto.version.versionId,
+				number: dto.version.number,
+				newestNumber: dto.version.newestNumber,
+				fingerprint: dto.version.fingerprint,
+				slicedAt: new Date(dto.version.slicedAt),
+			}
+		: undefined
+
 export type RunTick = "plateWashed" | "rightPlateOn" | "levelingOn" | "firstLayerWatched"
 
 // What the owner changes on one run. A field left out keeps its value.
@@ -63,6 +83,11 @@ export class QueueEntry extends Data.Class<{
 	// The marketplace's number of the order the run is for.
 	readonly orderNumber: string | undefined
 	readonly pin: QueuePin | undefined
+	readonly pinnedVersionId: string | undefined
+	// Undefined for a run without a plate, a plate with no slice, and the run on the printer.
+	readonly version: RunVersion | undefined
+	// The plate's model changed since its newest slice, so the run cannot start until it is sliced again.
+	readonly modelChanged: boolean
 	// Undefined for a run without a plate, which has nothing to check.
 	readonly readiness: Readiness | undefined
 	readonly printAnyway: boolean
@@ -95,6 +120,9 @@ export class QueueEntry extends Data.Class<{
 			late: dto.late,
 			orderNumber: dto.orderNumber ?? undefined,
 			pin: pinOf(dto),
+			pinnedVersionId: dto.pinnedVersionId ?? undefined,
+			version: versionOf(dto),
+			modelChanged: dto.modelChanged,
 			...checkedFields(dto),
 		})
 	}

@@ -1,4 +1,5 @@
-import type { Measurement, Verdict } from "@/models/plate-version"
+import { format } from "date-fns"
+import type { Measurement, Verdict, VersionSlice } from "@/models/plate-version"
 
 export const verdictText = (verdict: Verdict): string => {
 	switch (verdict) {
@@ -32,3 +33,9 @@ export const differenceText = (measurement: Pick<Measurement, "designedMm" | "me
 
 	return `${difference > 0 ? "+" : "−"}${Math.abs(difference)} mm`
 }
+
+// The first file of a version came with its model, so a later one changed only the settings.
+export const sliceText = (slice: Pick<VersionSlice, "slicedAt" | "settingsOnly">) =>
+	slice.settingsOnly
+		? `settings changed ${format(slice.slicedAt, "d MMM")}`
+		: `sliced ${format(slice.slicedAt, "d MMM HH:mm")}`

@@ -24,7 +24,7 @@ export const SlicedFileRepositoryLive = Layer.effect(
 	Effect.gen(function* () {
 		const db = yield* makeWithDefaults()
 
-		const store: SlicedFileRepository["Service"]["store"] = (plateId, file, at) =>
+		const store: SlicedFileRepository["Service"]["store"] = (given, file, at) =>
 			Effect.gen(function* () {
 				const inserted = yield* wrapDbError(
 					db
@@ -52,7 +52,12 @@ export const SlicedFileRepositoryLive = Layer.effect(
 				}
 
 				yield* wrapDbError(
-					db.insert(plateSlicedFileTable).values({ plateId, slicedFileId: found.id, storedAt: at }),
+					db.insert(plateSlicedFileTable).values({
+						plateId: given.plateId,
+						plateVersionId: given.versionId,
+						slicedFileId: found.id,
+						storedAt: at,
+					}),
 				)
 
 				return { file: found, alreadyStored: inserted.length === 0 }

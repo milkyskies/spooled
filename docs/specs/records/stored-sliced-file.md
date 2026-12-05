@@ -11,7 +11,10 @@ Today spooled reads the sliced 3MF from the printer over FTPS to get grams, and 
 ## As built
 
 - Source 3 only. The owner or the plate tool uploads the file with `PUT /api/plates/:id/sliced-file`, and nothing connects to the printer.
-- One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started. [Events, actions and kept sliced files](../../data-model-phase-2.md#w-events-actions-and-kept-sliced-files) owns the tables and routes.
+- One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started.
+- Since 2026-12-05 each upload is filed under a [plate version](design-versions.md#as-built). The upload names the model with `modelHash`, the sha256 of the plate's STEP files, and may name the fab `commit` and its subject as `note`. A new model begins the next version, and the same model with other settings adds a file to the same version. The answer adds `version`, `newVersion` and `settingsOnly`. An upload without `modelHash` files under the newest version.
+- A start sends the newest file of the version the run prints: the newest version, or the older one the owner pinned. The fingerprint of that file is the run's identity, shown short on hover beside "v3".
+- A print of a run pinned to an older version is still linked here to the plate's newest file at its start. Not fixed yet. [Events, actions and kept sliced files](../../data-model-phase-2.md#w-events-actions-and-kept-sliced-files) owns the tables and routes.
 - The file is kept in Postgres, up to 50 MB, and downloads through `GET /api/sliced-files/:id`.
 - The link goes by the plate name and design as the print started. The file is not checked against the print's layer count or plate name.
 - Not built: the copy from the printer, the USB stick, a reprint from the stored file, and a rule for how many files are kept.

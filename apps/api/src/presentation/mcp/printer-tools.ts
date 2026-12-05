@@ -25,6 +25,7 @@ import type { FilamentRepository } from "../../domain/repositories/filament-repo
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
 import type { PlateRepository } from "../../domain/repositories/plate-repository"
+import type { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import type { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
@@ -184,6 +185,7 @@ export const PrinterToolHandlersLive = PrinterToolkit.toLayer(
 			| FileLinks
 			| PlateClearanceRepository
 			| PlateRepository
+			| PlateVersionRepository
 			| SlicedFileRepository
 			| ReadinessServices
 		>()

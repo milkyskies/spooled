@@ -41,6 +41,7 @@ const run: RunToStart = {
 	status: "queued",
 	plateName: Option.some(plateName),
 	printAnyway: false,
+	modelChanged: false,
 	slotLines: [SlotLine.cases.Enough.make({ ...whitePetg, leftGrams: Grams.make(800) })],
 	expected: [
 		{

@@ -104,6 +104,7 @@ export const QueueRepositoryLive = Layer.effect(
 						printAnyway: patch.printAnyway,
 						pinnedPlace: patch.pinnedPlace && Option.getOrNull(patch.pinnedPlace),
 						pinnedStartAt: patch.pinnedStartAt && Option.getOrNull(patch.pinnedStartAt),
+						pinnedVersionId: patch.pinnedVersionId && Option.getOrNull(patch.pinnedVersionId),
 						plateWashed: patch.plateWashed,
 						rightPlateOn: patch.rightPlateOn,
 						levelingOn: patch.levelingOn,

@@ -1,7 +1,12 @@
 import { Option, Order } from "effect"
 import type { FilamentWarning } from "../models/filament-warning"
 import type { OrderId, OrderRecord, PlatformOrderId } from "../models/order"
-import { type CheckedQueueEntry, QueuedEntry, QueueEntryRecord } from "../models/queue-entry"
+import {
+	type CheckedQueueEntry,
+	QueuedEntry,
+	QueueEntryRecord,
+	type RunVersion,
+} from "../models/queue-entry"
 import { type CurrentSetup, setupChanges } from "./current-setup"
 import { japanDate } from "./japan-date"
 import { type IdleBlock, type OwnerHours, type PlanPin, planQueueTimes } from "./queue-planner"
@@ -62,10 +67,14 @@ export const estimateQueue = (input: {
 	readonly onPrinter: Option.Option<RunOnPrinter>
 	readonly setup: CurrentSetup
 	readonly warningsFor: (entry: CheckedQueueEntry) => ReadonlyArray<FilamentWarning>
+	readonly versionOf: (entry: CheckedQueueEntry) => {
+		readonly version: Option.Option<RunVersion>
+		readonly modelChanged: boolean
+	}
 	readonly settings: QueueTimesSettings
 	readonly orderNumbers: ReadonlyMap<OrderId, PlatformOrderId>
 }): { readonly entries: ReadonlyArray<QueuedEntry>; readonly idle: ReadonlyArray<IdleBlock> } => {
-	const { entries, now, onPrinter, setup, warningsFor, settings, orderNumbers } = input
+	const { entries, now, onPrinter, setup, warningsFor, versionOf, settings, orderNumbers } = input
 	const fromLastReport = Option.exists(onPrinter, ({ live }) => !live)
 	const isOnPrinter = (entry: CheckedQueueEntry) =>
 		Option.exists(onPrinter, ({ entryId }) => Option.contains(entryId, entry.id))
@@ -115,6 +124,10 @@ export const estimateQueue = (input: {
 				// A run that has started can no longer be given another setup.
 				setupChanges: entry.status === "queued" ? setupChanges(entry, setup) : [],
 				filamentWarnings: entry.status === "queued" ? warningsFor(entry) : [],
+				// The run on the printer prints what it was sent, whatever the plate's newest version is now.
+				...(entry.status === "queued"
+					? versionOf(entry)
+					: { version: Option.none(), modelChanged: false }),
 			}),
 	)
 

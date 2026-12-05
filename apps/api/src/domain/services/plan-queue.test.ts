@@ -86,6 +86,7 @@ const entry = (
 		printAnyway: false,
 		pinnedPlace: Option.none(),
 		pinnedStartAt: Option.none(),
+		pinnedVersionId: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,

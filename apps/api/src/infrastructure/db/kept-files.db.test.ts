@@ -4,7 +4,9 @@ import { strToU8, zipSync } from "fflate"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
+import { PlateVersionId } from "../../domain/models/plate-version"
 import { SlicedFileId } from "../../domain/models/sliced-file"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { withKeptFiles } from "../printer/kept-files"
@@ -64,9 +66,21 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("kept sliced files, against Post
 					filaments: [],
 				})
 				const repository = yield* SlicedFileRepository
+				const versionId = PlateVersionId.make("01902d4e-7a1c-7c3f-bf2a-0000000000b1")
+
+				yield* (yield* PlateVersionRepository).insert({
+					id: versionId,
+					plateId: plate.id,
+					number: 1,
+					modelHash: Option.none(),
+					commit: Option.none(),
+					uncommitted: false,
+					changed: Option.none(),
+				})
+
 				const stored = (id: string, grams: number, at: string) =>
 					repository.store(
-						plate.id,
+						{ plateId: plate.id, versionId },
 						{
 							id: SlicedFileId.make(id),
 							fingerprint: id,

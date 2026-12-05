@@ -29,9 +29,13 @@ export type RunToStart = {
 	readonly slotLines: ReadonlyArray<SlotLine>
 	readonly expected: ReadonlyArray<ExpectedFilament>
 	readonly file: Option.Option<FileToStart>
+	// The plate's model changed since its newest slice, and the run follows the newest version.
+	readonly modelChanged: boolean
 }
 
 export const notCleared = "The plate is not cleared"
+
+export const modelChanged = "Model changed: slice again first"
 
 // A short spool is the owner's call, made with print anyway. Every other line names a slot that cannot feed the plate.
 const blocksStart = (line: SlotLine, printAnyway: boolean) =>
@@ -63,6 +67,8 @@ export const startRefusal = (
 	if (Option.isNone(run.plateName)) return Option.some("The run has no plate, so there is no file")
 
 	if (Option.isNone(run.file)) return Option.some("spooled has no file for this plate")
+
+	if (run.modelChanged) return Option.some(modelChanged)
 
 	const blocking = Arr.getSomes(
 		run.slotLines.filter((line) => blocksStart(line, run.printAnyway)).map(describeSlotLine),

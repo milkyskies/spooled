@@ -10,10 +10,19 @@ export interface Measurement {
 	readonly note: string | undefined
 }
 
+// A distinct sliced file of the version. A later one changed only the settings.
+export interface VersionSlice {
+	readonly fileId: string
+	readonly fingerprint: string
+	readonly slicedAt: Date
+	readonly settingsOnly: boolean
+}
+
 export class PlateVersion extends Data.Class<{
 	readonly id: string
 	readonly plateId: string
 	readonly number: number
+	readonly modelHash: string | undefined
 	readonly commit: string | undefined
 	readonly uncommitted: boolean
 	readonly changed: string | undefined
@@ -21,6 +30,8 @@ export class PlateVersion extends Data.Class<{
 	readonly verdictReason: string | undefined
 	readonly measurements: ReadonlyArray<Measurement>
 	readonly printJobIds: ReadonlyArray<string>
+	// Newest first. A start sends the first.
+	readonly slices: ReadonlyArray<VersionSlice>
 	readonly hasPicture: boolean
 }> {
 	static fromApi(dto: PlateVersionEncoded): PlateVersion {
@@ -28,6 +39,7 @@ export class PlateVersion extends Data.Class<{
 			id: dto.id,
 			plateId: dto.plateId,
 			number: dto.number,
+			modelHash: dto.modelHash ?? undefined,
 			commit: dto.commit ?? undefined,
 			uncommitted: dto.uncommitted,
 			changed: dto.changed ?? undefined,
@@ -40,6 +52,12 @@ export class PlateVersion extends Data.Class<{
 				note: measurement.note ?? undefined,
 			})),
 			printJobIds: dto.printJobIds,
+			slices: dto.slices.map((slice) => ({
+				fileId: slice.fileId,
+				fingerprint: slice.fingerprint,
+				slicedAt: new Date(slice.slicedAt),
+				settingsOnly: slice.settingsOnly,
+			})),
 			hasPicture: dto.hasPicture,
 		})
 	}

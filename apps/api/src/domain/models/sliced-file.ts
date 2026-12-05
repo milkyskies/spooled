@@ -21,9 +21,18 @@ export class SlicedFile extends SlicedFileInfo.extend<SlicedFile>("SlicedFile")(
 	bytes: Schema.Uint8Array,
 }) {}
 
-// A plate stored a file again when it already had the same slice.
 export class StoredSlicedFile extends Schema.Class<StoredSlicedFile>("StoredSlicedFile")({
 	plateId: PlateId,
 	file: SlicedFileInfo,
-	alreadyStored: Schema.Boolean,
+	alreadyStored: Schema.Boolean.annotate({
+		description: "True when the same slice was stored before, for this plate or another.",
+	}),
+	version: Schema.Int.annotate({ description: "The number of the plate version the file joined." }),
+	newVersion: Schema.Boolean.annotate({
+		description: "True when the upload named a model other than the newest version's.",
+	}),
+	settingsOnly: Schema.Boolean.annotate({
+		description:
+			"True when the file joined a version that already had another slice, so only the settings changed.",
+	}),
 }) {}

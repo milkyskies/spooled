@@ -162,6 +162,10 @@ export const plateSlicedFileTable = pgTable(
 		slicedFileId: uuid("sliced_file_id")
 			.notNull()
 			.references(() => slicedFileTable.id),
+		// Null for a slice stored before the plate had a version.
+		plateVersionId: uuid("plate_version_id").references(() => plateVersionTable.id, {
+			onDelete: "set null",
+		}),
 		storedAt: timestamp("stored_at", { withTimezone: true, mode: "date" }).notNull(),
 	},
 	(table) => [index("plate_sliced_file_plate_id_stored_at_idx").on(table.plateId, table.storedAt)],
@@ -422,7 +426,7 @@ export const plateTable = pgTable(
 	],
 )
 
-// A version begins when a plate is sliced after its newest version has been printed.
+// A version begins when a slice arrives with a model hash other than the newest version's.
 export const plateVersionTable = pgTable(
 	"plate_version",
 	{
@@ -431,6 +435,7 @@ export const plateVersionTable = pgTable(
 			.notNull()
 			.references(() => plateTable.id, { onDelete: "cascade" }),
 		number: integer("number").notNull(),
+		modelHash: text("model_hash"),
 		commit: text("commit"),
 		uncommitted: boolean("uncommitted").notNull().default(false),
 		changed: text("changed"),
@@ -1357,6 +1362,9 @@ export const queueEntryTable = pgTable(
 		printAnyway: boolean("print_anyway").notNull().default(false),
 		pinnedPlace: integer("pinned_place"),
 		pinnedStartAt: timestamp("pinned_start_at", { withTimezone: true, mode: "date" }),
+		pinnedVersionId: uuid("pinned_version_id").references(() => plateVersionTable.id, {
+			onDelete: "set null",
+		}),
 		plateWashed: boolean("plate_washed").notNull().default(false),
 		rightPlateOn: boolean("right_plate_on").notNull().default(false),
 		levelingOn: boolean("leveling_on").notNull().default(false),

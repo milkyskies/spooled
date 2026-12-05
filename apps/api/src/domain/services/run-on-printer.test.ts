@@ -38,6 +38,7 @@ const entry = (suffix: string, plateName: string, minutes: number, status: Queue
 		printAnyway: false,
 		pinnedPlace: Option.none(),
 		pinnedStartAt: Option.none(),
+		pinnedVersionId: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,
@@ -125,6 +126,7 @@ const plan = (
 			bedType: Option.none(),
 		},
 		warningsFor: () => [],
+		versionOf: () => ({ version: Option.none(), modelChanged: false }),
 		settings: {
 			hours: { start: ClockTime.make("00:00"), end: ClockTime.make("00:00") },
 			gapMinutes: 0,
@@ -337,6 +339,7 @@ describe("a print from outside the queue, in the owner's hours", () => {
 				bedType: Option.none(),
 			},
 			warningsFor: () => [],
+			versionOf: () => ({ version: Option.none(), modelChanged: false }),
 			settings: {
 				hours: { start: ClockTime.make("10:30"), end: ClockTime.make("23:30") },
 				gapMinutes: 15,

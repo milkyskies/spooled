@@ -65,6 +65,7 @@ export const exampleQueueEntry = (fields: Partial<QueueEntryRecord> = {}) =>
 		printAnyway: false,
 		pinnedPlace: Option.none(),
 		pinnedStartAt: Option.none(),
+		pinnedVersionId: Option.none(),
 		plateWashed: false,
 		rightPlateOn: false,
 		levelingOn: false,

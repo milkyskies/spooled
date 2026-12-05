@@ -4,6 +4,7 @@ import type { QueuedEntry } from "../../domain/models/queue-entry"
 import type { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { PrintReportRepository } from "../../domain/repositories/print-report-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
@@ -14,6 +15,7 @@ import { filamentWarnings } from "../../domain/services/filament-warnings"
 import { PrinterMonitor } from "../../domain/services/printer-monitor"
 import { estimateQueue } from "../../domain/services/queue-order"
 import { runOnPrinter } from "../../domain/services/run-on-printer"
+import { modelChangedSinceSlice, runVersion } from "../../domain/services/run-version"
 import { getSettings } from "./get-settings"
 import { readQueue } from "./read-queue"
 import { readReadinessBooks } from "./read-readiness-books"
@@ -23,6 +25,7 @@ type QueueDayServices =
 	| QueueRepository
 	| OrderRepository
 	| PlateRepository
+	| PlateVersionRepository
 	| ReadinessServices
 	| PrinterMonitor
 	| RunningPrintRepository
@@ -36,6 +39,9 @@ export const getQueueDay = (): Effect.Effect<QueueDay, DbError, QueueDayServices
 		const books = yield* readReadinessBooks
 		const plates = yield* plateRepository.findAll({})
 		const byId = new Map(plates.map((plate) => [plate.id, plate]))
+		const versions = yield* (yield* PlateVersionRepository).findByPlates(
+			Arr.dedupe(Arr.getSomes(entries.map((entry) => entry.plateId))),
+		)
 		const setups = fittedSetups(books.fitted)
 		const monitor = yield* PrinterMonitor
 		const reading = yield* monitor.latest
@@ -61,6 +67,20 @@ export const getQueueDay = (): Effect.Effect<QueueDay, DbError, QueueDayServices
 						onSome: (plate) => filamentWarnings(plate, books.filaments, setups),
 					},
 				),
+			versionOf: (entry) => {
+				const version = Option.flatMap(entry.plateId, (plateId) =>
+					runVersion(
+						versions.filter((each) => each.plateId === plateId),
+						entry.pinnedVersionId,
+					),
+				)
+				const slice = Option.flatMap(
+					Option.flatMap(entry.plateId, (id) => Option.fromUndefinedOr(byId.get(id))),
+					(plate) => plate.slice,
+				)
+
+				return { version, modelChanged: modelChangedSinceSlice(slice, version) }
+			},
 			settings: {
 				hours: { start: settings.hoursStart, end: settings.hoursEnd },
 				gapMinutes: settings.plateGapMinutes,

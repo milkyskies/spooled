@@ -1,5 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
 import type { PlateId } from "../models/plate-id"
+import type { PlateVersionId } from "../models/plate-version"
 import type { PrintJobId } from "../models/print-job-id"
 import type { SlicedFile, SlicedFileId, SlicedFileInfo } from "../models/sliced-file"
 import type { DbError } from "./db-error"
@@ -14,9 +15,9 @@ export type NewSlicedFile = {
 export class SlicedFileRepository extends Context.Service<
 	SlicedFileRepository,
 	{
-		// Keeps one copy for each fingerprint, and records that the plate was given it at that moment. alreadyStored is true when the copy existed before.
+		// Keeps one copy for each fingerprint, and records that the plate's version was given it at that moment. alreadyStored is true when the copy existed before.
 		readonly store: (
-			plateId: PlateId,
+			given: { readonly plateId: PlateId; readonly versionId: PlateVersionId },
 			file: NewSlicedFile,
 			at: Date,
 		) => Effect.Effect<{ readonly file: SlicedFileInfo; readonly alreadyStored: boolean }, DbError>

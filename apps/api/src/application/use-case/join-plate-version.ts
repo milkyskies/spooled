@@ -1,18 +1,21 @@
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
+import type { PlateVersionId } from "../../domain/models/plate-version"
 import type { PrintJobId } from "../../domain/models/print-job-id"
 import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 
-// The print joins the version that was newest when it started. A print from before the plate's first version joins none.
+// The print joins the version its run was pinned to, or else the version that was newest when it started. A print from before the plate's first version joins none.
 export const joinPlateVersion = (print: {
 	readonly plateId: PlateId
 	readonly printJobId: PrintJobId
 	readonly startedAt: Date
+	readonly pinned: Option.Option<PlateVersionId>
 }) =>
 	Effect.gen(function* () {
 		const versions = yield* PlateVersionRepository
 		const found = yield* versions.findByPlate(print.plateId)
-		const current = found.find((version) => version.createdAt <= print.startedAt)
+		const pinned = found.find((version) => Option.contains(print.pinned, version.id))
+		const current = pinned ?? found.find((version) => version.createdAt <= print.startedAt)
 
 		if (current === undefined) return
 

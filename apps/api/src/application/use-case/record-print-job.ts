@@ -325,7 +325,12 @@ const storePrintJob = (input: PrintJobToStore) =>
 			yield* Option.match(matchedPlate, {
 				onNone: () => Effect.void,
 				onSome: (plate) =>
-					joinPlateVersion({ plateId: plate.id, printJobId: id, startedAt: input.startedAt }),
+					joinPlateVersion({
+						plateId: plate.id,
+						printJobId: id,
+						startedAt: input.startedAt,
+						pinned: Option.flatMap(entry, (found) => found.pinnedVersionId),
+					}),
 			})
 
 			if (input.advancesQueue && Option.isSome(entry)) {

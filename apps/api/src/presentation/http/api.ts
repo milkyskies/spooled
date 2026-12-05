@@ -110,7 +110,7 @@ import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateObjects } from "../../domain/models/plate-objects"
-import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
+import { ModelHash, PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { PrintEvent } from "../../domain/models/print-event"
@@ -149,7 +149,7 @@ import {
 	UpkeepOverview,
 	UpkeepTaskId,
 } from "../../domain/models/upkeep"
-import { BedKey, FilamentKey, NozzleKey, Sku, Slug } from "../../domain/models/values"
+import { BedKey, FilamentKey, NonBlankText, NozzleKey, Sku, Slug } from "../../domain/models/values"
 import { WorkshopItem, WorkshopItemId } from "../../domain/models/workshop-item"
 import { YearReport } from "../../domain/models/year-report"
 import { FailureResponses } from "./http-failure"
@@ -707,7 +707,12 @@ const SlicedFileBytes = Schema.Uint8Array.pipe(
 const SlicedFilesGroup = HttpApiGroup.make("slicedFiles").add(
 	HttpApiEndpoint.put("putPlateSlicedFile", "/plates/:id/sliced-file", {
 		params: { id: PlateId },
-		query: { filename: Schema.optionalKey(Schema.String) },
+		query: {
+			filename: Schema.optionalKey(Schema.String),
+			modelHash: Schema.optionalKey(ModelHash),
+			commit: Schema.optionalKey(NonBlankText),
+			note: Schema.optionalKey(NonBlankText),
+		},
 		payload: SlicedFileBytes,
 		success: StoredSlicedFile,
 	}),

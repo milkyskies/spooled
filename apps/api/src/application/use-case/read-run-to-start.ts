@@ -1,27 +1,36 @@
 import { Array as Arr, Effect, Option } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
-import type { QueueEntryId } from "../../domain/models/queue-entry"
+import type { PlateVersionId } from "../../domain/models/plate-version"
+import type { QueueEntryId, RunVersion } from "../../domain/models/queue-entry"
 import { SlotLine } from "../../domain/models/slot-line"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { checkEntries } from "../../domain/services/check-queue-entry"
 import type { ExpectedFilament, RunToStart } from "../../domain/services/print-start-checks"
+import { modelChangedSinceSlice, runVersion } from "../../domain/services/run-version"
 import { slicedPlateNumbers } from "../../domain/services/sliced-file-fingerprint"
 import { findQueueEntry } from "./find-queue-entry"
 import { readReadinessBooks } from "./read-readiness-books"
 
-// The plate's latest stored copy. A file that holds several plates starts its first one.
-const readFile = (plateId: Option.Option<PlateId>) =>
+// The version the run prints: the newest of its plate, or the older one it is pinned to.
+const readVersion = (plateId: Option.Option<PlateId>, pinned: Option.Option<PlateVersionId>) =>
 	Effect.gen(function* () {
-		const files = yield* SlicedFileRepository
+		const versions = yield* PlateVersionRepository
 
 		if (Option.isNone(plateId)) return Option.none()
 
-		const [latest] = yield* files.findForPlate(plateId.value)
+		return runVersion(yield* versions.findByPlate(plateId.value), pinned)
+	})
 
-		if (latest === undefined) return Option.none()
+// The newest file of the version. A file that holds several plates starts its first one.
+const readFile = (version: Option.Option<RunVersion>) =>
+	Effect.gen(function* () {
+		const files = yield* SlicedFileRepository
 
-		const file = yield* files.find(latest.id)
+		if (Option.isNone(version)) return Option.none()
+
+		const file = yield* files.find(version.value.fileId)
 
 		return Option.flatMap(file, ({ id, bytes }) =>
 			Option.map(Arr.head(slicedPlateNumbers(bytes)), (plate) => ({ id, plate })),
@@ -36,6 +45,7 @@ export const readRunToStart = (id: QueueEntryId) =>
 			onNone: () => Effect.succeedNone,
 			onSome: (plateId) => plates.findById(plateId),
 		})
+		const version = yield* readVersion(entry.plateId, entry.pinnedVersionId)
 		const books = yield* readReadinessBooks
 		const [checked] = checkEntries([entry], Option.toArray(plate), books)
 		const slotLines = checked?.slotLines ?? []
@@ -64,6 +74,10 @@ export const readRunToStart = (id: QueueEntryId) =>
 			printAnyway: entry.printAnyway,
 			slotLines,
 			expected,
-			file: yield* readFile(entry.plateId),
+			file: yield* readFile(version),
+			modelChanged: modelChangedSinceSlice(
+				Option.flatMap(plate, (found) => found.slice),
+				version,
+			),
 		} satisfies RunToStart
 	}).pipe(Effect.withSpan("readRunToStart", { attributes: { "queue_entry.id": id } }))
