@@ -13,6 +13,7 @@ const task = (id: string, fields: Partial<ConstructorParameters<typeof Task>[0]>
 		who: "owner",
 		doneAt: undefined,
 		neededBeforePlates: [],
+		createdAt: "2026-11-01T09:00:00Z",
 		...fields,
 	})
 

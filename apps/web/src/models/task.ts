@@ -13,6 +13,7 @@ export class Task extends Data.Class<{
 	readonly who: TaskWho
 	readonly doneAt: string | undefined
 	readonly neededBeforePlates: ReadonlyArray<NeededBeforePlate>
+	readonly createdAt: string
 }> {
 	static fromApi(dto: TaskEncoded): Task {
 		return new Task({
@@ -23,6 +24,7 @@ export class Task extends Data.Class<{
 			who: dto.who,
 			doneAt: dto.doneAt ?? undefined,
 			neededBeforePlates: dto.neededBeforePlates,
+			createdAt: dto.createdAt,
 		})
 	}
 }

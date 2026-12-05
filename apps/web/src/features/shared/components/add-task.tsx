@@ -7,9 +7,44 @@ import { cn } from "@/lib/utils"
 import type { TaskWho } from "@/models/task"
 import { type TaskValues, useCreateTask } from "@/services/api/task/use-create-task"
 
-interface AddTaskProps {
+interface NewTaskFormProps {
 	// The design a page is about. Without it the form asks.
-	designSlug?: string
+	designSlug?: string | undefined
+	who: TaskWho
+	onClose: () => void
+}
+
+export function NewTaskForm(props: NewTaskFormProps) {
+	const create = useCreateTask()
+
+	const add = (values: TaskValues, onSaved: () => void) => {
+		create.mutate(values, { onSuccess: onSaved })
+	}
+
+	return (
+		<TaskForm
+			start={{
+				text: "",
+				who: props.who,
+				designSlug: props.designSlug,
+				neededBeforePlateIds: [],
+			}}
+			fixedDesign={props.designSlug !== undefined}
+			submitLabel="Add"
+			cancelLabel="Close"
+			busy={create.isPending}
+			problem={create.isError ? problemText("The task was not added", create.error) : undefined}
+			onSubmit={add}
+			onCancel={() => {
+				create.reset()
+				props.onClose()
+			}}
+		/>
+	)
+}
+
+interface AddTaskProps {
+	designSlug?: string | undefined
 	who: TaskWho
 	className?: string
 	formClassName?: string
@@ -17,11 +52,6 @@ interface AddTaskProps {
 
 export function AddTask(props: AddTaskProps) {
 	const [open, setOpen] = useState(false)
-	const create = useCreateTask()
-
-	const add = (values: TaskValues, onSaved: () => void) => {
-		create.mutate(values, { onSuccess: onSaved })
-	}
 
 	if (!open) {
 		return (
@@ -34,24 +64,7 @@ export function AddTask(props: AddTaskProps) {
 
 	return (
 		<div className={cn("w-full", props.formClassName)}>
-			<TaskForm
-				start={{
-					text: "",
-					who: props.who,
-					designSlug: props.designSlug,
-					neededBeforePlateIds: [],
-				}}
-				fixedDesign={props.designSlug !== undefined}
-				submitLabel="Add"
-				cancelLabel="Close"
-				busy={create.isPending}
-				problem={create.isError ? problemText("The task was not added", create.error) : undefined}
-				onSubmit={add}
-				onCancel={() => {
-					create.reset()
-					setOpen(false)
-				}}
-			/>
+			<NewTaskForm designSlug={props.designSlug} who={props.who} onClose={() => setOpen(false)} />
 		</div>
 	)
 }
