@@ -24,6 +24,8 @@ The Studio driver presses buttons in a running, signed-in Bambu Studio on reques
 | `STUDIO_FLATPAK_ID`         | Linux: Studio's flatpak. Defaults to `com.bambulab.BambuStudio`.                                                                                                                                   |
 | `STUDIO_DESKTOP_HELPER`     | Linux: the helper script. Defaults to `linux/helper/studio_desktop.py`, run with the `.venv` beside it.                                                                                            |
 | `STUDIO_DRIVER_PRINTS_PATH` | Where downloaded sliced files wait for Studio. Defaults to the temp folder on macOS and `~/.cache/spooled-studio-driver/prints` on Linux, because the flatpak Studio cannot see the host's `/tmp`. |
+| `ERROR_INBOX_URL`           | moss-gateway's error inbox, `http://<ceres tailnet address>:8791/errors`. Every failed command is reported there once.                                                                             |
+| `ERROR_INBOX_TOKEN`         | The inbox's secret for `spooled`. With this or the address unset, nothing is sent.                                                                                                                 |
 
 ## Keep it running
 

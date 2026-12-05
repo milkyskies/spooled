@@ -15,6 +15,7 @@ import {
 } from "../domain/services/app-controls"
 import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
+import { ErrorInbox } from "../domain/services/error-inbox"
 import { Evidence } from "../domain/services/evidence"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
@@ -1890,6 +1891,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		),
 		Layer.succeed(PresetFiles, presets),
 		Layer.succeed(Evidence, evidence),
+		// Reports go nowhere unless a test provides its own inbox after this layer.
+		Layer.succeed(ErrorInbox, { report: () => Effect.void }),
 		Layer.succeed(StudioBackend, {
 			...(studio.linux ? linuxBackend : macBackend),
 			printButton: studio.printButtonDrawn ? "screen" : "tree",
