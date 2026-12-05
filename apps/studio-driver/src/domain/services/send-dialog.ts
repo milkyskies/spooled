@@ -1,7 +1,7 @@
 import { Option } from "effect"
 import { PNG } from "pngjs"
 import type { SlotMapping } from "../models/command"
-import { labelKey, type TextLine } from "./screen-text"
+import { dominantColour, hex, isPaintedGreen, labelKey, type TextLine } from "./screen-text"
 
 // The only printer the driver sends to. Studio lists it by its name, with "(LAN)" after it in LAN mode.
 export const printerName = "talos"
@@ -50,45 +50,14 @@ export const blockingStatus = (lines: ReadonlyArray<TextLine>) =>
 export const sendFailed = (lines: ReadonlyArray<TextLine>) =>
 	findTitled(lines, /failedtosendtheprintjob/u).pipe(Option.map((line) => line.text.trim()))
 
-type Colour = { readonly r: number; readonly g: number; readonly b: number }
-
-// The most common colour inside a box: the background, because the text drawn on it is thin.
-const dominantColour = (image: PNG, box: TextLine): Option.Option<Colour> => {
-	const counts = new Map<number, number>()
-	const left = Math.max(0, Math.round(box.x))
-	const top = Math.max(0, Math.round(box.y))
-	const right = Math.min(image.width, Math.round(box.x + box.width))
-	const bottom = Math.min(image.height, Math.round(box.y + box.height))
-
-	for (let y = top; y < bottom; y++)
-		for (let x = left; x < right; x++) {
-			const offset = (y * image.width + x) * 4
-			const key =
-				((image.data[offset] ?? 0) << 16) |
-				((image.data[offset + 1] ?? 0) << 8) |
-				(image.data[offset + 2] ?? 0)
-
-			counts.set(key, (counts.get(key) ?? 0) + 1)
-		}
-
-	const top1 = [...counts.entries()].toSorted((a, b) => b[1] - a[1])[0]
-
-	if (top1 === undefined) return Option.none()
-
-	const [key] = top1
-
-	return Option.some({ r: (key >> 16) & 255, g: (key >> 8) & 255, b: key & 255 })
-}
-
-const hex = ({ r, g, b }: Colour) =>
-	`#${[r, g, b].map((channel) => channel.toString(16).padStart(2, "0")).join("")}`
-
 // Studio paints an enabled Send button in its green and a disabled one in grey.
-export const sendEnabled = (png: Uint8Array, button: TextLine) =>
-	Option.exists(
-		dominantColour(PNG.sync.read(Buffer.from(png)), button),
-		({ r, g, b }) => g - r > 40 && g - b > 40,
-	)
+export const sendEnabled = (png: Uint8Array, button: TextLine) => isPaintedGreen(png, button)
+
+// A notice line of the dialog, such as Flow Dynamics Calibration's "the last calibration value will be reused". It is information, not a filament name.
+const isNotice = (line: TextLine) => /calibrat/iu.test(line.text)
+
+// A notice can wrap onto lines that do not say "calibrat". Names are short, so near a notice a long line is taken for the notice.
+const longestName = 40
 
 // The filament boxes sit between the "Filament" heading and the Send button. Each box shows the filament's type on its colour and, under it, the slot it is mapped to.
 export const readMapping = (
@@ -105,13 +74,18 @@ export const readMapping = (
 		(line) => line.y > heading.value.y + heading.value.height / 2 && line.y < send.value.y,
 	)
 	const slots = area.filter(isSlot).toSorted((a, b) => a.y - b.y || a.x - b.x)
-	const names = area.filter((line) => !isSlot(line))
+	const names = area.filter((line) => !isSlot(line) && !isNotice(line))
+	const notices = area.filter(isNotice)
+	const above = (line: TextLine, slot: TextLine) =>
+		line.y < slot.y && slot.y - line.y < slot.height * 4
 
 	const mapping = slots.flatMap((slot) => {
 		const slotCenter = slot.x + slot.width / 2
+		const nearNotice = notices.some((notice) => above(notice, slot))
 		const name = names
 			.filter(
 				(line) =>
+					!(nearNotice && line.text.trim().length > longestName) &&
 					line.y < slot.y &&
 					slot.y - line.y < slot.height * 4 &&
 					Math.abs(line.x + line.width / 2 - slotCenter) < Math.max(line.width, slot.width),

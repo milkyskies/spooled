@@ -22,8 +22,8 @@ import { forkNoted, recordDriverFailure } from "./failure-log"
 import { runOnDriver } from "./run-on-driver"
 import { commandWindow, notThrough } from "./send-printer-command"
 
-// Studio downloads the file, opens it and slices nothing, which takes longer than a button press.
-export const prepareWindow = "3 minutes"
+// Studio downloads the file, opens it, and may slice the plate, which takes longer than a button press. The driver's own limit for a print-prepare is 8 minutes, so this is longer.
+export const prepareWindow = "9 minutes"
 
 // A start that no report shows running in this time after Send is given up, so the owner can try again.
 export const startWindow = "60 seconds"

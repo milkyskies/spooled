@@ -1,0 +1,86 @@
+[
+	{
+		"text": "Au to",
+		"x": 175,
+		"y": 29,
+		"width": 40,
+		"height": 22
+	},
+	{
+		"text": "Custom",
+		"x": 321,
+		"y": 30,
+		"width": 58,
+		"height": 19
+	},
+	{
+		"text": "We will slice according to this grouping method:",
+		"x": 13,
+		"y": 80,
+		"width": 332,
+		"height": 21
+	},
+	{
+		"text": "Main Extruder(1)",
+		"x": 4,
+		"y": 113,
+		"width": 113,
+		"height": 16
+	},
+	{
+		"text": "Auxiliary Extruder(1)",
+		"x": 310,
+		"y": 112,
+		"width": 139,
+		"height": 18
+	},
+	{
+		"text": "1",
+		"x": 18,
+		"y": 159,
+		"width": 11,
+		"height": 15
+	},
+	{
+		"text": "2",
+		"x": 322,
+		"y": 157,
+		"width": 15,
+		"height": 19
+	},
+	{
+		"text": "PETG",
+		"x": 8,
+		"y": 182,
+		"width": 30,
+		"height": 15
+	},
+	{
+		"text": "PLA",
+		"x": 317,
+		"y": 182,
+		"width": 25,
+		"height": 16
+	},
+	{
+		"text": "Tips: You can drag the filaments to reassign them to different nozzles.",
+		"x": 16,
+		"y": 242,
+		"width": 424,
+		"height": 16
+	},
+	{
+		"text": "OK",
+		"x": 460,
+		"y": 289,
+		"width": 24,
+		"height": 18
+	},
+	{
+		"text": "Cancel",
+		"x": 516,
+		"y": 289,
+		"width": 44,
+		"height": 18
+	}
+]

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { ConfigProvider, Duration, Effect, Layer } from "effect"
 import { AppControls } from "../domain/services/app-controls"
-import { DriverError } from "../domain/services/cua-driver"
+import { CuaDriver, DriverError } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
 import { DesktopHelper, type HelperRequest } from "./desktop-helper"
-import { LinuxAppControlsLive } from "./linux-desktop"
+import { LinuxAppControlsLive, LinuxCuaDriverLive } from "./linux-desktop"
 
 const mainId = 4194341
 const managerId = 4194999
@@ -77,6 +77,8 @@ const controlsWith = (helper: DesktopHelper["Service"]) =>
 				commandTimeout: Duration.seconds(2),
 				loadWait: Duration.millis(30),
 				sendWait: Duration.millis(30),
+				sliceWait: Duration.millis(200),
+				sliceIdle: Duration.millis(50),
 				printTimeout: Duration.seconds(2),
 				lockWait: Duration.millis(100),
 				healthTimeout: Duration.seconds(1),
@@ -160,4 +162,31 @@ describe("Studio's controls on Linux", () => {
 			])
 		}).pipe(Effect.provide(controlsWith(helper)))
 	})
+})
+
+describe("Studio's keyboard on Linux", () => {
+	it.live(
+		"sends a key to the window it names, and to the focused window when it names none",
+		() => {
+			const { requests, helper } = fakeHelper({ managerCloses: false })
+
+			return Effect.gen(function* () {
+				const driver = yield* CuaDriver
+
+				yield* driver.pressKey(1, "escape", managerId)
+				yield* driver.hotkey(1, ["ctrl", "a"], chooserId)
+				yield* driver.pressKey(1, "return")
+
+				expect(requests.filter((request) => request.op === "key")).toEqual([
+					{ op: "key", keys: ["escape"], window_id: managerId },
+					{ op: "key", keys: ["ctrl", "a"], window_id: chooserId },
+					{ op: "key", keys: ["return"] },
+				])
+			}).pipe(
+				Effect.provide(
+					LinuxCuaDriverLive.pipe(Layer.provide(Layer.succeed(DesktopHelper, helper))),
+				),
+			)
+		},
+	)
 })

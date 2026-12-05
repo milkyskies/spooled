@@ -30,6 +30,10 @@ import {
 import { pngSize } from "../infrastructure/png-size"
 import { preprintCheckShot, sendReadyShot } from "./print-dialogs"
 
+function textLineOf(text: string, x: number, y: number, width: number, height: number): TextLine {
+	return { text, x, y, width, height }
+}
+
 const fixture = (name: string) => readFileSync(new URL(`../../fixtures/${name}`, import.meta.url))
 
 const ocrFixture = (name: string) =>
@@ -137,6 +141,24 @@ export const deviceA2BlackShot: Shot = {
 // The same page at the session's default 1198x773, which cuts off Ext, Unload and Load.
 export const deviceIdleNarrowLines = ocrFixture("linux/device-idle.ocr.json")
 
+// The Linux Prepare tab of Holder v2 on 2026-12-04, opened unsliced: Slice plate green, Print plate grey. RapidOCR read it at scale 1.
+export const prepareUnslicedShot = shotFixture("linux/prepare-unsliced")
+
+// Studio's Filament grouping dialog on Linux, which Slice plate opens on a two-nozzle printer, with the project's Custom grouping.
+export const filamentGroupingShot = shotFixture("linux/filament-grouping")
+
+// The same dialog as OCR might read it without its OK, or without either button. Each copy gets bytes of its own, because the fake reader finds a shot's lines by its PNG.
+export const groupingNoOkShot: Shot = {
+	...filamentGroupingShot,
+	png: new Uint8Array(filamentGroupingShot.png),
+	lines: filamentGroupingShot.lines.filter((line) => line.text !== "OK"),
+}
+export const groupingNoButtonsShot: Shot = {
+	...filamentGroupingShot,
+	png: new Uint8Array(filamentGroupingShot.png),
+	lines: filamentGroupingShot.lines.filter((line) => line.text !== "OK" && line.text !== "Cancel"),
+}
+
 export const managerPrinterShot = shotFixture("presets/manager-printer-tab")
 export const managerFilamentShot = shotFixture("presets/manager-filament-tab")
 export const managerFilamentTree = fixture("presets/manager-filament-tab.tree.md").toString("utf8")
@@ -145,6 +167,8 @@ export const overwriteShot = shotFixture("presets/overwrite-config")
 export const importResultShot = shotFixture("presets/import-result")
 
 export const speedWindowId = 32100
+export const loadingWindowId = 32400
+export const toastWindowId = 32500
 export const speedPopupSize = { width: 720, height: 160 }
 // The element indexes of the recorded Device page: the speed button and the four temperature fields.
 export const deviceIndex = {
@@ -248,6 +272,124 @@ export const heldPresetsOf = (rows: ReadonlyArray<Checkbox>): Array<FilamentPres
 		.filter(isPresetRow)
 		.map((row, index) => ({ name: row.label, settings: { filament_id: `P0000${index}` } }))
 
+// What the Linux Prepare or Preview tab shows after a load: whether Print plate is green, what the slice button reads and whether it is green, and Studio's progress while it slices.
+export type PlaterState =
+	| "sliced"
+	| "sliced-slice-all"
+	| "idle"
+	| "idle-slice-all"
+	| "slicing"
+	| "unknown"
+
+// One state of the plate, held for a number of main window screenshots, or for forMs from its first screenshot, or for good when both are left out.
+export type PlaterStep = {
+	readonly shows: PlaterState
+	readonly reads?: number
+	readonly forMs?: number
+}
+
+const platerWidth = 1918
+const platerHeight = 130
+const studioGreen = [0, 174, 66] as const
+const buttonGrey = [107, 107, 107] as const
+
+// The slice and print buttons where RapidOCR read them on prepare-unsliced.png.
+export const platerSliceLine: TextLine = textLineOf("Slice plate", 1676, 38, 77, 21)
+export const platerPrintLine: TextLine = textLineOf("Printplate", 1817, 37, 78, 23)
+
+const platerShots = new Map<PlaterState, Shot>()
+
+// A strip of the main window's top: the tab bar with the two buttons, a line of the sidebar and two lines drawn on the 3D canvas.
+export const platerShot = (state: PlaterState): Shot => {
+	const known = platerShots.get(state)
+
+	if (known !== undefined) return known
+
+	const printGreen = state === "sliced" || state === "sliced-slice-all"
+	const sliceLabel = state.endsWith("slice-all") ? "Slice all" : "Slice plate"
+	const buttons =
+		state === "unknown"
+			? []
+			: [
+					{
+						line: { ...platerSliceLine, text: sliceLabel },
+						colour: state === "slicing" ? buttonGrey : studioGreen,
+					},
+					{ line: platerPrintLine, colour: printGreen ? studioGreen : buttonGrey },
+				]
+	const image = new PNG({ width: platerWidth, height: platerHeight })
+
+	for (let offset = 0; offset < image.data.length; offset += 4) {
+		image.data[offset] = 40
+		image.data[offset + 1] = 40
+		image.data[offset + 2] = 44
+		image.data[offset + 3] = 255
+	}
+
+	for (const { line, colour } of buttons)
+		for (let y = line.y; y < line.y + line.height; y++)
+			for (let x = line.x; x < line.x + line.width; x++) {
+				const offset = (y * platerWidth + x) * 4
+
+				image.data[offset] = colour[0]
+				image.data[offset + 1] = colour[1]
+				image.data[offset + 2] = colour[2]
+			}
+
+	const shot: Shot = {
+		png: new Uint8Array(PNG.sync.write(image)),
+		width: platerWidth,
+		height: platerHeight,
+		lines: [
+			textLineOf("Prepare", 115, 38, 60, 21),
+			textLineOf("Device", 443, 38, 53, 21),
+			...buttons.map(({ line }) => line),
+			textLineOf("Printer", 36, 80, 54, 20),
+			textLineOf("Left nozzle only", 695, 70, 72, 20),
+			textLineOf("Process", 28, 100, 65, 21),
+			textLineOf("Object overlaps the plate edge", 900, 95, 200, 20),
+			...(state === "slicing" ? [textLineOf("Slicing... 45%", 1500, 100, 120, 20)] : []),
+		],
+	}
+
+	platerShots.set(state, shot)
+
+	return shot
+}
+
+// A message Studio raises in the middle of a slice, with OK and Cancel.
+export const slicingQuestionShot: Shot = {
+	png: new Uint8Array(PNG.sync.write(new PNG({ width: 400, height: 150 }))),
+	width: 400,
+	height: 150,
+	lines: [
+		textLineOf("Some objects are too close to each other.", 20, 30, 300, 20),
+		textLineOf("OK", 200, 110, 30, 20),
+		textLineOf("Cancel", 280, 110, 60, 20),
+	],
+}
+
+const loadingShot: Shot = {
+	png: new Uint8Array(PNG.sync.write(new PNG({ width: 300, height: 100 }))),
+	width: 300,
+	height: 100,
+	lines: [
+		textLineOf("Loading file: print.gcode.3mf", 20, 20, 220, 20),
+		textLineOf("Cancel", 200, 70, 60, 20),
+	],
+}
+
+const toastShot: Shot = {
+	png: new Uint8Array(PNG.sync.write(new PNG({ width: 360, height: 90 }))),
+	width: 360,
+	height: 90,
+	lines: [
+		textLineOf("Successfully synchronized Printer information", 20, 10, 320, 20),
+		textLineOf("Continue to sync filaments", 20, 50, 200, 20),
+		textLineOf("Cancel", 260, 50, 60, 20),
+	],
+}
+
 export type FakeStudio = {
 	running: boolean
 	// The Linux backend: 2x reads, the path chooser, slots read from the screen, and its StudioMissing fix.
@@ -277,6 +419,8 @@ export type FakeStudio = {
 	presses: Array<number>
 	clicks: Array<{ windowId: number; x: number; y: number }>
 	keys: Array<string>
+	// The window each key press named, at the same index as keys.
+	keyWindows: Array<number | undefined>
 	studioInstalled: boolean
 	slicedPlates: ReadonlyArray<number>
 	opened: Array<string>
@@ -286,6 +430,21 @@ export type FakeStudio = {
 	printButtonDrawn: boolean
 	// A dialog Studio raises while it loads the file, if any.
 	loadDialog: Option.Option<{ readonly title: string; readonly shot: Shot }>
+	// How many window lists show Studio's "Loading..." window before the file is in.
+	loadingPolls: number
+	loadingShown: number
+	// How many window lists after the load show the untitled printer sync toast.
+	toastPolls: number
+	toastShown: number
+	clicksWhileToast: Array<{ windowId: number; x: number; y: number }>
+	// On Linux, the plate's states after a load, one main window screenshot at a time. Empty leaves the main window as the other fields draw it.
+	plater: ReadonlyArray<PlaterStep>
+	// The plate's states once Slice plate is clicked.
+	sliceScript: ReadonlyArray<PlaterStep>
+	// The window a Slice plate click opens, such as Filament grouping.
+	sliceOpens: Option.Option<{ readonly title: string; readonly shot: Shot }>
+	// Each main window screenshot of the plate, with the time it was taken.
+	platerReads: Array<{ at: number; shows: PlaterState }>
 	// The Send print job dialog that Print plate opens, and what pressing its Send button does.
 	sendShot: Shot
 	sendDialog: Option.Option<Shot>
@@ -399,12 +558,22 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	presses: [],
 	clicks: [],
 	keys: [],
+	keyWindows: [],
 	studioInstalled: true,
 	slicedPlates: [1],
 	opened: [],
 	loadedTree: prepareTabTree,
 	printButtonDrawn: false,
 	loadDialog: Option.none(),
+	loadingPolls: 0,
+	loadingShown: 0,
+	toastPolls: 0,
+	toastShown: 0,
+	clicksWhileToast: [],
+	plater: [],
+	sliceScript: [],
+	sliceOpens: Option.none(),
+	platerReads: [],
 	sendShot: sendReadyShot,
 	sendDialog: Option.none(),
 	onSend: "closes",
@@ -476,6 +645,22 @@ const dialogWindow = (title: string): StudioWindow => ({
 })
 
 const showsPrintButton = (tree: string) => tree.includes('"Print plate"')
+
+const loadingWindow: StudioWindow = {
+	window_id: loadingWindowId,
+	title: "Loading...",
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 300, height: 100 },
+}
+
+const toastWindow: StudioWindow = {
+	window_id: toastWindowId,
+	title: "",
+	layer: 0,
+	is_on_screen: true,
+	bounds: { width: 360, height: 90 },
+}
 
 // Stands in for cua-driver and Vision with saved trees and screenshots, and records every press and click.
 const managerWindow: StudioWindow = {
@@ -637,10 +822,87 @@ const withDrawnPrintButton = (shot: Shot): Shot => {
 }
 
 export const fakeStudioLayer = (studio: FakeStudio) => {
+	let platerSteps: Array<PlaterStep & { startedAt?: number }> = studio.plater.map((step) => ({
+		...step,
+	}))
+	let platerState: PlaterState = platerSteps[0]?.shows ?? "sliced"
+	let loadingLeft = 0
+	let toastLeft = 0
+	let toastOnScreen = false
+
+	const platerActive = () => studio.plater.length > 0 && showsPrintButton(studio.tree)
+
+	// One main window screenshot of the plate: it shows the current step, which then counts down.
+	const readPlater = () => {
+		const step = platerSteps[0]
+
+		if (step === undefined) return
+
+		const now = Date.now()
+
+		platerState = step.shows
+		studio.platerReads.push({ at: now, shows: step.shows })
+
+		if (step.forMs !== undefined) {
+			const startedAt = step.startedAt ?? now
+
+			platerSteps[0] = { ...step, startedAt }
+
+			if (now - startedAt >= step.forMs && platerSteps.length > 1)
+				platerSteps = platerSteps.slice(1)
+
+			return
+		}
+
+		if (step.reads === undefined) return
+
+		platerSteps[0] = { ...step, reads: step.reads - 1 }
+
+		if (step.reads - 1 <= 0 && platerSteps.length > 1) platerSteps = platerSteps.slice(1)
+	}
+
+	const finishLoad = () => {
+		studio.tree = studio.loadedTree
+		toastLeft = studio.toastPolls
+
+		if (Option.isSome(studio.loadDialog)) {
+			studio.dialog = Option.some(studio.loadDialog.value.shot)
+			studio.dialogTitle = studio.loadDialog.value.title
+		}
+	}
+
+	// Adds the Loading window while the file loads and the sync toast after it, one window list at a time.
+	const withLoadAndToast = (windows: Array<StudioWindow>): Array<StudioWindow> => {
+		const showLoading = loadingLeft > 0
+		const showToast = !showLoading && toastLeft > 0
+
+		toastOnScreen = showToast
+
+		if (showToast) {
+			toastLeft--
+			studio.toastShown++
+		}
+
+		if (showLoading) {
+			loadingLeft--
+			studio.loadingShown++
+
+			if (loadingLeft === 0) finishLoad()
+		}
+
+		return [
+			...windows,
+			...(showLoading ? [loadingWindow] : []),
+			...(showToast ? [toastWindow] : []),
+		]
+	}
+
 	const mainShot = () =>
-		studio.printButtonDrawn && showsPrintButton(studio.tree)
-			? withDrawnPrintButton(studio.mainShot)
-			: studio.mainShot
+		platerActive()
+			? platerShot(platerState)
+			: studio.printButtonDrawn && showsPrintButton(studio.tree)
+				? withDrawnPrintButton(studio.mainShot)
+				: studio.mainShot
 	const managerShot = () =>
 		Option.match(studio.manager, {
 			onNone: () => emptyShot,
@@ -659,10 +921,16 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 		if (windowId === speedWindowId) return speedShot()
 
+		if (windowId === loadingWindowId) return loadingShot
+
+		if (windowId === toastWindowId) return toastShot
+
 		return mainShot()
 	}
 	const shots = () => [
 		mainShot(),
+		loadingShot,
+		toastShot,
 		managerShot(),
 		...drawn,
 		...Option.toArray(studio.dialog),
@@ -1121,6 +1389,30 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		row.ticked = !row.ticked
 	}
 
+	const clickPlater = (x: number, y: number) => {
+		const slice = clickPoint(platerSliceLine)
+		const print = clickPoint(platerPrintLine)
+
+		if (x === slice.x && y === slice.y && platerState !== "unknown") {
+			if (studio.sliceScript.length > 0)
+				platerSteps = studio.sliceScript.map((step) => ({ ...step }))
+
+			if (Option.isSome(studio.sliceOpens))
+				showDialog(studio.sliceOpens.value.title, studio.sliceOpens.value.shot)
+
+			return true
+		}
+
+		if (x === print.x && y === print.y) {
+			if (platerState === "sliced" || platerState === "sliced-slice-all")
+				studio.sendDialog = Option.some(studio.sendShot)
+
+			return true
+		}
+
+		return false
+	}
+
 	const driver = CuaDriver.of({
 		checkAccess: Effect.suspend(() =>
 			Option.match(studio.accessDenied, {
@@ -1133,31 +1425,33 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				? Effect.never
 				: Effect.sync(() => (studio.running ? Option.some(studioPid) : Option.none())),
 		listWindows: () =>
-			Effect.sync(() => [
-				...savedWindows.map((window) =>
-					window.window_id === sendWindowId
-						? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
-						: window.window_id === mainWindowId
-							? Option.match(studio.mainBounds, {
-									onNone: () => window,
-									onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
-								})
-							: window,
-				),
-				...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
-				...Option.toArray(Option.as(studio.manager, managerWindow)),
-				...Option.toArray(Option.as(studio.panel, panelWindow)),
-				...Option.toArray(Option.as(studio.setting, settingWindow)),
-				...Option.toArray(Option.as(studio.picker, pickerWindow)),
-				...(studio.speedPopup ? [speedWindow] : []),
-				...Option.toArray(Option.as(studio.skip, skipWindow)),
-				...Option.toArray(
-					Option.as(
-						Option.filter(studio.skip, (skip) => skip.confirming),
-						skipConfirmWindow,
+			Effect.sync(() =>
+				withLoadAndToast([
+					...savedWindows.map((window) =>
+						window.window_id === sendWindowId
+							? { ...window, is_on_screen: Option.isSome(studio.sendDialog) }
+							: window.window_id === mainWindowId
+								? Option.match(studio.mainBounds, {
+										onNone: () => window,
+										onSome: (bounds) => ({ ...window, bounds: { ...window.bounds, ...bounds } }),
+									})
+								: window,
 					),
-				),
-			]),
+					...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
+					...Option.toArray(Option.as(studio.manager, managerWindow)),
+					...Option.toArray(Option.as(studio.panel, panelWindow)),
+					...Option.toArray(Option.as(studio.setting, settingWindow)),
+					...Option.toArray(Option.as(studio.picker, pickerWindow)),
+					...(studio.speedPopup ? [speedWindow] : []),
+					...Option.toArray(Option.as(studio.skip, skipWindow)),
+					...Option.toArray(
+						Option.as(
+							Option.filter(studio.skip, (skip) => skip.confirming),
+							skipConfirmWindow,
+						),
+					),
+				]),
+			),
 		windowTree: (_pid, windowId) =>
 			failing(
 				Effect.sync(() => {
@@ -1183,7 +1477,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					return temperatureTree()
 				}),
 			),
-		screenshot: (windowId) => Effect.sync(() => shotFor(windowId)),
+		screenshot: (windowId) =>
+			Effect.sync(() => {
+				if (windowId === mainWindowId && platerActive()) readPlater()
+
+				return shotFor(windowId)
+			}),
 		pressElement: (_pid, windowId, index) =>
 			studio.hangs.has("press")
 				? Effect.never
@@ -1229,7 +1528,11 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.clicks.push({ windowId, x, y })
 
+				if (toastOnScreen) studio.clicksWhileToast.push({ windowId, x, y })
+
 				if (clickPopups(windowId, x, y)) return
+
+				if (windowId === mainWindowId && platerActive() && clickPlater(x, y)) return
 
 				if (
 					windowId === mainWindowId &&
@@ -1260,9 +1563,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 
 				if (windowId === sendWindowId) clickSendDialog(x, y)
 			}),
-		pressKey: (_pid, key) =>
+		pressKey: (_pid, key, windowId) =>
 			Effect.sync(() => {
 				studio.keys.push(key)
+				studio.keyWindows.push(windowId)
 
 				if (key === "escape") {
 					studio.sendDialog = Option.none()
@@ -1291,9 +1595,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 						showDialog(infoDialogTitle, studio.enterDialog.value)
 				}
 			}),
-		hotkey: (_pid, keys) =>
+		hotkey: (_pid, keys, windowId) =>
 			Effect.sync(() => {
 				studio.keys.push(keys.join("+"))
+				studio.keyWindows.push(windowId)
 
 				if (keys.join("+") === "cmd+a") studio.selectedAll = true
 			}),
@@ -1320,12 +1625,9 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		openInStudio: (path) =>
 			Effect.sync(() => {
 				studio.opened.push(path)
-				studio.tree = studio.loadedTree
+				loadingLeft = studio.loadingPolls
 
-				if (Option.isSome(studio.loadDialog)) {
-					studio.dialog = Option.some(studio.loadDialog.value.shot)
-					studio.dialogTitle = studio.loadDialog.value.title
-				}
+				if (loadingLeft === 0) finishLoad()
 			}),
 		studioInstalled: Effect.sync(() => studio.studioInstalled),
 	})
@@ -1478,6 +1780,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			commandTimeout: Duration.seconds(2),
 			loadWait: Duration.millis(30),
 			sendWait: Duration.millis(30),
+			sliceWait: Duration.millis(200),
+			sliceIdle: Duration.millis(50),
 			printTimeout: Duration.seconds(2),
 			lockWait: Duration.millis(100),
 			healthTimeout: Duration.seconds(1),

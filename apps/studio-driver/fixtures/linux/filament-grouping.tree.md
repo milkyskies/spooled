@@ -1,0 +1,27 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "Filament grouping"
+    - [1] AXGroup
+      - [2] AXGroup
+        - [3] AXGroup
+          - [4] AXButton actions=[click]
+          - [5] AXStaticText = "Auto"
+        - [6] AXGroup
+          - [7] AXButton actions=[click]
+          - [8] AXStaticText = "Custom"
+        - [9] AXGroup
+          - [10] AXStaticText = "We will slice according to this grouping method:"
+          - [11] AXGroup
+            - [12] AXGroup
+            - [13] AXStaticText = "Main Extruder(1)"
+            - [14] AXGroup
+          - [15] AXGroup
+            - [16] AXGroup
+              - [17] AXStaticText = "Auxiliary Extruder(1)"
+            - [18] AXGroup
+              - [19] AXGroup
+                - [20] AXGroup
+          - [21] AXButton actions=[click]
+          - [22] AXStaticText = "Tips: You can drag the filaments to reassign them to different nozzles."
+        - [23] AXGroup
+          - [24] AXGroup
+          - [25] AXGroup
