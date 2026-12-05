@@ -2,8 +2,6 @@ import { formatYen } from "@/lib/format"
 import type {
 	CostEstimate,
 	DesignCosts,
-	ListingCost,
-	ListingGap,
 	ListingPlatform,
 	ListingStatus,
 	PrintPurpose,
@@ -43,12 +41,6 @@ export const purposeLabels: Record<PrintPurpose, string> = {
 	personal: "For myself",
 	gift: "Gifts",
 	test: "Tests",
-}
-
-const listingGapReasons: Record<ListingGap, string> = {
-	fee_rule: "no fee recorded",
-	packaging: "no packaging recorded",
-	unit_cost: "unit cost unknown",
 }
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
@@ -156,6 +148,3 @@ export const priceWording = (products: ReadonlyArray<ProductCosts>) => {
 
 	return `${yenRange(waiting.map((listing) => listing.priceYen))}, not live`
 }
-
-export const listingGapWording = (listing: ListingCost) =>
-	sentence(listing.gaps.map((gap) => listingGapReasons[gap]).join("; "))
