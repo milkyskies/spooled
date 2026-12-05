@@ -19,6 +19,7 @@ const kindNames: Record<NonNullable<AgentWrite["subjectKind"]>, string> = {
 	filament: "filament",
 	workshopItem: "workshop item",
 	expense: "expense",
+	shoppingItem: "shopping item",
 }
 
 // An id is a long string nobody reads, so only the kind is shown for it.
