@@ -8,6 +8,7 @@ import {
 	type LucideIcon,
 	Package,
 	Printer,
+	ReceiptText,
 	Settings,
 	Shapes,
 	Store,
@@ -46,8 +47,9 @@ const groups: ReadonlyArray<ScreenGroup> = [
 		label: "Shop",
 		screens: [
 			{ to: "/designs", label: "Designs", icon: Shapes },
+			{ to: "/products", label: "Products", icon: Package },
 			{ to: "/listings", label: "Listings", icon: Store },
-			{ to: "/orders", label: "Orders", icon: Package },
+			{ to: "/orders", label: "Orders", icon: ReceiptText },
 			{ to: "/money", label: "Money", icon: JapaneseYen },
 		],
 	},

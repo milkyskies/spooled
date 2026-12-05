@@ -4,7 +4,7 @@ import { Design, type DesignStatus } from "@/models/design"
 
 const design = (name: string, status: DesignStatus, firstOpenTask?: string) =>
 	new Design({
-		id: name,
+		id: "design-id",
 		slug: name.toLowerCase(),
 		name,
 		status,

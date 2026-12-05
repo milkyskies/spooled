@@ -15,11 +15,11 @@ import { DetailPanel } from "@/features/shared/components/detail-panel"
 import { Panel } from "@/features/shared/components/panel"
 import { problemText } from "@/features/shared/problem-text"
 import { Button, buttonVariants } from "@/features/shared/ui/button"
+import { useListBesideDetail } from "@/features/shared/use-media-query"
 import { formatDate, formatYen, todayIso, yenOrUnknown } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import type { Order, OrderItem } from "@/models/order"
 import type { OrderStatus } from "@/models/sold-order"
-import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
 import { getListingsQueryOptions } from "@/services/api/listing/get-listings-query-options"
 import { getOrdersQueryOptions } from "@/services/api/order/get-orders-query-options"
 import { useUpdateOrder } from "@/services/api/order/use-update-order"
@@ -103,11 +103,11 @@ function OrderTitle(props: OrderProps & { as: "h1" | "h2" }) {
 function ItemRow(props: ItemRowProps) {
 	const { item } = props
 	const products = useQuery(getProductsQueryOptions()).data
-	const designs = useQuery(getDesignsQueryOptions()).data
 	const listings = useQuery(getListingsQueryOptions()).data
 	const stock = useQuery(getStockQueryOptions()).data
+	const besideDetail = useListBesideDetail()
 	const product = products?.find((entry) => entry.id === item.productId)
-	const designSlug = designs?.find((design) => design.id === product?.designId)?.slug
+	const productName = product?.title ?? item.productSku
 	const listing = listings?.find((entry) => entry.id === item.listingId)
 	const onShelf = stock?.get(item.productId)
 
@@ -116,11 +116,18 @@ function ItemRow(props: ItemRowProps) {
 			<div className="flex items-baseline justify-between gap-3">
 				<span className="min-w-0 wrap-anywhere">
 					<span className="font-medium tabular-nums">{item.quantity}×</span>{" "}
-					{designSlug === undefined ? (
-						<span className="font-medium">{product?.title ?? item.productSku}</span>
+					{/* The Products page holds a product in its panel from 1024 px, and on a phone on its own page. The status "all" keeps a retired product in the table. */}
+					{besideDetail ? (
+						<Link
+							to="/products"
+							search={{ product: item.productId, status: "all" }}
+							className={linkClass}
+						>
+							{productName}
+						</Link>
 					) : (
-						<Link to="/designs/$slug" params={{ slug: designSlug }} className={linkClass}>
-							{product?.title ?? item.productSku}
+						<Link to="/products/$id" params={{ id: item.productId }} className={linkClass}>
+							{productName}
 						</Link>
 					)}
 				</span>
