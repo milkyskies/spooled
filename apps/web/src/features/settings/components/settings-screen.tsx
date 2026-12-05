@@ -40,10 +40,7 @@ export function SettingsScreen(props: SettingsScreenProps) {
 		<div className="flex flex-col gap-5">
 			<h1 className="type-heading border-b pb-1 lg:sr-only">Settings</h1>
 			<div className="grid items-start gap-6 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-8">
-				<nav
-					aria-label="Settings"
-					className="lg:sticky lg:top-6"
-				>
+				<nav aria-label="Settings" className="lg:sticky lg:top-6">
 					<p className="hidden px-3 pb-2 type-heading lg:block">Settings</p>
 					<ul className="flex flex-wrap gap-2 lg:flex-col lg:flex-nowrap lg:gap-0.5">
 						{settingsSections.map((section) => {
