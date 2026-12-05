@@ -279,14 +279,17 @@ export const PrintJobRepositoryLive = Layer.effect(
 			)
 
 		// A print is linked to the latest slice its plate had been given when the print started.
+		// A job given the file its run saved keeps it.
 		const linkSlicedFile = (job: NewPrintJob) =>
 			Option.match(Option.all({ plate: job.plate, designId: job.designId }), {
 				onNone: () => Effect.void,
 				onSome: ({ plate, designId }) =>
-					db
-						.update(printJobTable)
-						.set({
-							slicedFileId: sql`(
+					Option.isSome(job.slicedFileId)
+						? Effect.void
+						: db
+								.update(printJobTable)
+								.set({
+									slicedFileId: sql`(
 								select ${plateSlicedFileTable.slicedFileId}
 								from ${plateSlicedFileTable}
 								inner join ${plateTable} on ${plateTable.id} = ${plateSlicedFileTable.plateId}
@@ -295,8 +298,8 @@ export const PrintJobRepositoryLive = Layer.effect(
 								order by ${plateSlicedFileTable.storedAt} desc
 								limit 1
 							)`,
-						})
-						.where(eq(printJobTable.id, job.id)),
+								})
+								.where(eq(printJobTable.id, job.id)),
 			})
 
 		const insert = (
@@ -323,6 +326,7 @@ export const PrintJobRepositoryLive = Layer.effect(
 							leftNozzleId: Option.getOrNull(job.leftNozzleId),
 							rightNozzleId: Option.getOrNull(job.rightNozzleId),
 							bedId: Option.getOrNull(job.bedId),
+							slicedFileId: Option.getOrNull(job.slicedFileId),
 						})
 						.onConflictDoNothing({ target: printJobTable.printerJobId })
 						.returning({ id: printJobTable.id })

@@ -32675,9 +32675,64 @@
 										"reason"
 									],
 									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Outside"
+											]
+										},
+										"filaments": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"type": {
+														"type": "string"
+													},
+													"colour": {
+														"type": "string"
+													},
+													"grams": {
+														"type": "number",
+														"minimum": 0,
+														"maximum": 99999999.99
+													}
+												},
+												"required": [
+													"type",
+													"colour",
+													"grams"
+												],
+												"additionalProperties": false
+											},
+											"description": "What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate."
+										},
+										"minutes": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"_tag",
+										"filaments",
+										"minutes"
+									],
+									"additionalProperties": false
 								}
 							],
-							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns."
 						},
 						"description": "While a print runs, the slot each filament of its plate comes from, with the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough is a warning only, and nothing stops the print. Empty when nothing prints or spooled did not read the plate."
 					},
@@ -33302,9 +33357,64 @@
 										"reason"
 									],
 									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Outside"
+											]
+										},
+										"filaments": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"type": {
+														"type": "string"
+													},
+													"colour": {
+														"type": "string"
+													},
+													"grams": {
+														"type": "number",
+														"minimum": 0,
+														"maximum": 99999999.99
+													}
+												},
+												"required": [
+													"type",
+													"colour",
+													"grams"
+												],
+												"additionalProperties": false
+											},
+											"description": "What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate."
+										},
+										"minutes": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"_tag",
+										"filaments",
+										"minutes"
+									],
+									"additionalProperties": false
 								}
 							],
-							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns."
 						},
 						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate."
 					}
@@ -33922,9 +34032,64 @@
 										"reason"
 									],
 									"additionalProperties": false
+								},
+								{
+									"type": "object",
+									"properties": {
+										"_tag": {
+											"type": "string",
+											"enum": [
+												"Outside"
+											]
+										},
+										"filaments": {
+											"type": "array",
+											"items": {
+												"type": "object",
+												"properties": {
+													"type": {
+														"type": "string"
+													},
+													"colour": {
+														"type": "string"
+													},
+													"grams": {
+														"type": "number",
+														"minimum": 0,
+														"maximum": 99999999.99
+													}
+												},
+												"required": [
+													"type",
+													"colour",
+													"grams"
+												],
+												"additionalProperties": false
+											},
+											"description": "What the file the printer was sent uses, empty until spooled has saved the file or when it holds more than one plate."
+										},
+										"minutes": {
+											"anyOf": [
+												{
+													"type": "integer",
+													"minimum": -9007199254740991,
+													"maximum": 9007199254740991
+												},
+												{
+													"type": "null"
+												}
+											]
+										}
+									},
+									"required": [
+										"_tag",
+										"filaments",
+										"minutes"
+									],
+									"additionalProperties": false
 								}
 							],
-							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass."
+							"description": "Enough: the spool in the slot holds what the plate needs. Short: it holds less. NoSpool: a slot the print uses has no spool known to spooled. NoSlot: no slot holds the filament. Unknown: the check could not run, which does not pass. Outside: the print was started outside spooled under a name no plate has, so nothing is checked and nothing warns."
 						},
 						"description": "For each filament of the plate, the slot it comes from and the grams recorded on the spool there against the grams the plate needs, as the slots are now. A line other than Enough does not change readiness or readyToStart, and nothing stops a print started in Studio. StartPrint refuses the run unless every line is Enough, or Short with printAnyway set. Empty for an entry without a plate."
 					},

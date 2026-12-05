@@ -14,8 +14,11 @@ export const PlateAtStart = Schema.Union([
 			}),
 		),
 	}),
-	// The reason is a clause, such as "the plate lists no filament grams".
-	Schema.TaggedStruct("Distrusted", { reason: Schema.String }),
+	// The reason is a clause, such as "the plate lists no filament grams". unknownPlate is set when no plate has the run's name, as for a print started outside spooled.
+	Schema.TaggedStruct("Distrusted", {
+		reason: Schema.String,
+		unknownPlate: Schema.optionalKey(Schema.Literal(true)),
+	}),
 ])
 export type PlateAtStart = typeof PlateAtStart.Type
 

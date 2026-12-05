@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs"
 import { describe, expect, layer } from "@effect/vitest"
 import { sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
@@ -19,11 +20,14 @@ import { listSpools } from "../../application/use-case/list-spools"
 import { listStock } from "../../application/use-case/list-stock"
 import { LoadSpoolInput, loadSpool } from "../../application/use-case/load-spool"
 import { readQueue } from "../../application/use-case/read-queue"
+import { readRunSlotLines } from "../../application/use-case/read-run-slot-lines"
+import { OUTSIDE_NOTE } from "../../application/use-case/record-print-job"
 import {
 	RecordSpoolPurchaseInput,
 	recordSpoolPurchase,
 } from "../../application/use-case/record-spool-purchase"
 import { runDueActions } from "../../application/use-case/run-due-actions"
+import { saveRunFiles } from "../../application/use-case/save-run-files"
 import { SetFittedInput, setFitted } from "../../application/use-case/set-fitted"
 import { settlePrints } from "../../application/use-case/settle-prints"
 import { updateAlertSettings } from "../../application/use-case/update-alert-settings"
@@ -32,15 +36,21 @@ import { PlateId } from "../../domain/models/plate-id"
 import { PrinterEvent, type PrinterStatus } from "../../domain/models/printer-report"
 import { QueueEntryId } from "../../domain/models/queue-entry"
 import type { SlicedFilament } from "../../domain/models/sliced-filament"
+import { SlotLine } from "../../domain/models/slot-line"
+import { Grams } from "../../domain/models/values"
 import { AlertRepository } from "../../domain/repositories/alert-repository"
 import { BedRepository } from "../../domain/repositories/bed-repository"
 import { DbError } from "../../domain/repositories/db-error"
 import { NozzleRepository } from "../../domain/repositories/nozzle-repository"
+import type { PlateRepository } from "../../domain/repositories/plate-repository"
 import { PrintJobRepository } from "../../domain/repositories/print-job-repository"
+import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { SpoolChargeRepository } from "../../domain/repositories/spool-charge-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { AlertChannel } from "../../domain/services/alert-channel"
+import { CloudFiles } from "../../domain/services/cloud-files"
 import { PrintStartsInMemory } from "../../domain/services/print-starts"
 import { PrinterCommandsInMemory } from "../../domain/services/printer-commands"
 import { printerErrorTextsOf } from "../../domain/services/printer-error-texts"
@@ -49,6 +59,7 @@ import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-fi
 import { PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { StudioJobsInMemory } from "../../domain/services/studio-jobs"
 import { TrayReadingsLive } from "../../domain/services/tray-readings"
+import { withKeptFiles } from "../printer/kept-files"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -265,6 +276,12 @@ const resliced = (plateId: string) =>
 
 type Server = {
 	readonly file?: File
+	// The files the server reads, in place of the stub that gives file.
+	readonly files?: Layer.Layer<
+		PrinterFiles,
+		never,
+		PlateRepository | SlicedFileRepository | RunFileRepository
+	>
 	readonly texts?: Readonly<Record<string, string>>
 	// How long after the database's present the server starts.
 	readonly after?: Duration.Input
@@ -275,7 +292,7 @@ type Server = {
 // One life of the server, from its start until the reports run out. Nothing in memory outlives it.
 const server = (
 	events: ReadonlyArray<PrinterEvent>,
-	{ file = noFile, texts = {}, after = 0, apart = 0 }: Server = {},
+	{ file = noFile, texts = {}, after = 0, apart = 0, files }: Server = {},
 ) =>
 	Effect.gen(function* () {
 		const startedAt = (yield* databaseNow) + Duration.toMillis(Duration.fromInputUnsafe(after))
@@ -290,7 +307,9 @@ const server = (
 			Effect.provide(
 				Layer.mergeAll(
 					Layer.succeed(PrinterFeed, { events: feed }),
-					printerFiles(file, texts),
+					files === undefined
+						? printerFiles(file, texts)
+						: Layer.merge(files, printerErrorTextsOf(texts)),
 					PrinterMonitorLive,
 					PrinterCommandsInMemory,
 					StudioJobsInMemory,
@@ -1265,6 +1284,141 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						grams: [950],
 						queue: [],
 					})
+				}),
+			)
+		})
+	},
+)
+
+const outsidePrint = new Uint8Array(
+	readFileSync(new URL("../printer/fixtures/outside-print.gcode.3mf", import.meta.url)),
+)
+
+const outsideName = "Elegoo spool adapter"
+
+// Bambu Handy sends the printer a signed cloud link, and the printer echoes the request.
+const outsideStarted = [
+	connected,
+	report({ gcodeState: "IDLE" }),
+	PrinterEvent.PrintRequested({
+		fileUrl: "https://cloud.example/spool-adapter.gcode.3mf?signature=SECRET",
+	}),
+	report({ gcodeState: "PREPARE" }),
+	full({ subtaskName: outsideName }),
+]
+
+const outsideFinished = [connected, full({ subtaskName: outsideName, progress: 60 }), finished]
+
+const savingFrom = (bytes: Uint8Array) =>
+	saveRunFiles.pipe(
+		Effect.provide(Layer.succeed(CloudFiles, { fetch: () => Effect.succeed(bytes) })),
+	)
+
+// The printer cannot give its copy, so only the saved file or a plate's kept copy can.
+const keptFiles = withKeptFiles.pipe(
+	Layer.provide(
+		Layer.succeed(PrinterFiles, {
+			slicedFilaments: () => noFile,
+			slicedLayers: () => noFile,
+		}),
+	),
+)
+
+describe.skipIf(Option.isNone(testDatabaseUrl))(
+	"a print started outside spooled, against Postgres",
+	() => {
+		layer(TestLive, { excludeTestServices: true, concurrent: false })((it) => {
+			it.effect("shows the saved file on the card, then charges its grams and flags the job", () =>
+				Effect.gen(function* () {
+					const { spool } = yield* workshop
+					const alerts = yield* AlertRepository
+					const running = yield* RunningPrintRepository
+					const runFiles = yield* RunFileRepository
+					const sliced = yield* SlicedFileRepository
+					const jobs = yield* PrintJobRepository
+
+					yield* updateAlertSettings({ filamentShort: true })
+					yield* server(outsideStarted)
+					yield* savingFrom(outsidePrint)
+
+					const [print] = yield* running.findAll()
+
+					if (print === undefined) return yield* Effect.die("no running print was stored")
+
+					expect(print.run.plate).toStrictEqual(
+						Option.some({
+							_tag: "Distrusted",
+							reason: `no plate is recorded under the name "${outsideName}"`,
+							unknownPlate: true,
+						}),
+					)
+					expect(yield* readRunSlotLines(print.run)).toEqual([
+						SlotLine.cases.Outside.make({
+							filaments: [{ type: "PETG", colour: "#000000FF", grams: Grams.make(4.63) }],
+							minutes: Option.some(19),
+						}),
+					])
+					expect(
+						(yield* alerts.findLatest(10)).filter(
+							({ subject }) => subject._tag === "FilamentShort",
+						),
+					).toEqual([])
+
+					yield* server(outsideFinished, { files: keptFiles })
+
+					const [job] = yield* jobs.findAll({})
+					const saved = yield* runFiles.find(print.run.firstSeenAt)
+
+					if (job === undefined) return yield* Effect.die("no print job was recorded")
+
+					expect(job.filaments.map(({ spoolId, grams }) => ({ spoolId, grams }))).toEqual([
+						{ spoolId: spool.id, grams: 4.63 },
+					])
+					expect(job.needsReview).toBe(true)
+					expect(note(job).endsWith(OUTSIDE_NOTE)).toBe(true)
+					expect(Option.map(yield* sliced.findForJob(job.id), ({ id }) => id)).toStrictEqual(
+						Option.flatMap(saved, ({ slicedFileId }) => slicedFileId),
+					)
+
+					yield* updateAlertSettings({ filamentShort: false })
+				}),
+			)
+
+			it.effect("flags an outside job that has no saved file too", () =>
+				Effect.gen(function* () {
+					yield* workshop
+
+					yield* server(outsideStarted)
+					yield* server(outsideFinished, { files: keptFiles })
+
+					const [job] = yield* (yield* PrintJobRepository).findAll({})
+
+					expect(job?.needsReview).toBe(true)
+					expect(note(job).endsWith(OUTSIDE_NOTE)).toBe(true)
+				}),
+			)
+
+			it.effect("reads a run and an end stored before runs named their file and plate", () =>
+				Effect.gen(function* () {
+					yield* workshop
+					const db = yield* makeWithDefaults()
+					const running = yield* RunningPrintRepository
+
+					yield* server(outsideStarted)
+					yield* server(outsideFinished, { file: Effect.die("the disk is full") })
+					yield* db.execute(
+						sql`update running_print set run = run #- '{plate,unknownPlate}', ended = ended #- '{end,print,file,runFirstSeenAt}' #- '{end,print,plate,unknownPlate}'`,
+					)
+
+					const [print] = yield* running.findAll()
+					const end = Option.map(print?.ended ?? Option.none(), ({ end }) => end)
+
+					expect(
+						Option.map(print?.run.plate ?? Option.none(), (plate) => "unknownPlate" in plate),
+					).toStrictEqual(Option.some(false))
+					expect(end).toMatchObject(
+						Option.some({ _tag: "Seen", print: { file: { runFirstSeenAt: Option.none() } } }),
+					)
 				}),
 			)
 		})

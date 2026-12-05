@@ -1,5 +1,6 @@
 import { Cause, DateTime, Duration, Effect, Option } from "effect"
 import { type EndedRun, PrintEnd, type RunningPrint } from "../../domain/models/running-print"
+import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { mergeSlots } from "../../domain/services/merge-slots"
@@ -46,25 +47,42 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 		)
 	})
 
+// The file the run saved while it printed, if it saved one.
+const runOf = (print: RunningPrint) =>
+	Effect.gen(function* () {
+		const runFiles = yield* RunFileRepository
+		const saved = yield* runFiles.find(print.run.firstSeenAt)
+
+		return {
+			startLink: print.run.startLink,
+			slicedFileId: Option.flatMap(saved, ({ slicedFileId }) => slicedFileId),
+		}
+	})
+
 const reportOf = (print: RunningPrint, ended: EndedRun) =>
-	PrintEnd.match(ended.end, {
-		Seen: ({ print: finished }) =>
-			reportOfFinishedPrint(
-				finished,
-				print.setup,
-				mergeSlots(print.startSlots, ended.slots),
-				print.run.startLink,
-			),
-		NotSeen: () => Effect.succeed(reportOfUnseenEnd(print.run, print.setup)),
+	Effect.gen(function* () {
+		const run = yield* runOf(print)
+
+		return yield* PrintEnd.match(ended.end, {
+			Seen: ({ print: finished }) =>
+				reportOfFinishedPrint(
+					finished,
+					print.setup,
+					mergeSlots(print.startSlots, ended.slots),
+					run,
+				),
+			NotSeen: () => Effect.succeed(reportOfUnseenEnd(print.run, print.setup, run.slicedFileId)),
+		})
 	})
 
 // What can still be stored of a print once its retries have run out.
 const lastReportOf = (print: RunningPrint, ended: EndedRun, reason: string) =>
-	PrintEnd.match(ended.end, {
-		Seen: ({ print: finished }) =>
-			reportOfUnsettledPrint(finished, print.setup, reason, print.run.startLink),
-		NotSeen: () => reportOfUnseenEnd(print.run, print.setup),
-	})
+	Effect.map(runOf(print), (run) =>
+		PrintEnd.match(ended.end, {
+			Seen: ({ print: finished }) => reportOfUnsettledPrint(finished, print.setup, reason, run),
+			NotSeen: () => reportOfUnseenEnd(print.run, print.setup, run.slicedFileId),
+		}),
+	)
 
 const recordFailedAttempt = (print: RunningPrint, ended: EndedRun, cause: Cause.Cause<unknown>) =>
 	Effect.gen(function* () {
@@ -84,7 +102,8 @@ const recordFailedAttempt = (print: RunningPrint, ended: EndedRun, cause: Cause.
 			onSome: (wait) => failure(Option.some(new Date(now.getTime() + Duration.toMillis(wait)))),
 			// A print that cannot be settled is stored for review. If even that fails, it waits for the next start of the server.
 			onNone: () =>
-				store(print, lastReportOf(print, ended, lastError)).pipe(
+				lastReportOf(print, ended, lastError).pipe(
+					Effect.flatMap((report) => store(print, report)),
 					Effect.catchCauseIf(
 						(storeCause) => !Cause.hasInterrupts(storeCause),
 						(storeCause) =>

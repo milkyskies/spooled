@@ -5,6 +5,7 @@ import type { FilamentRepository } from "../../domain/repositories/filament-repo
 import type { OrderRepository } from "../../domain/repositories/order-repository"
 import type { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import type { QueueRepository } from "../../domain/repositories/queue-repository"
+import type { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import type { SpoolRepository } from "../../domain/repositories/spool-repository"
 import { printerBusy } from "../../domain/services/printer-busy"
@@ -40,6 +41,7 @@ export const getPrinterStatus = (): Effect.Effect<
 	| QueueRepository
 	| OrderRepository
 	| RunningPrintRepository
+	| RunFileRepository
 	| PrinterSlotRepository
 	| SpoolRepository
 	| FilamentRepository

@@ -9,6 +9,8 @@ export const PrintFile = Schema.Struct({
 	gcodeFile: Schema.OptionFromNullOr(Schema.String),
 	subtaskName: Schema.OptionFromNullOr(Schema.String),
 	plateIndex: Schema.OptionFromNullOr(Schema.Finite),
+	// Names the run, whose file spooled may have saved while it printed. A print stored before this field existed names none.
+	runFirstSeenAt: Schema.OptionFromOptionalKey(Schema.Date),
 })
 export type PrintFile = typeof PrintFile.Type
 

@@ -530,6 +530,7 @@ describe("recordPrintJob", () => {
 					advancesQueue: true,
 					plateId: fields.plateId,
 					queueEntryId: fields.queueEntryId,
+					slicedFileId: Option.none(),
 				})),
 			)
 

@@ -43,6 +43,7 @@ const printedFile = {
 	gcodeFile: Option.none(),
 	subtaskName: Option.some("body"),
 	plateIndex: Option.none(),
+	runFirstSeenAt: Option.none(),
 }
 
 describe.skipIf(Option.isNone(testDatabaseUrl))("kept sliced files, against Postgres", () => {

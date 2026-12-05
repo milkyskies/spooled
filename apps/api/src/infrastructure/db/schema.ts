@@ -66,6 +66,7 @@ import { ReportedPrintState } from "../../domain/models/print-report"
 import { SlotAssignment } from "../../domain/models/printer-slot"
 import { ProductStatus } from "../../domain/models/product"
 import { QueueStatus } from "../../domain/models/queue-entry"
+import { CloudFileFailure } from "../../domain/models/run-file"
 import { ShoppingItemState } from "../../domain/models/shopping-item"
 import { SpoolStatus } from "../../domain/models/spool"
 import { SpoolChangeKind } from "../../domain/models/spool-change"
@@ -716,6 +717,21 @@ export const runningPrintTable = pgTable("running_print", {
 	lastError: text("last_error"),
 	...timestamps(),
 })
+
+// The file a run started outside spooled printed, saved from the printer's cloud link while the run was on the printer. A run is named by the moment it was first seen, and the row outlives its running print.
+export const runFileTable = pgTable(
+	"run_file",
+	{
+		firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
+		slicedFileId: uuid("sliced_file_id").references(() => slicedFileTable.id),
+		filaments: jsonb("filaments").notNull().default(sql`'[]'`),
+		seconds: integer("seconds"),
+		attempts: integer("attempts").notNull().default(0),
+		failure: text("failure"),
+		...timestamps(),
+	},
+	(table) => [check("run_file_failure_check", isOneOf(table.failure, CloudFileFailure.literals))],
+)
 
 // A fact about a print that already happened. It is written once, and its key lets the same fact be reported twice.
 export const printEventTable = pgTable(

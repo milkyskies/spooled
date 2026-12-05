@@ -34,7 +34,7 @@ import {
 	NoSlicedFilesLive,
 } from "../../application/use-case/in-memory-plate-versions"
 import { makeUpkeepLive, makeUpkeepStore } from "../../application/use-case/in-memory-upkeep"
-import { recordReportedPrint } from "../../application/use-case/record-print-job"
+import { OUTSIDE_NOTE, recordReportedPrint } from "../../application/use-case/record-print-job"
 import { runDueActions } from "../../application/use-case/run-due-actions"
 import { Action } from "../../domain/models/action"
 import { AlertSettings, defaultAlertSettings } from "../../domain/models/alert-settings"
@@ -84,6 +84,7 @@ import { PrintReportRepository } from "../../domain/repositories/print-report-re
 import { PrinterSlotRepository } from "../../domain/repositories/printer-slot-repository"
 import { ProductRepository } from "../../domain/repositories/product-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
+import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import {
 	type NewRunningPrint,
 	RunningPrintRepository,
@@ -103,12 +104,12 @@ import { PrinterConnectionLost, PrinterFeed } from "../../domain/services/printe
 import { PrinterFiles, SliceUnavailable } from "../../domain/services/printer-files"
 import { PrinterMonitor, PrinterMonitorLive } from "../../domain/services/printer-monitor"
 import { productCost } from "../../domain/services/product-cost"
+import { readPrintedPlate } from "../../domain/services/slice-info"
 import { StudioJobsInMemory } from "../../domain/services/studio-jobs"
 import { TrayReadingsLive } from "../../domain/services/tray-readings"
 import recordedFitted from "./fixtures/x2d-fitted.json"
 import recorded from "./fixtures/x2d-running.json"
 import { decodeReport } from "./report"
-import { readPrintedPlate } from "./slice-info"
 
 const whiteId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10")
 const supportId = SpoolId.make("01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b11")
@@ -573,6 +574,11 @@ const makeTestLive = (
 				}),
 			findChanges: () => Effect.die("not used"),
 		}),
+		Layer.succeed(RunFileRepository, {
+			find: () => Effect.succeedNone,
+			saveFetched: unused,
+			saveFailure: unused,
+		}),
 		Layer.succeed(PrintJobRepository, {
 			findForUpdate: unused,
 			update: unused,
@@ -645,8 +651,9 @@ describe("printer listener", () => {
 				finishedAt: Option.some(new Date("1970-01-01T01:03:00Z")),
 				minutes: Option.some(62),
 				printerJobId: Option.some("2906-60"),
-				needsReview: false,
-				reviewNote: Option.none(),
+				// No plate in this store has the name, so the print counts as one started outside spooled.
+				needsReview: true,
+				reviewNote: Option.some(OUTSIDE_NOTE),
 				gramsEstimate: Option.none(),
 			})
 			expect(gramsBySpool(job)).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
@@ -959,6 +966,7 @@ describe("printer listener", () => {
 				gramsEstimate: Option.none(),
 				queueEntryId: Option.none(),
 				plateId: Option.none(),
+				slicedFileId: Option.none(),
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
 				advancesQueue: true,
@@ -1974,7 +1982,7 @@ describe("printer listener, alerts", () => {
 				expect(store.jobs).toHaveLength(1)
 				expect(job).toMatchObject({
 					outcome: "success",
-					needsReview: false,
+					reviewNote: Option.some(OUTSIDE_NOTE),
 					finishedAt: Option.some(new Date(5 * 60_000)),
 					minutes: Option.some(4),
 				})
@@ -2059,7 +2067,7 @@ describe("printer listener, which spool a print is charged to", () => {
 
 			expect(store.jobs).toHaveLength(1)
 			expect(gramsBySpool(store.jobs[0])).toEqual({ [whiteId]: 37.28, [supportId]: 8.39 })
-			expect(store.jobs[0]?.needsReview).toBe(false)
+			expect(store.jobs[0]?.reviewNote).toStrictEqual(Option.some(OUTSIDE_NOTE))
 		}),
 	)
 

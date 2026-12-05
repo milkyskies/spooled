@@ -4,7 +4,10 @@ import { Effect, Layer } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
 import type { PrintJobId } from "../../domain/models/print-job-id"
 import { SlicedFile, type SlicedFileId, SlicedFileInfo } from "../../domain/models/sliced-file"
-import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
+import {
+	type NewSlicedFile,
+	SlicedFileRepository,
+} from "../../domain/repositories/sliced-file-repository"
 import { rowReaders, wrapDbError } from "./query"
 import { plateSlicedFileTable, printJobTable, slicedFileTable } from "./schema"
 
@@ -24,7 +27,7 @@ export const SlicedFileRepositoryLive = Layer.effect(
 	Effect.gen(function* () {
 		const db = yield* makeWithDefaults()
 
-		const store: SlicedFileRepository["Service"]["store"] = (given, file, at) =>
+		const keep = (file: NewSlicedFile) =>
 			Effect.gen(function* () {
 				const inserted = yield* wrapDbError(
 					db
@@ -51,17 +54,27 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					return yield* Effect.die("a sliced file just stored could not be read back")
 				}
 
+				return { file: found, alreadyStored: inserted.length === 0 }
+			})
+
+		const store: SlicedFileRepository["Service"]["store"] = (given, file, at) =>
+			Effect.gen(function* () {
+				const kept = yield* keep(file)
+
 				yield* wrapDbError(
 					db.insert(plateSlicedFileTable).values({
 						plateId: given.plateId,
 						plateVersionId: given.versionId,
-						slicedFileId: found.id,
+						slicedFileId: kept.file.id,
 						storedAt: at,
 					}),
 				)
 
-				return { file: found, alreadyStored: inserted.length === 0 }
+				return kept
 			})
+
+		const storeLoose = (file: NewSlicedFile) =>
+			keep(file).pipe(Effect.map(({ file: kept }) => kept))
 
 		const findForPlate = (plateId: PlateId) =>
 			infos.many(
@@ -115,6 +128,7 @@ export const SlicedFileRepositoryLive = Layer.effect(
 
 		return SlicedFileRepository.of({
 			store,
+			storeLoose,
 			findForPlate,
 			findForPlateAt,
 			find,

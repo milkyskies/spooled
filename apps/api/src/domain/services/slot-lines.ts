@@ -1,10 +1,12 @@
 import { Array as Arr, Match, Option, Result } from "effect"
 import type { Filament } from "../models/filament"
 import type { PlateAtStart } from "../models/plate-at-start"
+import type { RunFile } from "../models/run-file"
 import { SlotLine } from "../models/slot-line"
 import type { SlotLoad } from "../models/slot-load"
 import type { ListedSpool } from "../models/spool"
 import { type FilamentKey, Grams, type PositiveGrams } from "../models/values"
+import type { RunLink } from "./run-link"
 import { isUsedTray, slotOfTray } from "./spool-of-tray"
 
 export type SlotBooks = {
@@ -111,20 +113,40 @@ const lineOfRun = (
 	return [...filaments, ...spoolless]
 }
 
+export type RunOrigin = {
+	readonly startLink: Option.Option<RunLink>
+	// The file the run saved while it printed.
+	readonly file: Option.Option<Pick<RunFile, "filaments" | "seconds">>
+}
+
+// A print started outside spooled under a name no plate has is not a plate to check, so it says what its file uses instead of warning.
+const outsideLine = ({ file }: RunOrigin): SlotLine =>
+	SlotLine.cases.Outside.make({
+		filaments: Option.match(file, { onNone: () => [], onSome: ({ filaments }) => filaments }),
+		minutes: Option.flatMap(file, ({ seconds }) => seconds).pipe(
+			Option.map((seconds) => Math.round(seconds / 60)),
+		),
+	})
+
 export const slotLinesOfRun = (
 	plate: PlateAtStart,
 	trayMapping: Option.Option<ReadonlyArray<number>>,
 	books: SlotBooks,
+	origin: RunOrigin,
 ): ReadonlyArray<SlotLine> =>
 	Match.value(plate).pipe(
 		Match.tag("Trusted", (trusted) => lineOfRun(trusted, trayMapping, books)),
-		Match.tag("Distrusted", ({ reason }) => [SlotLine.cases.Unknown.make({ reason })]),
+		Match.tag("Distrusted", ({ reason, unknownPlate }) =>
+			unknownPlate === true && Option.isNone(origin.startLink)
+				? [outsideLine(origin)]
+				: [SlotLine.cases.Unknown.make({ reason })],
+		),
 		Match.exhaustive,
 	)
 
 const grams = (value: number) => `${Math.round(value * 10) / 10} g`
 
-// The sentence for a line that is not Enough, or nothing for one that is.
+// The warning for a line, or nothing for a line that warns of nothing.
 export const describeSlotLine = (line: SlotLine): Option.Option<string> =>
 	SlotLine.match(line, {
 		Enough: () => Option.none(),
@@ -141,4 +163,5 @@ export const describeSlotLine = (line: SlotLine): Option.Option<string> =>
 		NoSlot: ({ filamentName, neededGrams }) =>
 			Option.some(`${filamentName}: no slot holds it, ${grams(neededGrams)} needed`),
 		Unknown: ({ reason }) => Option.some(reason),
+		Outside: () => Option.none(),
 	})

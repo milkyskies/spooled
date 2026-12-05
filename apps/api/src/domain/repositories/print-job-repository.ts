@@ -11,6 +11,7 @@ import type {
 	PrintPurpose,
 } from "../models/print-job"
 import type { PrintJobId } from "../models/print-job-id"
+import type { SlicedFileId } from "../models/sliced-file"
 import type { SpoolCharge } from "../models/spool-charge"
 import type { DbError } from "./db-error"
 
@@ -35,7 +36,10 @@ export type NewPrintJob = Pick<
 	| "leftNozzleId"
 	| "rightNozzleId"
 	| "bedId"
->
+> & {
+	// The file the run saved while it printed. None links the job to its plate's file at its start.
+	readonly slicedFileId: Option.Option<SlicedFileId>
+}
 
 export type NewPrintJobFilament = Pick<PrintJobFilament, "spoolId" | "grams">
 

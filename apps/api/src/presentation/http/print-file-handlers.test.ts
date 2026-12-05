@@ -31,6 +31,7 @@ const Handlers = HttpApiBuilder.group(PrintFilesApi, "printFiles", (handlers) =>
 const files = Context.make(FileLinks, links).pipe(
 	Context.add(SlicedFileRepository, {
 		store: unused,
+		storeLoose: unused,
 		findForPlate: unused,
 		findForPlateAt: unused,
 		find: (id) =>

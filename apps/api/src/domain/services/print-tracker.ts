@@ -456,6 +456,7 @@ const finish = (
 			plateIndex: Option.fromNullishOr(latest.plateIndex).pipe(
 				Option.orElse(() => plateInFileName(latest.gcodeFile)),
 			),
+			runFirstSeenAt: Option.some(run.firstSeenAt),
 		},
 		plate,
 		faults: Option.some(run.faults),
