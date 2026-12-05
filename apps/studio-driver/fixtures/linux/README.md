@@ -26,3 +26,8 @@ Print-prepare evidence, 2026-12-04, Holder v2 (`print.gcode.3mf` that holds its 
 - `filament-grouping.*`: "Filament grouping", which Studio on Linux always shows before it slices on a two-nozzle printer. Custom is selected, as the project saved it (filament 1 on the main extruder, 2 on the auxiliary). OK and Cancel are drawn.
 
 `prepare-unsliced.ocr.json` and `filament-grouping.ocr.json` were read offline on 2026-12-05 from these PNGs with RapidOCR 3.10.0 (the helper's `uv.lock`, as `read_text` at scale 1), boxes rounded to whole pixels and scores dropped. RapidOCR reads the print button as one word, "Printplate". `prepare-unsliced.png` is the evidence folder `2026-12-04T15-20-44.102Z-print-prepare/main.png`.
+
+Send print job evidence, 2026-12-05. See `docs/send-dialog-black.md`.
+
+- `send-calibration-notice.*`: the Send print job dialog (700 × 660) after moss raised it with `xdotool windowactivate` and a pointer move, Holder v2 on talos, PETG on the main nozzle mapped to A2, with the Flow Dynamics Calibration notice and its "Don't show again". Copied from `~/.local/state/spooled-studio-driver/send-dialog-calibration-notice-2026-12-05.png`. The `.ocr.json` was read offline as `prepare-unsliced.ocr.json` was; RapidOCR reads the slot with its dropdown arrow as `A2~`.
+- `send-dialog-black.png`: synthetic, 700 × 660, every pixel rgb(0, 0, 0), written with pngjs. No black capture of the dialog was saved on 12-05; it stands for the dialog as Xvfb showed it before it was raised.

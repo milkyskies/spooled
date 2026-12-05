@@ -27,6 +27,7 @@ from ax_tree import clean, tree_markdown  # noqa: E402
 from gi.repository import Atspi  # noqa: E402
 from menu_walk import Clock, MenuError, labelled_toggles, walk_menus  # noqa: E402
 from PIL import Image  # noqa: E402
+from window_frame import FrameError, close_box_point, parse_frame_extents  # noqa: E402
 
 OFF_SCREEN = -2147483648
 LOGIN_TITLE = "Login"
@@ -119,7 +120,7 @@ def window_info(window_id):
     title = property_string(props, "_NET_WM_NAME") or property_string(props, "WM_NAME") or ""
     hidden = "_NET_WM_STATE_HIDDEN" in props
     box = geometry(window_id)
-    return {"window_id": window_id, "title": title, "box": box, "on_screen": box["viewable"] and not hidden}
+    return {"window_id": window_id, "title": title, "box": box, "hidden": hidden, "on_screen": box["viewable"] and not hidden}
 
 
 def list_windows():
@@ -136,6 +137,75 @@ def find_window(window_id):
     if window_id not in client_list():
         raise HelperError(f"window {window_id} is gone")
     return window_info(window_id)
+
+
+def find_viewable_window(window_id):
+    """find_window, or a window that _NET_CLIENT_LIST leaves out but xwininfo reports viewable.
+
+    Studio's Send print job dialog was mapped but missing from the client list on 2026-12-05, so the
+    driver finds it by name, and screenshot, reveal and close_box must take its id. Other ops keep find_window.
+    """
+    if window_id in client_list():
+        return window_info(window_id)
+    try:
+        info = window_info(window_id)
+    except HelperError:
+        raise HelperError(f"window {window_id} is gone") from None
+    if not info["box"]["viewable"]:
+        raise HelperError(f"window {window_id} is not mapped")
+    return info
+
+
+def named_windows(title):
+    """Every window titled exactly title, listed or not, mapped or not."""
+    result = subprocess.run(
+        ["xdotool", "search", "--name", "^" + re.escape(title) + "$"],
+        capture_output=True,
+        timeout=10,
+        env=dict(os.environ, LC_ALL="C.UTF-8", LANG="C.UTF-8"),
+    )
+    out = result.stdout.decode().split()
+    if result.returncode != 0:
+        if result.returncode == 1 and not out:
+            return []
+        message = result.stderr.decode("utf-8", "replace").strip() or f"exit code {result.returncode}"
+        raise HelperError(f"xdotool failed: {message}")
+    listed = set(client_list())
+    windows = []
+    for window_id in (int(each) for each in out):
+        try:
+            info = window_info(window_id)
+        except HelperError:
+            continue
+        if info["title"] != title:
+            continue
+        windows.append(
+            {
+                "window_id": window_id,
+                "title": info["title"],
+                "mapped": info["box"]["viewable"],
+                "hidden": info["hidden"],
+                "listed": window_id in listed,
+                "bounds": {"width": info["box"]["width"], "height": info["box"]["height"]},
+            }
+        )
+    return windows
+
+
+def reveal(window):
+    """Wakes a window Studio has mapped but not painted: activates it and rests the pointer in its empty top-left margin. Clicks nothing."""
+    activate(window["window_id"])
+    xdotool("mousemove", "--window", window["window_id"], "--sync", 10, 10)
+
+
+def close_box(window):
+    """Clicks the window manager's close box of the window's title bar. Studio's Send dialog ignores Escape on Linux."""
+    props = run(["xprop", "-id", str(window["window_id"]), "_NET_FRAME_EXTENTS"]).decode()
+    try:
+        x, y = close_box_point(window["box"], parse_frame_extents(props))
+    except FrameError as error:
+        raise HelperError(str(error)) from None
+    xdotool("mousemove", "--sync", x, y, "click", "1")
 
 
 def raise_window(window_id):
@@ -564,7 +634,15 @@ def handle(request, app_name):
         type_text(request["text"])
         return None
     if op == "screenshot":
-        return screenshot(find_window(request["window_id"]))
+        return screenshot(find_viewable_window(request["window_id"]))
+    if op == "named":
+        return named_windows(request["title"])
+    if op == "reveal":
+        reveal(find_viewable_window(request["window_id"]))
+        return None
+    if op == "close_box":
+        close_box(find_viewable_window(request["window_id"]))
+        return None
     if op == "click":
         window = find_window(request["window_id"])
         activate(window["window_id"])

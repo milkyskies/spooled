@@ -1,4 +1,4 @@
-import { Clock, Data, Duration, Effect, Option } from "effect"
+import { Clock, Data, Duration, Effect, Option, Order } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
 import {
@@ -18,15 +18,18 @@ import {
 	isLoadingWindow,
 	pickMainWindow,
 	type StudioWindow,
+	sendDialogTitle,
 } from "../../domain/models/studio-window"
 import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
-import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
+import { AppControls, type NamedWindow } from "../../domain/services/app-controls"
+import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
 	canvasText,
 	dialogText,
 	findPrintLine,
+	isFlat,
 	labelKey,
 	printButtonLabels,
 	SliceStatus,
@@ -98,10 +101,52 @@ export const studioWindows = Effect.gen(function* () {
 	return { pid: pid.value, main: main.value, windows }
 })
 
-// A dialog Studio already shows was put there by someone else, so the driver reads it and leaves it alone.
-export const refuseOpenDialogs = (windows: ReadonlyArray<StudioWindow>, main: StudioWindow) =>
+// The Send print job dialog as the window list shows it on the Mac, or as a lookup by its title finds it on Linux.
+type SendWindow = NamedWindow | StudioWindow
+
+const isNamed = (window: SendWindow): window is NamedWindow => "mapped" in window
+
+const asStudioWindow = (window: SendWindow): StudioWindow =>
+	isNamed(window)
+		? {
+				window_id: window.window_id,
+				title: window.title,
+				layer: 0,
+				is_on_screen: window.mapped && !window.hidden,
+				bounds: window.bounds,
+			}
+		: window
+
+const largestFirst = Order.mapInput(
+	Order.flip(Order.Number),
+	(window: NamedWindow) => window.bounds.width * window.bounds.height,
+)
+
+// On Linux the window list left the dialog out on 2026-12-05, so it is looked up by its title. Studio keeps an unmapped Send window between prints, which is never taken. listed saves the Mac a second window list.
+const findSendWindow = (pid: number, listed?: ReadonlyArray<StudioWindow>) =>
 	Effect.gen(function* () {
-		const sendDialog = findSendDialog(windows)
+		const { sendDialogWindow } = yield* StudioBackend
+
+		if (sendDialogWindow === "listed")
+			return findSendDialog(listed ?? (yield* listWindows(pid))).pipe(
+				Option.map((window): SendWindow => window),
+			)
+
+		const named = yield* AppControls.use((controls) => controls.namedWindows(pid, sendDialogTitle))
+
+		return Option.fromNullishOr(
+			named.filter((window) => window.mapped).toSorted(largestFirst)[0],
+		).pipe(Option.map((window): SendWindow => window))
+	})
+
+// A dialog Studio already shows was put there by someone else, so the driver reads it and leaves it alone.
+export const refuseOpenDialogs = (
+	pid: number,
+	windows: ReadonlyArray<StudioWindow>,
+	main: StudioWindow,
+) =>
+	Effect.gen(function* () {
+		const sendDialog = yield* findSendWindow(pid, windows)
 
 		if (Option.isSome(sendDialog))
 			return yield* dialogOpen(
@@ -425,38 +470,173 @@ const pressPrintPlate = (pid: number, main: StudioWindow, button: PrintButton) =
 		})
 	})
 
-type DialogView = {
-	readonly window: StudioWindow
-	readonly lines: ReadonlyArray<TextLine>
-	readonly screenshot: Screenshot
-}
+// A capture of the dialog that is flat is not read: OCR of a black window reads nothing, which would look like a dialog with no mapping. The Mac never sees one flat.
+type SendView = Data.TaggedEnum<{
+	Flat: { readonly window: SendWindow }
+	Painted: {
+		readonly window: SendWindow
+		readonly lines: ReadonlyArray<TextLine>
+		readonly screenshot: Screenshot
+	}
+}>
+const SendView = Data.taggedEnum<SendView>()
+
+type DialogView = Data.TaggedEnum.Value<SendView, "Painted">
 
 const viewSendDialog = (pid: number) =>
 	Effect.gen(function* () {
-		const dialog = findSendDialog(yield* listWindows(pid))
+		const window = yield* findSendWindow(pid)
 
-		if (Option.isNone(dialog)) return Option.none<DialogView>()
+		if (Option.isNone(window)) return Option.none<SendView>()
 
-		const { screenshot, lines } = yield* readWindow(dialog.value)
+		const { sendDialogWindow } = yield* StudioBackend
+		const screenshot = yield* CuaDriver.use((driver) => driver.screenshot(window.value.window_id))
 
-		return Option.some({ window: dialog.value, lines, screenshot })
+		if (sendDialogWindow === "named" && isFlat(screenshot.png))
+			return Option.some(SendView.Flat({ window: window.value }))
+
+		const lines = yield* TextReader.use((reader) => reader.read(screenshot.png))
+
+		return Option.some(SendView.Painted({ window: window.value, lines, screenshot }))
 	})
 
-const closeSendDialog = (pid: number, dialog: StudioWindow) =>
+const closeSendDialog = (pid: number, dialog: SendWindow) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
+		const { sendDialogWindow } = yield* StudioBackend
 
-		// Escape reaches the dialog's close handler, the same one as its close box. It names the dialog's window, so on Linux it never lands on the main window; on the Mac the modal dialog is already the key window.
-		yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape", dialog.window_id))
+		// On Linux the dialog ignores Escape, so the window manager's close box closes it, and no key goes to Studio.
+		if (sendDialogWindow === "named")
+			yield* AppControls.use((controls) => controls.closeBox(pid, dialog.window_id))
+		// Escape reaches the dialog's close handler, the same one as its close box. On the Mac the modal dialog is already the key window.
+		else yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape", dialog.window_id))
 
 		return yield* waitFor(
-			listWindows(pid).pipe(
-				Effect.map((windows) =>
-					Option.isNone(findSendDialog(windows)) ? Option.some(true) : Option.none(),
-				),
+			findSendWindow(pid).pipe(
+				Effect.map((window) => (Option.isNone(window) ? Option.some(true) : Option.none())),
 			),
 			timing.dialogWait,
 		)
+	})
+
+const revealSendDialog = (pid: number, window: SendWindow) =>
+	AppControls.use((controls) => controls.revealWindow(pid, window.window_id))
+
+// What a blank dialog's failure carries, so the next miss shows how the window looked to X.
+const sendWindowDetail = (window: SendWindow) =>
+	JSON.stringify(
+		isNamed(window)
+			? {
+					window_id: window.window_id,
+					mapped: window.mapped,
+					hidden: window.hidden,
+					listed: window.listed,
+				}
+			: { window_id: window.window_id, mapped: window.is_on_screen, hidden: false, listed: true },
+	)
+
+const blankDialog = (window: SendWindow, flatFor: Duration.Duration) =>
+	notConfirmed(
+		`Studio's Send print job dialog stayed blank for ${seconds(flatFor)} seconds after the driver raised it`,
+		{ sendWindow: sendWindowDetail(window) },
+	)
+
+// Every window the window list holds, as title#id on|off, for a dialog the driver never saw.
+const windowsDetail = (pid: number) =>
+	listWindows(pid).pipe(
+		Effect.map((windows) =>
+			windows
+				.map(
+					(window) => `${window.title}#${window.window_id} ${window.is_on_screen ? "on" : "off"}`,
+				)
+				.join(", "),
+		),
+	)
+
+// Raises a black dialog at most once per settle until it paints, for up to paintWait. It clicks nothing in it and presses no key.
+const wakeSendDialog = (pid: number, window: SendWindow) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const started = yield* Clock.currentTimeMillis
+		let revealedAt: number | undefined
+
+		while (true) {
+			const now = yield* Clock.currentTimeMillis
+
+			if (revealedAt === undefined || now - revealedAt >= Duration.toMillis(timing.settle)) {
+				yield* revealSendDialog(pid, window)
+				revealedAt = now
+			}
+
+			yield* Effect.sleep(timing.pollEvery)
+
+			const view = yield* viewSendDialog(pid)
+
+			if (Option.isNone(view) || view.value.window.window_id !== window.window_id)
+				return Option.none<DialogView>()
+
+			if (SendView.$is("Painted")(view.value)) return Option.some(view.value)
+
+			if ((yield* Clock.currentTimeMillis) - started >= Duration.toMillis(timing.paintWait))
+				return yield* blankDialog(window, timing.paintWait)
+		}
+	})
+
+type SendWait = Data.TaggedEnum<{
+	Ready: { readonly window: SendWindow; readonly mapping: ReadonlyArray<SlotMapping> }
+	Blank: { readonly window: SendWindow; readonly flatFor: Duration.Duration }
+	NotReady: { readonly view: DialogView }
+	Missing: Record<never, never>
+}>
+const SendWait = Data.taggedEnum<SendWait>()
+
+// After Print plate: reads the dialog until it shows a mapping, within loadWait. A flat dialog is raised at once and then at most once per settle, and given paintWait from its first flat capture to paint.
+const waitForSendDialog = (pid: number) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const started = yield* Clock.currentTimeMillis
+		let firstFlat: number | undefined
+		let revealedAt: number | undefined
+
+		while (true) {
+			const view = yield* viewSendDialog(pid)
+			const now = yield* Clock.currentTimeMillis
+
+			if (Option.isSome(view) && SendView.$is("Painted")(view.value)) {
+				const mapping = readyMapping(view.value)
+
+				if (Option.isSome(mapping))
+					return SendWait.Ready({ window: view.value.window, mapping: mapping.value })
+			}
+
+			if (Option.isSome(view) && SendView.$is("Flat")(view.value)) {
+				firstFlat = firstFlat ?? now
+
+				if (now - firstFlat >= Duration.toMillis(timing.paintWait))
+					return SendWait.Blank({ window: view.value.window, flatFor: timing.paintWait })
+
+				if (revealedAt === undefined || now - revealedAt >= Duration.toMillis(timing.settle)) {
+					yield* revealSendDialog(pid, view.value.window)
+					revealedAt = now
+				}
+			}
+
+			if (now - started >= Duration.toMillis(timing.loadWait)) break
+
+			yield* Effect.sleep(timing.pollEvery)
+		}
+
+		// loadWait ran out: one last look decides how the print fails.
+		const last = yield* viewSendDialog(pid)
+		const now = yield* Clock.currentTimeMillis
+
+		if (Option.isNone(last)) return SendWait.Missing()
+
+		return SendView.$match(last.value, {
+			Flat: ({ window }) =>
+				SendWait.Blank({ window, flatFor: Duration.millis(now - (firstFlat ?? now)) }),
+			Painted: (view) => SendWait.NotReady({ view }),
+		})
 	})
 
 const readyMapping = (view: DialogView) =>
@@ -492,7 +672,7 @@ export const preparePrint = (command: PrintPrepare) =>
 		const prepared = yield* PreparedPrints
 		const { pid, main, windows } = yield* studioWindows
 
-		yield* refuseOpenDialogs(windows, main)
+		yield* refuseOpenDialogs(pid, windows, main)
 
 		const download = yield* files.download(command.fileUrl)
 		const firstSliced = download.slicedPlates[0]
@@ -528,35 +708,34 @@ export const preparePrint = (command: PrintPrepare) =>
 
 		yield* pressPrintPlate(pid, main, button)
 
-		const ready = yield* waitFor(
-			viewSendDialog(pid).pipe(
-				Effect.map((view) =>
-					Option.flatMap(view, (seen) =>
-						Option.map(readyMapping(seen), (mapping) => ({ window: seen.window, mapping })),
-					),
-				),
-			),
-			timing.loadWait,
-		)
+		const outcome = yield* waitForSendDialog(pid)
 
-		if (Option.isNone(ready)) {
-			const last = yield* viewSendDialog(pid)
+		if (SendWait.$is("Missing")(outcome))
+			return yield* notConfirmed(
+				"Studio did not open the Send print job dialog after Print plate",
+				{
+					windows: yield* windowsDetail(pid),
+				},
+			)
 
-			if (Option.isNone(last))
-				return yield* notConfirmed(
-					"Studio did not open the Send print job dialog after Print plate",
-				)
+		if (SendWait.$is("Blank")(outcome)) {
+			yield* closeSendDialog(pid, outcome.window)
 
-			yield* closeSendDialog(pid, last.value.window)
-
-			return yield* notReady(last.value, timing.loadWait)
+			return yield* blankDialog(outcome.window, outcome.flatFor)
 		}
 
+		if (SendWait.$is("NotReady")(outcome)) {
+			yield* closeSendDialog(pid, outcome.view.window)
+
+			return yield* notReady(outcome.view, timing.loadWait)
+		}
+
+		const ready = outcome
 		const prepareId = yield* IdGenerator.use((ids) => ids.next)
 
-		yield* prepared.set({ prepareId, dialogWindowId: ready.value.window.window_id })
+		yield* prepared.set({ prepareId, dialogWindowId: ready.window.window_id })
 
-		return { mapping: Option.some(ready.value.mapping), prepareId: Option.some(prepareId) }
+		return { mapping: Option.some(ready.mapping), prepareId: Option.some(prepareId) }
 	})
 
 // The prepared print named by prepareId, with its dialog still on screen. Anything else fails, and a dialog that is gone forgets the print.
@@ -584,6 +763,27 @@ const openPrepared = (prepareId: string) =>
 		}
 
 		return { pid, view: view.value }
+	})
+
+// print-send reads the dialog, so a black one is woken first, as print-prepare wakes it.
+const openPainted = (prepareId: string) =>
+	Effect.gen(function* () {
+		const { pid, view } = yield* openPrepared(prepareId)
+
+		if (SendView.$is("Painted")(view)) return { pid, view }
+
+		const painted = yield* wakeSendDialog(pid, view.window)
+
+		if (Option.isNone(painted)) {
+			yield* PreparedPrints.use((prepared) => prepared.clear)
+
+			return yield* badRequest(
+				"Studio's Send print job dialog is no longer open",
+				"Prepare the print again",
+			)
+		}
+
+		return { pid, view: painted.value }
 	})
 
 type SendStep =
@@ -618,12 +818,12 @@ const sendStep = (pid: number, dialogWindowId: number) =>
 			})
 		}
 
-		const dialog = findSendDialog(windows)
+		const dialog = yield* findSendWindow(pid, windows)
 
 		if (Option.isNone(dialog) || dialog.value.window_id !== dialogWindowId)
 			return Option.some<SendStep>({ kind: "sent" })
 
-		const { lines } = yield* readWindow(dialog.value)
+		const { lines } = yield* readWindow(asStudioWindow(dialog.value))
 
 		return Option.map(
 			sendFailed(lines),
@@ -642,7 +842,7 @@ export const sendPrint = (command: PrintSend) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const prepared = yield* PreparedPrints
-		const { pid, view } = yield* openPrepared(command.prepareId)
+		const { pid, view } = yield* openPainted(command.prepareId)
 
 		if (!showsPrinter(view.lines))
 			return yield* printerRefused(
@@ -673,7 +873,7 @@ export const sendPrint = (command: PrintSend) =>
 				{ dialog: dialogText(view.lines) },
 			)
 
-		yield* clickLine(pid, view.window, button.value)
+		yield* clickLine(pid, asStudioWindow(view.window), button.value)
 
 		const outcome = yield* waitFor(sendStep(pid, view.window.window_id), timing.sendWait)
 

@@ -51,6 +51,12 @@ export type HelperRequest =
 	  }
 	| { readonly op: "frames"; readonly title: string; readonly label: string }
 	| { readonly op: "checkboxes"; readonly title: string }
+	// Every window titled exactly title, whether or not _NET_CLIENT_LIST holds it.
+	| { readonly op: "named"; readonly title: string }
+	// Activates the window and rests the pointer at (10, 10) in it. Clicks nothing.
+	| { readonly op: "reveal"; readonly window_id: number }
+	// Clicks the window manager's close box of the window's title bar.
+	| { readonly op: "close_box"; readonly window_id: number }
 	| { readonly op: "toggle"; readonly title: string; readonly position: number }
 	// Opens path[0], the main window's painted menu title, with the pointer, hovers each submenu and clicks the last item. Without click it answers { found } for every path, looked for in one opening, and closes the menu.
 	| {

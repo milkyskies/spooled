@@ -40,6 +40,17 @@ const fakeHelper = (options: { managerCloses: boolean }) => {
 						return Effect.succeed(null)
 					case "menu":
 						return Effect.succeed(request.click ? {} : { found: true })
+					case "named":
+						return Effect.succeed([
+							{
+								window_id: 31427,
+								title: request.title,
+								mapped: true,
+								hidden: false,
+								listed: false,
+								bounds: { width: 700, height: 660 },
+							},
+						])
 					case "tree":
 						return Effect.succeed(
 							[
@@ -76,6 +87,7 @@ const controlsWith = (helper: DesktopHelper["Service"]) =>
 				pollEvery: Duration.millis(10),
 				commandTimeout: Duration.seconds(2),
 				loadWait: Duration.millis(30),
+				paintWait: Duration.millis(100),
 				sendWait: Duration.millis(30),
 				sliceWait: Duration.millis(200),
 				sliceIdle: Duration.millis(50),
@@ -162,6 +174,32 @@ describe("Studio's controls on Linux", () => {
 			])
 		}).pipe(Effect.provide(controlsWith(helper)))
 	})
+})
+
+describe("the Send print job dialog's helper ops on Linux", () => {
+	it.live(
+		"looks the dialog up by name, raises it and clicks its close box, and sends no key",
+		() => {
+			const { requests, helper } = fakeHelper({ managerCloses: false })
+
+			return Effect.gen(function* () {
+				const controls = yield* AppControls
+				const named = yield* controls.namedWindows(1, "Send print job")
+
+				yield* controls.revealWindow(1, 31427)
+				yield* controls.closeBox(1, 31427)
+
+				expect(named.map((window) => [window.window_id, window.mapped, window.listed])).toEqual([
+					[31427, true, false],
+				])
+				expect(requests).toEqual([
+					{ op: "named", title: "Send print job" },
+					{ op: "reveal", window_id: 31427 },
+					{ op: "close_box", window_id: 31427 },
+				])
+			}).pipe(Effect.provide(controlsWith(helper)))
+		},
+	)
 })
 
 describe("Studio's keyboard on Linux", () => {

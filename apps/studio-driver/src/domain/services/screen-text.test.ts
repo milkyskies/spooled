@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
+import { PNG } from "pngjs"
 import {
 	deviceA2BlackShot,
 	deviceAllEmptyShot,
@@ -9,6 +10,8 @@ import {
 	filamentGroupingShot,
 	lightDialogShot,
 	prepareUnslicedShot,
+	sendBlackShot,
+	sendNoticeShot,
 } from "../../test-support/fake-studio"
 import { paint } from "../../test-support/paint"
 import {
@@ -22,6 +25,7 @@ import {
 	findSlotsOnScreen,
 	findSpeedLine,
 	isEmptySlot,
+	isFlat,
 	isGreyed,
 	isPaintedGreen,
 	mergeReads,
@@ -416,5 +420,26 @@ describe("the Linux Prepare tab of an unsliced plate", () => {
 		expect(
 			Option.map(findLabelLine(filamentGroupingShot.lines, "OK"), (line) => [line.x, line.y]),
 		).toEqual(Option.some([460, 289]))
+	})
+})
+
+const whitePng = () => {
+	const image = new PNG({ width: 700, height: 660 })
+
+	image.data.fill(255)
+
+	return new Uint8Array(PNG.sync.write(image))
+}
+
+describe("a flat capture", () => {
+	it("is a black or blank white window, which Studio has not painted yet", () => {
+		expect(isFlat(sendBlackShot.png)).toBe(true)
+		expect(isFlat(whitePng())).toBe(true)
+	})
+
+	it("is never a painted window", () => {
+		expect(isFlat(sendNoticeShot.png)).toBe(false)
+		expect(isFlat(prepareUnslicedShot.png)).toBe(false)
+		expect(isFlat(filamentGroupingShot.png)).toBe(false)
 	})
 })

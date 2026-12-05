@@ -21,6 +21,19 @@ export type Frame = {
 	readonly height: number
 }
 
+// A window found by its exact title, whether or not the window list shows it. Linux only.
+export type NamedWindow = {
+	readonly window_id: number
+	readonly title: string
+	// xwininfo reports it IsViewable. Studio keeps an unmapped Send print job window between prints.
+	readonly mapped: boolean
+	// The window manager marks it _NET_WM_STATE_HIDDEN.
+	readonly hidden: boolean
+	// It is in _NET_CLIENT_LIST, which the window list reads. On 2026-12-05 the Send dialog was not.
+	readonly listed: boolean
+	readonly bounds: { readonly width: number; readonly height: number }
+}
+
 // The parts of Studio that cua-driver cannot reach: closed menus, the ticks of checkboxes, where buttons sit, and the system file panel. Pressing them must not bring Studio to the front either.
 export class AppControls extends Context.Service<
 	AppControls,
@@ -60,5 +73,14 @@ export class AppControls extends Context.Service<
 		// On the Mac, selects the file by its name in the panel's current folder and presses Open, false when the folder does not list it. On Linux, types the file's absolute path into GTK's chooser and presses Open, false when the chooser shows no Open.
 		readonly chooseFile: (pid: number, fileName: string) => Effect.Effect<boolean, DriverFault>
 		readonly cancelOpenPanel: (pid: number) => Effect.Effect<void, DriverFault>
+		// Every window titled exactly title. Linux only: the Mac fails, so a wrong backend gate shows.
+		readonly namedWindows: (
+			pid: number,
+			title: string,
+		) => Effect.Effect<ReadonlyArray<NamedWindow>, DriverFault>
+		// Activates the window and rests the pointer inside it, which makes Studio paint a dialog it left black. Clicks nothing. Linux only.
+		readonly revealWindow: (pid: number, windowId: number) => Effect.Effect<void, DriverFault>
+		// Clicks the window manager's close box of the window's title bar. Linux only.
+		readonly closeBox: (pid: number, windowId: number) => Effect.Effect<void, DriverFault>
 	}
 >()("AppControls") {}

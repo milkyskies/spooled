@@ -265,6 +265,13 @@ export const SystemEventsLive = Layer.effect(
 				),
 			cancelOpenPanel: (pid) =>
 				run("Cancelling the file panel", cancelPanelScript, [pid]).pipe(Effect.asVoid),
+			// The Mac's window list shows the Send print job dialog and Escape closes it, so these fail loudly if a backend gate is wrong.
+			namedWindows: () => linuxOnly("namedWindows"),
+			revealWindow: () => linuxOnly("revealWindow"),
+			closeBox: () => linuxOnly("closeBox"),
 		})
 	}),
 )
+
+const linuxOnly = (name: string) =>
+	Effect.fail(new DriverError({ reason: `AppControls.${name} is Linux only` }))

@@ -187,7 +187,7 @@ export const importPresets = (command: PresetsImport) =>
 		const { fileChooser } = yield* StudioBackend
 		const { pid, main, windows } = yield* studioWindows
 
-		yield* refuseOpenDialogs(windows, main)
+		yield* refuseOpenDialogs(pid, windows, main)
 
 		const download = yield* files.download(command.fileUrl)
 
@@ -394,7 +394,7 @@ export const deletePresets = (command: PresetsDelete) =>
 		const timing = yield* DriverTiming
 		const { pid, main, windows } = yield* studioWindows
 
-		yield* refuseOpenDialogs(windows, main)
+		yield* refuseOpenDialogs(pid, windows, main)
 
 		const held = new Set((yield* files.userPresets).map((preset) => preset.name))
 		const unknown = command.names.filter((name) => !held.has(name))

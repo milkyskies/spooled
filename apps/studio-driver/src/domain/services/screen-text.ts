@@ -531,3 +531,35 @@ export const canvasText = (lines: ReadonlyArray<TextLine>, width: number, slice:
 	dialogText(
 		lines.filter((line) => line.x >= canvasLeft * width && line.y > slice.y + slice.height),
 	)
+
+// At most this many samples a side, so a large window costs no more than a small one.
+const flatGrid = 64
+const flatTolerance = 12
+const flatShare = 0.99
+
+// A capture of one colour: the black Xvfb shows for a window Studio has not painted, or a blank white one. OCR of it reads nothing, which would look like a dialog with no mapping.
+export const isFlat = (png: Uint8Array) => {
+	const image = PNG.sync.read(Buffer.from(png))
+	const columns = Math.min(flatGrid, image.width)
+	const rows = Math.min(flatGrid, image.height)
+	const at = (index: number, count: number, size: number) =>
+		count <= 1 ? 0 : Math.floor((index * (size - 1)) / (count - 1))
+	const first = [image.data[0] ?? 0, image.data[1] ?? 0, image.data[2] ?? 0]
+	let same = 0
+
+	for (let row = 0; row < rows; row++)
+		for (let column = 0; column < columns; column++) {
+			const offset =
+				(at(row, rows, image.height) * image.width + at(column, columns, image.width)) * 4
+
+			if (
+				first.every(
+					(value, channel) =>
+						Math.abs((image.data[offset + channel] ?? 0) - value) <= flatTolerance,
+				)
+			)
+				same++
+		}
+
+	return same >= flatShare * columns * rows
+}
