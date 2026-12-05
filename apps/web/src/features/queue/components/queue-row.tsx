@@ -22,6 +22,7 @@ import { usePinQueueEntry } from "@/services/api/queue/use-pin-queue-entry"
 import { useUpdateQueueEntryStatus } from "@/services/api/queue/use-update-queue-entry"
 import { queueRunId } from "../queue-days"
 import { lateText, pinText, rowClock } from "../run-plan-wording"
+import { MarkPrintedDialog } from "./mark-printed-dialog"
 import { RunPin } from "./run-pin"
 import { RunReadiness } from "./run-readiness"
 import { StartButton, StartSheet, StartStatus, useRunStart } from "./run-start"
@@ -96,57 +97,91 @@ function ReadinessCell(props: ReadinessCellProps) {
 	)
 }
 
+// spooled follows a run through its plate, so only a run without one needs a button to close it.
+export const closedByHand = (entry: QueueEntry) => entry.plateId === undefined
+
+interface PrintedButtonProps {
+	entry: QueueEntry
+	className?: string
+}
+
+export function PrintedButton(props: PrintedButtonProps) {
+	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
+
+	return (
+		<Button
+			size="sm"
+			className={props.className}
+			disabled={updateStatus.isPending}
+			onClick={() => updateStatus.mutate({ id: props.entry.id, status: "done" })}
+		>
+			Printed
+		</Button>
+	)
+}
+
 interface RowMenuProps {
 	entry: QueueEntry
 }
 
-function RowMenu(props: RowMenuProps) {
+export function RowMenu(props: RowMenuProps) {
 	const updateStatus = useUpdateQueueEntryStatus({ optimistic: true })
 	const pin = usePinQueueEntry({ optimistic: true })
+	const [askingPrinted, setAskingPrinted] = useState(false)
 	const close = (status: "cancelled" | "done") =>
 		updateStatus.mutate({ id: props.entry.id, status })
 
 	return (
-		<Menu.Root>
-			<Menu.Trigger
-				render={
-					<Button
-						variant="ghost"
-						size="icon"
-						disabled={updateStatus.isPending || pin.isPending}
-						aria-label={`More for ${props.entry.title}`}
-					/>
-				}
-			>
-				<Ellipsis aria-hidden />
-			</Menu.Trigger>
-			<Menu.Portal>
-				<Menu.Positioner align="end" sideOffset={4} className="z-50">
-					<Menu.Popup className="flex min-w-36 flex-col rounded-md border bg-background p-1 text-sm text-foreground shadow-md outline-none">
-						{props.entry.pin && (
+		<>
+			<Menu.Root>
+				<Menu.Trigger
+					render={
+						<Button
+							variant="ghost"
+							size="icon"
+							disabled={updateStatus.isPending || pin.isPending}
+							aria-label={`More for ${props.entry.title}`}
+						/>
+					}
+				>
+					<Ellipsis aria-hidden />
+				</Menu.Trigger>
+				<Menu.Portal>
+					<Menu.Positioner align="end" sideOffset={4} className="z-50">
+						<Menu.Popup className="flex min-w-36 flex-col rounded-md border bg-background p-1 text-sm text-foreground shadow-md outline-none">
+							{props.entry.pin && (
+								<Menu.Item
+									onClick={() => pin.mutate({ id: props.entry.id, pin: null })}
+									className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
+								>
+									Let spooled plan
+								</Menu.Item>
+							)}
+							{!closedByHand(props.entry) && (
+								<Menu.Item
+									onClick={() => setAskingPrinted(true)}
+									className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
+								>
+									Mark as printed
+								</Menu.Item>
+							)}
 							<Menu.Item
-								onClick={() => pin.mutate({ id: props.entry.id, pin: null })}
+								onClick={() => close("cancelled")}
 								className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
 							>
-								Let spooled plan
+								Cancel the run
 							</Menu.Item>
-						)}
-						<Menu.Item
-							onClick={() => close("done")}
-							className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
-						>
-							Done
-						</Menu.Item>
-						<Menu.Item
-							onClick={() => close("cancelled")}
-							className="cursor-default rounded-sm px-3 py-2 outline-none data-highlighted:bg-muted"
-						>
-							Cancel the run
-						</Menu.Item>
-					</Menu.Popup>
-				</Menu.Positioner>
-			</Menu.Portal>
-		</Menu.Root>
+						</Menu.Popup>
+					</Menu.Positioner>
+				</Menu.Portal>
+			</Menu.Root>
+			<MarkPrintedDialog
+				entry={props.entry}
+				open={askingPrinted}
+				onOpenChange={setAskingPrinted}
+				onConfirm={() => close("done")}
+			/>
+		</>
 	)
 }
 
@@ -262,6 +297,7 @@ export function QueueRow(props: QueueRowProps) {
 							onClick={askToStart}
 						/>
 					)}
+					{closedByHand(entry) && <PrintedButton entry={entry} className="h-8" />}
 					<RowMenu entry={entry} />
 				</div>
 			</div>
