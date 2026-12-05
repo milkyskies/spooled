@@ -3,6 +3,10 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Layer, Ref, Schema } from "effect"
 import { HttpRouter } from "effect/http"
 import { HttpApi, HttpApiBuilder, HttpApiEndpoint, HttpApiGroup, OpenApi } from "effect/http-api"
+import {
+	AddQueueEntryInput,
+	PLATE_REQUIRED_MESSAGE,
+} from "../../application/use-case/add-queue-entry"
 import { memoryFailureLog } from "../../application/use-case/fake-failure-log"
 import { Failure, failureOf } from "../../domain/models/failure"
 import { failureSamples } from "../../domain/models/failure-samples"
@@ -22,6 +26,10 @@ const ProbeApi = HttpApi.make("probe")
 				success: Schema.Int,
 			}),
 			HttpApiEndpoint.get("bug", "/bug", { success: Schema.String }),
+			HttpApiEndpoint.post("queue", "/queue", {
+				payload: AddQueueEntryInput,
+				success: Schema.String,
+			}),
 		),
 	)
 	.middleware(FailureResponses)
@@ -36,7 +44,8 @@ const ProbeHandlers = HttpApiBuilder.group(ProbeApi, "probe", (handlers) =>
 			}),
 		)
 		.handle("count", ({ payload }) => Effect.succeed(payload.count))
-		.handle("bug", () => Effect.die(new Error("a bug in the handler"))),
+		.handle("bug", () => Effect.die(new Error("a bug in the handler")))
+		.handle("queue", () => Effect.succeed("queued")),
 )
 
 const makeServer = Effect.gen(function* () {
@@ -101,6 +110,22 @@ describe("HTTP failure answers", () => {
 			expect(status).toBe(400)
 			expect(decodeFailure(body)).toMatchObject({ kind: "BadRequest", retry: "after-fix" })
 			expect(yield* Ref.get(logged)).toStrictEqual([])
+		}).pipe(Effect.scoped),
+	)
+
+	it.effect("answers a queue entry without a plate with a BadRequest that says why", () =>
+		Effect.gen(function* () {
+			const { send } = yield* makeServer
+			const { status, body } = yield* send("/queue", {
+				method: "POST",
+				headers: { "content-type": "application/json" },
+				body: JSON.stringify({ purpose: "personal", label: "x" }),
+			})
+			const failure = decodeFailure(body)
+
+			expect(status).toBe(400)
+			expect(failure.kind).toBe("BadRequest")
+			expect(String(failure.detail?.issue)).toContain(PLATE_REQUIRED_MESSAGE)
 		}).pipe(Effect.scoped),
 	)
 

@@ -79,8 +79,7 @@ export const QueueRepositoryLive = Layer.effect(
 					db.insert(queueEntryTable).values(
 						added.map((entry) => ({
 							...entry,
-							plateId: Option.getOrNull(entry.plateId),
-							label: Option.getOrNull(entry.label),
+							label: null,
 							minutes: Option.getOrNull(entry.minutes),
 							orderId: Option.getOrNull(entry.orderId),
 							dueOn: Option.getOrNull(entry.dueOn),
