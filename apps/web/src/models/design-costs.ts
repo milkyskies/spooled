@@ -61,6 +61,7 @@ export class ListingCost extends Data.Class<{
 }
 
 export class ProductCosts extends Data.Class<{
+	readonly productId: string
 	readonly sku: string
 	readonly name: string
 	readonly active: boolean
@@ -72,6 +73,7 @@ export class ProductCosts extends Data.Class<{
 }> {
 	static fromApi(dto: DesignCostsEncodedProductsItem): ProductCosts {
 		return new ProductCosts({
+			productId: dto.productId,
 			sku: dto.sku,
 			name: dto.name,
 			active: dto.status === "active",

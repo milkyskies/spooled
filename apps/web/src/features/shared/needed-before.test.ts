@@ -11,6 +11,7 @@ import { Readiness } from "@/models/readiness"
 
 const design = (slug: string, name: string, status: DesignStatus = "modelled") =>
 	new Design({
+		id: "design-id",
 		slug,
 		name,
 		status,

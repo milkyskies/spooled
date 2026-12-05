@@ -24,9 +24,7 @@ export function DesignCostsSection(props: DesignCostsSectionProps) {
 				filaments={filaments}
 				filamentName={filamentName}
 			/>
-			{costs.products.length > 0 && (
-				<ProductList products={costs.products} filamentName={filamentName} />
-			)}
+			<ProductList designSlug={props.slug} products={costs.products} />
 			<PrintSpend costs={costs} />
 			<PrintHistory designSlug={props.slug} />
 		</div>
