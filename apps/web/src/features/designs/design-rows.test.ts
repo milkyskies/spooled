@@ -6,6 +6,7 @@ import { PrintJob } from "@/models/print-job"
 
 const design = (name: string, status: DesignStatus, firstOpenTask?: string) =>
 	new Design({
+		id: "design-id",
 		slug: name.toLowerCase(),
 		name,
 		status,

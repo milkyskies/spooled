@@ -4,6 +4,7 @@ import type { DesignEncoded } from "@/services/api/_generated/spooled"
 export type DesignStatus = DesignEncoded["status"]
 
 export class Design extends Data.Class<{
+	readonly id: string
 	readonly slug: string
 	readonly name: string
 	readonly status: DesignStatus
@@ -14,6 +15,7 @@ export class Design extends Data.Class<{
 }> {
 	static fromApi(dto: DesignEncoded): Design {
 		return new Design({
+			id: dto.id,
 			slug: dto.slug,
 			name: dto.name,
 			status: dto.status,

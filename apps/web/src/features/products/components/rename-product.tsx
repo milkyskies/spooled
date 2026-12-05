@@ -3,13 +3,12 @@ import { useState } from "react"
 import { PartForm } from "@/features/shared/components/part-form"
 import { TextField } from "@/features/shared/components/text-field"
 import { Button } from "@/features/shared/ui/button"
-import type { ProductCosts } from "@/models/design-costs"
 import { failureText } from "@/models/failure"
 import { failureOfError, isConflict } from "@/services/api/api-failure"
 import { useRenameProduct } from "@/services/api/product/use-rename-product"
 
 interface RenameProductProps {
-	product: ProductCosts
+	product: { readonly sku: string; readonly name: string }
 }
 
 interface RenameFormProps extends RenameProductProps {

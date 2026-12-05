@@ -29,7 +29,7 @@ function BaselineForm(props: { currentMinutes: number }) {
 				save.mutate(value)
 			}}
 		>
-			<div className="w-56">
+			<div className="w-56 min-w-0 shrink">
 				<TextField
 					label="Hours printed before spooled counted"
 					value={hours}
@@ -70,38 +70,44 @@ export function UpkeepSection() {
 
 	return (
 		<Panel title="Upkeep" aside={`Printer ${hoursOf(data.printerMinutes)} printed`}>
-			{data.tasks.length === 0 ? (
-				<p className="text-sm text-muted-foreground">
-					No upkeep tasks yet. spooled ships none, because no interval is known for the X2D.
-				</p>
-			) : (
-				<ul className="divide-y tile px-3">
-					{data.tasks.map((task) => (
-						<UpkeepTaskRow key={task.id} task={task} />
-					))}
-				</ul>
-			)}
-			<AddUpkeepTask
-				nozzles={nozzles.data.filter((nozzle) => !nozzle.retired)}
-				beds={beds.data.filter((bed) => !bed.retired)}
-			/>
-			<BaselineForm currentMinutes={data.printerBaselineMinutes} />
-			{data.log.length > 0 && (
-				<Panel title="Upkeep log">
-					<ul className="divide-y tile px-3">
-						{data.log.map((entry) => (
-							<LogRow
-								key={entry.id}
-								id={entry.id}
-								text={`${entry.taskName}, ${entry.ownerName}`}
-								detail={[formatDayOfYear(japanDay(entry.doneAt)), entry.doneBy, entry.comment]
-									.filter((part) => part !== undefined)
-									.join(" · ")}
-							/>
-						))}
-					</ul>
-				</Panel>
-			)}
+			<div className="grid items-start gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+				<div className="flex min-w-0 flex-col gap-3">
+					{data.tasks.length === 0 ? (
+						<p className="text-sm text-muted-foreground">
+							No upkeep tasks yet. spooled ships none, because no interval is known for the X2D.
+						</p>
+					) : (
+						<ul className="divide-y tile px-3">
+							{data.tasks.map((task) => (
+								<UpkeepTaskRow key={task.id} task={task} />
+							))}
+						</ul>
+					)}
+					<AddUpkeepTask
+						nozzles={nozzles.data.filter((nozzle) => !nozzle.retired)}
+						beds={beds.data.filter((bed) => !bed.retired)}
+					/>
+				</div>
+				<div className="flex min-w-0 flex-col gap-6">
+					<BaselineForm currentMinutes={data.printerBaselineMinutes} />
+					{data.log.length > 0 && (
+						<Panel title="Upkeep log" as="h3">
+							<ul className="divide-y tile px-3">
+								{data.log.map((entry) => (
+									<LogRow
+										key={entry.id}
+										id={entry.id}
+										text={`${entry.taskName}, ${entry.ownerName}`}
+										detail={[formatDayOfYear(japanDay(entry.doneAt)), entry.doneBy, entry.comment]
+											.filter((part) => part !== undefined)
+											.join(" · ")}
+									/>
+								))}
+							</ul>
+						</Panel>
+					)}
+				</div>
+			</div>
 		</Panel>
 	)
 }

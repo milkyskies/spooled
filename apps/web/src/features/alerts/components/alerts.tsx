@@ -8,32 +8,52 @@ import { ThisPhonePanel } from "@/features/alerts/components/this-phone-panel"
 import { Panel } from "@/features/shared/components/panel"
 import { getAlertOverviewQueryOptions } from "@/services/api/alert/get-alert-overview-query-options"
 
-export function Alerts() {
-	// A delivery changes from waiting to delivered within seconds.
-	const { data } = useSuspenseQuery({ ...getAlertOverviewQueryOptions(), refetchInterval: 5000 })
+// A delivery changes from waiting to delivered within seconds.
+const useAlertOverview = () =>
+	useSuspenseQuery({ ...getAlertOverviewQueryOptions(), refetchInterval: 5000 }).data
+
+function NotSetUp(props: { title: string }) {
+	return (
+		<Panel title={props.title}>
+			<p className="text-sm">
+				Alerts are not set up. The server needs its push keys before a phone can receive them.
+			</p>
+		</Panel>
+	)
+}
+
+export function ThisPhoneAlerts() {
+	const data = useAlertOverview()
+
+	if (data.publicKey === undefined) return <NotSetUp title="Alerts on this phone" />
+
+	return <ThisPhonePanel publicKey={data.publicKey} phones={data.phones} />
+}
+
+export function AlertRules() {
+	const data = useAlertOverview()
+
+	if (data.publicKey === undefined) return <NotSetUp title="Send an alert when" />
 
 	return (
-		<div className="grid items-start gap-6 lg:grid-cols-2">
-			<div className="flex min-w-0 flex-col gap-6">
-				{data.publicKey === undefined ? (
-					<Panel title="Alerts on this phone">
-						<p className="text-sm">
-							Alerts are not set up. The server needs its push keys before a phone can receive them.
-						</p>
-					</Panel>
-				) : (
-					<>
-						<ThisPhonePanel publicKey={data.publicKey} phones={data.phones} />
-						<EventsPanel settings={data.settings} />
-						<HumidityLimitPanel limit={data.settings.humidityLimitPercent} />
-						<QuietHoursPanel quietHours={data.settings.quietHours} />
-						<PhonesPanel phones={data.phones} />
-					</>
-				)}
-			</div>
-			<div className="min-w-0">
-				<AlertList alerts={data.alerts} />
-			</div>
+		<div className="flex flex-col gap-8">
+			<EventsPanel settings={data.settings} />
+			<HumidityLimitPanel limit={data.settings.humidityLimitPercent} />
+			<QuietHoursPanel quietHours={data.settings.quietHours} />
 		</div>
 	)
+}
+
+export function AlertPhones() {
+	const data = useAlertOverview()
+
+	if (data.publicKey === undefined) return <NotSetUp title="Phones" />
+
+	return <PhonesPanel phones={data.phones} />
+}
+
+export function AlertHistory() {
+	const data = useAlertOverview()
+
+	return <AlertList alerts={data.alerts} />
 }
