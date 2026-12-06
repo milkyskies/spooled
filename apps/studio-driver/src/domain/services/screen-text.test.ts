@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import { PNG } from "pngjs"
 import {
+	cancelPrintShot,
 	deviceA2BlackShot,
 	deviceAllEmptyShot,
 	deviceIdleNarrowLines,
@@ -12,6 +13,9 @@ import {
 	prepareUnslicedShot,
 	sendBlackShot,
 	sendNoticeShot,
+	taskCanceledShot,
+	unsavedPromptBlackShot,
+	unsavedPromptShot,
 } from "../../test-support/fake-studio"
 import { paint } from "../../test-support/paint"
 import {
@@ -441,5 +445,20 @@ describe("a flat capture", () => {
 		expect(isFlat(sendNoticeShot.png)).toBe(false)
 		expect(isFlat(prepareUnslicedShot.png)).toBe(false)
 		expect(isFlat(filamentGroupingShot.png)).toBe(false)
+	})
+})
+
+describe("the dialogs of the stop on Linux", () => {
+	it("answers Cancel print with its Yes, beside its No", () => {
+		const answer = answerDialog(cancelPrintShot.lines, "stop")
+
+		expect(buttonText(answer)).toEqual(Option.some("Yes"))
+	})
+
+	it("takes the unsaved prompt painted at 05:29 as painted and the one of 00:00 as flat", () => {
+		expect(isFlat(unsavedPromptBlackShot.png)).toBe(true)
+		expect(isFlat(unsavedPromptShot.png)).toBe(false)
+		expect(isFlat(cancelPrintShot.png)).toBe(false)
+		expect(isFlat(taskCanceledShot.png)).toBe(false)
 	})
 })

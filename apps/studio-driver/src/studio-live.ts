@@ -43,7 +43,9 @@ const MacDesktopLive = Layer.mergeAll(
 const LinuxDesktopLive = Layer.mergeAll(
 	LinuxCuaDriverLive,
 	RapidOcrTextReaderLive,
-	LinuxPrintFilesLive.pipe(Layer.provide([LinuxCuaDriverLive, RapidOcrTextReaderLive])),
+	LinuxPrintFilesLive.pipe(
+		Layer.provide([LinuxCuaDriverLive, RapidOcrTextReaderLive, LinuxAppControlsLive]),
+	),
 	LinuxAppControlsLive,
 	UnlockedScreenSessionLive,
 	Layer.succeed(StudioBackend, linuxBackend),

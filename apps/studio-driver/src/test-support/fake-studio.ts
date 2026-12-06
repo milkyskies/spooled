@@ -162,6 +162,16 @@ export const sendNoticeShot = shotFixture("linux/send-calibration-notice")
 const sendBlackPng = new Uint8Array(fixture("linux/send-dialog-black.png"))
 export const sendBlackShot: Shot = { png: sendBlackPng, ...pngSize(sendBlackPng), lines: [] }
 
+// Studio's answer to Stop on Linux, read on 2026-12-06 23:16: "Cancel print", with Yes and No drawn and no AT-SPI buttons.
+export const cancelPrintShot = shotFixture("linux/cancel-print")
+
+// The "Error" window Studio showed after the stop at 23:59 the same day: "The task was canceled.", no buttons.
+export const taskCanceledShot = shotFixture("linux/task-canceled")
+
+// The unsaved project prompt of that day, painted (05:29) and black (00:00 the next day, when RapidOCR read nothing).
+export const unsavedPromptShot = shotFixture("linux/unsaved-prompt")
+export const unsavedPromptBlackShot = shotFixture("linux/unsaved-prompt-black")
+
 // The same dialog as OCR might read it without its OK, or without either button. Each copy gets bytes of its own, because the fake reader finds a shot's lines by its PNG.
 export const groupingNoOkShot: Shot = {
 	...filamentGroupingShot,
@@ -405,7 +415,37 @@ const toastShot: Shot = {
 	],
 }
 
+// A window Studio shows beside the main window, with how it paints, closes and appears.
+export type FakeDialog = {
+	readonly title: string
+	readonly shot: Shot
+	// What the window captures as while it is black. The Send dialog's black capture when absent.
+	readonly black?: Shot
+	// The window captures black until revealWindow was called on it this many times. Infinity never paints.
+	readonly flatUntilReveals?: number
+	// False ignores Escape, as a dialog without a handler does.
+	readonly escapeCloses?: boolean
+	// False ignores the window manager's close box.
+	readonly closeBoxCloses?: boolean
+	// When it opens: at the start, once Stop is pressed on the Device page, or once Studio loaded a file. Default start.
+	readonly appearsAfter?: "start" | "stop" | "load"
+	// A click on a line of the shot that matches this closes it. A click anywhere else does nothing.
+	readonly closesOn?: RegExp
+	// Closing it by a click carries out the stop: the Device page's Stop button turns disabled, unless stopTakes is false.
+	readonly confirmsStop?: boolean
+}
+
+export type ShownDialog = FakeDialog & { readonly windowId: number }
+
+const extraDialogBase = 33000
+
 export type FakeStudio = {
+	// The windows Studio shows besides the ones the other fields describe.
+	dialogs: ReadonlyArray<FakeDialog>
+	// Those on screen now. The layer fills it, and a close takes a window out.
+	shown: Array<ShownDialog>
+	// False leaves Stop enabled after a confirmation was answered, as when Studio ignored the Yes.
+	stopTakes: boolean
 	running: boolean
 	// The Linux backend: 2x reads, the path chooser, slots read from the screen, and its StudioMissing fix.
 	linux: boolean
@@ -577,6 +617,9 @@ export type FakeStudio = {
 }
 
 export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio => ({
+	dialogs: [],
+	shown: [],
+	stopTakes: true,
 	running: true,
 	linux: false,
 	mainBounds: Option.none(),
@@ -904,6 +947,44 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	let loadingLeft = 0
 	let toastLeft = 0
 	let toastOnScreen = false
+	let stopPressed = false
+	let nextDialogId = extraDialogBase
+
+	const spawnDialogs = (moment: "start" | "stop" | "load") => {
+		for (const dialog of studio.dialogs)
+			if ((dialog.appearsAfter ?? "start") === moment)
+				studio.shown.push({ ...dialog, windowId: nextDialogId++ })
+	}
+	const disableStop = () => {
+		const stopButton = '[2] AXButton help="Stop"'
+		const disabled = (tree: string) =>
+			tree.includes(`${stopButton} DISABLED`)
+				? tree
+				: tree.replace(stopButton, `${stopButton} DISABLED`)
+
+		studio.tree = disabled(studio.tree)
+		studio.deviceTree = disabled(studio.deviceTree)
+	}
+	// Studio takes the stop once its confirmation is answered.
+	const stopAnswered = () => {
+		if (stopPressed && studio.stopTakes) disableStop()
+	}
+	const closeShown = (windowId: number) => {
+		studio.shown = studio.shown.filter((dialog) => dialog.windowId !== windowId)
+	}
+	const shownFlat = (dialog: ShownDialog) =>
+		studio.reveals.filter((id) => id === dialog.windowId).length < (dialog.flatUntilReveals ?? 0)
+	const clickShown = (dialog: ShownDialog, x: number, y: number) => {
+		if (shownFlat(dialog) || dialog.closesOn === undefined) return
+
+		if (!hits(dialog.shot, dialog.closesOn, x, y)) return
+
+		closeShown(dialog.windowId)
+
+		if (dialog.confirmsStop) stopAnswered()
+	}
+
+	spawnDialogs("start")
 
 	const platerActive = () => studio.plater.length > 0 && showsPrintButton(studio.tree)
 
@@ -939,6 +1020,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	const finishLoad = () => {
 		studio.tree = studio.loadedTree
 		toastLeft = studio.toastPolls
+		spawnDialogs("load")
 
 		if (Option.isSome(studio.loadDialog)) {
 			studio.dialog = Option.some(studio.loadDialog.value.shot)
@@ -994,6 +1076,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			onSome: ({ tab }) => (tab === "filament" ? managerFilamentShot : managerPrinterShot),
 		})
 	const shotFor = (windowId: number) => {
+		const extra = studio.shown.find((dialog) => dialog.windowId === windowId)
+
+		if (extra !== undefined) return shownFlat(extra) ? (extra.black ?? sendBlackShot) : extra.shot
+
 		if (windowId === dialogWindowId) return Option.getOrElse(studio.dialog, () => studio.mainShot)
 
 		if (windowId === managerWindowId) return managerShot()
@@ -1021,6 +1107,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		...drawn,
 		...Option.toArray(studio.dialog),
 		...Option.toArray(studio.sendDialog),
+		...studio.dialogs.flatMap((dialog) => [
+			dialog.shot,
+			...Option.toArray(Option.fromNullishOr(dialog.black)),
+		]),
 	]
 
 	const showDialog = (title: string, shot: Shot) => {
@@ -1525,6 +1615,15 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 									: window,
 						),
 					...Option.toArray(Option.as(studio.dialog, dialogWindow(studio.dialogTitle))),
+					...studio.shown.map(
+						(dialog): StudioWindow => ({
+							window_id: dialog.windowId,
+							title: dialog.title,
+							layer: 0,
+							is_on_screen: true,
+							bounds: { width: dialog.shot.width, height: dialog.shot.height },
+						}),
+					),
 					...Option.toArray(Option.as(studio.manager, managerWindow)),
 					...Option.toArray(Option.as(studio.panel, panelWindow)),
 					...Option.toArray(Option.as(studio.setting, settingWindow)),
@@ -1607,6 +1706,11 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 							return
 						}
 
+						if (index === 2 && /\[2\] AXButton help="Stop"(?! DISABLED)/u.test(studio.tree)) {
+							stopPressed = true
+							spawnDialogs("stop")
+						}
+
 						pressSlot(index)
 						studio.tree = studio.treeOnPress.get(index) ?? studio.tree
 						studio.dialog = Option.fromNullishOr(studio.dialogOnPress.get(index))
@@ -1616,6 +1720,14 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				studio.clicks.push({ windowId, x, y })
 
 				if (toastOnScreen) studio.clicksWhileToast.push({ windowId, x, y })
+
+				const extra = studio.shown.find((dialog) => dialog.windowId === windowId)
+
+				if (extra !== undefined) {
+					clickShown(extra, x, y)
+
+					return
+				}
 
 				if (clickPopups(windowId, x, y)) return
 
@@ -1646,6 +1758,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				if (windowId === dialogWindowId && studio.dialogCloses) {
 					studio.dialog = Option.none()
 					studio.dialogTitle = infoDialogTitle
+					stopAnswered()
 				}
 
 				if (windowId === sendWindowId) clickSendDialog(x, y)
@@ -1656,6 +1769,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 				studio.keyWindows.push(windowId)
 
 				if (key === "escape") {
+					const extra = studio.shown.find((dialog) => dialog.windowId === windowId)
+
+					if (extra !== undefined && extra.escapeCloses !== false) closeShown(extra.windowId)
+
 					if (studio.escapeClosesSend) studio.sendDialog = Option.none()
 					studio.setting = Option.none()
 					studio.speedPopup = false
@@ -1841,6 +1958,10 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			Effect.sync(() => {
 				studio.closeBoxes.push(windowId)
 
+				const extra = studio.shown.find((dialog) => dialog.windowId === windowId)
+
+				if (extra !== undefined && extra.closeBoxCloses !== false) closeShown(extra.windowId)
+
 				if (windowId === sendWindowId) studio.sendDialog = Option.none()
 			}),
 	})
@@ -1919,6 +2040,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			lockWait: Duration.millis(100),
 			healthTimeout: Duration.seconds(1),
 			paintWait: Duration.millis(100),
+			stopWait: Duration.millis(200),
 			...studio.timing,
 		}),
 		Layer.succeed(PrintFiles, files),

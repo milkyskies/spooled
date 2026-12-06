@@ -1,0 +1,37 @@
+[
+	{
+		"text": "The current project has unsaved changes. Would you like to save before continuing?",
+		"x": 114,
+		"y": 14,
+		"width": 555,
+		"height": 28
+	},
+	{
+		"text": "Remember my choice.",
+		"x": 304,
+		"y": 97,
+		"width": 137,
+		"height": 18
+	},
+	{
+		"text": "Yes",
+		"x": 457,
+		"y": 97,
+		"width": 28,
+		"height": 18
+	},
+	{
+		"text": "No",
+		"x": 538,
+		"y": 96,
+		"width": 24,
+		"height": 18
+	},
+	{
+		"text": "Cancel",
+		"x": 613,
+		"y": 98,
+		"width": 47,
+		"height": 15
+	}
+]

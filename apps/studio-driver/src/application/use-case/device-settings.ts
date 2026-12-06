@@ -245,7 +245,7 @@ export const setTemperature = (command: TemperatureSet, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
 
-		yield* refuseOpenDialog(page.pid)
+		yield* refuseOpenDialog(page)
 
 		const field = yield* heaterField(page, command.heater)
 		const wanted = String(command.targetC)
@@ -346,7 +346,7 @@ export const setSpeed = (command: SpeedSet, page: DevicePage) =>
 		const driver = yield* CuaDriver
 		const timing = yield* DriverTiming
 
-		yield* refuseOpenDialog(page.pid)
+		yield* refuseOpenDialog(page)
 
 		const control = yield* speedControl(page)
 		const label = control.label

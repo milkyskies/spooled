@@ -11,11 +11,13 @@ import {
 	pickMainWindow,
 	StudioWindow,
 } from "../domain/models/studio-window"
-import { CuaDriver, TextReader } from "../domain/services/cua-driver"
+import { AppControls } from "../domain/services/app-controls"
+import { CuaDriver, DriverError, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
 import { OpenedProjects, projectName } from "../domain/services/opened-project"
 import { PrintFiles } from "../domain/services/print-file"
 import { clickPoint, findLabelLine, labelKey, TextLine } from "../domain/services/screen-text"
+import { linuxBackend, StudioBackend } from "../domain/services/studio-backend"
 import { LinuxConfig, PrintsConfig } from "./config"
 import { DesktopHelper, helperCall } from "./desktop-helper"
 import { downloadPrint } from "./print-download"
@@ -231,9 +233,15 @@ export const openThroughChooser = (path: string, waits: ChooserWaits) =>
 			`Studio's window did not change to the project ${project} within ${Duration.format(waits.project)}`,
 		)
 	}).pipe(
+		// Raising a black dialog goes through AppControls, whose Linux calls never ask for a macOS permission.
+		Effect.catchTag("PermissionMissing", (error) =>
+			Effect.fail(new DriverError({ reason: error.message })),
+		),
 		Effect.catchTag("DriverError", (error) =>
 			Effect.fail(notConfirmed("Studio did not take the file", { desktopHelper: error.reason })),
 		),
+		// Studio's dialogs are read as the Linux backend reads them: a black one is raised before it is read.
+		Effect.provideService(StudioBackend, linuxBackend),
 	)
 
 export const LinuxPrintFilesLive = Layer.effect(
@@ -247,6 +255,7 @@ export const LinuxPrintFilesLive = Layer.effect(
 		const timing = yield* DriverTiming
 		const driver = yield* CuaDriver
 		const reader = yield* TextReader
+		const controls = yield* AppControls
 		const opened = yield* OpenedProjects
 
 		return PrintFiles.of({
@@ -267,6 +276,7 @@ export const LinuxPrintFilesLive = Layer.effect(
 					Effect.provideService(DriverTiming, timing),
 					Effect.provideService(CuaDriver, driver),
 					Effect.provideService(TextReader, reader),
+					Effect.provideService(AppControls, controls),
 					Effect.provideService(OpenedProjects, opened),
 				),
 		})

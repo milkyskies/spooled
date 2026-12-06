@@ -7,6 +7,7 @@ import {
 	dialogWindowId,
 	downloadedPath,
 	drawnPrintPlate,
+	type FakeDialog,
 	type FakeStudio,
 	fakeStudioLayer,
 	filamentGroupingShot,
@@ -20,7 +21,10 @@ import {
 	prepareTabTree,
 	sendWindowId,
 	slicingQuestionShot,
+	taskCanceledShot,
 	toastWindowId,
+	unsavedPromptBlackShot,
+	unsavedPromptShot,
 } from "../../test-support/fake-studio"
 import {
 	customizedPresetShot,
@@ -987,5 +991,243 @@ describe("the self-check's unsaved project prompt", () => {
 		Effect.gen(function* () {
 			expect(yield* unsavedPromptOf(Option.none())).toBe("unknown")
 		}),
+	)
+})
+
+// The project the driver opened itself, which the open window shows, so the unsaved prompt gets No.
+const ownedRecord = {
+	project: "holder",
+	path: `${dirname(downloadedPath)}/holder.gcode.3mf`,
+	openedAt: "2026-12-06T05:29:00.000Z",
+}
+const firstDialogId = 33000
+const secondDialogId = 33001
+
+const savePrompt: FakeDialog = {
+	title: "Bambu Studio - Save",
+	shot: unsavedPromptShot,
+	black: unsavedPromptBlackShot,
+	appearsAfter: "load",
+	closesOn: /^No$/u,
+}
+const taskCanceled: FakeDialog = {
+	title: "Error",
+	shot: taskCanceledShot,
+	appearsAfter: "start",
+}
+
+const revealsOf = (studio: FakeStudio, id: number) =>
+	studio.reveals.filter((each) => each === id).length
+
+// The shot of a dialog with its own bytes, because the fake reader finds a shot's lines by its PNG.
+const withLines = (shot: FakeDialog["shot"], lines: FakeDialog["shot"]["lines"]) => ({
+	...shot,
+	png: new Uint8Array(shot.png),
+	lines,
+})
+
+describe("the unsaved project prompt on Linux", () => {
+	it.live("raises a black prompt until it paints, then answers No and carries on", () => {
+		const studio = linuxStudio({
+			recorded: [ownedRecord],
+			dialogs: [{ ...savePrompt, flatUntilReveals: 2 }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(revealsOf(studio, firstDialogId)).toBeGreaterThanOrEqual(2)
+			expect(studio.clicks.filter((click) => click.windowId === firstDialogId)).toEqual([
+				at(firstDialogId, lineOf(unsavedPromptShot.lines, "No")),
+			])
+			expect(studio.shown).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("fails as NotConfirmed and clicks nothing when the prompt never paints", () => {
+		const studio = linuxStudio({
+			recorded: [ownedRecord],
+			dialogs: [{ ...savePrompt, flatUntilReveals: Number.POSITIVE_INFINITY }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(retryOf(status)).toBe("safe")
+			expect(messageOf(status)).toBe(
+				"Studio's Bambu Studio - Save dialog stayed blank for 0.1 seconds after the driver raised it",
+			)
+			expect(JSON.parse(detailOf(status, "dialog") ?? "{}")).toEqual({
+				title: "Bambu Studio - Save",
+				window_id: firstDialogId,
+			})
+			expect(studio.clicks).toEqual([])
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("says Cancel was not found when the painted prompt shows neither No nor Cancel", () => {
+		const bare = withLines(
+			unsavedPromptShot,
+			unsavedPromptShot.lines.filter((line) => line.text !== "No" && line.text !== "Cancel"),
+		)
+		const studio = linuxStudio({
+			recorded: [ownedRecord],
+			dialogs: [{ ...savePrompt, shot: bare }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("DialogOpen")
+			expect(messageOf(status)).toBe(
+				"Studio's unsaved project prompt shows no No button, and the driver could not find Cancel either",
+			)
+			expect(studio.clicks).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("says it cancelled when it clicked Cancel", () => {
+		const noNo = withLines(
+			unsavedPromptShot,
+			unsavedPromptShot.lines.filter((line) => line.text !== "No"),
+		)
+		const studio = linuxStudio({
+			recorded: [ownedRecord],
+			dialogs: [{ ...savePrompt, shot: noNo }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe(
+				"Studio's unsaved project prompt shows no No button, so the driver cancelled it",
+			)
+			expect(studio.clicks).toEqual([at(firstDialogId, lineOf(unsavedPromptShot.lines, "Cancel"))])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("closes a task was canceled Error that sits on the prompt, then answers No", () => {
+		const studio = linuxStudio({
+			recorded: [ownedRecord],
+			dialogs: [
+				{ ...taskCanceled, appearsAfter: "load" },
+				{ ...savePrompt, flatUntilReveals: 1 },
+			],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.keyWindows).toEqual([firstDialogId])
+			expect(studio.clicks.filter((click) => click.windowId >= firstDialogId)).toEqual([
+				at(secondDialogId, lineOf(unsavedPromptShot.lines, "No")),
+			])
+			expect(studio.shown).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+})
+
+describe("the harmless dialogs before print-prepare", () => {
+	it.live("closes a task was canceled Error with Escape and goes on", () => {
+		const studio = linuxStudio({ dialogs: [taskCanceled] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.keys).toEqual(["escape"])
+			expect(studio.keyWindows).toEqual([firstDialogId])
+			expect(studio.closeBoxes).toEqual([])
+			expect(studio.shown).toEqual([])
+			expect(studio.opened).toEqual([downloadedPath])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("names the dialog it closed in the detail of a later failure", () => {
+		const studio = linuxStudio({ dialogs: [taskCanceled], sendOpens: false })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(detailOf(status, "dismissed")).toBe(`Error: ${dialogText(taskCanceledShot.lines)}`)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("uses the close box when the Error ignores Escape", () => {
+		const studio = linuxStudio({ dialogs: [{ ...taskCanceled, escapeCloses: false }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.keys).toEqual(["escape"])
+			expect(studio.closeBoxes).toEqual([firstDialogId])
+			expect(studio.shown).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("leaves an Error with other text open and refuses as DialogOpen", () => {
+		const other = withLines(taskCanceledShot, [
+			{ text: "The printer is offline.", x: 20, y: 30, width: 200, height: 20 },
+		])
+		const studio = linuxStudio({ dialogs: [{ ...taskCanceled, shot: other }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("DialogOpen")
+			expect(messageOf(status)).toBe("Studio already shows a dialog: Error")
+			expect(detailOf(status, "dialog")).toBe("Error The printer is offline.")
+			expect(studio.keys).toEqual([])
+			expect(studio.clicks).toEqual([])
+			expect(studio.closeBoxes).toEqual([])
+			expect(studio.shown).toHaveLength(1)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("does not close a task was canceled text under another title", () => {
+		const studio = linuxStudio({ dialogs: [{ ...taskCanceled, title: "Warning" }] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(messageOf(status)).toBe("Studio already shows a dialog: Warning")
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("raises a black Error before judging it, and fails when it never paints", () => {
+		const studio = linuxStudio({
+			dialogs: [{ ...taskCanceled, flatUntilReveals: Number.POSITIVE_INFINITY }],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("NotConfirmed")
+			expect(messageOf(status)).toMatch(/^Studio's Error dialog stayed blank for/u)
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"changes nothing on the Mac, where an Error ignores a flat check and uses no close box",
+		() => {
+			const studio = makeFakeStudio({ dialogs: [{ ...taskCanceled, escapeCloses: false }] })
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(kindOf(status)).toBe("DialogOpen")
+				expect(studio.keys).toEqual(["escape"])
+				expect(studio.reveals).toEqual([])
+				expect(studio.closeBoxes).toEqual([])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
 	)
 })
