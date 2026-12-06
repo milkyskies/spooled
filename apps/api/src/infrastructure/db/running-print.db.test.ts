@@ -1356,6 +1356,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 						SlotLine.cases.Outside.make({
 							filaments: [{ type: "PETG", colour: "#000000FF", grams: Grams.make(4.63) }],
 							minutes: Option.some(19),
+							file: "not-from-plate",
 						}),
 					])
 					expect(

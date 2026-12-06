@@ -1,6 +1,6 @@
 import { Schema } from "effect"
 import { SlotName } from "./printer-slot"
-import { RunFileFilament } from "./run-file"
+import { OutsideFile, RunFileFilament } from "./run-file"
 import { FilamentKey, Grams, Name, PositiveGrams } from "./values"
 
 const filament = {
@@ -42,6 +42,7 @@ export const SlotLine = Schema.TaggedUnion({
 		minutes: Schema.OptionFromNullOr(Schema.Int).annotate({
 			description: "How long the file's slicer said the plate prints.",
 		}),
+		file: OutsideFile,
 	},
 }).annotate({
 	description:

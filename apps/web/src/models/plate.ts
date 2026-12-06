@@ -1,5 +1,6 @@
 import { Data } from "effect"
 import type { BedType } from "@/models/bed"
+import type { JobPurpose } from "@/models/print-job"
 import { Readiness } from "@/models/readiness"
 import type { ListedPlate } from "@/services/api/_generated/spooled"
 
@@ -26,6 +27,8 @@ export class Plate extends Data.Class<{
 	readonly filaments: ReadonlyArray<PlateFilament>
 	readonly outputs: ReadonlyArray<PlateOutput>
 	readonly readiness: Readiness
+	// The purpose of the plate's newest queued run, which Print again offers first.
+	readonly lastPurpose: JobPurpose | undefined
 }> {
 	static fromApi(dto: ListedPlate): Plate {
 		return new Plate({
@@ -39,6 +42,7 @@ export class Plate extends Data.Class<{
 			filaments: dto.filaments,
 			outputs: dto.outputs,
 			readiness: Readiness.fromApi(dto.readiness),
+			lastPurpose: dto.lastPurpose ?? undefined,
 		})
 	}
 }

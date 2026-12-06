@@ -7,6 +7,8 @@ export type JobPurpose = PrintJobDetail["purpose"]
 
 export type PrintSource = PrintJobDetail["source"]
 
+export type OutsideStart = NonNullable<PrintJobDetail["outsideStart"]>
+
 // What the grams of a print were worked out from when nobody measured them.
 export type GramsEstimate = "plate" | "progress" | "layers" | "layer-count"
 
@@ -38,6 +40,8 @@ export class PrintJob extends Data.Class<{
 	readonly source: PrintSource
 	readonly gramsEstimate: GramsEstimate | undefined
 	readonly needsDetails: boolean
+	// Undefined for a print a start in spooled sent.
+	readonly outsideStart: OutsideStart | undefined
 	readonly reviewNote: string | undefined
 	readonly leftNozzleKey: string | undefined
 	readonly rightNozzleKey: string | undefined
@@ -68,6 +72,7 @@ export class PrintJob extends Data.Class<{
 			source: dto.source,
 			gramsEstimate: dto.gramsEstimate ?? undefined,
 			needsDetails: dto.needsReview,
+			outsideStart: dto.outsideStart ?? undefined,
 			reviewNote: dto.reviewNote ?? undefined,
 			leftNozzleKey: dto.leftNozzleKey ?? undefined,
 			rightNozzleKey: dto.rightNozzleKey ?? undefined,

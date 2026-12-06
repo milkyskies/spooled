@@ -30,15 +30,38 @@ export const slotWarning = (line: SlotLine): string | undefined => {
 
 type OutsideLine = Extract<SlotLine, { readonly _tag: "Outside" }>
 
+export type OutsideFile = OutsideLine["file"]
+
+// A print sent from Studio or the printer's screen. Only a start in spooled sends a kept file, so this says what spooled knows of the file instead.
+export const outsideStartText = (file: OutsideFile): string => {
+	switch (file) {
+		case "saving":
+			return "Started outside spooled, saving its file"
+		case "from-version":
+			return "Started outside spooled, from a plate version"
+		case "not-from-plate":
+			return "Started outside spooled, not from a plate"
+		case "no-file":
+			return "Started outside spooled, no file kept"
+		default: {
+			const _exhaustive: never = file
+
+			return _exhaustive
+		}
+	}
+}
+
 const outsideText = (line: OutsideLine) => {
-	if (line.filaments.length === 0) return "Printed outside spooled, grams unknown"
+	const start = outsideStartText(line.file)
+
+	if (line.filaments.length === 0) return `${start}, grams unknown`
 
 	const uses = line.filaments
 		.map(({ grams, type }) => `${Math.round(grams * 100) / 100} g ${type}`)
 		.join(" and ")
 	const minutes = line.minutes === null ? "" : ` (about ${line.minutes} min)`
 
-	return `Printed outside spooled. The file uses ${uses}${minutes}.`
+	return `${start}. The file uses ${uses}${minutes}.`
 }
 
 // What the card says of a print started outside spooled, or undefined for a print spooled knows.

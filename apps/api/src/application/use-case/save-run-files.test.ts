@@ -1,14 +1,18 @@
 import { readFileSync } from "node:fs"
 import { describe, expect, it } from "@effect/vitest"
-import { Effect, Layer, Logger, Option, Redacted } from "effect"
+import { Effect, Layer, Logger, Option, Redacted, Result } from "effect"
 import { TestClock } from "effect/testing"
+import { strToU8, unzipSync, zipSync } from "fflate"
 import { HeldValue } from "../../domain/models/held-value"
+import { PlateId } from "../../domain/models/plate-id"
+import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { PrinterJobId } from "../../domain/models/print-job"
 import { QueueEntryId } from "../../domain/models/queue-entry"
 import type { CloudFileFailure, RunFile } from "../../domain/models/run-file"
 import type { RunningPrint } from "../../domain/models/running-print"
 import { SlicedFileId, SlicedFileInfo } from "../../domain/models/sliced-file"
 import { Name } from "../../domain/models/values"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import {
@@ -20,6 +24,8 @@ import { CloudFileFailed, CloudFiles } from "../../domain/services/cloud-files"
 import { unknownSetup } from "../../domain/services/current-setup"
 import { type FailureEntry, FailureLog } from "../../domain/services/failure-log"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { modelFingerprint } from "../../domain/services/model-fingerprint"
+import { NoPlateVersions } from "./in-memory-plate-versions"
 import { saveRunFiles } from "./save-run-files"
 
 const outsidePrint = new Uint8Array(
@@ -27,6 +33,37 @@ const outsidePrint = new Uint8Array(
 		new URL("../../infrastructure/printer/fixtures/outside-print.gcode.3mf", import.meta.url),
 	),
 )
+
+// The cut-down fixture holds no model, so this adds one, as a real file from Studio carries.
+const withModel = (() => {
+	const entries = unzipSync(outsidePrint)
+
+	return zipSync({
+		...entries,
+		"3D/3dmodel.model": strToU8(
+			'<model><resources><object id="1"><mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="1" y="0" z="0"/><vertex x="0" y="1" z="0"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh></object></resources><build><item objectid="1" transform="1 0 0 0 1 0 0 0 1 90 90 0"/></build></model>',
+		),
+	})
+})()
+
+const versionOf = (modelHash: string) =>
+	new PlateVersion({
+		id: PlateVersionId.make("01902d4e-7a1c-7c3f-bf2a-0000000000a2"),
+		plateId: PlateId.make("01902d4e-7a1c-7c3f-bf2a-0000000000b2"),
+		number: 2,
+		modelHash: Option.some(modelHash),
+		commit: Option.none(),
+		uncommitted: false,
+		changed: Option.none(),
+		verdict: "untested",
+		verdictReason: Option.none(),
+		measurements: [],
+		printJobIds: [],
+		slices: [],
+		hasPicture: false,
+		createdAt: firstSeenAt,
+		updatedAt: firstSeenAt,
+	})
 
 const secretUrl = "https://cloud.example/print.3mf?signature=SECRET"
 
@@ -77,14 +114,27 @@ const outside = (
 
 type World = {
 	readonly prints: ReadonlyArray<RunningPrint>
+	readonly versions?: ReadonlyArray<PlateVersion>
 	readonly answer: () => Effect.Effect<Uint8Array, CloudFileFailed>
 	readonly saved?: ReadonlyArray<RunFile>
 }
 
 // In-memory books, a fake cloud and a logger that keeps every line, so a test can look for the link in all of them.
-const makeWorld = ({ prints, answer, saved = [] }: World) => {
+const makeWorld = ({ prints, answer, saved = [], versions = [] }: World) => {
 	const runFiles = new Map(saved.map((file) => [file.firstSeenAt.getTime(), file]))
 	const stored: Array<NewSlicedFile> = []
+	const givenToVersions: Array<{
+		readonly versionId: PlateVersionId
+		readonly file: NewSlicedFile
+	}> = []
+	const info = (file: NewSlicedFile, at: Date) =>
+		new SlicedFileInfo({
+			id: file.id,
+			filename: file.filename,
+			sizeBytes: file.bytes.length,
+			fingerprint: file.fingerprint,
+			storedAt: at,
+		})
 	const fetchedUrls: Array<Redacted.Redacted<string>> = []
 	const logged: Array<string> = []
 	const noted: Array<FailureEntry> = []
@@ -92,6 +142,7 @@ const makeWorld = ({ prints, answer, saved = [] }: World) => {
 	const empty = (at: Date): RunFile => ({
 		firstSeenAt: at,
 		slicedFileId: Option.none(),
+		plateVersionId: Option.none(),
 		filaments: [],
 		seconds: Option.none(),
 		attempts: 0,
@@ -116,6 +167,7 @@ const makeWorld = ({ prints, answer, saved = [] }: World) => {
 					runFiles.set(at.getTime(), {
 						...(runFiles.get(at.getTime()) ?? empty(at)),
 						slicedFileId: Option.some(file.slicedFileId),
+						plateVersionId: file.plateVersionId,
 						filaments: file.filaments,
 						seconds: file.seconds,
 						failure: Option.none(),
@@ -133,24 +185,34 @@ const makeWorld = ({ prints, answer, saved = [] }: World) => {
 				}),
 		}),
 		Layer.succeed(SlicedFileRepository, {
-			store: unused,
+			store: (given, file, at) =>
+				Effect.sync(() => {
+					givenToVersions.push({ versionId: given.versionId, file })
+
+					return { file: info(file, at), alreadyStored: false }
+				}),
+			findWithoutModelHash: unused,
+			setModelHash: unused,
 			storeLoose: (file, at) =>
 				Effect.sync(() => {
 					stored.push(file)
 
-					return new SlicedFileInfo({
-						id: file.id,
-						filename: file.filename,
-						sizeBytes: file.bytes.length,
-						fingerprint: file.fingerprint,
-						storedAt: at,
-					})
+					return info(file, at)
 				}),
 			findForPlate: unused,
 			findForPlateAt: unused,
 			find: unused,
 			linkJob: unused,
 			findForJob: unused,
+		}),
+		Layer.succeed(PlateVersionRepository, {
+			...NoPlateVersions,
+			findByModelHash: (hash) =>
+				Effect.succeed(
+					Option.fromUndefinedOr(
+						versions.find((version) => Option.contains(version.modelHash, hash)),
+					),
+				),
 		}),
 		Layer.succeed(CloudFiles, {
 			fetch: (url) =>
@@ -167,7 +229,7 @@ const makeWorld = ({ prints, answer, saved = [] }: World) => {
 		Logger.layer([Logger.map(Logger.formatLogFmt, (line) => void logged.push(line))]),
 	)
 
-	return { live, runFiles, stored, fetchedUrls, logged, noted }
+	return { live, runFiles, stored, givenToVersions, fetchedUrls, logged, noted }
 }
 
 // Ten minutes into the run.
@@ -196,11 +258,42 @@ describe("saving the file of a print started outside spooled", () => {
 				Option.some({
 					firstSeenAt,
 					slicedFileId: Option.some(SlicedFileId.make("01902d4e-7a1c-7c3f-bf2a-0000000000f1")),
+					plateVersionId: Option.none(),
 					filaments: [{ type: "PETG", colour: "#000000FF", grams: 4.63 }],
 					seconds: Option.some(1163),
 					attempts: 0,
 					failure: Option.none(),
 				}),
+			)
+		}),
+	)
+
+	it.effect("gives the file to the version whose model it holds, and never begins one", () =>
+		Effect.gen(function* () {
+			const version = versionOf(Result.getOrThrow(modelFingerprint(withModel)))
+			const known = makeWorld({
+				prints: [outside()],
+				answer: () => Effect.succeed(withModel),
+				versions: [version],
+			})
+			const unknown = makeWorld({
+				prints: [outside()],
+				answer: () => Effect.succeed(withModel),
+				versions: [versionOf("0".repeat(64))],
+			})
+
+			yield* tick(known)
+			yield* tick(unknown)
+
+			expect(known.givenToVersions.map(({ versionId }) => versionId)).toEqual([version.id])
+			expect(known.stored).toEqual([])
+			expect(Option.flatMap(fileOf(known), ({ plateVersionId }) => plateVersionId)).toStrictEqual(
+				Option.some(version.id),
+			)
+			expect(unknown.givenToVersions).toEqual([])
+			expect(unknown.stored).toHaveLength(1)
+			expect(Option.flatMap(fileOf(unknown), ({ plateVersionId }) => plateVersionId)).toStrictEqual(
+				Option.none(),
 			)
 		}),
 	)
@@ -249,6 +342,7 @@ describe("saving the file of a print started outside spooled", () => {
 							{
 								firstSeenAt,
 								slicedFileId: Option.none(),
+								plateVersionId: Option.none(),
 								filaments: [],
 								seconds: Option.none(),
 								attempts: 3,

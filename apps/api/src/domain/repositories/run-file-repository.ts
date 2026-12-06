@@ -1,10 +1,12 @@
 import { Context, type Effect, type Option } from "effect"
+import type { PlateVersionId } from "../models/plate-version"
 import type { CloudFileFailure, RunFile, RunFileFilament } from "../models/run-file"
 import type { SlicedFileId } from "../models/sliced-file"
 import type { DbError } from "./db-error"
 
 export type FetchedRunFile = {
 	readonly slicedFileId: SlicedFileId
+	readonly plateVersionId: Option.Option<PlateVersionId>
 	readonly filaments: ReadonlyArray<RunFileFilament>
 	readonly seconds: Option.Option<number>
 }

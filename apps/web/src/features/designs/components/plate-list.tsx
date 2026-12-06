@@ -94,7 +94,7 @@ function PlateSheet(props: PlateSheetProps) {
 					{plate.notes}
 				</p>
 			)}
-			<PlateVersions plateId={plate.id} />
+			<PlateVersions plateId={plate.id} lastPurpose={plate.lastPurpose} />
 		</li>
 	)
 }

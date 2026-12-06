@@ -156,6 +156,7 @@ const makeTestLive = (
 				),
 			findById: (id) => Effect.sync(() => Option.fromNullishOr(store.entries.get(id))),
 			findRuns: unused,
+			findLastPurposes: () => Effect.succeed(new Map()),
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {
@@ -531,6 +532,8 @@ describe("recordPrintJob", () => {
 					plateId: fields.plateId,
 					queueEntryId: fields.queueEntryId,
 					slicedFileId: Option.none(),
+					versionId: Option.none(),
+					startedOutside: false,
 				})),
 			)
 

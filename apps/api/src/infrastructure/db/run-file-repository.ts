@@ -20,6 +20,7 @@ export const RunFileRepositoryLive = Layer.effect(
 					.select({
 						firstSeenAt: runFileTable.firstSeenAt,
 						slicedFileId: runFileTable.slicedFileId,
+						plateVersionId: runFileTable.plateVersionId,
 						filaments: runFileTable.filaments,
 						seconds: runFileTable.seconds,
 						attempts: runFileTable.attempts,
@@ -32,6 +33,7 @@ export const RunFileRepositoryLive = Layer.effect(
 		const saveFetched: RunFileRepository["Service"]["saveFetched"] = (firstSeenAt, file, at) => {
 			const fetched = {
 				slicedFileId: file.slicedFileId,
+				plateVersionId: Option.getOrNull(file.plateVersionId),
 				filaments: filamentsColumn(file.filaments),
 				seconds: Option.getOrNull(file.seconds),
 				failure: null,

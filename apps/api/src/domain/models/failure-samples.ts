@@ -64,6 +64,7 @@ import { PlateNotReady } from "./plate-not-ready"
 import { PlateObjectsUnavailable, SkipNotAllowed } from "./plate-objects"
 import { PlatePictureNotFound } from "./plate-picture-not-found"
 import { PlateSetQuantityMismatch } from "./plate-set-quantity-mismatch"
+import { PlateVersionHasNoFile } from "./plate-version-has-no-file"
 import { PlateVersionNotFound } from "./plate-version-not-found"
 import { PlateVersionPictureNotFound } from "./plate-version-picture-not-found"
 import { PrintEndsBeforeStart } from "./print-ends-before-start"
@@ -88,7 +89,12 @@ import {
 	ShoppingItemNotFound,
 	ShoppingItemSettled,
 } from "./shopping-item-errors"
-import { SlicedFileNotFound, SlicedFileTooLarge, UnsupportedSlicedFile } from "./sliced-file-errors"
+import {
+	SlicedFileHasNoModel,
+	SlicedFileNotFound,
+	SlicedFileTooLarge,
+	UnsupportedSlicedFile,
+} from "./sliced-file-errors"
 import { SpoolFileInvalid } from "./spool-file"
 import { SpoolNotFound } from "./spool-not-found"
 import { SpoolPurchaseChanged } from "./spool-purchase-changed"
@@ -243,6 +249,10 @@ export const failureSamples: ReadonlyArray<Failing> = [
 		plateName: "Shrimp hotel",
 		plateQuantity: 2,
 	}),
+	sample(PlateVersionHasNoFile, "PlateVersionHasNoFile", {
+		id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+		number: 1,
+	}),
 	sample(PlateVersionNotFound, "PlateVersionNotFound", {
 		id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
 	}),
@@ -292,6 +302,9 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	sample(SetResultLocked, "SetResultLocked", { productSkus: ["SHRIMP-HOTEL-S"] }),
 	sample(SlicedFileTooLarge, "SlicedFileTooLarge", { maxBytes: 80000000 }),
 	sample(UnsupportedSlicedFile, "UnsupportedSlicedFile", { reason: "something went wrong" }),
+	sample(SlicedFileHasNoModel, "SlicedFileHasNoModel", {
+		reason: "it has no objects on its build plate",
+	}),
 	sample(SlicedFileNotFound, "SlicedFileNotFound", { id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10" }),
 	sample(SpoolFileInvalid, "SpoolFileInvalid", { reason: "something went wrong" }),
 	sample(SpoolNotFound, "SpoolNotFound", { id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10" }),

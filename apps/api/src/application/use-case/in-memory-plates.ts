@@ -53,6 +53,7 @@ export const makePlates = ({ plates, products = [], printed = [], queued = [] }:
 			findActive: unused,
 			findById: unused,
 			findRuns: unused,
+			findLastPurposes: () => Effect.succeed(new Map()),
 			insert: unused,
 			update: unused,
 		}),

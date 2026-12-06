@@ -1150,6 +1150,7 @@ export type LivePrinterStatusSlotLinesItem = {
   grams: number;
 }[];
   minutes: number | null;
+  file: 'saving' | 'from-version' | 'not-from-plate' | 'no-file';
 };
 
 export interface PrinterFaultEncoded {
@@ -1401,6 +1402,7 @@ export type CheckedQueueEntrySlotLinesItem = {
   grams: number;
 }[];
   minutes: number | null;
+  file: 'saving' | 'from-version' | 'not-from-plate' | 'no-file';
 };
 
 export interface CheckedQueueEntry {
@@ -1665,6 +1667,7 @@ export type QueuedEntrySlotLinesItem = {
   grams: number;
 }[];
   minutes: number | null;
+  file: 'saving' | 'from-version' | 'not-from-plate' | 'no-file';
 };
 
 export type QueuedEntrySetupChangesItem = {
@@ -2234,6 +2237,16 @@ export type ListedPlateReadiness = {
   checks: ListedPlateReadinessChecksItem[];
 };
 
+export type ListedPlateLastPurpose = typeof ListedPlateLastPurpose[keyof typeof ListedPlateLastPurpose] | null;
+
+
+export const ListedPlateLastPurpose = {
+  stock: 'stock',
+  personal: 'personal',
+  test: 'test',
+  gift: 'gift',
+} as const;
+
 export interface ListedPlate {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   id: string;
@@ -2261,6 +2274,7 @@ export interface ListedPlate {
   filaments: ListedPlateFilamentsItem[];
   /** Whether the plate is ready to print now. It is worked out on every read. */
   readiness: ListedPlateReadiness;
+  lastPurpose: ListedPlateLastPurpose;
 }
 
 export type FittedNozzleEncodedPosition = typeof FittedNozzleEncodedPosition[keyof typeof FittedNozzleEncodedPosition];
@@ -3869,6 +3883,15 @@ export const CorrectedPrintJobGramsEstimate = {
   'layer-count': 'layer-count',
 } as const;
 
+export type CorrectedPrintJobOutsideStart = typeof CorrectedPrintJobOutsideStart[keyof typeof CorrectedPrintJobOutsideStart] | null;
+
+
+export const CorrectedPrintJobOutsideStart = {
+  'from-version': 'from-version',
+  'not-from-plate': 'not-from-plate',
+  'no-file': 'no-file',
+} as const;
+
 export type CorrectedPrintJobFilamentsItem = {
   /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
   spoolId: string;
@@ -3940,6 +3963,8 @@ export interface CorrectedPrintJob {
   source: CorrectedPrintJobSource;
   printerJobId: string | null;
   needsReview: boolean;
+  /** True for a print the printer reported that no start in spooled sent, such as one started from Studio or the printer's screen. */
+  startedOutside: boolean;
   reviewNote: string | null;
   gramsEstimate: CorrectedPrintJobGramsEstimate;
   plateId: string | null;
@@ -3948,6 +3973,7 @@ export interface CorrectedPrintJob {
   bedId: string | null;
   createdAt: string;
   updatedAt: string;
+  outsideStart: CorrectedPrintJobOutsideStart;
   designSlug: string | null;
   leftNozzleKey: string | null;
   rightNozzleKey: string | null;
@@ -4012,6 +4038,15 @@ export const PrintJobDetailGramsEstimate = {
   progress: 'progress',
   layers: 'layers',
   'layer-count': 'layer-count',
+} as const;
+
+export type PrintJobDetailOutsideStart = typeof PrintJobDetailOutsideStart[keyof typeof PrintJobDetailOutsideStart] | null;
+
+
+export const PrintJobDetailOutsideStart = {
+  'from-version': 'from-version',
+  'not-from-plate': 'not-from-plate',
+  'no-file': 'no-file',
 } as const;
 
 export type PrintJobDetailFilamentsItem = {
@@ -4085,6 +4120,8 @@ export interface PrintJobDetail {
   source: PrintJobDetailSource;
   printerJobId: string | null;
   needsReview: boolean;
+  /** True for a print the printer reported that no start in spooled sent, such as one started from Studio or the printer's screen. */
+  startedOutside: boolean;
   reviewNote: string | null;
   gramsEstimate: PrintJobDetailGramsEstimate;
   plateId: string | null;
@@ -4093,6 +4130,7 @@ export interface PrintJobDetail {
   bedId: string | null;
   createdAt: string;
   updatedAt: string;
+  outsideStart: PrintJobDetailOutsideStart;
   designSlug: string | null;
   leftNozzleKey: string | null;
   rightNozzleKey: string | null;
@@ -7677,11 +7715,6 @@ export type PlatesUpdatePlateBody = {
 
 export type SlicedFilesPutPlateSlicedFileParams = {
   filename?: string;
-  /**
-   * The sha256 of the plate's STEP files, in lowercase hex.
-   * @pattern ^[0-9a-f]{64}$
-   */
-  modelHash?: string;
   /** @pattern \S */
   commit?: string;
   /** @pattern \S */
@@ -7732,6 +7765,7 @@ export type QueueAddQueueEntryBody = {
   priority?: number | null;
   printAnyway?: boolean | null;
   notes?: string | null;
+  versionId?: string | null;
 };
 
 export type QueueListOwedPrints200RunsItem = {

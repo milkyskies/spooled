@@ -511,6 +511,7 @@ const makeTestLive = (
 			findById: (id) =>
 				Effect.sync(() => Option.fromNullishOr(store.queue.find((entry) => entry.id === id))),
 			findRuns: unused,
+			findLastPurposes: () => Effect.succeed(new Map()),
 			insert: unused,
 			update: (id, patch) =>
 				Effect.sync(() => {
@@ -967,6 +968,8 @@ describe("printer listener", () => {
 				queueEntryId: Option.none(),
 				plateId: Option.none(),
 				slicedFileId: Option.none(),
+				versionId: Option.none(),
+				startedOutside: false,
 				filaments: [{ spoolId: whiteId, grams: PositiveGrams.make(50) }],
 				outputs: Option.none(),
 				advancesQueue: true,

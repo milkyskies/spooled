@@ -20569,16 +20569,6 @@
 						"required": false
 					},
 					{
-						"name": "modelHash",
-						"in": "query",
-						"schema": {
-							"type": "string",
-							"pattern": "^[0-9a-f]{64}$",
-							"description": "The sha256 of the plate's STEP files, in lowercase hex."
-						},
-						"required": false
-					},
-					{
 						"name": "commit",
 						"in": "query",
 						"schema": {
@@ -22705,6 +22695,22 @@
 										"anyOf": [
 											{
 												"type": "string"
+											},
+											{
+												"type": "null"
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
+									"versionId": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+												"format": "uuid",
+												"description": "Print this version of the plate again, by its id from ListPlateVersions. The run is pinned to it and sends that version's newest kept file, even after a newer version begins. Omit it to follow the newest version. This is the only way to reprint a stored file."
 											},
 											{
 												"type": "null"
@@ -32722,12 +32728,22 @@
 													"type": "null"
 												}
 											]
+										},
+										"file": {
+											"type": "string",
+											"enum": [
+												"saving",
+												"from-version",
+												"not-from-plate",
+												"no-file"
+											]
 										}
 									},
 									"required": [
 										"_tag",
 										"filaments",
-										"minutes"
+										"minutes",
+										"file"
 									],
 									"additionalProperties": false
 								}
@@ -33404,12 +33420,22 @@
 													"type": "null"
 												}
 											]
+										},
+										"file": {
+											"type": "string",
+											"enum": [
+												"saving",
+												"from-version",
+												"not-from-plate",
+												"no-file"
+											]
 										}
 									},
 									"required": [
 										"_tag",
 										"filaments",
-										"minutes"
+										"minutes",
+										"file"
 									],
 									"additionalProperties": false
 								}
@@ -34079,12 +34105,22 @@
 													"type": "null"
 												}
 											]
+										},
+										"file": {
+											"type": "string",
+											"enum": [
+												"saving",
+												"from-version",
+												"not-from-plate",
+												"no-file"
+											]
 										}
 									},
 									"required": [
 										"_tag",
 										"filaments",
-										"minutes"
+										"minutes",
+										"file"
 									],
 									"additionalProperties": false
 								}
@@ -34412,7 +34448,7 @@
 							{
 								"type": "string",
 								"pattern": "^[0-9a-f]{64}$",
-								"description": "The sha256 of the plate's STEP files, in lowercase hex."
+								"description": "spooled's fingerprint of the object meshes inside the plate's sliced file, in lowercase hex. Where a part stands on the plate is left out."
 							},
 							{
 								"type": "null"
@@ -35382,6 +35418,23 @@
 						],
 						"additionalProperties": false,
 						"description": "Whether the plate is ready to print now. It is worked out on every read."
+					},
+					"lastPurpose": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"stock",
+									"personal",
+									"test",
+									"gift"
+								],
+								"description": "Why something is printed. stock: made for the business to sell. personal: something the owner keeps for themselves, such as one they call theirs. gift: given away. test: a trial print for the business, such as a fit coupon. Only the finished items of a stock print go into stock and count in a product's unit cost. The filament of personal and gift prints is reported as the owner's own prints."
+							},
+							{
+								"type": "null"
+							}
+						]
 					}
 				},
 				"required": [
@@ -35398,7 +35451,8 @@
 					"designSlug",
 					"outputs",
 					"filaments",
-					"readiness"
+					"readiness",
+					"lastPurpose"
 				],
 				"additionalProperties": false
 			},
@@ -39480,6 +39534,10 @@
 					"needsReview": {
 						"type": "boolean"
 					},
+					"startedOutside": {
+						"type": "boolean",
+						"description": "True for a print the printer reported that no start in spooled sent, such as one started from Studio or the printer's screen."
+					},
 					"reviewNote": {
 						"anyOf": [
 							{
@@ -39560,6 +39618,21 @@
 					},
 					"updatedAt": {
 						"type": "string"
+					},
+					"outsideStart": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"from-version",
+									"not-from-plate",
+									"no-file"
+								]
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"designSlug": {
 						"anyOf": [
@@ -39755,6 +39828,7 @@
 					"source",
 					"printerJobId",
 					"needsReview",
+					"startedOutside",
 					"reviewNote",
 					"gramsEstimate",
 					"plateId",
@@ -39763,6 +39837,7 @@
 					"bedId",
 					"createdAt",
 					"updatedAt",
+					"outsideStart",
 					"designSlug",
 					"leftNozzleKey",
 					"rightNozzleKey",
@@ -39952,6 +40027,10 @@
 					"needsReview": {
 						"type": "boolean"
 					},
+					"startedOutside": {
+						"type": "boolean",
+						"description": "True for a print the printer reported that no start in spooled sent, such as one started from Studio or the printer's screen."
+					},
 					"reviewNote": {
 						"anyOf": [
 							{
@@ -40032,6 +40111,21 @@
 					},
 					"updatedAt": {
 						"type": "string"
+					},
+					"outsideStart": {
+						"anyOf": [
+							{
+								"type": "string",
+								"enum": [
+									"from-version",
+									"not-from-plate",
+									"no-file"
+								]
+							},
+							{
+								"type": "null"
+							}
+						]
 					},
 					"designSlug": {
 						"anyOf": [
@@ -40217,6 +40311,7 @@
 					"source",
 					"printerJobId",
 					"needsReview",
+					"startedOutside",
 					"reviewNote",
 					"gramsEstimate",
 					"plateId",
@@ -40225,6 +40320,7 @@
 					"bedId",
 					"createdAt",
 					"updatedAt",
+					"outsideStart",
 					"designSlug",
 					"leftNozzleKey",
 					"rightNozzleKey",

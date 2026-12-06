@@ -148,6 +148,8 @@ export const designPictureTable = pgTable(
 export const slicedFileTable = pgTable("sliced_file", {
 	id: uuid("id").primaryKey(),
 	fingerprint: text("fingerprint").notNull().unique(),
+	// The fingerprint of the model meshes inside the file. Null when the file holds no readable model.
+	modelHash: text("model_hash"),
 	filename: text("filename").notNull(),
 	sizeBytes: integer("size_bytes").notNull(),
 	bytes: bytea("bytes").notNull(),
@@ -164,10 +166,9 @@ export const plateSlicedFileTable = pgTable(
 		slicedFileId: uuid("sliced_file_id")
 			.notNull()
 			.references(() => slicedFileTable.id),
-		// Null for a slice stored before the plate had a version.
-		plateVersionId: uuid("plate_version_id").references(() => plateVersionTable.id, {
-			onDelete: "set null",
-		}),
+		plateVersionId: uuid("plate_version_id")
+			.notNull()
+			.references(() => plateVersionTable.id, { onDelete: "cascade" }),
 		storedAt: timestamp("stored_at", { withTimezone: true, mode: "date" }).notNull(),
 	},
 	(table) => [index("plate_sliced_file_plate_id_stored_at_idx").on(table.plateId, table.storedAt)],
@@ -433,7 +434,7 @@ export const plateTable = pgTable(
 	],
 )
 
-// A version begins when a slice arrives with a model hash other than the newest version's.
+// A version begins when a slice upload holds a model other than the newest version's.
 export const plateVersionTable = pgTable(
 	"plate_version",
 	{
@@ -579,6 +580,8 @@ export const printJobTable = pgTable(
 		source: text("source").notNull(),
 		printerJobId: text("printer_job_id").unique(),
 		needsReview: boolean("needs_review").notNull().default(false),
+		// True for a print the printer reported that no start in spooled sent.
+		startedOutside: boolean("started_outside").notNull().default(false),
 		reviewNote: text("review_note"),
 		gramsEstimate: text("grams_estimate"),
 		plateId: uuid("plate_id").references(() => plateTable.id),
@@ -724,6 +727,10 @@ export const runFileTable = pgTable(
 	{
 		firstSeenAt: timestamp("first_seen_at", { withTimezone: true, mode: "date" }).primaryKey(),
 		slicedFileId: uuid("sliced_file_id").references(() => slicedFileTable.id),
+		// The plate version whose model the saved file holds. Null when the model is on no version.
+		plateVersionId: uuid("plate_version_id").references(() => plateVersionTable.id, {
+			onDelete: "set null",
+		}),
 		filaments: jsonb("filaments").notNull().default(sql`'[]'`),
 		seconds: integer("seconds"),
 		attempts: integer("attempts").notNull().default(0),

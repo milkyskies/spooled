@@ -1,6 +1,8 @@
-import { eq, getColumns, inArray, or, type SQL, sql } from "drizzle-orm"
+import { desc, eq, getColumns, inArray, or, type SQL, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Effect, Layer, Option, Schema } from "effect"
+import { PlateId } from "../../domain/models/plate-id"
+import { PrintPurpose } from "../../domain/models/print-job"
 import { PrintJobId } from "../../domain/models/print-job-id"
 import { type QueueEntryId, QueueEntryRecord } from "../../domain/models/queue-entry"
 import {
@@ -18,6 +20,8 @@ const runs = rowReaders(
 		finishedBy: Schema.OptionFromNullOr(Schema.Struct({ id: PrintJobId, createdAt: Schema.Date })),
 	}),
 )
+
+const purposes = rowReaders(Schema.Struct({ plateId: PlateId, purpose: PrintPurpose }))
 
 export const QueueRepositoryLive = Layer.effect(
 	QueueRepository,
@@ -70,6 +74,22 @@ export const QueueRepositoryLive = Layer.effect(
 					),
 			)
 
+		const findLastPurposes = (plateIds: ReadonlyArray<PlateId>) =>
+			plateIds.length === 0
+				? Effect.succeed(new Map<PlateId, PrintPurpose>())
+				: purposes
+						.many(
+							db
+								.selectDistinctOn([queueEntryTable.plateId], {
+									plateId: queueEntryTable.plateId,
+									purpose: queueEntryTable.purpose,
+								})
+								.from(queueEntryTable)
+								.where(inArray(queueEntryTable.plateId, plateIds))
+								.orderBy(queueEntryTable.plateId, desc(queueEntryTable.createdAt)),
+						)
+						.pipe(Effect.map((rows) => new Map(rows.map((row) => [row.plateId, row.purpose]))))
+
 		const insert = (added: ReadonlyArray<NewQueueEntry>) =>
 			Effect.gen(function* () {
 				// Drizzle rejects an insert with no rows.
@@ -84,6 +104,7 @@ export const QueueRepositoryLive = Layer.effect(
 							orderId: Option.getOrNull(entry.orderId),
 							dueOn: Option.getOrNull(entry.dueOn),
 							notes: Option.getOrNull(entry.notes),
+							pinnedVersionId: Option.getOrNull(entry.pinnedVersionId),
 						})),
 					),
 				)
@@ -114,6 +135,14 @@ export const QueueRepositoryLive = Layer.effect(
 					.pipe(Effect.asVoid),
 			)
 
-		return QueueRepository.of({ lock, findActive, findById, findRuns, insert, update })
+		return QueueRepository.of({
+			lock,
+			findActive,
+			findById,
+			findRuns,
+			findLastPurposes,
+			insert,
+			update,
+		})
 	}),
 )

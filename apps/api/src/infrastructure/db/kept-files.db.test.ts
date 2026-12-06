@@ -85,6 +85,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("kept sliced files, against Post
 						{
 							id: SlicedFileId.make(id),
 							fingerprint: id,
+							modelHash: Option.none(),
 							filename: `${id}.3mf`,
 							bytes: slicedWith(grams),
 						},

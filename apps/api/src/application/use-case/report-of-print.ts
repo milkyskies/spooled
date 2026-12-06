@@ -1,5 +1,7 @@
 import { Effect, Option, Result } from "effect"
 import type { FinishedPrint } from "../../domain/models/finished-print"
+import type { PlateId } from "../../domain/models/plate-id"
+import type { PlateVersionId } from "../../domain/models/plate-version"
 import type { PrintSetup } from "../../domain/models/print-setup"
 import type { RunRecord } from "../../domain/models/running-print"
 import type { SlicedFileId } from "../../domain/models/sliced-file"
@@ -30,13 +32,20 @@ export type PrintRun = {
 	readonly startLink: Option.Option<RunLink>
 	// The file the run saved while it printed.
 	readonly slicedFileId: Option.Option<SlicedFileId>
+	// The plate version whose model the saved file holds.
+	readonly version: Option.Option<{ readonly id: PlateVersionId; readonly plateId: PlateId }>
 }
 
-// A run spooled started takes its start's plate and queue entry, whatever the printer called the file. A run that saved its file links to it.
-const linkedTo = ({ startLink, slicedFileId }: PrintRun) => ({
+// A run spooled started takes its start's plate and queue entry, whatever the printer called the file. A run that saved a file of a known version takes that version's plate. A run that saved its file links to it.
+const linkedTo = ({ startLink, slicedFileId, version }: PrintRun) => ({
 	queueEntryId: Option.map(startLink, ({ queueEntryId }) => queueEntryId),
-	plateId: Option.flatMap(startLink, ({ plateId }) => plateId),
+	plateId: Option.orElse(
+		Option.flatMap(startLink, ({ plateId }) => plateId),
+		() => Option.map(version, ({ plateId }) => plateId),
+	),
 	slicedFileId,
+	versionId: Option.map(version, ({ id }) => id),
+	startedOutside: Option.isNone(startLink),
 })
 
 const plateOf = (print: FinishedPrint, startLink: Option.Option<RunLink>) =>
@@ -150,10 +159,10 @@ export const reportOfUnsettledPrint = (
 export const reportOfUnseenEnd = (
 	run: RunRecord,
 	setup: PrintSetup,
-	slicedFileId: Option.Option<SlicedFileId>,
+	printRun: PrintRun,
 ): ReportedPrint => ({
 	...printerReport,
-	...linkedTo({ startLink: run.startLink, slicedFileId }),
+	...linkedTo(printRun),
 	notes: Option.none(),
 	failureReason: Option.none(),
 	...unchargedForReview(

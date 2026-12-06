@@ -7,6 +7,7 @@ import { CreatePlateInput, createPlate } from "../../application/use-case/create
 import { deletePlateVersionPicture } from "../../application/use-case/delete-plate-version-picture"
 import { FailureLogDiscard } from "../../application/use-case/fake-failure-log"
 import { fakePrinterControl, makeFakeDriver } from "../../application/use-case/fake-printer-control"
+import { fillModelHashes } from "../../application/use-case/fill-model-hashes"
 import { getPlateVersionPicture } from "../../application/use-case/get-plate-version-picture"
 import { getPrintJobSlicedFile } from "../../application/use-case/get-print-job-sliced-file"
 import { makePlateClearance } from "../../application/use-case/in-memory-plate-clearance"
@@ -18,7 +19,11 @@ import {
 } from "../../application/use-case/move-print-to-version"
 import { putPlateVersionPicture } from "../../application/use-case/put-plate-version-picture"
 import { readRunToStart } from "../../application/use-case/read-run-to-start"
-import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
+import {
+	RecordPrintJobInput,
+	recordPrintJob,
+	recordReportedPrint,
+} from "../../application/use-case/record-print-job"
 import {
 	SetPlateVersionMeasurementsInput,
 	setPlateVersionMeasurements,
@@ -35,16 +40,21 @@ import {
 	updateQueueEntry,
 } from "../../application/use-case/update-queue-entry"
 import { HeldValue } from "../../domain/models/held-value"
-import { blankReading, PrinterReading } from "../../domain/models/live-printer-status"
+import { blankReading } from "../../domain/models/live-printer-status"
 import type { PlateId } from "../../domain/models/plate-id"
+import { PlateVersionId } from "../../domain/models/plate-version"
 import { PrinterJobId } from "../../domain/models/print-job"
 import { SlotName } from "../../domain/models/printer-slot"
 import { PrintEnd } from "../../domain/models/running-print"
+import { SlicedFileId } from "../../domain/models/sliced-file"
 import { SlotLine } from "../../domain/models/slot-line"
 import { FilamentKey, Grams, Name, NonBlankText, PositiveGrams } from "../../domain/models/values"
 import { PlateClearanceRepository } from "../../domain/repositories/plate-clearance-repository"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
+import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { unknownSetup } from "../../domain/services/current-setup"
+import { exampleModelHash, exampleSlicedFile } from "../../domain/services/example-sliced-file"
 import { FileLinks } from "../../domain/services/file-links"
 import { IdGenerator } from "../../domain/services/id-generator"
 import { modelChanged } from "../../domain/services/print-start-checks"
@@ -63,15 +73,16 @@ const measure = decoded(SetPlateVersionMeasurementsInput, setPlateVersionMeasure
 const movePrint = decoded(MovePrintToVersionInput, movePrintToVersion)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
 
-const modelA = "a".repeat(64)
-const modelB = "b".repeat(64)
+const modelA = "hooks 1.5 mm deep"
+const modelB = "hooks 1.6 mm deep"
 
 // The G-code names the slice, so other settings give other G-code.
 const slice = (
 	plateId: PlateId,
 	upload: {
 		readonly gcode: string
-		readonly modelHash?: string
+		readonly model?: string
+		readonly at?: readonly [number, number]
 		readonly commit?: string
 		readonly note?: string
 	},
@@ -79,8 +90,11 @@ const slice = (
 	storeSlicedFile({
 		plateId,
 		filename: "hook-coupon.gcode.3mf",
-		bytes: zipSync({ "Metadata/plate_1.gcode": strToU8(upload.gcode) }),
-		...(upload.modelHash === undefined ? {} : { modelHash: upload.modelHash }),
+		bytes: exampleSlicedFile({
+			gcode: upload.gcode,
+			model: upload.model ?? modelA,
+			...(upload.at === undefined ? {} : { at: upload.at }),
+		}),
 		...(upload.commit === undefined ? {} : { commit: NonBlankText.make(upload.commit) }),
 		...(upload.note === undefined ? {} : { note: NonBlankText.make(upload.note) }),
 	})
@@ -215,14 +229,14 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				const plate = yield* workshop
 				const stored = yield* slice(plate.id, {
 					gcode: "G1 X1",
-					modelHash: modelA,
+					model: modelA,
 					commit: "a1b2c3d",
 					note: "Hooks 1.5 mm deep",
 				})
 				const [version] = yield* listPlateVersions({ plateId: plate.id })
 
 				expect(stored).toMatchObject({ version: 1, newVersion: true, settingsOnly: false })
-				expect(version?.modelHash).toStrictEqual(Option.some(modelA))
+				expect(version?.modelHash).toStrictEqual(Option.some(exampleModelHash(modelA)))
 				expect(version?.commit).toStrictEqual(Option.some("a1b2c3d"))
 				expect(version?.changed).toStrictEqual(Option.some("Hooks 1.5 mm deep"))
 				expect(version?.slices.map((each) => each.fileId)).toStrictEqual([stored.file.id])
@@ -232,9 +246,9 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 		it.effect("the same model sliced with other settings stays on its version", () =>
 			Effect.gen(function* () {
 				const plate = yield* workshop
-				const first = yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
-				const again = yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
-				const settings = yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelA })
+				const first = yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+				const again = yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+				const settings = yield* slice(plate.id, { gcode: "G1 X2", model: modelA })
 				const versions = yield* listPlateVersions({ plateId: plate.id })
 
 				expect(again).toMatchObject({ version: 1, newVersion: false, settingsOnly: false })
@@ -252,11 +266,11 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA, commit: "a1" })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA, commit: "a1" })
 
 				const second = yield* slice(plate.id, {
 					gcode: "G1 X3",
-					modelHash: modelB,
+					model: modelB,
 					commit: "b2",
 					note: "Deeper hooks",
 				})
@@ -269,20 +283,31 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			}),
 		)
 
-		it.effect("an upload without a model hash files under the newest version", () =>
+		it.effect("a part moved on the plate keeps the version, as a settings change", () =>
 			Effect.gen(function* () {
 				const plate = yield* workshop
-				const first = yield* slice(plate.id, { gcode: "G1 X1" })
-
-				yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelA })
-
-				const unnamed = yield* slice(plate.id, { gcode: "G1 X3" })
+				const first = yield* slice(plate.id, { gcode: "G1 X1", at: [128, 128] })
+				const moved = yield* slice(plate.id, { gcode: "G1 X7", at: [60, 200] })
 				const versions = yield* listPlateVersions({ plateId: plate.id })
 
 				expect(first).toMatchObject({ version: 1, newVersion: true })
-				expect(unnamed).toMatchObject({ version: 1, newVersion: false, settingsOnly: true })
+				expect(moved).toMatchObject({ version: 1, newVersion: false, settingsOnly: true })
 				expect(versions).toHaveLength(1)
-				expect(versions[0]?.modelHash).toStrictEqual(Option.some(modelA))
+				expect(versions[0]?.modelHash).toStrictEqual(Option.some(exampleModelHash(modelA)))
+			}),
+		)
+
+		it.effect("a file with no model is refused and begins no version", () =>
+			Effect.gen(function* () {
+				const plate = yield* workshop
+				const refused = yield* storeSlicedFile({
+					plateId: plate.id,
+					filename: "plain.gcode.3mf",
+					bytes: zipSync({ "Metadata/plate_1.gcode": strToU8("G1 X1") }),
+				}).pipe(Effect.flip)
+
+				expect(refused._tag).toBe("SlicedFileHasNoModel")
+				expect(yield* listPlateVersions({ plateId: plate.id })).toStrictEqual([])
 			}),
 		)
 
@@ -290,12 +315,12 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 
 				const job = yield* printOf("hook-coupon", 1)
 				const old = yield* printOf("hook-coupon", -24 * 60)
 
-				yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
+				yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
 
 				const versions = yield* listPlateVersions({ plateId: plate.id })
 
@@ -309,7 +334,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 				yield* Effect.sleep("50 millis")
 
 				const started = new Date()
@@ -317,7 +342,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 
 				yield* endRun(run)
 				yield* Effect.sleep("50 millis")
-				yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
+				yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
 
 				const failed = yield* recordJob({
 					startedAt: started.toISOString(),
@@ -335,8 +360,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 		it.effect("a run follows the newest version unless pinned to an older one", () =>
 			Effect.gen(function* () {
 				const plate = yield* workshop
-				const first = yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
-				const second = yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
+				const first = yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+				const second = yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
 				const run = yield* addRun({ plateId: plate.id, purpose: "test", printAnyway: true })
 				const [older] = (yield* listPlateVersions({ plateId: plate.id })).slice(1)
 
@@ -378,10 +403,10 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				Effect.gen(function* () {
 					const plate = yield* workshop
 
-					yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+					yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 
-					const second = yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
-					const third = yield* slice(plate.id, { gcode: "G1 X3", modelHash: "c".repeat(64) })
+					const second = yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
+					const third = yield* slice(plate.id, { gcode: "G1 X3", model: "hooks 1.7 mm deep" })
 					const run = yield* addRun({ plateId: plate.id, purpose: "test", printAnyway: true })
 					const v2 = (yield* listPlateVersions({ plateId: plate.id })).find(
 						(version) => version.number === 2,
@@ -403,12 +428,157 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				}),
 		)
 
+		it.effect("Print again adds a run pinned to its version, which sends that version's file", () =>
+			Effect.gen(function* () {
+				const plate = yield* workshop
+				const first = yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+
+				yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
+
+				const v1 = (yield* listPlateVersions({ plateId: plate.id })).find(
+					(version) => version.number === 1,
+				)
+				const run = yield* addRun({
+					plateId: plate.id,
+					purpose: "personal",
+					printAnyway: true,
+					versionId: v1?.id ?? null,
+				})
+				const toStart = yield* readRunToStart(run.id)
+
+				expect(run.pinnedVersionId).toStrictEqual(Option.fromUndefinedOr(v1?.id))
+				expect(Option.map(toStart.file, (file) => file.id)).toStrictEqual(
+					Option.some(first.file.id),
+				)
+			}),
+		)
+
+		it.effect("Print again refuses a version with no kept file", () =>
+			Effect.gen(function* () {
+				const plate = yield* workshop
+				const versions = yield* PlateVersionRepository
+				const id = PlateVersionId.make("01902d4e-7a1c-7c3f-bf2a-0000000000c1")
+
+				yield* versions.insert({
+					id,
+					plateId: plate.id,
+					number: 1,
+					modelHash: Option.none(),
+					commit: Option.none(),
+					uncommitted: false,
+					changed: Option.some(NonBlankText.make("Entered by hand")),
+				})
+
+				const refused = yield* addRun({
+					plateId: plate.id,
+					purpose: "personal",
+					printAnyway: true,
+					versionId: id,
+				}).pipe(Effect.flip)
+
+				expect(refused).toMatchObject({ _tag: "PlateVersionHasNoFile", number: 1 })
+				expect(refused.message).toBe(
+					"Version 1 has no sliced file kept, so it cannot be printed again.",
+				)
+			}),
+		)
+
+		it.effect(
+			"the fill gives old files and versions the model fingerprint, so the next upload of the same model joins",
+			() =>
+				Effect.gen(function* () {
+					const plate = yield* workshop
+					const versions = yield* PlateVersionRepository
+					const files = yield* SlicedFileRepository
+					const versionId = PlateVersionId.make("01902d4e-7a1c-7c3f-bf2a-0000000000c2")
+					const fileId = SlicedFileId.make("01902d4e-7a1c-7c3f-bf2a-0000000000c3")
+
+					yield* versions.insert({
+						id: versionId,
+						plateId: plate.id,
+						number: 1,
+						modelHash: Option.some("f".repeat(64)),
+						commit: Option.none(),
+						uncommitted: false,
+						changed: Option.none(),
+					})
+					yield* files.store(
+						{ plateId: plate.id, versionId },
+						{
+							id: fileId,
+							fingerprint: "old-layers",
+							modelHash: Option.none(),
+							filename: "handle-and-blades.gcode.3mf",
+							bytes: exampleSlicedFile({ gcode: "G1 X1", model: modelA }),
+						},
+						new Date(Date.now() - 60_000),
+					)
+
+					yield* fillModelHashes
+					yield* fillModelHashes
+
+					const [filled] = yield* listPlateVersions({ plateId: plate.id })
+					const again = yield* slice(plate.id, { gcode: "G1 X2", model: modelA })
+
+					expect(filled?.modelHash).toStrictEqual(Option.some(exampleModelHash(modelA)))
+					expect(yield* files.findWithoutModelHash()).toStrictEqual([])
+					expect(Option.isSome(yield* files.find(fileId))).toBe(true)
+					expect(again).toMatchObject({ version: 1, newVersion: false, settingsOnly: true })
+				}),
+		)
+
+		it.effect(
+			"a print started outside spooled joins the version its file matched, and one with no file says so",
+			() =>
+				Effect.gen(function* () {
+					const plate = yield* workshop
+					const stored = yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+					const [version] = yield* listPlateVersions({ plateId: plate.id })
+					const outside = (printerJobId: string, matched: boolean) =>
+						recordReportedPrint({
+							startedAt: new Date(Date.now() + 60_000),
+							finishedAt: Option.none(),
+							minutes: Option.none(),
+							plate: Option.some(Name.make("plate_1")),
+							designSlug: Option.none(),
+							outcome: "success",
+							failureReason: Option.none(),
+							notes: Option.none(),
+							source: Option.some("printer"),
+							printerJobId: Option.some(PrinterJobId.make(printerJobId)),
+							needsReview: Option.none(),
+							reviewNote: Option.none(),
+							filaments: [],
+							outputs: Option.none(),
+							setup: unknownSetup,
+							gramsEstimate: Option.none(),
+							advancesQueue: true,
+							queueEntryId: Option.none(),
+							plateId: matched ? Option.fromUndefinedOr(version?.plateId) : Option.none(),
+							slicedFileId: matched ? Option.some(stored.file.id) : Option.none(),
+							versionId: matched ? Option.fromUndefinedOr(version?.id) : Option.none(),
+							startedOutside: true,
+						})
+					const joined = yield* outside("outside-1", true)
+					const unknown = yield* outside("outside-2", false)
+					const [after] = yield* listPlateVersions({ plateId: plate.id })
+
+					expect(joined.outsideStart).toStrictEqual(Option.some("from-version"))
+					expect(joined.startedOutside).toBe(true)
+					expect(after?.printJobIds).toStrictEqual([joined.id])
+					expect(
+						Option.map(yield* getPrintJobSlicedFile({ id: joined.id }), (file) => file.id),
+					).toStrictEqual(Option.some(stored.file.id))
+					expect(unknown.outsideStart).toStrictEqual(Option.some("no-file"))
+				}),
+		)
+
 		it.effect("a run is not pinned to a version of another plate", () =>
 			Effect.gen(function* () {
 				const plate = yield* workshop
 				const other = yield* addPlate({ designSlug: "banto-mount", name: "lid", outputs: [] })
 
-				yield* slice(other.id, { gcode: "G1 X9", modelHash: modelA })
+				yield* slice(other.id, { gcode: "G1 X9", model: modelA })
 
 				const [foreign] = yield* listPlateVersions({ plateId: other.id })
 				const run = yield* addRun({ plateId: plate.id, purpose: "test", printAnyway: true })
@@ -424,8 +594,8 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
-				yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
+				yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
 				yield* changePlate({
 					id: plate.id,
 					slice: { current: false, changed: ["hook.step"] },
@@ -451,7 +621,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 				yield* changePlate({
 					id: plate.id,
 					slice: { current: false, changed: ["the plate's settings"] },
@@ -467,7 +637,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 
 				const [began] = yield* listPlateVersions({ plateId: plate.id })
 				const job = yield* printOf("hook-coupon", 1)
@@ -495,12 +665,12 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 				const plate = yield* workshop
 				const other = yield* addPlate({ designSlug: "banto-mount", name: "lid", outputs: [] })
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 
 				const job = yield* printOf("hook-coupon", 1)
 
-				yield* slice(plate.id, { gcode: "G1 X2", modelHash: modelB })
-				yield* slice(other.id, { gcode: "G1 X9", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X2", model: modelB })
+				yield* slice(other.id, { gcode: "G1 X9", model: modelA })
 
 				const [second, first] = yield* listPlateVersions({ plateId: plate.id })
 				const [foreign] = yield* listPlateVersions({ plateId: other.id })
@@ -524,7 +694,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("versions of a plate, against Po
 			Effect.gen(function* () {
 				const plate = yield* workshop
 
-				yield* slice(plate.id, { gcode: "G1 X1", modelHash: modelA })
+				yield* slice(plate.id, { gcode: "G1 X1", model: modelA })
 
 				const [began] = yield* listPlateVersions({ plateId: plate.id })
 				const id = began?.id

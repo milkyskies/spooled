@@ -54,6 +54,10 @@ export class PrintJob extends Schema.Class<PrintJob>("PrintJob")({
 	source: PrintSource,
 	printerJobId: Schema.OptionFromNullOr(PrinterJobId),
 	needsReview: Schema.Boolean,
+	startedOutside: Schema.Boolean.annotate({
+		description:
+			"True for a print the printer reported that no start in spooled sent, such as one started from Studio or the printer's screen.",
+	}),
 	reviewNote: Schema.OptionFromNullOr(Schema.String),
 	gramsEstimate: Schema.OptionFromNullOr(GramsEstimate).annotate({
 		description:
@@ -93,7 +97,15 @@ export const PlateOutput = Schema.Struct({
 })
 export type PlateOutput = typeof PlateOutput.Type
 
+// What is known of a print that no start in spooled sent: it joined a plate version, its file was kept but holds a model on no plate, or no file was kept.
+export const OutsideStart = Schema.Literals(["from-version", "not-from-plate", "no-file"])
+export type OutsideStart = typeof OutsideStart.Type
+
 export class PrintJobRecord extends PrintJob.extend<PrintJobRecord>("PrintJobRecord")({
+	outsideStart: Schema.OptionFromNullOr(OutsideStart).annotate({
+		description:
+			"Null for a print that a start in spooled sent. For one started outside spooled: from-version when it joined a plate version, not-from-plate when its file was kept but its model is on no plate, no-file when no file was kept.",
+	}),
 	designSlug: Schema.OptionFromNullOr(Slug),
 	leftNozzleKey: Schema.OptionFromNullOr(NozzleKey),
 	rightNozzleKey: Schema.OptionFromNullOr(NozzleKey),

@@ -25,6 +25,10 @@ export const readRunSlotLines = (run: RunRecord) =>
 				spools,
 				filaments: new Map(filaments.map((filament) => [filament.key, filament])),
 			},
-			{ startLink: run.startLink, file },
+			{
+				startLink: run.startLink,
+				file,
+				fetchable: Option.exists(run.fileUrl, (url) => url.startsWith("https:")),
+			},
 		)
 	}).pipe(Effect.withSpan("readRunSlotLines"))

@@ -38,3 +38,17 @@ export class SlicedFileNotFound extends Schema.TaggedError<SlicedFileNotFound>()
 		return `No sliced file has the id "${this.id}".`
 	}
 }
+
+export class SlicedFileHasNoModel extends Schema.TaggedError<SlicedFileHasNoModel>()(
+	"SlicedFileHasNoModel",
+	{ reason: Schema.String },
+) {
+	readonly category = "unsupported"
+	readonly retry = "after-fix"
+	readonly fix =
+		"Export the sliced plate from Bambu Studio with its model, as a .gcode.3mf, not as plain G-code"
+
+	override get message() {
+		return `spooled cannot tell which model the file holds, so it cannot pick its version: ${this.reason}.`
+	}
+}

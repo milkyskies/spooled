@@ -1,7 +1,7 @@
 import { Array as Arr, Match, Option, Result } from "effect"
 import type { Filament } from "../models/filament"
 import type { PlateAtStart } from "../models/plate-at-start"
-import type { RunFile } from "../models/run-file"
+import { maxRunFileAttempts, type OutsideFile, type RunFile } from "../models/run-file"
 import { SlotLine } from "../models/slot-line"
 import type { SlotLoad } from "../models/slot-load"
 import type { ListedSpool } from "../models/spool"
@@ -115,17 +115,37 @@ const lineOfRun = (
 
 export type RunOrigin = {
 	readonly startLink: Option.Option<RunLink>
-	// The file the run saved while it printed.
-	readonly file: Option.Option<Pick<RunFile, "filaments" | "seconds">>
+	// The file the run saved while it printed, or the attempts to save it.
+	readonly file: Option.Option<
+		Pick<RunFile, "filaments" | "seconds" | "slicedFileId" | "plateVersionId" | "attempts">
+	>
+	// False when the printer gave no https link, so no file can be saved.
+	readonly fetchable: boolean
 }
 
+const outsideFileOf = ({ file, fetchable }: RunOrigin): OutsideFile =>
+	Option.match(file, {
+		onNone: () => (fetchable ? "saving" : "no-file"),
+		onSome: (saved) => {
+			if (Option.isSome(saved.plateVersionId)) return "from-version"
+
+			if (Option.isSome(saved.slicedFileId)) return "not-from-plate"
+
+			return saved.attempts >= maxRunFileAttempts || !fetchable ? "no-file" : "saving"
+		},
+	})
+
 // A print started outside spooled under a name no plate has is not a plate to check, so it says what its file uses instead of warning.
-const outsideLine = ({ file }: RunOrigin): SlotLine =>
+const outsideLine = (origin: RunOrigin): SlotLine =>
 	SlotLine.cases.Outside.make({
-		filaments: Option.match(file, { onNone: () => [], onSome: ({ filaments }) => filaments }),
-		minutes: Option.flatMap(file, ({ seconds }) => seconds).pipe(
+		filaments: Option.match(origin.file, {
+			onNone: () => [],
+			onSome: ({ filaments }) => filaments,
+		}),
+		minutes: Option.flatMap(origin.file, ({ seconds }) => seconds).pipe(
 			Option.map((seconds) => Math.round(seconds / 60)),
 		),
+		file: outsideFileOf(origin),
 	})
 
 export const slotLinesOfRun = (

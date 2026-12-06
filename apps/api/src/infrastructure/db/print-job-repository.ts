@@ -18,6 +18,7 @@ import { alias } from "drizzle-orm/pg-core"
 import { Effect, Layer, Option, Schema, Struct } from "effect"
 import { PlateId } from "../../domain/models/plate-id"
 import {
+	OutsideStart,
 	type PrinterJobId,
 	PrintJob,
 	PrintJobFilament,
@@ -44,6 +45,7 @@ import {
 	plateOutputTable,
 	plateSlicedFileTable,
 	plateTable,
+	plateVersionPrintTable,
 	printJobFilamentTable,
 	printJobOutputTable,
 	printJobSpoolChargeTable,
@@ -59,6 +61,7 @@ const jobs = rowReaders(
 		leftNozzleKey: Schema.OptionFromNullOr(NozzleKey),
 		rightNozzleKey: Schema.OptionFromNullOr(NozzleKey),
 		bedKey: Schema.OptionFromNullOr(BedKey),
+		outsideStart: Schema.OptionFromNullOr(OutsideStart),
 	}),
 )
 const jobFilaments = rowReaders(
@@ -126,6 +129,12 @@ export const PrintJobRepositoryLive = Layer.effect(
 							leftNozzleKey: leftNozzle.key,
 							rightNozzleKey: rightNozzle.key,
 							bedKey: bedTable.key,
+							outsideStart: sql<OutsideStart | null>`case
+								when not ${printJobTable.startedOutside} then null
+								when exists (select 1 from ${plateVersionPrintTable} where ${plateVersionPrintTable.printJobId} = ${printJobTable.id}) then 'from-version'
+								when ${printJobTable.slicedFileId} is not null then 'not-from-plate'
+								else 'no-file'
+							end`,
 						})
 						.from(printJobTable)
 						.leftJoin(designTable, eq(printJobTable.designId, designTable.id))

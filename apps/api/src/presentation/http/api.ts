@@ -114,7 +114,7 @@ import { ListedPlate, PlateRecord } from "../../domain/models/plate"
 import { PlateClearance } from "../../domain/models/plate-clearance"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateObjects } from "../../domain/models/plate-objects"
-import { ModelHash, PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
+import { PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { ListedPlatform, PlatformFee, PlatformKey } from "../../domain/models/platform"
 import { PresetSyncStatus } from "../../domain/models/preset-sync"
 import { PrintEvent } from "../../domain/models/print-event"
@@ -739,7 +739,6 @@ const SlicedFilesGroup = HttpApiGroup.make("slicedFiles").add(
 		params: { id: PlateId },
 		query: {
 			filename: Schema.optionalKey(Schema.String),
-			modelHash: Schema.optionalKey(ModelHash),
 			commit: Schema.optionalKey(NonBlankText),
 			note: Schema.optionalKey(NonBlankText),
 		},

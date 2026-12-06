@@ -195,6 +195,7 @@ const makeTestLive = (store: Store) => {
 			lock: () => Effect.sync(() => void store.locks.push("queue")),
 			findActive: unused,
 			findById: unused,
+			findLastPurposes: () => Effect.succeed(new Map()),
 			findRuns: ({ printJobId, plateId: ofPlate }) =>
 				Effect.sync(() =>
 					store.runs.filter(

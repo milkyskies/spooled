@@ -5,6 +5,7 @@ import type { NozzleDoesNotFit } from "../../domain/models/nozzle-does-not-fit"
 import type { NozzleNotFound } from "../../domain/models/nozzle-not-found"
 import { OutputsRequireSuccessfulJob } from "../../domain/models/outputs-require-successful-job"
 import type { PlateId } from "../../domain/models/plate-id"
+import type { PlateVersionId } from "../../domain/models/plate-version"
 import {
 	type GramsEstimate,
 	PrinterJobId,
@@ -169,6 +170,10 @@ export type ReportedPrint = Omit<RecordPrintJobInput, "purpose" | SetupKey> & {
 	readonly plateId: Option.Option<PlateId>
 	// The file the run saved while it printed, which the job links to in place of its plate's file.
 	readonly slicedFileId: Option.Option<SlicedFileId>
+	// The plate version whose model the saved file holds, which the job joins.
+	readonly versionId: Option.Option<PlateVersionId>
+	// True when no start in spooled sent the run.
+	readonly startedOutside: boolean
 }
 
 type PrintJobToStore = ReportedPrint & {
@@ -320,6 +325,7 @@ const storePrintJob = (input: PrintJobToStore) =>
 				gramsEstimate: input.gramsEstimate,
 				plateId: Option.map(printedPlate, (plate) => plate.id),
 				slicedFileId: input.slicedFileId,
+				startedOutside: input.startedOutside,
 				...input.setup,
 			},
 			usages.map(({ spool, grams }) => ({ grams, ...recordedCharge(spool, grams) })),
@@ -379,7 +385,11 @@ const storePrintJob = (input: PrintJobToStore) =>
 						plateId: plate.id,
 						printJobId: id,
 						startedAt: input.startedAt,
-						pinned: Option.flatMap(entry, (found) => found.pinnedVersionId),
+						savedFile: input.slicedFileId,
+						pinned: Option.orElse(
+							Option.flatMap(entry, (found) => found.pinnedVersionId),
+							() => input.versionId,
+						),
 					}),
 			})
 
@@ -460,6 +470,8 @@ export const recordPrintJob = (
 			queueEntryId: Option.none(),
 			plateId: Option.none(),
 			slicedFileId: Option.none(),
+			versionId: Option.none(),
+			startedOutside: false,
 			purpose: Option.some(input.purpose),
 		})
 	})

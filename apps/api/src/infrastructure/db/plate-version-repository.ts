@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray, max, min, sql } from "drizzle-orm"
+import { and, asc, desc, eq, inArray, max, min, sql } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
 import { Array as Arr, Effect, Layer, Option, Order, Schema, Struct } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
@@ -147,16 +147,52 @@ export const PlateVersionRepositoryLive = Layer.effect(
 						)
 						.pipe(Effect.flatMap(withRelations))
 
+		const withRelationsOf = (row: Option.Option<VersionRow>) =>
+			Option.match(row, {
+				onNone: () => Effect.succeedNone,
+				onSome: (found) =>
+					withRelations([found]).pipe(Effect.map((read) => Option.fromNullishOr(read[0]))),
+			})
+
 		const findById = (id: PlateVersionId) =>
-			versions.first(db.select().from(plateVersionTable).where(eq(plateVersionTable.id, id))).pipe(
-				Effect.flatMap(
-					Option.match({
-						onNone: () => Effect.succeedNone,
-						onSome: (row) =>
-							withRelations([row]).pipe(Effect.map((found) => Option.fromNullishOr(found[0]))),
-					}),
-				),
-			)
+			versions
+				.first(db.select().from(plateVersionTable).where(eq(plateVersionTable.id, id)))
+				.pipe(Effect.flatMap(withRelationsOf))
+
+		const findByModelHash = (modelHash: string) =>
+			versions
+				.first(
+					db
+						.select()
+						.from(plateVersionTable)
+						.where(eq(plateVersionTable.modelHash, modelHash))
+						.orderBy(desc(plateVersionTable.createdAt))
+						.limit(1),
+				)
+				.pipe(Effect.flatMap(withRelationsOf))
+
+		const fillModelHashes = () => {
+			const newestModel = sql`(
+				SELECT ${slicedFileTable.modelHash} FROM ${plateSlicedFileTable}
+				INNER JOIN ${slicedFileTable} ON ${slicedFileTable.id} = ${plateSlicedFileTable.slicedFileId}
+				WHERE ${plateSlicedFileTable.plateVersionId} = ${plateVersionTable.id} AND ${slicedFileTable.modelHash} IS NOT NULL
+				ORDER BY ${plateSlicedFileTable.storedAt} DESC
+				LIMIT 1
+			)`
+
+			return wrapDbError(
+				db
+					.update(plateVersionTable)
+					.set({ modelHash: newestModel, updatedAt: sql`now()` })
+					.where(
+						and(
+							sql`${newestModel} IS NOT NULL`,
+							sql`${plateVersionTable.modelHash} IS DISTINCT FROM ${newestModel}`,
+						),
+					)
+					.returning({ id: plateVersionTable.id }),
+			).pipe(Effect.map((changed) => changed.length))
+		}
 
 		const insert = (version: NewPlateVersion) =>
 			wrapDbError(
@@ -240,6 +276,8 @@ export const PlateVersionRepositoryLive = Layer.effect(
 			findByPlate,
 			findByPlates,
 			findById,
+			findByModelHash,
+			fillModelHashes,
 			insert,
 			update,
 			linkPrint,

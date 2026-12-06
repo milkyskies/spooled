@@ -1,10 +1,11 @@
-import { Effect, Schema } from "effect"
+import { Effect, Option, Schema } from "effect"
 import type { DesignNotFound } from "../../domain/models/design-not-found"
 import { ListedPlate } from "../../domain/models/plate"
 import { Slug } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import type { DesignRepository } from "../../domain/repositories/design-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { plateReadiness } from "../../domain/services/plate-readiness"
 import { getDesignBySlug } from "./get-design-by-slug"
 import { readReadinessBooks } from "./read-readiness-books"
@@ -31,13 +32,21 @@ export const listPlates = (
 ): Effect.Effect<
 	ReadonlyArray<ListedPlate>,
 	DbError | DesignNotFound,
-	DesignRepository | PlateRepository | ReadinessServices
+	DesignRepository | PlateRepository | QueueRepository | ReadinessServices
 > =>
 	Effect.gen(function* () {
 		const plates = yield* findPlates(input)
 		const books = yield* readReadinessBooks
+		const purposes = yield* (yield* QueueRepository).findLastPurposes(
+			plates.map((plate) => plate.id),
+		)
 
 		return plates.map(
-			(plate) => new ListedPlate({ ...plate, readiness: plateReadiness(plate, books) }),
+			(plate) =>
+				new ListedPlate({
+					...plate,
+					readiness: plateReadiness(plate, books),
+					lastPurpose: Option.fromUndefinedOr(purposes.get(plate.id)),
+				}),
 		)
 	}).pipe(Effect.withSpan("listPlates"))

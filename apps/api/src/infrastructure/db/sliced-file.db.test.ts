@@ -1,6 +1,6 @@
 import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import { strToU8, zipSync } from "fflate"
+import { strToU8 } from "fflate"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import { CreateFilamentInput, createFilament } from "../../application/use-case/create-filament"
 import { CreatePlateInput, createPlate } from "../../application/use-case/create-plate"
@@ -9,6 +9,7 @@ import { getSlicedFile } from "../../application/use-case/get-sliced-file"
 import { listPlateSlicedFiles } from "../../application/use-case/list-plate-sliced-files"
 import { RecordPrintJobInput, recordPrintJob } from "../../application/use-case/record-print-job"
 import { storeSlicedFile } from "../../application/use-case/store-sliced-file"
+import { exampleSlicedFile } from "../../domain/services/example-sliced-file"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -17,10 +18,7 @@ const addPlate = decoded(CreatePlateInput, createPlate)
 const recordJob = decoded(RecordPrintJobInput, recordPrintJob)
 
 const slice = (gcode: string, wrapper = "w") =>
-	zipSync({
-		"Metadata/plate_1.gcode": strToU8(gcode),
-		"Metadata/slice_info.config": strToU8(wrapper),
-	})
+	exampleSlicedFile({ gcode, model: "hook", extra: { "Metadata/slice_info.config": wrapper } })
 
 const setUp = Effect.gen(function* () {
 	yield* emptyDatabase

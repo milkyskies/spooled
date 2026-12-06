@@ -686,6 +686,19 @@
 		}
 	},
 	{
+		"status": 422,
+		"failure": {
+			"kind": "PlateVersionHasNoFile",
+			"message": "Version 1 has no sliced file kept, so it cannot be printed again.",
+			"retry": "after-fix",
+			"fix": "Slice the plate again and upload the file, which begins a new version or joins this one when the model is the same",
+			"detail": {
+				"id": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+				"number": 1
+			}
+		}
+	},
+	{
 		"status": 404,
 		"failure": {
 			"kind": "PlateVersionNotFound",
@@ -936,6 +949,18 @@
 			"fix": "Export the plate from Bambu Studio as a sliced 3MF",
 			"detail": {
 				"reason": "something went wrong"
+			}
+		}
+	},
+	{
+		"status": 415,
+		"failure": {
+			"kind": "SlicedFileHasNoModel",
+			"message": "spooled cannot tell which model the file holds, so it cannot pick its version: it has no objects on its build plate.",
+			"retry": "after-fix",
+			"fix": "Export the sliced plate from Bambu Studio with its model, as a .gcode.3mf, not as plain G-code",
+			"detail": {
+				"reason": "it has no objects on its build plate"
 			}
 		}
 	},

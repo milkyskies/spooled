@@ -33,6 +33,7 @@ const print = (designSlug: string, startedAt: string) =>
 		source: "manual",
 		gramsEstimate: undefined,
 		needsDetails: false,
+		outsideStart: undefined,
 		reviewNote: undefined,
 		leftNozzleKey: undefined,
 		rightNozzleKey: undefined,

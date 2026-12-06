@@ -1,5 +1,6 @@
 import { Cause, DateTime, Duration, Effect, Option } from "effect"
 import { type EndedRun, PrintEnd, type RunningPrint } from "../../domain/models/running-print"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { Transactor } from "../../domain/repositories/transactor"
@@ -47,15 +48,22 @@ const store = (print: RunningPrint, report: ReportedPrint) =>
 		)
 	})
 
-// The file the run saved while it printed, if it saved one.
+// The file the run saved while it printed, if it saved one, and the plate version whose model it holds.
 const runOf = (print: RunningPrint) =>
 	Effect.gen(function* () {
 		const runFiles = yield* RunFileRepository
+		const versions = yield* PlateVersionRepository
 		const saved = yield* runFiles.find(print.run.firstSeenAt)
+		const versionId = Option.flatMap(saved, ({ plateVersionId }) => plateVersionId)
+		const version = yield* Option.match(versionId, {
+			onNone: () => Effect.succeedNone,
+			onSome: versions.findById,
+		})
 
 		return {
 			startLink: print.run.startLink,
 			slicedFileId: Option.flatMap(saved, ({ slicedFileId }) => slicedFileId),
+			version: Option.map(version, ({ id, plateId }) => ({ id, plateId })),
 		}
 	})
 
@@ -71,7 +79,7 @@ const reportOf = (print: RunningPrint, ended: EndedRun) =>
 					mergeSlots(print.startSlots, ended.slots),
 					run,
 				),
-			NotSeen: () => Effect.succeed(reportOfUnseenEnd(print.run, print.setup, run.slicedFileId)),
+			NotSeen: () => Effect.succeed(reportOfUnseenEnd(print.run, print.setup, run)),
 		})
 	})
 
@@ -80,7 +88,7 @@ const lastReportOf = (print: RunningPrint, ended: EndedRun, reason: string) =>
 	Effect.map(runOf(print), (run) =>
 		PrintEnd.match(ended.end, {
 			Seen: ({ print: finished }) => reportOfUnsettledPrint(finished, print.setup, reason, run),
-			NotSeen: () => reportOfUnseenEnd(print.run, print.setup, run.slicedFileId),
+			NotSeen: () => reportOfUnseenEnd(print.run, print.setup, run),
 		}),
 	)
 
