@@ -2,10 +2,13 @@ import { describe, expect, it } from "@effect/vitest"
 import { Effect, Exit, Option } from "effect"
 import type { Command } from "../../domain/models/command"
 import { permissionMissing } from "../../domain/models/failure"
+import { clickPoint } from "../../domain/services/screen-text"
 import {
 	cameraPlayingShot,
 	cameraStoppedShot,
+	cancelPrintShot,
 	dialogWindowId,
+	type FakeDialog,
 	type FakeStudio,
 	fakeStudioLayer,
 	lightDialogShot,
@@ -134,6 +137,111 @@ describe("Studio's confirmation dialogs", () => {
 				}),
 			})
 		}),
+	)
+})
+
+// Studio on Linux answers Stop with a window titled "Cancel print", whose Yes and No are drawn.
+const cancelPrint: FakeDialog = {
+	title: "Cancel print",
+	shot: cancelPrintShot,
+	appearsAfter: "stop",
+	closesOn: /^Yes$/u,
+	confirmsStop: true,
+}
+const yesLine = cancelPrintShot.lines.find((line) => line.text === "Yes")
+const yesClick = yesLine === undefined ? undefined : clickPoint(yesLine)
+const firstDialogId = 33000
+
+const errorOf = (status: { readonly error: Option.Option<{ readonly message: string }> }) =>
+	Option.match(status.error, { onNone: () => "", onSome: (error) => error.message })
+
+describe("a stop command on Linux", () => {
+	it.live("answers Cancel print with Yes and succeeds once Stop is greyed out", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({ linux: true, dialogs: [cancelPrint] })
+			const status = yield* run(studio, stop)
+
+			expect(status.state).toBe("sent")
+			expect(studio.clicks).toEqual([{ windowId: firstDialogId, ...yesClick }])
+			expect(studio.shown).toEqual([])
+			expect(studio.tree).toContain('help="Stop" DISABLED')
+		}),
+	)
+
+	it.live("fails as NotConfirmed when Stop stays enabled after the Yes", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({ linux: true, dialogs: [cancelPrint], stopTakes: false })
+			const status = yield* run(studio, stop)
+
+			expect(errorOf(status)).toBe(
+				"Studio still shows the print running after the driver answered Yes to Cancel print",
+			)
+			expect(Option.map(status.error, (error) => [error.kind, error.retry])).toEqual(
+				Option.some(["NotConfirmed", "safe"]),
+			)
+			expect(studio.clicks).toEqual([{ windowId: firstDialogId, ...yesClick }])
+		}),
+	)
+
+	it.live(
+		"refuses a second stop while the first Cancel print is still open, and presses nothing",
+		() =>
+			Effect.gen(function* () {
+				const studio = makeFakeStudio({
+					linux: true,
+					dialogs: [{ ...cancelPrint, appearsAfter: "start" }],
+				})
+				const status = yield* run(studio, stop)
+
+				expect(Option.map(status.error, (error) => [error.kind, error.message])).toEqual(
+					Option.some(["DialogOpen", "Studio already shows a dialog: Cancel print"]),
+				)
+				expect(studio.presses).toEqual([])
+				expect(studio.clicks).toEqual([])
+				expect(studio.keys).toEqual([])
+			}),
+	)
+
+	it.live("raises a black Cancel print and clicks Yes once it paints", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({
+				linux: true,
+				dialogs: [{ ...cancelPrint, flatUntilReveals: 1 }],
+			})
+			const status = yield* run(studio, stop)
+
+			expect(status.state).toBe("sent")
+			expect(studio.reveals.filter((id) => id === firstDialogId).length).toBeGreaterThanOrEqual(1)
+			expect(studio.clicks).toEqual([{ windowId: firstDialogId, ...yesClick }])
+		}),
+	)
+
+	it.live("fails without a click when Cancel print stays black", () =>
+		Effect.gen(function* () {
+			const studio = makeFakeStudio({
+				linux: true,
+				dialogs: [{ ...cancelPrint, flatUntilReveals: Number.POSITIVE_INFINITY }],
+			})
+			const status = yield* run(studio, stop)
+
+			expect(errorOf(status)).toMatch(/^Studio's Cancel print dialog stayed blank for/u)
+			expect(studio.clicks).toEqual([])
+		}),
+	)
+})
+
+describe("a stop command on the Mac", () => {
+	it.live(
+		"reads the confirmation once and never raises or closes a window with the close box",
+		() =>
+			Effect.gen(function* () {
+				const studio = makeFakeStudio({ dialogOnPress: new Map([[2, stopConfirmation]]) })
+				const status = yield* run(studio, stop)
+
+				expect(status.state).toBe("sent")
+				expect(studio.reveals).toEqual([])
+				expect(studio.closeBoxes).toEqual([])
+			}),
 	)
 })
 

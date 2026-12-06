@@ -1,0 +1,23 @@
+[
+	{
+		"text": "Are you sure you want to stop this print?",
+		"x": 47,
+		"y": 30,
+		"width": 280,
+		"height": 20
+	},
+	{
+		"text": "Yes",
+		"x": 325,
+		"y": 70,
+		"width": 30,
+		"height": 20
+	},
+	{
+		"text": "No",
+		"x": 372,
+		"y": 69,
+		"width": 27,
+		"height": 20
+	}
+]

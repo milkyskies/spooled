@@ -83,7 +83,7 @@ export const feedSlot = (command: FeedCommand, page: DevicePage) =>
 		const { verb } = wordsFor(command)
 		const { slotFinder } = yield* StudioBackend
 
-		yield* refuseOpenDialog(page.pid)
+		yield* refuseOpenDialog(page)
 
 		const slot = yield* findSlot(page.pid, page.window, command.slot)
 
@@ -96,5 +96,5 @@ export const feedSlot = (command: FeedCommand, page: DevicePage) =>
 
 		yield* slotFinder === "tree" ? pressListed(command, page) : pressDrawn(command, page)
 
-		yield* answerConfirmation(page.pid, verb)
+		yield* answerConfirmation(page.pid, page.window.window_id, verb)
 	})

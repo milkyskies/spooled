@@ -23,6 +23,7 @@ import {
 } from "../../domain/repositories/command-store"
 import type { AppControls } from "../../domain/services/app-controls"
 import type { CuaDriver, DriverError, TextReader } from "../../domain/services/cua-driver"
+import { DismissedDialogs } from "../../domain/services/dismissed-dialogs"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { ErrorInbox } from "../../domain/services/error-inbox"
 import { Evidence } from "../../domain/services/evidence"
@@ -175,9 +176,12 @@ const settle = (command: Command, work: Work, limit: Duration.Duration) =>
 		const lock = yield* StudioLock
 		const evidence = yield* Evidence
 		const seconds = Duration.toSeconds(limit)
+		// The harmless dialogs this command closes, which a failure then reports.
+		const dismissed: Array<string> = []
 
 		return yield* lock.withStudio(
 			work.pipe(
+				Effect.provideService(DismissedDialogs, { closed: dismissed }),
 				Effect.catchTag("DriverError", (error) => Effect.fail(crashed(error))),
 				Effect.catchDefect((defect) =>
 					Effect.fail(
@@ -201,7 +205,14 @@ const settle = (command: Command, work: Work, limit: Duration.Duration) =>
 							Effect.map((saved) => {
 								const failure = retryFor(command, toFailure(error))
 
-								return failedStatus({ ...failure, detail: { ...failure.detail, ...saved } })
+								return failedStatus({
+									...failure,
+									detail: {
+										...failure.detail,
+										...(dismissed.length > 0 ? { dismissed: dismissed.join("; ") } : {}),
+										...saved,
+									},
+								})
 							}),
 						),
 				}),

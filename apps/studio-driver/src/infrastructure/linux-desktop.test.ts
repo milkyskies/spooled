@@ -88,6 +88,7 @@ const controlsWith = (helper: DesktopHelper["Service"]) =>
 				commandTimeout: Duration.seconds(2),
 				loadWait: Duration.millis(30),
 				paintWait: Duration.millis(100),
+				stopWait: Duration.millis(200),
 				sendWait: Duration.millis(30),
 				sliceWait: Duration.millis(200),
 				sliceIdle: Duration.millis(50),

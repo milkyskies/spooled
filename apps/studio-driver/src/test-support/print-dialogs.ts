@@ -116,8 +116,11 @@ export const sendBusyShot = sendDialogShot({
 
 export const sendGreyShot = sendDialogShot({ sendColour: disabledGrey })
 
+// A band across the top keeps the capture from being one colour, as a painted dialog never is. The Linux backend takes a flat capture for a window Studio has not painted.
+const messageBand = { box: { x: 0, y: 0, width, height: 200 }, colour: [90, 90, 98] } as const
+
 const messageShot = (lines: ReadonlyArray<TextLine>): Shot => ({
-	png: paint([]),
+	png: paint([messageBand]),
 	width,
 	height,
 	lines,

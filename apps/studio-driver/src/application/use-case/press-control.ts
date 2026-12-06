@@ -8,24 +8,33 @@ import {
 	notConfirmed,
 	printerRefused,
 } from "../../domain/models/failure"
-import { findInfoDialog, findSendDialog } from "../../domain/models/studio-window"
+import {
+	findOtherDialogs,
+	findSendDialog,
+	infoDialogTitle,
+} from "../../domain/models/studio-window"
 import { CuaDriver } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { answerDialog, DialogAnswer, dialogText } from "../../domain/services/screen-text"
+import { clearHarmlessDialogs } from "./clear-harmless"
+import { readDialog } from "./dialog-view"
 import { type DevicePage, readElements } from "./open-device-page"
-import { clickLine, listWindows, readWindow as readDialog, waitFor } from "./studio-steps"
+import { clickLine, listWindows, waitFor, waitGone } from "./studio-steps"
 
-const openDialog = (pid: number) => listWindows(pid).pipe(Effect.map(findInfoDialog))
+const firstDialog = (pid: number, mainWindowId: number) =>
+	listWindows(pid).pipe(
+		Effect.map((windows) => Option.fromNullishOr(findOtherDialogs(windows, mainWindowId)[0])),
+	)
 
-// Studio may answer a press with a "Bambu Studio info" window whose buttons are drawn, not exposed to accessibility. The driver reads the window and presses the button that carries out the command.
-export const answerConfirmation = (pid: number, kind: DeviceVerb) =>
+// Studio may answer a press with a window whose buttons are drawn, not exposed to accessibility: "Bambu Studio info" on the Mac, "Cancel print" on Linux. The driver reads the window and presses the button that carries out the command. Answers whether a dialog came and was answered.
+export const answerConfirmation = (pid: number, mainWindowId: number, kind: DeviceVerb) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
-		const dialog = yield* waitFor(openDialog(pid), timing.dialogWait)
+		const dialog = yield* waitFor(firstDialog(pid, mainWindowId), timing.dialogWait)
 
-		if (Option.isNone(dialog)) return
+		if (Option.isNone(dialog)) return false
 
-		const { lines } = yield* readDialog(dialog.value)
+		const { lines } = yield* readDialog(pid, dialog.value)
 		const answer = answerDialog(lines, kind)
 
 		yield* DialogAnswer.$match(answer, {
@@ -42,15 +51,12 @@ export const answerConfirmation = (pid: number, kind: DeviceVerb) =>
 				}),
 		})
 
-		const closed = yield* waitFor(
-			openDialog(pid).pipe(
-				Effect.map((still) => (Option.isNone(still) ? Option.some(true) : Option.none())),
-			),
-			timing.dialogWait,
-		)
+		const closed = yield* waitGone(pid, dialog.value)
 
 		if (Option.isNone(closed))
 			return yield* notConfirmed("Studio's confirmation stayed open after the driver answered it")
+
+		return true
 	})
 
 const labelFor = (kind: ButtonKind) => {
@@ -70,31 +76,64 @@ const labelFor = (kind: ButtonKind) => {
 	}
 }
 
-// Presses the button for one command on the open Device page and answers any confirmation. Succeeding means the click went through, not that the printer obeyed.
-// A dialog left open blocks the Device tab, or would be taken for the answer to the next press.
-export const refuseOpenDialog = (pid: number) =>
+// Closes the dialogs a stop leaves that only report, then refuses while any other dialog is open: a dialog left open blocks the Device tab, or would be taken for the answer to the next press.
+export const refuseOpenDialog = (page: DevicePage) =>
 	Effect.gen(function* () {
-		if (Option.isSome(findSendDialog(yield* listWindows(pid))))
+		const pid = page.pid
+
+		yield* clearHarmlessDialogs(pid, page.window)
+
+		const windows = yield* listWindows(pid)
+
+		if (Option.isSome(findSendDialog(windows)))
 			return yield* dialogOpen(
 				"Studio shows the Send print job dialog, which blocks its other windows",
 				"",
 				"Send or cancel the prepared print first",
 			)
 
-		const existing = yield* openDialog(pid)
+		const existing = findOtherDialogs(windows, page.window.window_id)[0]
 
-		if (Option.isSome(existing)) {
-			const { lines } = yield* readDialog(existing.value)
+		if (existing !== undefined) {
+			const { lines } = yield* readDialog(pid, existing)
 
-			return yield* dialogOpen("Studio already shows a dialog", dialogText(lines))
+			return yield* dialogOpen(
+				existing.title === infoDialogTitle
+					? "Studio already shows a dialog"
+					: `Studio already shows a dialog: ${existing.title}`,
+				dialogText(lines),
+			)
 		}
 	})
 
+// After Yes to Cancel print, the Device page shows no enabled Stop button once Studio took the stop.
+const waitForStopped = (page: DevicePage) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const stopped = yield* waitFor(
+			readElements(page.pid, page.window.window_id).pipe(
+				Effect.map((elements) =>
+					Option.match(findButton(elements, "Stop"), {
+						onNone: () => Option.some(true),
+						onSome: (button) => (button.disabled ? Option.some(true) : Option.none()),
+					}),
+				),
+			),
+			timing.stopWait,
+		)
+
+		if (Option.isNone(stopped))
+			return yield* notConfirmed(
+				"Studio still shows the print running after the driver answered Yes to Cancel print",
+			)
+	})
+
+// Presses the button for one command on the open Device page and answers any confirmation. Succeeding means the click went through, not that the printer obeyed. A stop is the exception: it waits for Studio to show the print stopped.
 export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 	Effect.gen(function* () {
 		const driver = yield* CuaDriver
 
-		yield* refuseOpenDialog(page.pid)
+		yield* refuseOpenDialog(page)
 
 		const { press, otherwise } = labelFor(command.kind)
 		const elements = yield* readElements(page.pid, page.window.window_id)
@@ -126,5 +165,7 @@ export const pressControl = (command: ButtonCommand, page: DevicePage) =>
 			onNone: () => controlMissing(`Studio's ${press} button cannot be pressed`),
 		})
 
-		yield* answerConfirmation(page.pid, command.kind)
+		const answered = yield* answerConfirmation(page.pid, page.window.window_id, command.kind)
+
+		if (answered && command.kind === "stop") yield* waitForStopped(page)
 	})

@@ -1,15 +1,15 @@
 import { homedir } from "node:os"
 import { join } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
-import { Duration, Effect, Layer, Option } from "effect"
+import { ConfigProvider, Duration, Effect, Layer, Option } from "effect"
 import { TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
 import { type OpenedProject, OpenedProjects } from "../domain/services/opened-project"
 import { clickPoint } from "../domain/services/screen-text"
-import type { Shot } from "../test-support/fake-studio"
+import { type Shot, taskCanceledShot } from "../test-support/fake-studio"
 import { unknownDialogShot, unsavedProjectShot } from "../test-support/print-dialogs"
 import { DesktopHelper, type HelperRequest } from "./desktop-helper"
-import { LinuxCuaDriverLive } from "./linux-desktop"
+import { LinuxAppControlsLive, LinuxCuaDriverLive } from "./linux-desktop"
 import { openThroughChooser, projectName } from "./linux-print-files"
 
 const mainId = 100
@@ -30,6 +30,8 @@ type Fake = {
 	askOnOpenProject: Option.Option<{ readonly title: string; readonly shot: Shot }>
 	// What the driver pressed in that dialog.
 	answers: Array<"no" | "cancel" | "other">
+	// The windows Escape went to.
+	escapes: Array<number>
 	requests: Array<HelperRequest>
 }
 
@@ -42,6 +44,7 @@ const makeFake = (overrides: Partial<Fake> = {}): Fake => ({
 	chooserOpens: true,
 	askOnOpenProject: Option.none(),
 	answers: [],
+	escapes: [],
 	requests: [],
 	...overrides,
 })
@@ -129,6 +132,14 @@ const fakeHelper = (fake: Fake) =>
 							return { png: fake.page, width: 1198, height: 773 }
 						case "ocr":
 							return request.png === "home" ? [openProject] : []
+						case "key":
+							if (request.window_id === askId) {
+								fake.escapes.push(askId)
+								fake.asking = false
+								fake.chooser = true
+							}
+
+							return null
 						case "click":
 							if (request.window_id === askId) {
 								const no = pointOf("No")
@@ -188,6 +199,7 @@ const timing = Layer.succeed(DriverTiming, {
 	commandTimeout: Duration.seconds(2),
 	loadWait: Duration.millis(30),
 	paintWait: Duration.millis(100),
+	stopWait: Duration.millis(200),
 	sendWait: Duration.millis(30),
 	sliceWait: Duration.millis(200),
 	sliceIdle: Duration.millis(50),
@@ -221,6 +233,12 @@ const open = (fake: Fake, records: ReadonlyArray<OpenedProject> = []) => {
 				readerFor(fake),
 				opened,
 				LinuxCuaDriverLive.pipe(Layer.provide(helper)),
+				LinuxAppControlsLive.pipe(
+					Layer.provide(helper),
+					Layer.provide(timing),
+					Layer.provide(ConfigProvider.layer(ConfigProvider.fromUnknown({}))),
+					Layer.orDie,
+				),
 			),
 		),
 	)
@@ -353,6 +371,21 @@ describe("opening a print file through Studio's Open Project chooser", () => {
 			})
 		},
 	)
+
+	it.live("closes a task was canceled Error during the chooser wait and opens the file", () => {
+		const fake = makeFake({
+			onOpen: "loads",
+			askOnOpenProject: Option.some({ title: "Error", shot: taskCanceledShot }),
+		})
+
+		return Effect.gen(function* () {
+			yield* open(fake)
+
+			expect(fake.escapes).toEqual([askId])
+			expect(fake.answers).toEqual([])
+			expect(fake.title).toBe("hook.gcode")
+		})
+	})
 
 	it.live(
 		"lists every window with its id and whether it shows when no dialog and no chooser appears",

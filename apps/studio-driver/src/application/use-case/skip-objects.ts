@@ -23,6 +23,7 @@ import {
 	skipButtonLabel,
 	skipDialogTitle,
 } from "../../domain/services/skip-dialog"
+import { clearHarmlessDialogs } from "./clear-harmless"
 import { type DevicePage, readElements } from "./open-device-page"
 import { listWindows, waitFor } from "./studio-steps"
 
@@ -87,6 +88,8 @@ export const skipObjects = (command: SkipObjects, page: DevicePage) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const pid = page.pid
+
+		yield* clearHarmlessDialogs(pid, page.window)
 
 		if (Option.isSome(findSendDialog(yield* listWindows(pid))))
 			return yield* dialogOpen(

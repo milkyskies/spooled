@@ -31,3 +31,10 @@ Send print job evidence, 2026-12-05. See `docs/send-dialog-black.md`.
 
 - `send-calibration-notice.*`: the Send print job dialog (700 × 660) after moss raised it with `xdotool windowactivate` and a pointer move, Holder v2 on talos, PETG on the main nozzle mapped to A2, with the Flow Dynamics Calibration notice and its "Don't show again". Copied from `~/.local/state/spooled-studio-driver/send-dialog-calibration-notice-2026-12-05.png`. The `.ocr.json` was read offline as `prepare-unsliced.ocr.json` was; RapidOCR reads the slot with its dropdown arrow as `A2~`.
 - `send-dialog-black.png`: synthetic, 700 × 660, every pixel rgb(0, 0, 0), written with pngjs. No black capture of the dialog was saved on 12-05; it stands for the dialog as Xvfb showed it before it was raised.
+
+Stop and dialog evidence, 2026-12-06. See `docs/dialogs-after-stop.md`. Each `.ocr.json` was read offline from its PNG with RapidOCR 3.10.0 (the helper's `uv.lock`, as `read_text` at scale 1), boxes rounded to whole pixels and scores dropped.
+
+- `cancel-print.*`: Studio's answer to Stop on Linux, "Cancel print", "Are you sure you want to stop this print?" with Yes and No drawn and no AT-SPI buttons. From the evidence folder `2026-12-06T14-47-37.117Z-print-prepare/Cancel_print.png`.
+- `task-canceled.*`: the "Error" window "The task was canceled. [0300-400C 234906]" Studio showed after the stop, with no buttons. From `2026-12-06T14-59-30.279Z-print-prepare/Error.png`.
+- `unsaved-prompt.*`: the unsaved project prompt "Bambu Studio - Save", painted, with Remember my choice, Yes, No and Cancel on one row. From `2026-12-06T05-29-43.082Z-print-prepare/Bambu_Studio_-_Save.png`.
+- `unsaved-prompt-black.*`: the same prompt black. RapidOCR read nothing in it, so its `.ocr.json` is an empty list. From `2026-12-06T15-00-03.989Z-print-prepare/Bambu_Studio_-_Save.png`.

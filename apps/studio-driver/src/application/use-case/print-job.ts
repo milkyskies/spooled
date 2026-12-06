@@ -23,15 +23,15 @@ import {
 } from "../../domain/models/studio-window"
 import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-store"
 import { AppControls, type NamedWindow } from "../../domain/services/app-controls"
-import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
+import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { isHarmless } from "../../domain/services/harmless-dialogs"
 import { isDriverProject, OpenedProjects, projectName } from "../../domain/services/opened-project"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
 	canvasText,
 	dialogText,
 	findPrintLine,
-	isFlat,
 	labelKey,
 	printButtonLabels,
 	SliceStatus,
@@ -50,6 +50,8 @@ import {
 } from "../../domain/services/send-dialog"
 import { StudioBackend } from "../../domain/services/studio-backend"
 import { PrintsConfig } from "../../infrastructure/config"
+import { clearHarmlessDialogs, closeHarmless } from "./clear-harmless"
+import { readDialog, readPainted } from "./dialog-view"
 import { missingStudio, pressDeviceTab, readElements, studioBundleId } from "./open-device-page"
 import { clickLine, listWindows, readWindow, waitFor, waitGone } from "./studio-steps"
 
@@ -148,10 +150,13 @@ const findSendWindow = (pid: number, listed?: ReadonlyArray<StudioWindow>) =>
 // A dialog Studio already shows was put there by someone else, so the driver reads it and leaves it alone.
 export const refuseOpenDialogs = (
 	pid: number,
-	windows: ReadonlyArray<StudioWindow>,
+	listed: ReadonlyArray<StudioWindow>,
 	main: StudioWindow,
 ) =>
 	Effect.gen(function* () {
+		// Harmless dialogs a stop left are closed first, so the list is read again when any went.
+		const cleared = yield* clearHarmlessDialogs(pid, main)
+		const windows = cleared.length > 0 ? yield* listWindows(pid) : listed
 		const sendDialog = yield* findSendWindow(pid, windows)
 
 		if (Option.isSome(sendDialog))
@@ -165,7 +170,7 @@ export const refuseOpenDialogs = (
 
 		if (other === undefined) return
 
-		const { lines } = yield* readWindow(other)
+		const { lines } = yield* readDialog(pid, other)
 
 		return yield* dialogOpen(
 			`Studio already shows a dialog: ${other.title}`,
@@ -204,13 +209,18 @@ const withMainTitle = (error: DialogOpen, mainTitle: string) =>
 // Answers one dialog Studio raises while it opens a file, on the Mac after --single-instance and on Linux after Open Project is clicked. The unsaved project prompt gets No when the open project is one the driver opened itself for a print, and Cancel plus a DialogOpen failure when it is anyone else's, so the owner's work is never thrown away. The driver never saves, and never ticks "Remember my choice.". "discarded" means No was clicked and the open goes on.
 export const answerOpenDialog = (pid: number, dialog: StudioWindow, main: StudioWindow) =>
 	Effect.gen(function* () {
-		const { lines } = yield* readWindow(dialog)
+		const { lines } = yield* readDialog(pid, dialog)
 		const text = dialogText(lines)
+		// Answers whether the button was there to click.
 		const press = (pattern: RegExp) =>
 			Option.match(findLine(lines, pattern), {
-				onNone: () => Effect.void,
-				onSome: (line) => clickLine(pid, dialog, line),
+				onNone: () => Effect.succeed(false),
+				onSome: (line) => clickLine(pid, dialog, line).pipe(Effect.as(true)),
 			})
+
+		// A dialog that only reports what already happened, such as a canceled task, is closed and the open goes on.
+		if (isHarmless(dialog.title, text) && (yield* closeHarmless(pid, dialog, text)))
+			return "answered" as const
 
 		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {
 			// Every setting of PrintsConfig has a default, so reading it cannot fail.
@@ -228,12 +238,14 @@ export const answerOpenDialog = (pid: number, dialog: StudioWindow, main: Studio
 				return "discarded" as const
 			}
 
-			yield* press(/^cancel$/u)
+			const cancelled = yield* press(/^cancel$/u)
 
 			return yield* withMainTitle(
 				dialogOpen(
 					owned
-						? "Studio's unsaved project prompt shows no No button, so the driver cancelled it"
+						? cancelled
+							? "Studio's unsaved project prompt shows no No button, so the driver cancelled it"
+							: "Studio's unsaved project prompt shows no No button, and the driver could not find Cancel either"
 						: "Studio's open project has unsaved changes, and the driver does not throw work away",
 					text,
 					"Save or close the open project in Studio, then start the print again",
@@ -515,7 +527,7 @@ type SendView = Data.TaggedEnum<{
 }>
 const SendView = Data.taggedEnum<SendView>()
 
-type DialogView = Data.TaggedEnum.Value<SendView, "Painted">
+type PaintedView = Data.TaggedEnum.Value<SendView, "Painted">
 
 const viewSendDialog = (pid: number) =>
 	Effect.gen(function* () {
@@ -523,15 +535,11 @@ const viewSendDialog = (pid: number) =>
 
 		if (Option.isNone(window)) return Option.none<SendView>()
 
-		const { sendDialogWindow } = yield* StudioBackend
-		const screenshot = yield* CuaDriver.use((driver) => driver.screenshot(window.value.window_id))
+		const read = yield* readPainted(window.value.window_id)
 
-		if (sendDialogWindow === "named" && isFlat(screenshot.png))
-			return Option.some(SendView.Flat({ window: window.value }))
+		if (Option.isNone(read)) return Option.some(SendView.Flat({ window: window.value }))
 
-		const lines = yield* TextReader.use((reader) => reader.read(screenshot.png))
-
-		return Option.some(SendView.Painted({ window: window.value, lines, screenshot }))
+		return Option.some(SendView.Painted({ window: window.value, ...read.value }))
 	})
 
 const closeSendDialog = (pid: number, dialog: SendWindow) =>
@@ -607,7 +615,7 @@ const wakeSendDialog = (pid: number, window: SendWindow) =>
 			const view = yield* viewSendDialog(pid)
 
 			if (Option.isNone(view) || view.value.window.window_id !== window.window_id)
-				return Option.none<DialogView>()
+				return Option.none<PaintedView>()
 
 			if (SendView.$is("Painted")(view.value)) return Option.some(view.value)
 
@@ -619,7 +627,7 @@ const wakeSendDialog = (pid: number, window: SendWindow) =>
 type SendWait = Data.TaggedEnum<{
 	Ready: { readonly window: SendWindow; readonly mapping: ReadonlyArray<SlotMapping> }
 	Blank: { readonly window: SendWindow; readonly flatFor: Duration.Duration }
-	NotReady: { readonly view: DialogView }
+	NotReady: { readonly view: PaintedView }
 	Missing: Record<never, never>
 }>
 const SendWait = Data.taggedEnum<SendWait>()
@@ -673,13 +681,13 @@ const waitForSendDialog = (pid: number) =>
 		})
 	})
 
-const readyMapping = (view: DialogView) =>
+const readyMapping = (view: PaintedView) =>
 	!isSyncing(view.lines) && showsPrinter(view.lines)
 		? readMapping(view.lines, view.screenshot.png)
 		: Option.none()
 
 const notReady = (
-	view: DialogView,
+	view: PaintedView,
 	wait: Duration.Duration,
 ): Effect.Effect<never, CommandError> => {
 	if (!showsPrinter(view.lines))
