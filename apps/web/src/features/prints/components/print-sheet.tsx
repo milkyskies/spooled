@@ -19,6 +19,7 @@ import { Panel } from "@/features/shared/components/panel"
 import { PanelBoundary } from "@/features/shared/components/panel-boundary"
 import { nameOfPart, printMinutesText } from "@/features/shared/print-wording"
 import { positionLabels } from "@/features/shared/printer-setup"
+import { outsideStartText } from "@/features/shared/slot-lines"
 import type { PrintJob } from "@/models/print-job"
 import { getBedsQueryOptions } from "@/services/api/bed/get-beds-query-options"
 import { getDesignsQueryOptions } from "@/services/api/design/get-designs-query-options"
@@ -118,6 +119,9 @@ export function PrintDetails(props: PrintDetailsProps) {
 					<div className="grid max-w-5xl items-start gap-x-8 gap-y-6 @3xl:grid-cols-2">
 						<div className="flex min-w-0 flex-col gap-6">
 							<Panel title="Time">
+								{job.outsideStart && (
+									<p className="text-sm font-medium">{outsideStartText(job.outsideStart)}</p>
+								)}
 								<dl className="tile px-3 py-1">
 									<CostLine label="Start" value={momentText(job.startedAt)} />
 									<CostLine label="End" value={momentText(job.finishedAt)} />

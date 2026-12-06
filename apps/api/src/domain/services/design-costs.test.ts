@@ -120,6 +120,8 @@ const job = ({
 		designSlug: Option.some(design.slug),
 		printerJobId: Option.none(),
 		needsReview: false,
+		startedOutside: false,
+		outsideStart: Option.none(),
 		reviewNote: Option.none(),
 		gramsEstimate: Option.none(),
 		startedAt: new Date(0),

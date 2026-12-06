@@ -33,6 +33,12 @@ export class PlateVersionRepository extends Context.Service<
 			plateIds: ReadonlyArray<PlateId>,
 		) => Effect.Effect<ReadonlyArray<PlateVersion>, DbError>
 		readonly findById: (id: PlateVersionId) => Effect.Effect<Option.Option<PlateVersion>, DbError>
+		// The newest version, of any plate, whose model has this fingerprint.
+		readonly findByModelHash: (
+			modelHash: string,
+		) => Effect.Effect<Option.Option<PlateVersion>, DbError>
+		// Gives every version that has a slice the model fingerprint of its newest slice, and returns how many versions changed.
+		readonly fillModelHashes: () => Effect.Effect<number, DbError>
 		readonly insert: (version: NewPlateVersion) => Effect.Effect<void, DbError>
 		readonly update: (id: PlateVersionId, patch: PlateVersionPatch) => Effect.Effect<void, DbError>
 		// A print belongs to one version, so linking it again moves it.

@@ -29,7 +29,7 @@ import { answerTool } from "./tool-failure"
 
 const ListPlateVersionsTool = Tool.make("ListPlateVersions", {
 	description:
-		"Read a plate's versions, newest first, by the plate's id from ListPlates: each with its number, the hash of the model that began it, the fab commit that made it and that commit's subject, its sliced files, the owner's verdict and reason, its measurements and the ids of its prints. Read this before changing a plate, including the versions that failed and why. Versions are made only by the slice upload: a new model hash begins the next version, and a new slice of the same model joins the newest version as a settings change.",
+		"Read a plate's versions, newest first, by the plate's id from ListPlates: each with its number, the hash of the model that began it, the fab commit that made it and that commit's subject, its sliced files, the owner's verdict and reason, its measurements and the ids of its prints. Read this before changing a plate, including the versions that failed and why. Versions are made only by the slice upload. spooled reads the model from the uploaded sliced file: a new model begins the next version, and a new slice of the same model joins the newest version as a settings change. Moving or turning a part on the plate in Studio is a settings change; a part laid down another way in fab changes the mesh and begins a version. To print a version again, pass its id as versionId to AddQueueEntry.",
 	parameters: ListPlateVersionsInput,
 	success: Schema.Struct({ versions: Schema.Array(PlateVersion) }),
 	failure: Failure,

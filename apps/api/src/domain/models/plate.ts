@@ -5,7 +5,7 @@ import { NozzlePosition } from "./fitted-position"
 import { NozzleDiameterMm } from "./nozzle"
 import { PlateId } from "./plate-id"
 import { PlateSlice } from "./plate-slice"
-import { PlateOutput, PrintMinutes } from "./print-job"
+import { PlateOutput, PrintMinutes, PrintPurpose } from "./print-job"
 import { PrintTemperatures } from "./print-temperatures"
 import { Readiness } from "./readiness"
 import { FilamentKey, Name, PositiveGrams, Slug } from "./values"
@@ -62,5 +62,9 @@ export class PlateRecord extends Plate.extend<PlateRecord>("PlateRecord")({
 export class ListedPlate extends PlateRecord.extend<ListedPlate>("ListedPlate")({
 	readiness: Readiness.annotate({
 		description: "Whether the plate is ready to print now. It is worked out on every read.",
+	}),
+	lastPurpose: Schema.OptionFromNullOr(PrintPurpose).annotate({
+		description:
+			"The purpose of the plate's newest queued run, whatever its status. Print again offers it first. Null when the plate was never queued.",
 	}),
 }) {}

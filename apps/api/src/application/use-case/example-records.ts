@@ -78,6 +78,7 @@ export const exampleQueueEntry = (fields: Partial<QueueEntryRecord> = {}) =>
 
 export const examplePrintJob = (fields: Partial<PrintJobRecord> = {}) =>
 	new PrintJobRecord({
+		outsideStart: Option.none(),
 		id: PrintJobId.make(exampleId(9006)),
 		startedAt: new Date(0),
 		finishedAt: Option.none(),
@@ -92,6 +93,7 @@ export const examplePrintJob = (fields: Partial<PrintJobRecord> = {}) =>
 		source: "manual",
 		printerJobId: Option.none(),
 		needsReview: false,
+		startedOutside: false,
 		reviewNote: Option.none(),
 		gramsEstimate: Option.none(),
 		plateId: Option.none(),

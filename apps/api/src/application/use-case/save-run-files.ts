@@ -1,21 +1,25 @@
 import { DateTime, Duration, Effect, Option, Redacted, Result } from "effect"
-import type { CloudFileFailure, RunFileFilament } from "../../domain/models/run-file"
+import {
+	type CloudFileFailure,
+	maxRunFileAttempts,
+	type RunFileFilament,
+} from "../../domain/models/run-file"
 import type { RunningPrint } from "../../domain/models/running-print"
 import { SlicedFileId } from "../../domain/models/sliced-file"
 import { Grams } from "../../domain/models/values"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { RunFileRepository } from "../../domain/repositories/run-file-repository"
 import { RunningPrintRepository } from "../../domain/repositories/running-print-repository"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { CloudFileFailed, CloudFiles } from "../../domain/services/cloud-files"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { modelFingerprint } from "../../domain/services/model-fingerprint"
 import { readSlicedPlates } from "../../domain/services/slice-info"
 import { slicedFileFingerprint } from "../../domain/services/sliced-file-fingerprint"
 
 // The printer's cloud link is signed for about an hour.
 const linkLifetime = Duration.hours(1)
-
-const maxAttempts = 3
 
 // Only a run spooled did not start has a cloud link worth saving, and only while the link can still work.
 const cloudLinkOf = (print: RunningPrint, now: Date): Option.Option<Redacted.Redacted<string>> =>
@@ -54,29 +58,49 @@ const printedPlateOf = (bytes: Uint8Array) =>
 		},
 	})
 
+// A file whose model is on a plate version joins that version as one of its slices, so a print from Studio of a known plate keeps its version. A file whose model is on no version stays with the print alone: only the slice upload begins a version.
 const keep = (print: RunningPrint, bytes: Uint8Array, at: Date) =>
 	Effect.gen(function* () {
 		const runFiles = yield* RunFileRepository
 		const sliced = yield* SlicedFileRepository
+		const versions = yield* PlateVersionRepository
 		const transactor = yield* Transactor
 		const ids = yield* IdGenerator
 		const fingerprint = slicedFileFingerprint(bytes)
 
 		if (Option.isNone(fingerprint)) return Option.some<CloudFileFailure>("not-sliced")
 
-		const id = SlicedFileId.make(yield* ids.nextId())
+		const modelHash = Result.getSuccess(modelFingerprint(bytes))
 		const name = Option.getOrElse(print.run.plateName, () => "print")
+		const file = {
+			id: SlicedFileId.make(yield* ids.nextId()),
+			fingerprint: fingerprint.value,
+			modelHash,
+			filename: `${name}.gcode.3mf`,
+			bytes,
+		}
 
 		yield* transactor.run(
 			Effect.gen(function* () {
-				const stored = yield* sliced.storeLoose(
-					{ id, fingerprint: fingerprint.value, filename: `${name}.gcode.3mf`, bytes },
-					at,
-				)
+				const version = yield* Option.match(modelHash, {
+					onNone: () => Effect.succeedNone,
+					onSome: versions.findByModelHash,
+				})
+				const stored = yield* Option.match(version, {
+					onNone: () => sliced.storeLoose(file, at),
+					onSome: ({ id, plateId }) =>
+						sliced
+							.store({ plateId, versionId: id }, file, at)
+							.pipe(Effect.map((kept) => kept.file)),
+				})
 
 				yield* runFiles.saveFetched(
 					print.run.firstSeenAt,
-					{ slicedFileId: stored.id, ...printedPlateOf(bytes) },
+					{
+						slicedFileId: stored.id,
+						plateVersionId: Option.map(version, ({ id }) => id),
+						...printedPlateOf(bytes),
+					},
 					at,
 				)
 			}),
@@ -122,7 +146,7 @@ export const saveRunFiles = Effect.gen(function* () {
 				const saved = yield* runFiles.find(print.run.firstSeenAt)
 				const settled = Option.exists(
 					saved,
-					(file) => Option.isSome(file.slicedFileId) || file.attempts >= maxAttempts,
+					(file) => Option.isSome(file.slicedFileId) || file.attempts >= maxRunFileAttempts,
 				)
 
 				if (settled) return

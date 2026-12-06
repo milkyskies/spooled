@@ -28,7 +28,8 @@ export const Measurement = Schema.Struct({
 export type Measurement = typeof Measurement.Type
 
 export const ModelHash = Schema.String.check(Schema.isPattern(/^[0-9a-f]{64}$/u)).annotate({
-	description: "The sha256 of the plate's STEP files, in lowercase hex.",
+	description:
+		"spooled's fingerprint of the object meshes inside the plate's sliced file, in lowercase hex. Where a part stands on the plate is left out.",
 })
 
 // A distinct sliced file a version was given. Slicing the same model with other settings gives a version another one.
@@ -50,7 +51,7 @@ export class PlateVersion extends Schema.Class<PlateVersion>("PlateVersion")({
 	number: Schema.Int.annotate({ description: "1 for the first version of the plate." }),
 	modelHash: Schema.OptionFromNullOr(ModelHash).annotate({
 		description:
-			"The hash of the plate's STEP files that began the version. Null for a version made before uploads named their model.",
+			"The fingerprint of the model that began the version, which spooled reads from the sliced file. Null for a version that has no file yet.",
 	}),
 	commit: Schema.OptionFromNullOr(NonBlankText).annotate({
 		description: "The fab commit that made the version. Null when unknown.",

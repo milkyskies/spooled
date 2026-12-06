@@ -39,3 +39,9 @@ export const sliceText = (slice: Pick<VersionSlice, "slicedAt" | "settingsOnly">
 	slice.settingsOnly
 		? `settings changed ${format(slice.slicedAt, "d MMM")}`
 		: `sliced ${format(slice.slicedAt, "d MMM HH:mm")}`
+
+// A run pinned to a version sends that version's newest file, so a version with none cannot print again.
+export const noFileText = (number: number) =>
+	`No file kept for v${number}. Slice the plate again to print it.`
+
+export const printAgainQuestion = (number: number) => `Print v${number} again?`

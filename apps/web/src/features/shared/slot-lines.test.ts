@@ -53,22 +53,37 @@ describe("slotsUsed", () => {
 })
 
 describe("a print started outside spooled", () => {
-	const unsaved = { _tag: "Outside" as const, filaments: [], minutes: null }
+	const unsaved = {
+		_tag: "Outside" as const,
+		filaments: [],
+		minutes: null,
+		file: "saving" as const,
+	}
 	const saved = {
 		_tag: "Outside" as const,
 		filaments: [{ type: "PETG", colour: "#000000FF", grams: 4.63 }],
 		minutes: 19,
+		file: "not-from-plate" as const,
 	}
 
 	it("is a note and never a warning", () => {
 		expect(slotWarnings([unsaved, saved])).toEqual([])
 		expect(outsideNote([noSlot, saved])).toBe(
-			"Printed outside spooled. The file uses 4.63 g PETG (about 19 min).",
+			"Started outside spooled, not from a plate. The file uses 4.63 g PETG (about 19 min).",
 		)
 	})
 
 	it("says the grams are unknown before the file is saved", () => {
-		expect(outsideNote([unsaved])).toBe("Printed outside spooled, grams unknown")
+		expect(outsideNote([unsaved])).toBe("Started outside spooled, saving its file, grams unknown")
+	})
+
+	it("says when no file is kept, and when the file joined a version", () => {
+		expect(outsideNote([{ ...unsaved, file: "no-file" }])).toBe(
+			"Started outside spooled, no file kept, grams unknown",
+		)
+		expect(outsideNote([{ ...saved, file: "from-version" }])).toBe(
+			"Started outside spooled, from a plate version. The file uses 4.63 g PETG (about 19 min).",
+		)
 	})
 
 	it("gives no note for a print spooled knows", () => {

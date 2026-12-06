@@ -89,6 +89,8 @@ const keptRepository = (file: Option.Option<SlicedFile>, saved: Option.Option<Sl
 	Layer.mergeAll(
 		Layer.succeed(SlicedFileRepository, {
 			store: unused,
+			findWithoutModelHash: unused,
+			setModelHash: unused,
 			storeLoose: unused,
 			findForPlate: unused,
 			findForPlateAt: () => Effect.succeed(file),
@@ -103,6 +105,7 @@ const keptRepository = (file: Option.Option<SlicedFile>, saved: Option.Option<Sl
 						Option.map((found) => ({
 							firstSeenAt: at,
 							slicedFileId: Option.some(found.id),
+							plateVersionId: Option.none(),
 							filaments: [],
 							seconds: Option.none(),
 							attempts: 0,

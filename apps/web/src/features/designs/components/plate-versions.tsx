@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query"
 import { env } from "@/config/env"
+import { PrintAgain } from "@/features/designs/components/print-again"
 import { VersionPicture } from "@/features/designs/components/version-picture"
 import {
 	differenceText,
@@ -10,14 +11,17 @@ import {
 import { shortHash } from "@/features/queue/run-version-wording"
 import { cn } from "@/lib/utils"
 import type { PlateVersion } from "@/models/plate-version"
+import type { JobPurpose } from "@/models/print-job"
 import { getPlateVersionsQueryOptions } from "@/services/api/plate/get-plate-versions-query-options"
 
 interface PlateVersionsProps {
 	plateId: string
+	lastPurpose: JobPurpose | undefined
 }
 
 interface VersionSheetProps {
 	version: PlateVersion
+	lastPurpose: JobPurpose | undefined
 }
 
 interface CommitLineProps {
@@ -109,6 +113,7 @@ function VersionSheet(props: VersionSheetProps) {
 				</ul>
 			)}
 			<VersionPicture version={version} />
+			<PrintAgain version={version} lastPurpose={props.lastPurpose} />
 		</li>
 	)
 }
@@ -121,7 +126,7 @@ export function PlateVersions(props: PlateVersionsProps) {
 	return (
 		<ul className="flex flex-col gap-2">
 			{versions.map((version) => (
-				<VersionSheet key={version.id} version={version} />
+				<VersionSheet key={version.id} version={version} lastPurpose={props.lastPurpose} />
 			))}
 		</ul>
 	)

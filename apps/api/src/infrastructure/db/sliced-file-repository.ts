@@ -1,9 +1,9 @@
-import { and, desc, eq, lte, max } from "drizzle-orm"
+import { and, desc, eq, isNull, lte, max } from "drizzle-orm"
 import { makeWithDefaults } from "drizzle-orm/effect-postgres"
-import { Effect, Layer } from "effect"
+import { Effect, Layer, Option, Schema } from "effect"
 import type { PlateId } from "../../domain/models/plate-id"
 import type { PrintJobId } from "../../domain/models/print-job-id"
-import { SlicedFile, type SlicedFileId, SlicedFileInfo } from "../../domain/models/sliced-file"
+import { SlicedFile, SlicedFileId, SlicedFileInfo } from "../../domain/models/sliced-file"
 import {
 	type NewSlicedFile,
 	SlicedFileRepository,
@@ -13,6 +13,7 @@ import { plateSlicedFileTable, printJobTable, slicedFileTable } from "./schema"
 
 const infos = rowReaders(SlicedFileInfo)
 const files = rowReaders(SlicedFile)
+const fileIds = rowReaders(Schema.Struct({ id: SlicedFileId }))
 
 const infoColumns = {
 	id: slicedFileTable.id,
@@ -35,6 +36,7 @@ export const SlicedFileRepositoryLive = Layer.effect(
 						.values({
 							id: file.id,
 							fingerprint: file.fingerprint,
+							modelHash: Option.getOrNull(file.modelHash),
 							filename: file.filename,
 							sizeBytes: file.bytes.length,
 							bytes: Buffer.from(file.bytes),
@@ -108,6 +110,25 @@ export const SlicedFileRepositoryLive = Layer.effect(
 					.where(eq(slicedFileTable.id, id)),
 			)
 
+		const findWithoutModelHash = () =>
+			fileIds
+				.many(
+					db
+						.select({ id: slicedFileTable.id })
+						.from(slicedFileTable)
+						.where(isNull(slicedFileTable.modelHash)),
+				)
+				.pipe(Effect.map((rows) => rows.map((row) => row.id)))
+
+		const setModelHash = (id: SlicedFileId, modelHash: string) =>
+			wrapDbError(
+				db
+					.update(slicedFileTable)
+					.set({ modelHash })
+					.where(eq(slicedFileTable.id, id))
+					.pipe(Effect.asVoid),
+			)
+
 		const linkJob = (jobId: PrintJobId, fileId: SlicedFileId) =>
 			wrapDbError(
 				db
@@ -132,6 +153,8 @@ export const SlicedFileRepositoryLive = Layer.effect(
 			findForPlate,
 			findForPlateAt,
 			find,
+			findWithoutModelHash,
+			setModelHash,
 			linkJob,
 			findForJob,
 		})

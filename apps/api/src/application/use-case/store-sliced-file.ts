@@ -1,9 +1,13 @@
-import { DateTime, Effect, Option, Schema } from "effect"
+import { DateTime, Effect, Option, Result, Schema } from "effect"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
-import { ModelHash, type PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
+import { type PlateVersion, PlateVersionId } from "../../domain/models/plate-version"
 import { maxSlicedFileBytes, SlicedFileId, StoredSlicedFile } from "../../domain/models/sliced-file"
-import { SlicedFileTooLarge, UnsupportedSlicedFile } from "../../domain/models/sliced-file-errors"
+import {
+	SlicedFileHasNoModel,
+	SlicedFileTooLarge,
+	UnsupportedSlicedFile,
+} from "../../domain/models/sliced-file-errors"
 import { NonBlankText } from "../../domain/models/values"
 import type { DbError } from "../../domain/repositories/db-error"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
@@ -12,13 +16,13 @@ import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { SlicedFileRepository } from "../../domain/repositories/sliced-file-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { IdGenerator } from "../../domain/services/id-generator"
+import { modelFingerprint } from "../../domain/services/model-fingerprint"
 import { slicedFileFingerprint } from "../../domain/services/sliced-file-fingerprint"
 
 export const StoreSlicedFileInput = Schema.Struct({
 	plateId: PlateId,
 	filename: Schema.String,
 	bytes: Schema.Uint8Array,
-	modelHash: Schema.optionalKey(ModelHash),
 	commit: Schema.optionalKey(NonBlankText),
 	note: Schema.optionalKey(NonBlankText),
 })
@@ -29,35 +33,35 @@ type VersionChoice =
 	| { readonly kind: "begin"; readonly number: number }
 	| { readonly kind: "keep"; readonly version: PlateVersion; readonly adoptHash: boolean }
 
-// Only a new model begins a version. An upload that names no model, and a version made before uploads named one, keep the newest version.
+// Only a new model begins a version. A version that has no model yet, such as one entered by hand, takes the first one it is given.
 export const chooseVersion = (
 	newest: Option.Option<PlateVersion>,
-	modelHash: Option.Option<string>,
+	modelHash: string,
 ): VersionChoice => {
 	if (Option.isNone(newest)) return { kind: "begin", number: 1 }
 
 	const version = newest.value
 
-	if (Option.isNone(modelHash)) return { kind: "keep", version, adoptHash: false }
-
 	if (Option.isNone(version.modelHash)) return { kind: "keep", version, adoptHash: true }
 
-	if (version.modelHash.value === modelHash.value) {
+	if (version.modelHash.value === modelHash) {
 		return { kind: "keep", version, adoptHash: false }
 	}
 
 	return { kind: "begin", number: version.number + 1 }
 }
 
-const fileVersion = (input: StoreSlicedFileInput, fingerprint: string) =>
+type Fingerprints = { readonly layers: string; readonly model: string }
+
+const fileVersion = (input: StoreSlicedFileInput, fingerprints: Fingerprints) =>
 	Effect.gen(function* () {
 		const versions = yield* PlateVersionRepository
 		const ids = yield* IdGenerator
 		const [newest] = yield* versions.findByPlate(input.plateId)
-		const modelHash = Option.fromUndefinedOr(input.modelHash)
+		const modelHash = Option.some(fingerprints.model)
 		const commit = Option.fromUndefinedOr(input.commit)
 		const note = Option.fromUndefinedOr(input.note)
-		const choice = chooseVersion(Option.fromUndefinedOr(newest), modelHash)
+		const choice = chooseVersion(Option.fromUndefinedOr(newest), fingerprints.model)
 
 		if (choice.kind === "begin") {
 			const id = PlateVersionId.make(yield* ids.nextId())
@@ -87,12 +91,12 @@ const fileVersion = (input: StoreSlicedFileInput, fingerprint: string) =>
 
 		const settingsOnly =
 			version.slices.length > 0 &&
-			!version.slices.some((slice) => slice.fingerprint === fingerprint)
+			!version.slices.some((slice) => slice.fingerprint === fingerprints.layers)
 
 		return { id: version.id, number: version.number, newVersion: false, settingsOnly }
 	})
 
-const storeUnderVersion = (input: StoreSlicedFileInput, fingerprint: string) =>
+const storeUnderVersion = (input: StoreSlicedFileInput, fingerprints: Fingerprints) =>
 	Effect.gen(function* () {
 		const files = yield* SlicedFileRepository
 		const plates = yield* PlateRepository
@@ -108,12 +112,13 @@ const storeUnderVersion = (input: StoreSlicedFileInput, fingerprint: string) =>
 			return yield* new PlateNotFound({ id: input.plateId })
 		}
 
-		const version = yield* fileVersion(input, fingerprint)
+		const version = yield* fileVersion(input, fingerprints)
 		const stored = yield* files.store(
 			{ plateId: input.plateId, versionId: version.id },
 			{
 				id: SlicedFileId.make(yield* ids.nextId()),
-				fingerprint,
+				fingerprint: fingerprints.layers,
+				modelHash: Option.some(fingerprints.model),
 				filename: input.filename,
 				bytes: input.bytes,
 			},
@@ -129,12 +134,12 @@ const storeUnderVersion = (input: StoreSlicedFileInput, fingerprint: string) =>
 		})
 	})
 
-// The slice upload is the only way a plate version begins.
+// The slice upload is the only way a plate version begins. spooled reads the model from the file itself, so no client names it.
 export const storeSlicedFile = (
 	input: StoreSlicedFileInput,
 ): Effect.Effect<
 	StoredSlicedFile,
-	DbError | PlateNotFound | SlicedFileTooLarge | UnsupportedSlicedFile,
+	DbError | PlateNotFound | SlicedFileTooLarge | UnsupportedSlicedFile | SlicedFileHasNoModel,
 	| PlateRepository
 	| PlateVersionRepository
 	| QueueRepository
@@ -157,5 +162,13 @@ export const storeSlicedFile = (
 			})
 		}
 
-		return yield* transactor.run(storeUnderVersion(input, fingerprint.value))
+		const model = modelFingerprint(input.bytes)
+
+		if (Result.isFailure(model)) {
+			return yield* new SlicedFileHasNoModel({ reason: model.failure })
+		}
+
+		return yield* transactor.run(
+			storeUnderVersion(input, { layers: fingerprint.value, model: model.success }),
+		)
 	}).pipe(Effect.withSpan("storeSlicedFile", { attributes: { "plate.id": input.plateId } }))

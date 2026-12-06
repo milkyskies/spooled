@@ -17,6 +17,8 @@ export const examplePrintJob = (fields: Partial<PrintJobDetail> = {}) =>
 		source: "printer",
 		printerJobId: null,
 		needsReview: false,
+		startedOutside: false,
+		outsideStart: null,
 		reviewNote: null,
 		gramsEstimate: null,
 		plateId: null,

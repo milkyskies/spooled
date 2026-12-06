@@ -23,6 +23,8 @@ const job = (minutes: Option.Option<number>) =>
 		source: "manual",
 		printerJobId: Option.none(),
 		needsReview: false,
+		startedOutside: false,
+		outsideStart: Option.none(),
 		reviewNote: Option.none(),
 		gramsEstimate: Option.none(),
 		filaments: [

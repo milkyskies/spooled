@@ -6,6 +6,9 @@ import type { PlateRecord } from "../../domain/models/plate"
 import { PlateId } from "../../domain/models/plate-id"
 import { PlateNotFound } from "../../domain/models/plate-not-found"
 import { PlateNotReady } from "../../domain/models/plate-not-ready"
+import { PlateVersionId } from "../../domain/models/plate-version"
+import { PlateVersionHasNoFile } from "../../domain/models/plate-version-has-no-file"
+import { PlateVersionNotFound } from "../../domain/models/plate-version-not-found"
 import { PrintMinutes, PrintPurpose } from "../../domain/models/print-job"
 import {
 	type CheckedQueueEntry,
@@ -16,6 +19,7 @@ import { CalendarDate } from "../../domain/models/values"
 import { DbError } from "../../domain/repositories/db-error"
 import { OrderRepository } from "../../domain/repositories/order-repository"
 import { PlateRepository } from "../../domain/repositories/plate-repository"
+import { PlateVersionRepository } from "../../domain/repositories/plate-version-repository"
 import { QueueRepository } from "../../domain/repositories/queue-repository"
 import { Transactor } from "../../domain/repositories/transactor"
 import { checkEntry } from "../../domain/services/check-queue-entry"
@@ -61,6 +65,12 @@ export const AddQueueEntryInput = Schema.Struct({
 		}),
 	),
 	notes: Schema.OptionFromOptionalNullOr(Schema.String),
+	versionId: Schema.OptionFromOptionalNullOr(
+		PlateVersionId.annotate({
+			description:
+				"Print this version of the plate again, by its id from ListPlateVersions. The run is pinned to it and sends that version's newest kept file, even after a newer version begins. Omit it to follow the newest version. This is the only way to reprint a stored file.",
+		}),
+	),
 })
 export type AddQueueEntryInput = typeof AddQueueEntryInput.Type
 
@@ -107,6 +117,21 @@ const checkPlate = (
 		return readiness
 	})
 
+// A run pinned to a version prints that version's newest kept file, so a version with no file cannot be pinned.
+const requirePrintableVersion = (versionId: PlateVersionId, plateId: PlateId) =>
+	Effect.gen(function* () {
+		const versions = yield* PlateVersionRepository
+		const version = yield* versions.findById(versionId)
+
+		if (Option.isNone(version) || version.value.plateId !== plateId) {
+			return yield* new PlateVersionNotFound({ id: versionId })
+		}
+
+		if (version.value.slices.length === 0) {
+			return yield* new PlateVersionHasNoFile({ id: versionId, number: version.value.number })
+		}
+	})
+
 // Runs inside one transaction under the queue lock, so the plate cannot be changed between its check and the insert.
 const storeEntry = (input: AddQueueEntryInput) =>
 	Effect.gen(function* () {
@@ -124,6 +149,11 @@ const storeEntry = (input: AddQueueEntryInput) =>
 		}
 
 		const plate = yield* findPlate(input.plateId)
+
+		if (Option.isSome(input.versionId)) {
+			yield* requirePrintableVersion(input.versionId.value, input.plateId)
+		}
+
 		const printAnyway = Option.getOrElse(input.printAnyway, () => false)
 		const books = yield* readReadinessBooks
 		const readiness = yield* checkPlate(plate, input, books, printAnyway)
@@ -141,6 +171,7 @@ const storeEntry = (input: AddQueueEntryInput) =>
 				status: "queued",
 				printAnyway,
 				notes: input.notes,
+				pinnedVersionId: input.versionId,
 			},
 		])
 
@@ -155,8 +186,20 @@ export const addQueueEntry = (
 	input: AddQueueEntryInput,
 ): Effect.Effect<
 	CheckedQueueEntry,
-	DbError | PlateNotFound | PlateNotReady | OrderNotFound | DueDateSetByOrder,
-	PlateRepository | OrderRepository | QueueRepository | ReadinessServices | Transactor | IdGenerator
+	| DbError
+	| PlateNotFound
+	| PlateNotReady
+	| OrderNotFound
+	| DueDateSetByOrder
+	| PlateVersionNotFound
+	| PlateVersionHasNoFile,
+	| PlateRepository
+	| PlateVersionRepository
+	| OrderRepository
+	| QueueRepository
+	| ReadinessServices
+	| Transactor
+	| IdGenerator
 > =>
 	Effect.gen(function* () {
 		const transactor = yield* Transactor

@@ -6,18 +6,22 @@ With this feature, spooled keeps a copy of the sliced file, links it to each pri
 
 Today spooled reads the sliced 3MF from the printer over FTPS to get grams, and keeps only the numbers. Port 990 answered with TLS on our X2D, and the status report showed no storage card. Whether it serves the printer's cache folder without a stick is not checked. The tools on the Mac save each plate's file in the design's prints folder, which is generated and not committed.
 
-**Status.** the copy from the Mac or the owner is built, the rest is not, see [As built](#as-built) · **Owns.** where sliced files are kept and how two files are told apart · **Needs.** the printer connection, a USB stick for part of it · **Size.** large
+**Status.** the copy from the Mac or the owner, the copy of a print started outside spooled, and Print again are built. The copy from the USB stick is not. See [As built](#as-built) · **Owns.** where sliced files are kept and how two files are told apart · **Needs.** the printer connection, a USB stick for part of it · **Size.** large
 
 ## As built
 
 - Source 3 only. The owner or the plate tool uploads the file with `PUT /api/plates/:id/sliced-file`, and nothing connects to the printer.
 - One copy is kept for each fingerprint, and each print links to the latest file its plate had when the print started.
-- Since 2026-12-05 each upload is filed under a [plate version](design-versions.md#as-built). The upload names the model with `modelHash`, the sha256 of the plate's STEP files, and may name the fab `commit` and its subject as `note`. A new model begins the next version, and the same model with other settings adds a file to the same version. The answer adds `version`, `newVersion` and `settingsOnly`. An upload without `modelHash` files under the newest version.
+- Each upload is filed under a [plate version](design-versions.md#as-built). spooled reads the model from the file, as the fingerprint of the meshes on its build plate, so no client names it. The upload may name the fab `commit` and its subject as `note`. A new model begins the next version, and the same model with other settings, or with a part moved on the plate, adds a file to the same version. The answer adds `version`, `newVersion` and `settingsOnly`. A file with no readable model is refused.
+- Every file of a plate belongs to a version. A file without one is kept only for a print started outside spooled, see below.
 - A start sends the newest file of the version the run prints: the newest version, or the older one the owner pinned. The fingerprint of that file is the run's identity, shown short on hover beside "v3".
 - A print of a run pinned to an older version is linked to that version's newest file at its start, the file the start sent, instead of the plate's newest. [Events, actions and kept sliced files](../../data-model-phase-2.md#w-events-actions-and-kept-sliced-files) owns the tables and routes.
 - The file is kept in Postgres, up to 50 MB, and downloads through `GET /api/sliced-files/:id`.
 - The link goes by the plate name and design as the print started. The file is not checked against the print's layer count or plate name.
-- Not built: the copy from the printer, the USB stick, a reprint from the stored file, and a rule for how many files are kept.
+- Start in spooled is the only start that sends a file. A print started in Studio or on the printer is recorded as before, and its file is saved from the printer's cloud link while it runs. A saved file whose model is on a version joins that version as a slice, and the print joins the version. A saved file whose model is on no version stays with the print alone and begins nothing.
+- The print page and the Printer tab say "Started outside spooled" for such a print, with "from a plate version", "not from a plate", or "no file kept" when the file could not be saved.
+- A reprint is Print again on a version row of the design page, or `AddQueueEntry` with `versionId`. It queues a run pinned to the version, and the owner starts it. The start sends the version's newest file with every check of [start print](../control/start-print.md). A version with no file cannot be printed again.
+- Not built: the copy from the USB stick, and a rule for how many files are kept.
 - The assistants can list a plate's files and cannot download one.
 
 ## Decision
@@ -50,7 +54,7 @@ Rules:
 1. The owner slices a hook plate. The Mac tool stores the file, and spooled links it to the plate.
 2. The print runs. At its end spooled links the print to the stored file.
 3. The print page shows "file stored, 412 KB, sliced 2 December".
-4. A month later the owner opens the plate and taps "print again". [Start print](../control/start-print.md) takes over from there.
+4. A month later the owner opens the plate's version and taps Print again. The run joins the queue pinned to that version, and [start print](../control/start-print.md) takes over when the owner presses Start.
 5. Slicing the same plate again with no change gives the same fingerprint. spooled shows "same slice, already stored" and keeps one copy.
 
 ## Edge cases
@@ -67,7 +71,7 @@ Rules:
 | The printer is busy | The download waits until the print ends, and waits for any other transfer |
 | The connection drops during a download | Dropped and tried again at the next end of a print. A half file is never kept |
 | Two prints end close together | Downloads run one after the other |
-| A stored file is missing from the disk | The print page says so, and a reprint is refused with the reason |
+| A version has no stored file | Print again is disabled with "No file kept for v1. Slice the plate again to print it." |
 | The disk is nearly full | New files are not stored, and the owner is told. Nothing is deleted without the owner's choice |
 | A reprint asked from two phones | [Start print](../control/start-print.md) owns it. One plate on the bed is checked there |
 | An assistant asks for a file | It can read the list of files and their links, not download the file itself |

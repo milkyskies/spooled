@@ -1,8 +1,10 @@
 import { describe, expect, it } from "@effect/vitest"
 import { Option } from "effect"
 import type { PlateAtStart } from "../models/plate-at-start"
+import { PlateVersionId } from "../models/plate-version"
 import { SlotName } from "../models/printer-slot"
 import { QueueEntryId } from "../models/queue-entry"
+import { SlicedFileId } from "../models/sliced-file"
 import { isWarning, SlotLine } from "../models/slot-line"
 import type { SlotLoad } from "../models/slot-load"
 import { SpoolId } from "../models/spool"
@@ -109,7 +111,7 @@ describe("slotLinesOfPlate", () => {
 })
 
 describe("slotLinesOfRun", () => {
-	const outsideRun = { startLink: Option.none(), file: Option.none() }
+	const outsideRun = { startLink: Option.none(), file: Option.none(), fetchable: true }
 	const spooledStart = {
 		startLink: Option.some({
 			startId: "start-1",
@@ -117,6 +119,7 @@ describe("slotLinesOfRun", () => {
 			plateId: Option.none(),
 			plateName: Name.make("hook"),
 		}),
+		fetchable: true,
 		file: Option.none(),
 	}
 	const plate: PlateAtStart = {
@@ -196,6 +199,9 @@ describe("slotLinesOfRun", () => {
 		const file = {
 			filaments: [{ type: "PETG", colour: "#000000FF", grams: Grams.make(4.63) }],
 			seconds: Option.some(1163),
+			slicedFileId: Option.some(SlicedFileId.make("01902d4e-7a1c-7c3f-bf2a-0000000000f1")),
+			plateVersionId: Option.none(),
+			attempts: 0,
 		}
 
 		it("gives one Outside line with the saved file's filaments and minutes", () => {
@@ -205,15 +211,52 @@ describe("slotLinesOfRun", () => {
 					file: Option.some(file),
 				}),
 			).toEqual([
-				SlotLine.cases.Outside.make({ filaments: file.filaments, minutes: Option.some(19) }),
+				SlotLine.cases.Outside.make({
+					filaments: file.filaments,
+					minutes: Option.some(19),
+					file: "not-from-plate",
+				}),
 			])
+		})
+
+		it("says the file joined a version when its model is on one", () => {
+			const [line] = slotLinesOfRun(unknownPlate, mapping, books({}), {
+				...outsideRun,
+				file: Option.some({
+					...file,
+					plateVersionId: Option.some(PlateVersionId.make("01902d4e-7a1c-7c3f-bf2a-0000000000a1")),
+				}),
+			})
+
+			expect(line).toMatchObject({ _tag: "Outside", file: "from-version" })
+		})
+
+		it("says no file is kept after the last attempt, or with no link to fetch", () => {
+			const failed = {
+				...file,
+				slicedFileId: Option.none(),
+				attempts: 3,
+				filaments: [],
+				seconds: Option.none(),
+			}
+			const [gaveUp] = slotLinesOfRun(unknownPlate, mapping, books({}), {
+				...outsideRun,
+				file: Option.some(failed),
+			})
+			const [noLink] = slotLinesOfRun(unknownPlate, mapping, books({}), {
+				...outsideRun,
+				fetchable: false,
+			})
+
+			expect(gaveUp).toMatchObject({ _tag: "Outside", file: "no-file" })
+			expect(noLink).toMatchObject({ _tag: "Outside", file: "no-file" })
 		})
 
 		it("gives an empty Outside line while no file is saved, which warns of nothing", () => {
 			const lines = slotLinesOfRun(unknownPlate, mapping, books({}), outsideRun)
 
 			expect(lines).toEqual([
-				SlotLine.cases.Outside.make({ filaments: [], minutes: Option.none() }),
+				SlotLine.cases.Outside.make({ filaments: [], minutes: Option.none(), file: "saving" }),
 			])
 			expect(lines.filter(isWarning)).toEqual([])
 			expect(lines.flatMap((line) => Option.toArray(describeSlotLine(line)))).toEqual([])

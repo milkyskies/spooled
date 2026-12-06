@@ -33,6 +33,7 @@ const plate = (id: string, designSlug: string) =>
 		filaments: [],
 		outputs: [],
 		readiness: new Readiness({ ready: true, checks: [] }),
+		lastPurpose: undefined,
 	})
 
 const designs = [

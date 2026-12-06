@@ -89,14 +89,30 @@ export const PLATE_REQUIRED_MESSAGE =
 
 export const AddQueueEntryInput = Schema.Struct({
 	plateId: PlateId.annotate({
-		description: "The id of the plate to print, from ListPlates. Required: every run prints a recorded plate.",
+		description:
+			"The id of the plate to print, from ListPlates. Required: every run prints a recorded plate.",
 	}).pipe(Schema.annotateKey({ messageMissingKey: PLATE_REQUIRED_MESSAGE })),
-	minutes, purpose, orderId, dueOn, priority, printAnyway, notes, // unchanged
+	minutes,
+	purpose,
+	orderId,
+	dueOn,
+	priority,
+	printAnyway,
+	notes, // unchanged
 })
 
 // queue-repository.ts (domain)
-export type NewQueueEntry = Pick<QueueEntry,
-	"id" | "minutes" | "purpose" | "orderId" | "dueOn" | "priority" | "status" | "printAnyway" | "notes"
+export type NewQueueEntry = Pick<
+	QueueEntry,
+	| "id"
+	| "minutes"
+	| "purpose"
+	| "orderId"
+	| "dueOn"
+	| "priority"
+	| "status"
+	| "printAnyway"
+	| "notes"
 > & { readonly plateId: PlateId }
 ```
 
@@ -104,7 +120,7 @@ export type NewQueueEntry = Pick<QueueEntry,
 
 New `AddQueueEntry` tool description. The rest of the current text stays as it is:
 
-> Add one print run to the queue by hand, such as a personal print or a test coupon. Every run needs a plate: give its id from ListPlates. A call without a plateId is refused. If the thing to print has no design or plate yet, add them first with CreateDesign and CreatePlate, then queue the plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run … *(the rest is unchanged, from "A plate that is not ready…" on)*
+> Add one print run to the queue by hand, such as a personal print or a test coupon. Every run needs a plate: give its id from ListPlates. A call without a plateId is refused. If the thing to print has no design or plate yet, add them first with CreateDesign and CreatePlate, then queue the plate. Use PlanQueue for runs that cover orders and stock targets. Each call adds one run … _(the rest is unchanged, from "A plate that is not ready…" on)_
 
 ## 7. Stop condition
 

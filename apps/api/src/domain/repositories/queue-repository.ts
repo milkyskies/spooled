@@ -1,5 +1,6 @@
 import { Context, type Effect, type Option } from "effect"
 import type { PlateId } from "../models/plate-id"
+import type { PrintPurpose } from "../models/print-job"
 import type { PrintJobId } from "../models/print-job-id"
 import type { QueueEntry, QueueEntryId, QueueEntryRecord } from "../models/queue-entry"
 import type { DbError } from "./db-error"
@@ -15,6 +16,7 @@ export type NewQueueEntry = Pick<
 	| "status"
 	| "printAnyway"
 	| "notes"
+	| "pinnedVersionId"
 > & { readonly plateId: PlateId }
 
 // A queue entry of a plate, and the print job that finished it.
@@ -55,6 +57,10 @@ export class QueueRepository extends Context.Service<
 			readonly printJobId: PrintJobId
 			readonly plateId: Option.Option<PlateId>
 		}) => Effect.Effect<ReadonlyArray<QueueRun>, DbError>
+		// The purpose of each plate's newest run, whatever its status. A plate with no run is left out.
+		readonly findLastPurposes: (
+			plateIds: ReadonlyArray<PlateId>,
+		) => Effect.Effect<ReadonlyMap<PlateId, PrintPurpose>, DbError>
 		// A new entry starts with nothing ticked.
 		readonly insert: (entries: ReadonlyArray<NewQueueEntry>) => Effect.Effect<void, DbError>
 		readonly update: (id: QueueEntryId, patch: QueueEntryPatch) => Effect.Effect<void, DbError>

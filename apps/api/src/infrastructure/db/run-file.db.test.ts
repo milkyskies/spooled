@@ -12,6 +12,7 @@ const at = new Date("2026-12-05T10:00:15Z")
 const looseFile = (id: string, filename: string) => ({
 	id: SlicedFileId.make(id),
 	fingerprint: "the-same-layers",
+	modelHash: Option.none(),
 	filename,
 	bytes: new Uint8Array([1, 2, 3]),
 })
@@ -53,6 +54,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the saved file of a run, agains
 					Option.some({
 						firstSeenAt,
 						slicedFileId: Option.none(),
+						plateVersionId: Option.none(),
 						filaments: [],
 						seconds: Option.none(),
 						attempts: 2,
@@ -69,6 +71,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the saved file of a run, agains
 					firstSeenAt,
 					{
 						slicedFileId: file.id,
+						plateVersionId: Option.none(),
 						filaments: [{ type: "PETG", colour: "#000000FF", grams: Grams.make(4.63) }],
 						seconds: Option.some(1163),
 					},
@@ -79,6 +82,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("the saved file of a run, agains
 					Option.some({
 						firstSeenAt,
 						slicedFileId: Option.some(file.id),
+						plateVersionId: Option.none(),
 						filaments: [{ type: "PETG", colour: "#000000FF", grams: 4.63 }],
 						seconds: Option.some(1163),
 						attempts: 2,

@@ -81,6 +81,7 @@ const addPlannedRuns = Effect.gen(function* () {
 				status: "queued" as const,
 				printAnyway: false,
 				notes: Option.none(),
+				pinnedVersionId: Option.none(),
 			})),
 		),
 	)

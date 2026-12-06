@@ -1,5 +1,6 @@
 import { Layer } from "effect"
-import { FailureLogLive } from "./application/use-case/failure-log"
+import { FailureLogLive, keepFailures } from "./application/use-case/failure-log"
+import { fillModelHashes } from "./application/use-case/fill-model-hashes"
 import { settleRestartedCommands } from "./application/use-case/settle-restarted-commands"
 import { IdGeneratorLive } from "./domain/services/id-generator"
 import { PresetSyncLive } from "./domain/services/preset-sync"
@@ -28,6 +29,13 @@ import { PrinterListenerLive } from "./presentation/printer/server"
 // Only the API server settles what a restart left waiting: the MCP server on stdio starts while the API server may still wait for the printer. Providing it first means no request begins a command before it runs.
 const RestartedCommandsSettledLive = Layer.effectDiscard(settleRestartedCommands)
 
+// The fill ends before the server takes an upload, so no upload is compared with a version that still holds fab's old STEP hash.
+const ModelHashesFilledLive = Layer.effectDiscard(
+	fillModelHashes.pipe(
+		keepFailures("printer-listener", "fill the model fingerprints of kept files"),
+	),
+)
+
 export const AppLive = Layer.mergeAll(
 	HttpServerLive,
 	PrinterListenerLive,
@@ -36,6 +44,7 @@ export const AppLive = Layer.mergeAll(
 	PresetSyncRunnerLive,
 ).pipe(
 	Layer.provide(RestartedCommandsSettledLive),
+	Layer.provide(ModelHashesFilledLive),
 	Layer.provide(PresetSyncLive),
 	Layer.provide(FailureLogLive),
 	Layer.provide(AlertChannelLive),

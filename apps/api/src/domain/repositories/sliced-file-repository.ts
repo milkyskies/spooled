@@ -8,6 +8,8 @@ import type { DbError } from "./db-error"
 export type NewSlicedFile = {
 	readonly id: SlicedFileId
 	readonly fingerprint: string
+	// The fingerprint of the model meshes inside the file. None when no model could be read.
+	readonly modelHash: Option.Option<string>
 	readonly filename: string
 	readonly bytes: Uint8Array
 }
@@ -33,6 +35,9 @@ export class SlicedFileRepository extends Context.Service<
 			at: Date,
 		) => Effect.Effect<Option.Option<SlicedFile>, DbError>
 		readonly find: (id: SlicedFileId) => Effect.Effect<Option.Option<SlicedFile>, DbError>
+		// The files whose model fingerprint was never worked out.
+		readonly findWithoutModelHash: () => Effect.Effect<ReadonlyArray<SlicedFileId>, DbError>
+		readonly setModelHash: (id: SlicedFileId, modelHash: string) => Effect.Effect<void, DbError>
 		// Links a print to the file it printed, replacing the link to its plate's latest file.
 		readonly linkJob: (jobId: PrintJobId, fileId: SlicedFileId) => Effect.Effect<void, DbError>
 		readonly findForJob: (

@@ -1,6 +1,5 @@
 import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Option } from "effect"
-import { strToU8, zipSync } from "fflate"
 import { AddQueueEntryInput, addQueueEntry } from "../../application/use-case/add-queue-entry"
 import { clearPlate, undoPlateClear } from "../../application/use-case/clear-plate"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
@@ -8,6 +7,7 @@ import { CreatePlateInput, createPlate } from "../../application/use-case/create
 import { getPlateClearance } from "../../application/use-case/get-plate-clearance"
 import { readRunToStart } from "../../application/use-case/read-run-to-start"
 import { storeSlicedFile } from "../../application/use-case/store-sliced-file"
+import { exampleSlicedFile } from "../../domain/services/example-sliced-file"
 import { decoded, emptyDatabase, TestLive, testDatabaseUrl } from "./test-database"
 
 const addDesign = decoded(CreateDesignInput, createDesign)
@@ -53,7 +53,7 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("starting a print, against Postg
 				const stored = yield* storeSlicedFile({
 					plateId: plate.id,
 					filename: "coupon.gcode.3mf",
-					bytes: zipSync({ "Metadata/plate_3.gcode": strToU8("G28") }),
+					bytes: exampleSlicedFile({ gcode: "G28", model: "coupon", plate: 3 }),
 				})
 				const toStart = yield* readRunToStart(run.id)
 
