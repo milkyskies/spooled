@@ -216,6 +216,7 @@ describe("the self-check", () => {
 					unload: "found",
 				},
 				camera: "stopped",
+				unsavedPrompt: "asks",
 				failure: Option.none(),
 			})
 			expect(studio.presses).toEqual([])

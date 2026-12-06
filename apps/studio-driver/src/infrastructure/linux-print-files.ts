@@ -1,10 +1,19 @@
 import { basename } from "node:path"
-import { Duration, Effect, FileSystem, Layer, Option, Schema } from "effect"
+import { Clock, Duration, Effect, FileSystem, Layer, Option, Schema } from "effect"
 import { ChildProcessSpawner } from "effect/process"
+import { studioBundleId } from "../application/use-case/open-device-page"
+import { answerOpenDialog } from "../application/use-case/print-job"
 import { findButton, findTab, parseAxTree } from "../domain/models/ax-element"
 import { notConfirmed } from "../domain/models/failure"
-import { pickMainWindow, StudioWindow } from "../domain/models/studio-window"
+import {
+	findOtherDialogs,
+	isLoadingWindow,
+	pickMainWindow,
+	StudioWindow,
+} from "../domain/models/studio-window"
+import { CuaDriver, TextReader } from "../domain/services/cua-driver"
 import { DriverTiming } from "../domain/services/driver-timing"
+import { OpenedProjects, projectName } from "../domain/services/opened-project"
 import { PrintFiles } from "../domain/services/print-file"
 import { clickPoint, findLabelLine, labelKey, TextLine } from "../domain/services/screen-text"
 import { LinuxConfig, PrintsConfig } from "./config"
@@ -27,11 +36,7 @@ export const chooserWaits: ChooserWaits = {
 	project: Duration.seconds(30),
 }
 
-// Studio names the project after the file without .3mf, and a sliced file's name also ends in .gcode.
-export const projectName = (path: string) =>
-	basename(path)
-		.replace(/\.3mf$/iu, "")
-		.replace(/\.gcode$/iu, "")
+export { projectName }
 
 const showsProject = (title: string, project: string) =>
 	labelKey(title).replace(/^\*/u, "").startsWith(labelKey(project))
@@ -92,6 +97,44 @@ const closeChooser = (chooser: StudioWindow) =>
 const failClosing = (chooser: StudioWindow, reason: string) =>
 	closeChooser(chooser).pipe(Effect.andThen(Effect.fail(notConfirmed(reason))))
 
+const describeWindow = (window: StudioWindow) =>
+	`${window.title}#${window.window_id} ${window.is_on_screen ? "on" : "off"}`
+
+// Studio asks about the project it replaces as soon as Open Project is clicked, before the chooser opens, so the wait for the chooser also looks for any other titled window and answers it. After an answer the chooser gets a fresh wait. A dialog the driver cannot answer fails the command with its text.
+const waitForChooser = (main: StudioWindow, wait: Duration.Duration) =>
+	Effect.gen(function* () {
+		const { pollEvery } = yield* DriverTiming
+		const driver = yield* CuaDriver
+		const pid = yield* driver.findRunningApp(studioBundleId)
+		const step = Duration.toMillis(pollEvery)
+		let deadline = (yield* Clock.currentTimeMillis) + Duration.toMillis(wait)
+
+		while (true) {
+			const shown = yield* windows
+			const chooser = onScreen(shown, chooserTitle)
+
+			if (Option.isSome(chooser)) return chooser
+
+			const dialog = findOtherDialogs(shown, main.window_id).find(
+				(window) => !isLoadingWindow(window) && !chooserTitle.test(window.title),
+			)
+
+			if (dialog !== undefined && Option.isSome(pid)) {
+				const current = shown.find((window) => window.window_id === main.window_id) ?? main
+
+				yield* answerOpenDialog(pid.value, dialog, current)
+
+				deadline = (yield* Clock.currentTimeMillis) + Duration.toMillis(wait)
+
+				continue
+			}
+
+			if ((yield* Clock.currentTimeMillis) >= deadline) return Option.none<StudioWindow>()
+
+			yield* Effect.sleep(Duration.millis(step))
+		}
+	})
+
 type Taken = "project" | "dialog"
 
 // Studio took the file once the chooser is gone and the main window shows the project, or once it asks something, such as the unsaved project prompt, which print-prepare answers next.
@@ -146,12 +189,16 @@ export const openThroughChooser = (path: string, waits: ChooserWaits) =>
 			ignored,
 		)
 
-		const chooser = yield* poll(findChooser, waits.chooser)
+		const chooser = yield* waitForChooser(main.value, waits.chooser)
 
-		if (Option.isNone(chooser))
+		if (Option.isNone(chooser)) {
+			const shown = yield* windows
+
 			return yield* notConfirmed(
 				`Studio's Open Project chooser did not open within ${Duration.format(waits.chooser)}`,
+				{ windows: shown.map(describeWindow).join(", ") },
 			)
+		}
 
 		yield* helperCall(
 			{ op: "key", keys: ["ctrl", "l"], window_id: chooser.value.window_id },
@@ -198,6 +245,9 @@ export const LinuxPrintFilesLive = Layer.effect(
 		const spawner = yield* ChildProcessSpawner.ChildProcessSpawner
 		const helper = yield* DesktopHelper
 		const timing = yield* DriverTiming
+		const driver = yield* CuaDriver
+		const reader = yield* TextReader
+		const opened = yield* OpenedProjects
 
 		return PrintFiles.of({
 			studioInstalled: runProcess(
@@ -215,6 +265,9 @@ export const LinuxPrintFilesLive = Layer.effect(
 				openThroughChooser(path, chooserWaits).pipe(
 					Effect.provideService(DesktopHelper, helper),
 					Effect.provideService(DriverTiming, timing),
+					Effect.provideService(CuaDriver, driver),
+					Effect.provideService(TextReader, reader),
+					Effect.provideService(OpenedProjects, opened),
 				),
 		})
 	}),

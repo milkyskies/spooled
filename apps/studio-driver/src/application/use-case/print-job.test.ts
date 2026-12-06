@@ -1,3 +1,4 @@
+import { dirname } from "node:path"
 import { describe, expect, it } from "@effect/vitest"
 import { Duration, Effect, Option } from "effect"
 import type { Command, CommandStatus } from "../../domain/models/command"
@@ -31,6 +32,9 @@ import {
 import { settled } from "../../test-support/settled-command"
 import { checkStudio } from "./check-studio"
 import { submitCommand } from "./submit-command"
+
+// The folder the fake downloads into is the folder the driver treats as its own.
+process.env.STUDIO_DRIVER_PRINTS_PATH = dirname(downloadedPath)
 
 const prepare: Command = {
 	kind: "print-prepare",
@@ -145,6 +149,52 @@ describe("print-prepare", () => {
 			expect(kindOf(status)).toBe("DialogOpen")
 			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 945, y: 314 }])
 			expect(studio.presses).toEqual([])
+			expect(Option.map(status.error, (error) => error.detail?.mainTitle)).toEqual(
+				Option.some("holder"),
+			)
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live(
+		"answers No to the unsaved project prompt of a project the driver opened itself, and carries on",
+		() => {
+			const studio = makeFakeStudio({
+				recorded: [
+					{
+						project: "holder",
+						path: `${dirname(downloadedPath)}/holder.gcode.3mf`,
+						openedAt: "2026-12-06T05:29:00.000Z",
+					},
+				],
+				loadDialog: Option.some({ title: "Bambu Studio - Save", shot: unsavedProjectShot }),
+			})
+
+			return Effect.gen(function* () {
+				const status = yield* run(prepare)
+
+				expect(status.state).toBe("sent")
+				expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 820, y: 314 }])
+			}).pipe(Effect.provide(fakeStudioLayer(studio)))
+		},
+	)
+
+	it.live("cancels the prompt when the recorded project is not the one the window shows", () => {
+		const studio = makeFakeStudio({
+			recorded: [
+				{
+					project: "other",
+					path: `${dirname(downloadedPath)}/other.gcode.3mf`,
+					openedAt: "2026-12-06T05:29:00.000Z",
+				},
+			],
+			loadDialog: Option.some({ title: "Bambu Studio - Save", shot: unsavedProjectShot }),
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("DialogOpen")
+			expect(studio.clicks).toEqual([{ windowId: dialogWindowId, x: 945, y: 314 }])
 		}).pipe(Effect.provide(fakeStudioLayer(studio)))
 	})
 
@@ -905,6 +955,37 @@ describe("the self-check's print control", () => {
 			)
 
 			expect(health.controls.print).toBe("missing")
+		}),
+	)
+})
+
+describe("the self-check's unsaved project prompt", () => {
+	const unsavedPromptOf = (studioConfig: Option.Option<string>) =>
+		checkStudio.pipe(
+			Effect.provide(fakeStudioLayer(makeFakeStudio({ studioConfig }))),
+			Effect.map((health) => health.unsavedPrompt),
+		)
+
+	it.live("reports asks when Studio's config remembers no answer", () =>
+		Effect.gen(function* () {
+			expect(yield* unsavedPromptOf(Option.some('{"app": {"save_project_choise": ""}}'))).toBe(
+				"asks",
+			)
+			expect(yield* unsavedPromptOf(Option.some('{"app": {}}'))).toBe("asks")
+		}),
+	)
+
+	it.live("reports remembered when Studio's config holds an answer", () =>
+		Effect.gen(function* () {
+			expect(yield* unsavedPromptOf(Option.some('{"app": {"save_project_choise": "no"}}'))).toBe(
+				"remembered",
+			)
+		}),
+	)
+
+	it.live("reports unknown when the config cannot be read", () =>
+		Effect.gen(function* () {
+			expect(yield* unsavedPromptOf(Option.none())).toBe("unknown")
 		}),
 	)
 })

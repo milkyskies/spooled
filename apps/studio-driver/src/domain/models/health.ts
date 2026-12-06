@@ -23,6 +23,10 @@ export type Controls = typeof Controls.Type
 export const CameraState = Schema.Literals(["stopped", "playing", "unknown"])
 export type CameraState = typeof CameraState.Type
 
+// Studio asks about unsaved changes unless its config remembers an answer. "remembered" means BambuStudio.conf holds a save_project_choise, so Studio throws away unsaved changes in any project without asking. unknown when the config could not be read.
+export const UnsavedPrompt = Schema.Literals(["asks", "remembered", "unknown"])
+export type UnsavedPrompt = typeof UnsavedPrompt.Type
+
 export const Health = Schema.Struct({
 	// unknown when the check could not look, such as while a command holds Studio.
 	studio: Schema.Literals(["running", "missing", "unknown"]),
@@ -30,6 +34,7 @@ export const Health = Schema.Struct({
 	printer: Schema.OptionFromNullOr(Schema.String),
 	controls: Controls,
 	camera: CameraState,
+	unsavedPrompt: UnsavedPrompt,
 	// Why the check could not see Studio, when it could not. Null when every step worked.
 	failure: Schema.OptionFromNullOr(Failure),
 })

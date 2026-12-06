@@ -108,6 +108,7 @@ describe("the driver's HTTP contract", () => {
 					unload: "missing",
 				},
 				camera: "unknown",
+				unsavedPrompt: "unknown",
 				failure: null,
 			})
 		}),

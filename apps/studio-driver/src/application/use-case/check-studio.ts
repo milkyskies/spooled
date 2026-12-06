@@ -8,11 +8,12 @@ import {
 	notConfirmed,
 	toFailure,
 } from "../../domain/models/failure"
-import type { ControlPresence, Controls, Health } from "../../domain/models/health"
+import type { ControlPresence, Controls, Health, UnsavedPrompt } from "../../domain/models/health"
 import { StudioLock } from "../../domain/repositories/command-store"
 import { AppControls } from "../../domain/services/app-controls"
 import { CuaDriver, type DriverError } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { PresetFiles } from "../../domain/services/preset-files"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
 	findFeedButton,
@@ -94,12 +95,31 @@ const hasPresetMenus = (pid: number) =>
 		),
 	)
 
+const savedChoice = /"save_project_choise"\s*:\s*"([^"]*)"/u
+
+// Reads Studio's config without writing it. A save_project_choise that is not empty is a remembered answer to the unsaved project prompt.
+export const unsavedPromptOf = (conf: string): UnsavedPrompt => {
+	const choice = savedChoice.exec(conf)?.[1]
+
+	return choice === undefined || choice === "" ? "asks" : "remembered"
+}
+
+const readUnsavedPrompt = PresetFiles.use((files) => files.readStudioConfig).pipe(
+	Effect.map(
+		Option.match({
+			onNone: (): UnsavedPrompt => "unknown",
+			onSome: unsavedPromptOf,
+		}),
+	),
+)
+
 const unseen = (studio: Health["studio"], failure: Option.Option<Failure>): Health => ({
 	studio,
 	signedIn: false,
 	printer: Option.none(),
 	controls: noControls,
 	camera: "unknown",
+	unsavedPrompt: "unknown",
 	failure,
 })
 
@@ -136,6 +156,7 @@ const lookAtStudio = (pid: number) =>
 				lines,
 			),
 			camera,
+			unsavedPrompt: yield* readUnsavedPrompt,
 			failure: Option.none(),
 		} satisfies Health
 	})
