@@ -17,6 +17,11 @@ import { CuaDriver, DriverError, type Screenshot, TextReader } from "../domain/s
 import { DriverTiming } from "../domain/services/driver-timing"
 import { ErrorInbox } from "../domain/services/error-inbox"
 import { Evidence } from "../domain/services/evidence"
+import {
+	type OpenedProject,
+	OpenedProjects,
+	showsRecordedProject,
+} from "../domain/services/opened-project"
 import { type FilamentPreset, PresetFiles } from "../domain/services/preset-files"
 import { PrintFiles } from "../domain/services/print-file"
 import { ScreenSession } from "../domain/services/screen-session"
@@ -478,6 +483,10 @@ export type FakeStudio = {
 	namedLookups: Array<string>
 	// Timings that replace the fake's own, such as a loadWait longer than paintWait.
 	timing: Partial<DriverTiming["Service"]>
+	// Projects the driver had already opened, which the record starts with.
+	recorded: ReadonlyArray<OpenedProject>
+	// BambuStudio.conf as the driver reads it, none when it cannot be read.
+	studioConfig: Option.Option<string>
 	// Studio's user folder.
 	presetFiles: Array<FilamentPreset>
 	// The presets inside the .bbsflmt the import downloads.
@@ -616,6 +625,8 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	closeBoxes: [],
 	namedLookups: [],
 	timing: {},
+	recorded: [],
+	studioConfig: Option.some('{\n\t"app": {\n\t\t"save_project_choise": ""\n\t}\n}\n'),
 	presetFiles: heldPresetsOf(checkboxesOf(managerFilamentTree)),
 	bundle: [],
 	saveAs: (preset) => preset,
@@ -859,7 +870,33 @@ const withDrawnPrintButton = (shot: Shot): Shot => {
 	return drawnShot
 }
 
+// The opened project record kept in memory, one per layer build.
+const makeOpenedProjectsMemory = (initial: ReadonlyArray<OpenedProject>) => {
+	let records = initial
+
+	return OpenedProjects.of({
+		record: (opened) =>
+			Effect.sync(() => {
+				records = [opened, ...records.filter((each) => each.project !== opened.project)].slice(0, 2)
+			}),
+		current: Effect.sync(() => Option.fromNullishOr(records[0])),
+		all: Effect.sync(() => records),
+		clear: Effect.sync(() => {
+			records = []
+		}),
+		syncTitle: (mainTitle) =>
+			Effect.sync(() => {
+				records = records.filter((each) => showsRecordedProject(mainTitle, each))
+			}),
+	})
+}
+
 export const fakeStudioLayer = (studio: FakeStudio) => {
+	const OpenedProjectsMemory = Layer.succeed(
+		OpenedProjects,
+		makeOpenedProjectsMemory(studio.recorded),
+	)
+
 	let platerSteps: Array<PlaterStep & { startedAt?: number }> = studio.plater.map((step) => ({
 		...step,
 	}))
@@ -1809,6 +1846,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 	})
 
 	const presets = PresetFiles.of({
+		readStudioConfig: Effect.sync(() => studio.studioConfig),
 		download: () =>
 			studio.downloadFails
 				? Effect.fail(
@@ -1884,6 +1922,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 			...studio.timing,
 		}),
 		Layer.succeed(PrintFiles, files),
+		OpenedProjectsMemory,
 		Layer.succeed(AppControls, controls),
 		Layer.succeed(
 			ScreenSession,

@@ -5,6 +5,7 @@ import {
 	badRequest,
 	type CommandError,
 	controlMissing,
+	DialogOpen,
 	dialogOpen,
 	notConfirmed,
 	printerRefused,
@@ -24,6 +25,7 @@ import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-s
 import { AppControls, type NamedWindow } from "../../domain/services/app-controls"
 import { CuaDriver, type Screenshot, TextReader } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
+import { isDriverProject, OpenedProjects, projectName } from "../../domain/services/opened-project"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
 	canvasText,
@@ -47,8 +49,9 @@ import {
 	showsPrinter,
 } from "../../domain/services/send-dialog"
 import { StudioBackend } from "../../domain/services/studio-backend"
+import { PrintsConfig } from "../../infrastructure/config"
 import { missingStudio, pressDeviceTab, readElements, studioBundleId } from "./open-device-page"
-import { clickLine, listWindows, readWindow, waitFor } from "./studio-steps"
+import { clickLine, listWindows, readWindow, waitFor, waitGone } from "./studio-steps"
 
 export type PrintResult = {
 	readonly mapping: Option.Option<ReadonlyArray<SlotMapping>>
@@ -97,6 +100,9 @@ export const studioWindows = Effect.gen(function* () {
 	const main = pickMainWindow(windows)
 
 	if (Option.isNone(main)) return yield* missingStudio("Bambu Studio has no main window open")
+
+	// A record of an opened project is only good while that project is the one the window shows.
+	yield* OpenedProjects.use((opened) => opened.syncTitle(main.value.title))
 
 	return { pid: pid.value, main: main.value, windows }
 })
@@ -187,8 +193,16 @@ const leavePlater = (pid: number, main: StudioWindow) =>
 			return yield* notConfirmed("Studio did not switch to the Device tab before loading the file")
 	})
 
-// Answers one dialog Studio raises while it loads a file. Unsaved work is never thrown away: the unsaved project prompt is cancelled and the print fails.
-const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
+const withMainTitle = (error: DialogOpen, mainTitle: string) =>
+	new DialogOpen({
+		message: error.message,
+		retry: error.retry,
+		fix: error.fix,
+		detail: { ...error.detail, mainTitle },
+	})
+
+// Answers one dialog Studio raises while it opens a file, on the Mac after --single-instance and on Linux after Open Project is clicked. The unsaved project prompt gets No when the open project is one the driver opened itself for a print, and Cancel plus a DialogOpen failure when it is anyone else's, so the owner's work is never thrown away. The driver never saves, and never ticks "Remember my choice.". "discarded" means No was clicked and the open goes on.
+export const answerOpenDialog = (pid: number, dialog: StudioWindow, main: StudioWindow) =>
 	Effect.gen(function* () {
 		const { lines } = yield* readWindow(dialog)
 		const text = dialogText(lines)
@@ -199,19 +213,39 @@ const answerLoadDialog = (pid: number, dialog: StudioWindow) =>
 			})
 
 		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {
+			// Every setting of PrintsConfig has a default, so reading it cannot fail.
+			const { printsPath } = yield* PrintsConfig.pipe(Effect.orDie)
+			const records = yield* OpenedProjects.use((opened) => opened.all)
+			const owned = records.some((record) =>
+				isDriverProject(main.title, Option.some(record), printsPath),
+			)
+			const no = findLine(lines, /^no$/u)
+
+			if (owned && Option.isSome(no)) {
+				yield* clickLine(pid, dialog, no.value)
+				yield* waitGone(pid, dialog)
+
+				return "discarded" as const
+			}
+
 			yield* press(/^cancel$/u)
 
-			return yield* dialogOpen(
-				"Studio's open project has unsaved changes, and the driver does not throw work away",
-				text,
-				"Save or close the open project in Studio, then start the print again",
+			return yield* withMainTitle(
+				dialogOpen(
+					owned
+						? "Studio's unsaved project prompt shows no No button, so the driver cancelled it"
+						: "Studio's open project has unsaved changes, and the driver does not throw work away",
+					text,
+					"Save or close the open project in Studio, then start the print again",
+				),
+				main.title,
 			)
 		}
 
 		if (/^(customizedpreset|modifiedg-codes)$/u.test(labelKey(dialog.title))) {
 			yield* press(/^ok$/u)
 
-			return
+			return "answered" as const
 		}
 
 		yield* press(/^(ok|cancel|close|no)$/u)
@@ -229,7 +263,7 @@ const loadStep = (pid: number, main: StudioWindow) =>
 		const dialog = windows.find((window) => !isLoadingWindow(window))
 
 		if (dialog !== undefined) {
-			yield* answerLoadDialog(pid, dialog)
+			yield* answerOpenDialog(pid, dialog, main)
 
 			return Option.none<PrintButton>()
 		}
@@ -692,6 +726,14 @@ export const preparePrint = (command: PrintPrepare) =>
 
 		yield* leavePlater(pid, main)
 		yield* prepared.clear
+		// Recorded before the file is handed over, because Studio asks about the project it replaces as soon as Open Project is clicked.
+		yield* OpenedProjects.use((opened) =>
+			opened.record({
+				project: projectName(download.path),
+				path: download.path,
+				openedAt: new Date().toISOString(),
+			}),
+		)
 		yield* files.openInStudio(download.path)
 
 		const loaded = yield* waitFor(loadStep(pid, main), timing.loadWait)

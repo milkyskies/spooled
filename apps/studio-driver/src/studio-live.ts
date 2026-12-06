@@ -20,6 +20,7 @@ import {
 	MemoryPreparedPrintsLive,
 	StudioLockLive,
 } from "./infrastructure/memory-command-store"
+import { OpenedProjectsLive } from "./infrastructure/opened-project-file"
 import { RapidOcrTextReaderLive } from "./infrastructure/rapid-ocr-text-reader"
 import { StudioPresetFilesLive } from "./infrastructure/studio-preset-files"
 import { StudioPrintFilesLive } from "./infrastructure/studio-print-files"
@@ -42,11 +43,11 @@ const MacDesktopLive = Layer.mergeAll(
 const LinuxDesktopLive = Layer.mergeAll(
 	LinuxCuaDriverLive,
 	RapidOcrTextReaderLive,
-	LinuxPrintFilesLive,
+	LinuxPrintFilesLive.pipe(Layer.provide([LinuxCuaDriverLive, RapidOcrTextReaderLive])),
 	LinuxAppControlsLive,
 	UnlockedScreenSessionLive,
 	Layer.succeed(StudioBackend, linuxBackend),
-).pipe(Layer.provide([DesktopHelperLive, TimingLive]))
+).pipe(Layer.provide([DesktopHelperLive, TimingLive, OpenedProjectsLive]))
 
 const DesktopLive = backend === "linux" ? LinuxDesktopLive : MacDesktopLive
 
@@ -57,6 +58,7 @@ export const StudioLive = Layer.mergeAll(
 	StudioLockLive,
 	IdGeneratorLive,
 	StudioPresetFilesLive,
+	OpenedProjectsLive,
 	TimingLive,
 	ErrorInboxLive,
 ).pipe(

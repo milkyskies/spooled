@@ -28,6 +28,8 @@ export class PresetFiles extends Context.Service<
 			path: string,
 			folderName: string,
 		) => Effect.Effect<Option.Option<string>, FileUnavailable>
+		// Studio's BambuStudio.conf as text, read and never written. None when it cannot be read.
+		readonly readStudioConfig: Effect.Effect<Option.Option<string>>
 		readonly removePlaced: (path: string) => Effect.Effect<void>
 		// The user filament presets Studio keeps on disk, in every account folder.
 		readonly userPresets: Effect.Effect<ReadonlyArray<FilamentPreset>, FileUnavailable>

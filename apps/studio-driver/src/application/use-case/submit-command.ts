@@ -26,6 +26,7 @@ import type { CuaDriver, DriverError, TextReader } from "../../domain/services/c
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { ErrorInbox } from "../../domain/services/error-inbox"
 import { Evidence } from "../../domain/services/evidence"
+import type { OpenedProjects } from "../../domain/services/opened-project"
 import type { PresetFiles } from "../../domain/services/preset-files"
 import type { PrintFiles } from "../../domain/services/print-file"
 import type { ScreenSession } from "../../domain/services/screen-session"
@@ -66,6 +67,7 @@ type Work = Effect.Effect<
 	| StudioBackend
 	| DriverTiming
 	| PrintFiles
+	| OpenedProjects
 	| PresetFiles
 	| PreparedPrints
 	| IdGenerator
@@ -250,26 +252,27 @@ export const submitCommand = (command: Command) =>
 		if (!(yield* store.claim)) return yield* new CommandBusy({ error: toFailure(busy()) })
 
 		return yield* Effect.gen(function* () {
-			const work = yield* (
-				isDeviceCommand(command)
-					? lock.withStudio(openDevicePage).pipe(
-							Effect.map((page) => ({
-								effect: pressInBackground(command, page),
-								// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
-								limit:
-									command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
-							})),
-						)
-					: lock.withStudio(studioWindows).pipe(
-							Effect.as({
-								effect: studioWork(command),
-								limit:
-									command.kind.startsWith("print-") || command.kind.startsWith("presets-")
-										? timing.printTimeout
-										: timing.commandTimeout,
-							}),
-						)
-			).pipe(Effect.catch((error) => unavailable(error)))
+			const work = yield* Effect.gen(function* () {
+				if (isDeviceCommand(command)) {
+					const page = yield* lock.withStudio(openDevicePage)
+
+					return {
+						effect: pressInBackground(command, page),
+						// The Skip Objects dialog downloads the plate's files from the printer before it lists them.
+						limit: command.kind === "skip-objects" ? timing.printTimeout : timing.commandTimeout,
+					}
+				}
+
+				yield* lock.withStudio(studioWindows)
+
+				return {
+					effect: studioWork(command),
+					limit:
+						command.kind.startsWith("print-") || command.kind.startsWith("presets-")
+							? timing.printTimeout
+							: timing.commandTimeout,
+				}
+			}).pipe(Effect.catch((error) => unavailable(error)))
 			const id = yield* IdGenerator.use((ids) => ids.next)
 
 			yield* store.save(id, {

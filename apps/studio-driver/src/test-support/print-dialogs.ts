@@ -131,6 +131,13 @@ export const unsavedProjectShot = messageShot([
 	line("Cancel", 900, 300, 90),
 ])
 
+// A dialog the driver has no answer for, with a way out.
+export const unknownDialogShot = messageShot([
+	line("A new version of Bambu Studio is available.", 60, 80, 800),
+	line("Later", 700, 300, 80),
+	line("Cancel", 900, 300, 90),
+])
+
 // The note Studio shows when a 3MF carries its own printer or filament presets.
 export const customizedPresetShot = messageShot([
 	line("The 3mf has following customized filament or printer presets:", 60, 80, 800),

@@ -175,6 +175,10 @@ export const StudioPresetFilesLive = Layer.effect(
 							),
 					}),
 				),
+			readStudioConfig: fs.readFileString(studioConfigPath).pipe(
+				Effect.map(Option.some),
+				Effect.orElseSucceed(() => Option.none<string>()),
+			),
 			placeForPanel: (path, folderName) =>
 				Effect.gen(function* () {
 					const studioConfig = yield* fs

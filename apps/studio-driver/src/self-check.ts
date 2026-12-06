@@ -22,6 +22,11 @@ const program = Effect.gen(function* () {
 
 	if (missing.length > 0) return yield* Effect.fail(`Controls missing: ${missing.join(", ")}`)
 
+	if (health.unsavedPrompt === "remembered")
+		return yield* Effect.fail(
+			"Studio's config remembers an answer to the unsaved project prompt (save_project_choise), so Studio discards unsaved changes in any project without asking. Stop the Studio session, set the key to an empty string, and start it again",
+		)
+
 	if (health.camera === "playing")
 		return yield* Effect.fail(
 			"Studio's Camera panel is still playing after the driver tried to stop it",

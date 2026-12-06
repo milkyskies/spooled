@@ -61,6 +61,16 @@ export const LinuxConfig = Config.all({
 	fitHeight: Config.Int("STUDIO_FIT_HEIGHT").pipe(Config.withDefault(1050)),
 })
 
+// The driver's own state: which project it opened in Studio, and on Linux the evidence beside it.
+export const StateConfig = Config.all({
+	statePath: pathOr(
+		"STUDIO_DRIVER_STATE_PATH",
+		onLinux
+			? join(homedir(), ".local", "state", "spooled-studio-driver")
+			: join(homedir(), "Library", "Application Support", "spooled-studio-driver"),
+	),
+})
+
 // Beside the launchd agent's log, ~/Library/Logs/spooled-studio-driver.log, or in the user's state folder on Linux.
 export const EvidenceConfig = Config.all({
 	evidencePath: pathOr(
