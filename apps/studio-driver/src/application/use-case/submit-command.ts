@@ -72,6 +72,7 @@ type Work = Effect.Effect<
 	| PresetFiles
 	| PreparedPrints
 	| IdGenerator
+	| Evidence
 >
 
 const onDevicePage = (command: DeviceCommand, page: DevicePage) => {
