@@ -1,7 +1,7 @@
 import { Data, Option } from "effect"
 import { type AxElement, findButton, parseAxTree } from "../models/ax-element"
 
-// Studio's StatusPanel gives the skip button no label, only this tooltip. After a skip its label becomes the count, such as "(2)".
+// Studio's StatusPanel gives the skip button no label, only this tooltip. After a skip its label becomes the count, such as "(2)". Linux exposes it as a panel with that description and no action.
 export const skipButtonLabel = "Parts Skip"
 
 // PartSkipDialog and the PartSkipConfirmDialog it opens share this title.
@@ -29,6 +29,8 @@ export type SkipDialog = Data.TaggedEnum<{
 		readonly selected: Option.Option<number>
 		readonly skip: AxElement
 	}
+	// None of the three. Also a window's first moment before AT-SPI fills it, so final only when loadWait ends.
+	Unrecognised: { readonly texts: ReadonlyArray<string> }
 }>
 export const SkipDialog = Data.taggedEnum<SkipDialog>()
 
@@ -60,7 +62,7 @@ const selectedOf = (elements: ReadonlyArray<AxElement>) =>
 		Option.filter(Number.isInteger),
 	)
 
-// Reads the Skip Objects dialog from its accessibility tree. A dialog with no Skip button yet is still loading.
+// Reads the Skip Objects dialog from its accessibility tree. It is loading only while it says so.
 export const readSkipDialog = (tree: string): SkipDialog => {
 	const elements = parseAxTree(tree)
 	const failed = elements
@@ -72,7 +74,12 @@ export const readSkipDialog = (tree: string): SkipDialog => {
 	const skip = findButton(elements, "Skip")
 	const loading = elements.some((element) => textOf(element) === loadingText)
 
-	if (loading || Option.isNone(skip)) return SkipDialog.Loading()
+	if (loading) return SkipDialog.Loading()
+
+	if (Option.isNone(skip))
+		return SkipDialog.Unrecognised({
+			texts: elements.flatMap((element) => Option.toArray(Option.fromNullishOr(textOf(element)))),
+		})
 
 	return SkipDialog.Listed({
 		rows: rowsOf(elements),

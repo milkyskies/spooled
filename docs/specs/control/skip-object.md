@@ -6,7 +6,7 @@ An example from the shop. The hook coupon plate prints four hooks. At layer 60 t
 
 Every skip goes through Bambu Studio by way of the Studio driver, like pause, resume and stop ([commands through Bambu Studio](through-studio.md)). spooled never sends a command to the printer itself.
 
-**Status.** built (as built below); the driver's Studio element names are taken from Studio's source and not yet seen on a real print · **Owns.** how the owner picks objects to skip, what the driver is told, and how a skip is judged · **Needs.** the printer connection, the Studio driver on the owner's Mac, and spooled's stored copy of the printing plate's sliced file · **Size.** medium
+**Status.** built (as built below); Parts Skip was seen on a real print, and the driver's names for the Skip Objects dialog, its rows and its confirmation are taken from Studio's source and not yet seen · **Owns.** how the owner picks objects to skip, what the driver is told, and how a skip is judged · **Needs.** the printer connection, the Studio driver on the owner's Mac, and spooled's stored copy of the printing plate's sliced file · **Size.** medium
 
 ## Decision
 
@@ -18,14 +18,14 @@ The object list comes from spooled's own stored copy of the plate's sliced file,
 
 Studio's Device tab shows a Parts Skip button beside Pause and Stop while a print runs. The button has no label, only that tooltip. Studio shows it only for a printer that can skip objects, and enables it once the print is past its preparation.
 
-1. The driver presses Parts Skip. Studio opens a dialog titled Skip Objects. The dialog shows "Loading ..." while it downloads the plate's picture and object list from the printer.
+1. The driver presses Parts Skip. On Linux, Studio exposes it as a panel described "Parts Skip" with no action (seen 2026-12-07), so the press is a click at its centre. Studio opens a dialog titled Skip Objects. The dialog shows "Loading ..." while it downloads the plate's picture and object list from the printer. Any other window the press opens, or a Skip Objects dialog the driver does not recognise, is captured as evidence and closed with Escape, and the skip fails.
 2. The loaded dialog lists every object of the plate in `identify_id` order: a tick box, then the object's name. Objects the printer already skipped are ticked and greyed. Under the list, a count reads "N /M Selected", and a Skip button sits below.
 3. spooled sends the driver every object of the plate with the ids to skip. The driver checks that Studio lists the same names in the same order. Copies of one part share a name, so the place in the list is what tells them apart.
 4. The driver ticks the rows at the asked places, checks that the count equals the number asked, and presses Skip.
 5. Studio asks "Skipping N objects. This action cannot be undone. Continue?" with one button, Continue. The driver presses Continue only for that exact text.
 6. When every object left would be ticked, Studio asks "Skipping all objects. The printing job will be stopped" instead, and sends a stop. The driver never answers that question: it closes both windows with Escape and the skip fails.
 
-The element names above come from Studio's source (`StatusPanel.cpp` and `PartSkipDialog.cpp` on GitHub). No print with several objects ran while the driver was built, so none of them has been seen in Studio's accessibility tree. The fake Studio in the driver's tests copies them.
+Parts Skip was seen in Studio's accessibility tree on a real print. The names of the dialog, its rows and its confirmation come from Studio's source (`PartSkipDialog.cpp` on GitHub) and have not been seen. The fake Studio in the driver's tests copies them.
 
 ## Behaviour
 
@@ -53,6 +53,7 @@ The element names above come from Studio's source (`StatusPanel.cpp` and `PartSk
 | Studio cannot download the plate's files from the printer | Studio shows "Load skipping objects information failed". The driver closes the dialog and the skip fails with the dialog's words |
 | The plate was sliced without object labels | The list is not available, because the printer cannot skip its objects |
 | The printer does not offer skipping, or the print is still preparing | Studio hides or greys Parts Skip, and the skip fails with the driver's reason |
+| Parts Skip opens another window | The driver saves evidence, closes it with Escape and the skip fails with DialogOpen, saying whether it closed |
 | Another command is pending | Refused with "Another command is still waiting for the printer" |
 | The server restarts during a skip | The pending skip is settled as failed with kind ServerRestarted. The printer's own skipped list still shows what happened |
 
@@ -88,7 +89,7 @@ The element names above come from Studio's source (`StatusPanel.cpp` and `PartSk
 
 - Driver tests against the fake Studio: four identical hooks, two skipped by their place in id order; no Parts Skip button; a greyed one; other names than spooled's; an object already skipped; an id not on the plate; a failed download; a dialog that never loads; a tick box that does not take; a confirmation that would stop the print; the Send print job dialog in the way.
 - API tests: the object list from the stored copy for plate 2 with its top view and the printer's skipped marks; no stored copy; nothing printing; a skip confirmed by the printer's `s_obj` list; the 2-minute timeout; an id not on the plate; every object left; objects already skipped.
-- On the real X2D with the owner watching: Parts Skip, the Skip Objects dialog, its rows and its confirmation in Studio's accessibility tree, and a skip of one copy on a plate of several. None of this has been tried.
+- On the real X2D, Parts Skip was seen in Studio's accessibility tree on a real print (2026-12-07). With the owner watching, still unseen and untried: the Skip Objects dialog, its rows and its confirmation, and a skip of one copy on a plate of several.
 
 ## Open
 

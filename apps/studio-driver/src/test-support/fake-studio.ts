@@ -68,11 +68,13 @@ export const deviceSlotSetTree = fixture("device-slot-set.tree.md").toString("ut
 export const devicePartialTree = fixture("device-printing-partial.tree.md").toString("utf8")
 export const devicePartialLines = ocrFixture("device-printing-partial.ocr.json")
 
-// The printing Device page with the Parts Skip button that Studio's source puts after Stop. Made by hand from device-printing.tree.md, because no print with several objects ran while the driver learned the skip; the real tree is UNVERIFIED.
-export const deviceSkipTree = fixture("device-printing-skip.tree.md").toString("utf8")
-export const skipButtonIndex = 3
+// The Linux Device page of 2026-12-07 during a real print, as saved by the skip that found no Parts Skip button: Studio lists it as a panel.
+export const deviceSkipTree = fixture("linux/device-printing-skip.tree.md").toString("utf8")
+export const skipButtonIndex = 51
 export const skipWindowId = 32100
 export const skipConfirmWindowId = 32200
+// A window of another title that a press of the skip opens.
+export const otherWindowId = 32600
 
 const savedWindows = Schema.decodeUnknownSync(
 	Schema.Struct({ windows: Schema.Array(StudioWindow) }),
@@ -476,6 +478,8 @@ export type FakeStudio = {
 	keys: Array<string>
 	// The window each key press named, at the same index as keys.
 	keyWindows: Array<number | undefined>
+	// How many keys had been pressed at each evidence capture, at the same index as evidence.
+	keysAtCapture: Array<number>
 	studioInstalled: boolean
 	slicedPlates: ReadonlyArray<number>
 	opened: Array<string>
@@ -602,9 +606,15 @@ export type FakeStudio = {
 	// What the Skip Objects dialog lists when it opens, in identify_id order, and whether the printer already skipped each.
 	skipRows: ReadonlyArray<{ readonly name: string; readonly skipped: boolean }>
 	// How the dialog's download of the plate's files from the printer ends.
-	skipLoads: "listed" | "failed" | "never"
+	skipLoads: "listed" | "failed" | "never" | "unrecognised"
+	// What a press of Parts Skip opens.
+	partsSkipOpens: "dialog" | "nothing" | "other"
+	// What a press of the dialog's Skip button opens.
+	skipOpens: "confirmation" | "other"
+	// The other window stays open after Escape.
+	otherIgnoresEscape: boolean
 	skip: Option.Option<{
-		page: "loading" | "failed" | "listed"
+		page: "loading" | "failed" | "listed" | "unrecognised"
 		rows: Array<{ name: string; skipped: boolean; ticked: boolean }>
 		confirming: boolean
 	}>
@@ -639,6 +649,7 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 	clicks: [],
 	keys: [],
 	keyWindows: [],
+	keysAtCapture: [],
 	studioInstalled: true,
 	slicedPlates: [1],
 	opened: [],
@@ -719,6 +730,9 @@ export const makeFakeStudio = (overrides: Partial<FakeStudio> = {}): FakeStudio 
 		{ name: "hook.stl", skipped: false },
 	],
 	skipLoads: "listed",
+	partsSkipOpens: "dialog",
+	skipOpens: "confirmation",
+	otherIgnoresEscape: false,
 	skip: Option.none(),
 	stuckSkipRows: new Set(),
 	skippedSent: [],
@@ -823,6 +837,9 @@ const skipDialogTree = (skip: {
 
 	if (skip.page === "loading") return [...head, '    - AXStaticText = "Loading ..."'].join("\n")
 
+	if (skip.page === "unrecognised")
+		return [...head, '    - AXStaticText = "Something new"'].join("\n")
+
 	if (skip.page === "failed")
 		return [
 			...head,
@@ -867,6 +884,19 @@ const skipConfirmTree = (rows: ReadonlyArray<{ skipped: boolean; ticked: boolean
 		'    - [1] AXButton "Continue"',
 	].join("\n")
 }
+
+const otherShot: Shot = {
+	png: new Uint8Array(PNG.sync.write(new PNG({ width: 420, height: 200 }))),
+	width: 420,
+	height: 200,
+	lines: [textLineOf("Print Options", 20, 20, 120, 20)],
+}
+
+const otherTree = [
+	'- AXApplication "Bambu Studio"',
+	'  - [0] AXWindow "Print Options"',
+	'    - AXStaticText = "Print Options"',
+].join("\n")
 
 const panelWindow: StudioWindow = {
 	window_id: panelWindowId,
@@ -1107,6 +1137,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		...drawn,
 		...Option.toArray(studio.dialog),
 		...Option.toArray(studio.sendDialog),
+		...studio.shown.map((dialog) => dialog.shot),
 		...studio.dialogs.flatMap((dialog) => [
 			dialog.shot,
 			...Option.toArray(Option.fromNullishOr(dialog.black)),
@@ -1525,6 +1556,18 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 	}
 
+	const openOtherWindow = () => {
+		studio.shown = [
+			...studio.shown,
+			{
+				windowId: otherWindowId,
+				title: "Print Options",
+				shot: otherShot,
+				escapeCloses: !studio.otherIgnoresEscape,
+			},
+		]
+	}
+
 	const openSkipDialog = () => {
 		const page = studio.skipLoads === "never" ? "loading" : studio.skipLoads
 
@@ -1552,7 +1595,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		}
 
 		if (index === firstSkipRow + skip.rows.length) {
-			skip.confirming = skip.rows.some((row) => row.ticked && !row.skipped)
+			if (studio.skipOpens === "other") openOtherWindow()
+			else skip.confirming = skip.rows.some((row) => row.ticked && !row.skipped)
 
 			return
 		}
@@ -1660,6 +1704,8 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 							onSome: ({ rows }) => skipConfirmTree(rows),
 						})
 
+					if (windowId === otherWindowId) return otherTree
+
 					return temperatureTree()
 				}),
 			),
@@ -1695,7 +1741,9 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 						}
 
 						if (studio.tree.includes('"Parts Skip"') && index === skipButtonIndex) {
-							openSkipDialog()
+							if (studio.partsSkipOpens === "dialog") openSkipDialog()
+
+							if (studio.partsSkipOpens === "other") openOtherWindow()
 
 							return
 						}
@@ -1777,9 +1825,12 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 					studio.setting = Option.none()
 					studio.speedPopup = false
 
-					if (Option.isSome(studio.skip) && studio.skip.value.confirming)
+					// Only a key that names a skip window reaches it. The confirmation is modal over the dialog.
+					if (windowId === skipConfirmWindowId && Option.isSome(studio.skip))
 						studio.skip.value.confirming = false
-					else studio.skip = Option.none()
+
+					if (windowId === skipWindowId && Option.exists(studio.skip, (skip) => !skip.confirming))
+						studio.skip = Option.none()
 				}
 
 				const field = studio.focusedField
@@ -2000,6 +2051,7 @@ export const fakeStudioLayer = (studio: FakeStudio) => {
 		capture: (label) =>
 			Effect.sync(() => {
 				studio.evidence.push(label)
+				studio.keysAtCapture.push(studio.keys.length)
 
 				return {
 					screenshot: `/evidence/${label}/main.png`,

@@ -1,0 +1,84 @@
+- AXApplication "Bambu Studio"
+  - [0] AXWindow "finger"
+    - [1] AXGroup
+      - [2] AXGroup
+        - [3] AXGroup
+        - [4] AXGroup
+          - [5] AXGroup
+            - [6] AXGroup
+            - [7] AXGroup
+            - [8] AXGroup help="Home"
+            - [9] AXGroup help="Device"
+            - [10] AXGroup help="Project"
+            - [11] AXGroup help="Calibration"
+            - [12] AXGroup help="Filament Manager"
+            - [13] AXGroup help="Prepare"
+            - [14] AXGroup help="Preview"
+          - [15] AXGroup
+            - [16] AXGroup
+              - [17] AXGroup
+                - [18] AXGroup
+                  - [19] AXGroup
+                - [20] AXGroup
+                - [21] AXGroup
+                - [22] AXGroup
+                - [23] AXGroup
+              - [24] AXScrollArea
+                - [25] AXGroup
+                  - [26] AXGroup
+                  - [27] AXGroup
+                  - [28] AXGroup
+                    - [29] AXStaticText = "Camera"
+                    - [30] AXGroup help="Camera Setting"
+                      - [31] AXImage
+                  - [32] AXGroup
+                  - [33] AXGroup
+                    - [34] AXGroup
+                    - [35] AXGroup help="Enter Camera Full Screen"
+                    - [36] AXStaticText
+                    - [37] AXStaticText
+                  - [38] AXGroup
+                  - [39] AXGroup
+                    - [40] AXGroup
+                      - [41] AXStaticText = "Printing Progress"
+                    - [42] AXImage
+                    - [43] AXGroup
+                      - [44] AXStaticText = "finger"
+                      - [45] AXImage
+                      - [46] AXStaticText = "0s"
+                      - [47] AXImage
+                      - [48] AXStaticText = "0.00g"
+                    - [49] AXGroup
+                      - [50] AXGroup
+                      - [51] AXGroup help="Parts Skip"
+                      - [52] AXButton help="Pause" actions=[click]
+                      - [53] AXButton help="Stop" actions=[click]
+                      - [54] AXGroup
+                        - [55] AXStaticText = "39"
+                        - [56] AXStaticText = "%"
+                        - [57] AXStaticText = "-1h49min"
+                        - [58] AXStaticText = "Layer: 12/113"
+                      - [59] AXGroup
+                        - [60] AXGroup
+                          - [61] AXStaticText = "Printing"
+                        - [62] AXStaticText = "Estimated finish time: 17:14" help="The estimated printing time for multi-color models may be inaccurate."
+                  - [63] AXGroup
+                  - [64] AXGroup
+                    - [65] AXGroup
+                      - [66] AXStaticText = "Control"
+                      - [67] AXGroup
+                      - [68] AXGroup
+                      - [69] AXGroup
+                      - [70] AXGroup
+                    - [71] AXGroup
+                      - [72] AXGroup
+                        - [73] AXGroup
+                          - [74] AXScrollArea
+                            - [75] AXGroup
+                    - [76] AXGroup
+                      - [77] AXGroup
+                        - [78] AXGroup
+                          - [79] AXScrollArea
+                            - [80] AXGroup
+                  - [81] AXGroup
+                  - [82] AXGroup

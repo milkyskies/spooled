@@ -2,7 +2,12 @@
 	"$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
 	"extends": ["@milkyskies/biome-config/biome.json"],
 	"files": {
-		"includes": ["!node_modules", "!bin", "!linux/helper/.venv"]
+		"includes": [
+			"!node_modules",
+			"!bin",
+			"!linux/helper/.venv",
+			"!fixtures/linux/device-printing-skip.tree.md"
+		]
 	},
 	"plugins": [
 		"./node_modules/@milkyskies/biome-config/plugins/no-as-cast.grit",

@@ -7,7 +7,10 @@ import {
 	type FakeStudio,
 	fakeStudioLayer,
 	makeFakeStudio,
+	otherWindowId,
 	skipButtonIndex,
+	skipConfirmWindowId,
+	skipWindowId,
 } from "../../test-support/fake-studio"
 import { settled } from "../../test-support/settled-command"
 import { submitCommand } from "./submit-command"
@@ -34,6 +37,12 @@ const run = (studio: FakeStudio, command: Command) =>
 
 		return yield* settled(id)
 	}).pipe(Effect.provide(fakeStudioLayer(studio)))
+
+const reasonOf = (status: Effect.Success<ReturnType<typeof run>>) =>
+	Option.map(status.error, ({ kind, message }) => ({ kind, message }))
+
+const detailOf = (status: Effect.Success<ReturnType<typeof run>>) =>
+	Option.getOrThrow(status.error).detail
 
 const failureOf = (status: { readonly error: Option.Option<{ readonly kind: string }> }) =>
 	Option.map(status.error, (error) => error.kind)
@@ -87,6 +96,7 @@ describe("a skip-objects command", () => {
 			expect(failureOf(status)).toEqual(Option.some("SelectionMismatch"))
 			expect(studio.skippedSent).toEqual([])
 			expect(studio.skip).toEqual(Option.none())
+			expect(studio.keyWindows).toEqual([skipWindowId])
 		}),
 	)
 
@@ -131,6 +141,7 @@ describe("a skip-objects command", () => {
 
 			expect(failureOf(status)).toEqual(Option.some("NotConfirmed"))
 			expect(studio.skip).toEqual(Option.none())
+			expect(studio.keyWindows).toEqual([skipWindowId])
 		}),
 	)
 
@@ -141,6 +152,7 @@ describe("a skip-objects command", () => {
 
 			expect(failureOf(status)).toEqual(Option.some("SelectionMismatch"))
 			expect(studio.skippedSent).toEqual([])
+			expect(studio.keyWindows).toEqual([skipWindowId])
 		}),
 	)
 
@@ -154,6 +166,7 @@ describe("a skip-objects command", () => {
 			expect(failureOf(status)).toEqual(Option.some("BadRequest"))
 			expect(studio.skippedSent).toEqual([])
 			expect(studio.skip).toEqual(Option.none())
+			expect(studio.keyWindows).toEqual([skipConfirmWindowId, skipWindowId])
 		}),
 	)
 
@@ -164,6 +177,102 @@ describe("a skip-objects command", () => {
 
 			expect(failureOf(status)).toEqual(Option.some("DialogOpen"))
 			expect(studio.presses).toEqual([])
+		}),
+	)
+
+	it.live("sends no key when Parts Skip opens no window", () =>
+		Effect.gen(function* () {
+			const studio = printing({ partsSkipOpens: "nothing" })
+			const status = yield* run(studio, skip([61]))
+
+			expect(reasonOf(status)).toEqual(
+				Option.some({
+					kind: "NotConfirmed",
+					message:
+						"Studio opened no window when the driver pressed Parts Skip. Studio greys Parts Skip until the print is past its preparation, and the Linux tree cannot show that",
+				}),
+			)
+			expect(studio.keys).toEqual([])
+		}),
+	)
+
+	it.live("saves evidence of another window Parts Skip opens, then closes it", () =>
+		Effect.gen(function* () {
+			const studio = printing({ partsSkipOpens: "other" })
+			const status = yield* run(studio, skip([61]))
+
+			expect(reasonOf(status)).toEqual(
+				Option.some({
+					kind: "DialogOpen",
+					message:
+						"Studio opened Print Options when the driver pressed Parts Skip, and the driver closed it",
+				}),
+			)
+			expect(detailOf(status)).toMatchObject({
+				dialog: "Print Options",
+				closed: "yes",
+				"dialog-screenshot": "/evidence/skip-objects-dialog/main.png",
+				"dialog-tree": "/evidence/skip-objects-dialog/main.tree.md",
+			})
+			expect(studio.keysAtCapture[0]).toBe(0)
+			expect(studio.keys).toEqual(["escape"])
+			expect(studio.keyWindows).toEqual([otherWindowId])
+			expect(studio.presses).toEqual([skipButtonIndex])
+			expect(studio.shown).toEqual([])
+		}),
+	)
+
+	it.live("tries only Escape on another window that ignores it", () =>
+		Effect.gen(function* () {
+			const studio = printing({ partsSkipOpens: "other", otherIgnoresEscape: true })
+			const status = yield* run(studio, skip([61]))
+
+			expect(reasonOf(status)).toEqual(
+				Option.some({
+					kind: "DialogOpen",
+					message:
+						"Studio opened Print Options when the driver pressed Parts Skip, and it stayed open after Escape",
+				}),
+			)
+			expect(detailOf(status)).toMatchObject({ closed: "no" })
+			expect(studio.keyWindows).toEqual([otherWindowId])
+			expect(studio.presses).toEqual([skipButtonIndex])
+			expect(studio.clicks).toEqual([])
+		}),
+	)
+
+	it.live("saves evidence of a Skip Objects dialog it does not recognise, then closes it", () =>
+		Effect.gen(function* () {
+			const studio = printing({ skipLoads: "unrecognised" })
+			const status = yield* run(studio, skip([61]))
+
+			expect(reasonOf(status)).toEqual(
+				Option.some({
+					kind: "ControlMissing",
+					message: "Studio's Skip Objects dialog shows nothing the driver recognises",
+				}),
+			)
+			expect(detailOf(status)).toMatchObject({
+				closed: "yes",
+				"dialog-tree": "/evidence/skip-objects-dialog/main.tree.md",
+			})
+			expect(detailOf(status)).toHaveProperty("dialog")
+			expect(studio.keysAtCapture[0]).toBe(0)
+			expect(studio.keyWindows).toEqual([skipWindowId])
+			expect(studio.skip).toEqual(Option.none())
+		}),
+	)
+
+	it.live("presses nothing in another window that Skip opens, and closes both", () =>
+		Effect.gen(function* () {
+			const studio = printing({ skipOpens: "other" })
+			const status = yield* run(studio, skip([61]))
+
+			expect(failureOf(status)).toEqual(Option.some("DialogOpen"))
+			expect(studio.keyWindows).toEqual([otherWindowId, skipWindowId])
+			expect(studio.skippedSent).toEqual([])
+			expect(studio.shown).toEqual([])
+			expect(studio.skip).toEqual(Option.none())
 		}),
 	)
 })
