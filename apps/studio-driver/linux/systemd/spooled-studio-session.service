@@ -1,7 +1,6 @@
 [Unit]
 Description=Bambu Studio for the spooled Studio driver (Xvfb :77, D-Bus, AT-SPI, openbox)
 Documentation=file://__APP__/README.md
-After=default.target
 
 [Service]
 Type=simple
