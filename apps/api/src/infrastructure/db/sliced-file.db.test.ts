@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto"
 import { describe, expect, layer } from "@effect/vitest"
 import { Effect, Option } from "effect"
 import { strToU8 } from "fflate"
@@ -67,6 +68,24 @@ describe.skipIf(Option.isNone(testDatabaseUrl))("stored sliced files, against Po
 				expect((yield* getSlicedFile({ id: first.file.id })).bytes).toStrictEqual(
 					slice("G1 X1\n", "monday"),
 				)
+			}),
+		)
+
+		it.effect("reads back a sliced file larger than one default Postgres message", () =>
+			Effect.gen(function* () {
+				const plate = yield* setUp
+				const bytes = slice(randomBytes(24 * 1024 * 1024).toString("base64"))
+				const stored = yield* storeSlicedFile({
+					plateId: plate.id,
+					filename: "big.gcode.3mf",
+					bytes,
+				})
+
+				expect(bytes.length).toBeGreaterThan(16 * 1024 * 1024)
+				const read = (yield* getSlicedFile({ id: stored.file.id })).bytes
+
+				// Buffer.equals, because a deep equal walks 24 MB one element at a time.
+				expect(Buffer.from(read).equals(Buffer.from(bytes))).toBe(true)
 			}),
 		)
 

@@ -5,6 +5,7 @@ import { migrate } from "drizzle-orm/effect-postgres/migrator"
 import { Effect, Layer, Option, Redacted, Schema } from "effect"
 import { AlertChannelOff } from "../../domain/services/alert-channel"
 import { IdGeneratorLive } from "../../domain/services/id-generator"
+import { maxPgMessageBytes } from "./pg-options"
 import { RepositoriesLive } from "./repositories-live"
 
 // The database tests empty the database they run in, so they only accept one whose name ends in _test.
@@ -14,6 +15,7 @@ export const testDatabaseUrl = Option.fromUndefinedOr(process.env.TEST_DATABASE_
 
 const SqlTest = PgClient.layer({
 	url: Redacted.make(Option.getOrElse(testDatabaseUrl, () => "postgres://unused")),
+	maxMessageSize: maxPgMessageBytes,
 })
 
 export const TestLive = Layer.mergeAll(RepositoriesLive, IdGeneratorLive, AlertChannelOff).pipe(
