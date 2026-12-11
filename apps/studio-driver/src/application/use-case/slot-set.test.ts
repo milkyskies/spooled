@@ -20,7 +20,7 @@ import {
 import { settled } from "../../test-support/settled-command"
 import { checkStudio } from "./check-studio"
 import { findSlotButton } from "./slot-button"
-import { aliasOf, pencilPoint, rowCandidates, vendorOf } from "./slot-set"
+import { aliasOf, filamentField, pencilPoint, rowCandidates, vendorOf } from "./slot-set"
 import { submitCommand } from "./submit-command"
 
 const black = "ELEGOO 高速 PETG ブラック @BBL X2D 0.4 nozzle"
@@ -309,4 +309,29 @@ describe("a slot-set command on Linux", () => {
 			})
 		},
 	)
+})
+
+describe("the Filament field in Materials Setting", () => {
+	const line = (text: string, x: number, width: number) => ({ text, x, y: 40, width, height: 16 })
+
+	it("takes the value to the right of a Filament label", () => {
+		const value = line("Generic PLA", 120, 90)
+
+		expect(filamentField([line("Filament", 20, 60), value])).toEqual(Option.some(value))
+	})
+
+	it("takes the value part of one line when OCR joins the label and the value, as on 2026-12-11", () => {
+		const field = filamentField([
+			line("Filament Generic PLA", 20, 200),
+			line("Nozzle Temperature: 190-240 ℃", 20, 220),
+		])
+
+		expect(Option.map(field, (found) => found.text)).toEqual(Option.some("Generic PLA"))
+		expect(Option.map(field, (found) => found.x)).toEqual(Option.some(20 + 200 * (9 / 20)))
+		expect(Option.map(field, (found) => found.width)).toEqual(Option.some(200 * (11 / 20)))
+	})
+
+	it("finds none in a dialog without a Filament line", () => {
+		expect(filamentField([line("Nozzle Temperature: 190-240 ℃", 20, 220)])).toEqual(Option.none())
+	})
 })

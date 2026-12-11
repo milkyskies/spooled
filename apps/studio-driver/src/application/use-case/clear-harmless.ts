@@ -5,10 +5,10 @@ import { CuaDriver } from "../../domain/services/cua-driver"
 import { DismissedDialogs } from "../../domain/services/dismissed-dialogs"
 import { DriverTiming } from "../../domain/services/driver-timing"
 import { isHarmless, mayBeHarmless } from "../../domain/services/harmless-dialogs"
-import { dialogText } from "../../domain/services/screen-text"
+import { dialogText, labelKey, type TextLine } from "../../domain/services/screen-text"
 import { StudioBackend } from "../../domain/services/studio-backend"
 import { blankFailure, DialogView, viewDialog } from "./dialog-view"
-import { listWindows, waitFor } from "./studio-steps"
+import { clickLine, listWindows, waitFor } from "./studio-steps"
 
 const passes = 5
 
@@ -21,11 +21,28 @@ const isGone = (pid: number, window: StudioWindow) =>
 		),
 	)
 
-// Escape first. On Linux a dialog that ignores it gets the window manager's close box. The Mac has no close box call and never gets one. Answers whether the window went.
-const close = (pid: number, window: StudioWindow) =>
+// A message's only button, OK or Yes, which acknowledges it and does nothing else. Studio's load failure dialogs show one each.
+const acknowledgeButton = (lines: ReadonlyArray<TextLine>) => {
+	const buttons = lines.filter((line) => /^(ok|yes|no|cancel|close)$/u.test(labelKey(line.text)))
+	const only = buttons.length === 1 ? buttons[0] : undefined
+
+	return Option.fromNullishOr(
+		only !== undefined && /^(ok|yes)$/u.test(labelKey(only.text)) ? only : undefined,
+	)
+}
+
+// The dialog's only OK or Yes first, when it shows one, then Escape. On Linux a dialog that ignores both gets the window manager's close box. The Mac has no close box call and never gets one. Answers whether the window went.
+const close = (pid: number, window: StudioWindow, lines: ReadonlyArray<TextLine>) =>
 	Effect.gen(function* () {
 		const timing = yield* DriverTiming
 		const { sendDialogWindow } = yield* StudioBackend
+		const button = acknowledgeButton(lines)
+
+		if (Option.isSome(button)) {
+			yield* clickLine(pid, window, button.value)
+
+			if (Option.isSome(yield* waitFor(isGone(pid, window), timing.dialogWait))) return true
+		}
 
 		yield* CuaDriver.use((driver) => driver.pressKey(pid, "escape", window.window_id))
 
@@ -39,11 +56,11 @@ const close = (pid: number, window: StudioWindow) =>
 	})
 
 // Closes an open dialog that is on the harmless list and logs it. Answers whether it closed.
-export const closeHarmless = (pid: number, window: StudioWindow, text: string) =>
+export const closeHarmless = (pid: number, window: StudioWindow, lines: ReadonlyArray<TextLine>) =>
 	Effect.gen(function* () {
-		if (!(yield* close(pid, window))) return false
+		if (!(yield* close(pid, window, lines))) return false
 
-		const entry = `${window.title}: ${text}`
+		const entry = `${window.title}: ${dialogText(lines)}`
 
 		yield* Effect.logInfo(`Closed a harmless Studio dialog, ${entry}`)
 
@@ -74,7 +91,7 @@ export const clearHarmlessDialogs = (pid: number, main: StudioWindow) =>
 
 				if (!isHarmless(window.title, text)) continue
 
-				if (yield* closeHarmless(pid, window, text)) {
+				if (yield* closeHarmless(pid, window, view.lines)) {
 					dismissed.push(`${window.title}: ${text}`)
 					closed++
 				}

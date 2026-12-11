@@ -1,5 +1,5 @@
 import { Context, type Effect } from "effect"
-import type { DialogOpen, FileUnavailable, NotConfirmed } from "../models/failure"
+import type { BadRequest, DialogOpen, FileUnavailable, NotConfirmed } from "../models/failure"
 import type { DriverError } from "./cua-driver"
 
 export type DownloadedPrint = {
@@ -13,10 +13,10 @@ export class PrintFiles extends Context.Service<
 	{
 		// Saves the sliced file at url, a link spooled signs so it carries no key, to a local path Studio can open.
 		readonly download: (url: string) => Effect.Effect<DownloadedPrint, FileUnavailable>
-		// Hands the file to the Studio that is already running, which loads it in place of the open project.
+		// Hands the file to the Studio that is already running, which loads it in place of the open project. BadRequest means Studio could not read the file.
 		readonly openInStudio: (
 			path: string,
-		) => Effect.Effect<void, NotConfirmed | DialogOpen | DriverError>
+		) => Effect.Effect<void, NotConfirmed | DialogOpen | BadRequest | DriverError>
 		// Whether the Studio program that openInStudio runs is where the settings say.
 		readonly studioInstalled: Effect.Effect<boolean>
 	}

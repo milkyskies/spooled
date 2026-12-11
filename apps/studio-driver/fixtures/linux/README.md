@@ -36,5 +36,7 @@ Stop and dialog evidence, 2026-12-06. See `docs/dialogs-after-stop.md`. Each `.o
 
 - `cancel-print.*`: Studio's answer to Stop on Linux, "Cancel print", "Are you sure you want to stop this print?" with Yes and No drawn and no AT-SPI buttons. From the evidence folder `2026-12-06T14-47-37.117Z-print-prepare/Cancel_print.png`.
 - `task-canceled.*`: the "Error" window "The task was canceled. [0300-400C 234906]" Studio showed after the stop, with no buttons. From `2026-12-06T14-59-30.279Z-print-prepare/Error.png`.
+- `load-failed.*`: the "Bambu Studio error" window "Loading of a model file failed." with OK, Studio's answer to a 3MF whose `model_settings.config` was not valid XML. From `2026-12-11T07-41-14.354Z-print-prepare/Bambu_Studio_error.png`. Lines read by the helper's RapidOCR.
+- `no-geometry.*`: the "Warning" window "The file does not contain any geometry data." with Yes, which follows `load-failed`. From `2026-12-11T07-41-55.612Z-print-prepare/main.png`, where the driver had taken it for the main window.
 - `unsaved-prompt.*`: the unsaved project prompt "Bambu Studio - Save", painted, with Remember my choice, Yes, No and Cancel on one row. From `2026-12-06T05-29-43.082Z-print-prepare/Bambu_Studio_-_Save.png`.
 - `unsaved-prompt-black.*`: the same prompt black. RapidOCR read nothing in it, so its `.ocr.json` is an empty list. From `2026-12-06T15-00-03.989Z-print-prepare/Bambu_Studio_-_Save.png`.
