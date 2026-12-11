@@ -31,3 +31,19 @@ def close_box_point(box, extents):
         raise FrameError("the window's frame has no title bar")
     half = round(top / 2)
     return (box["x"] + box["width"] - half, box["y"] - half)
+
+
+def is_dialog(props):
+    """A window Studio made for another one: transient for it, or typed as a dialog. Studio's main window is neither,
+    and after a failed load on 2026-12-11 it was untitled while its "Warning" dialog was titled."""
+    transient = re.search(r"^WM_TRANSIENT_FOR\b.*window id # 0x[0-9a-fA-F]+", props, re.MULTILINE) is not None
+    return transient or "_NET_WM_WINDOW_TYPE_DIALOG" in props
+
+
+def reveal_point(box, pointer):
+    """The screen point reveal rests the pointer on: 10, 10 inside the window, or 14, 14 when the pointer is already there.
+    No --sync: xdotool then waits for a move, and never returns when the pointer does not move (2026-12-11, err-3)."""
+    point = (box["x"] + 10, box["y"] + 10)
+    if pointer == point:
+        point = (box["x"] + 14, box["y"] + 14)
+    return point

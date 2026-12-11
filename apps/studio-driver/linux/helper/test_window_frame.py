@@ -4,7 +4,7 @@ import os
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from window_frame import FrameError, close_box_point, parse_frame_extents  # noqa: E402
+from window_frame import FrameError, close_box_point, is_dialog, parse_frame_extents, reveal_point  # noqa: E402
 
 
 def check(condition, value):
@@ -27,6 +27,23 @@ def test_refuses_a_window_without_frame_extents():
     except FrameError:
         return
     raise AssertionError("close_box_point placed a close box without frame extents")
+
+
+def test_tells_studios_warning_dialog_from_its_untitled_main_window_measured_on_2026_12_11():
+    warning = (
+        'WM_NAME = "Warning"\nWM_TRANSIENT_FOR: window id # 0x400025\n'
+        "_NET_WM_WINDOW_TYPE = _NET_WM_WINDOW_TYPE_DIALOG\n_NET_WM_STATE = _NET_WM_STATE_MODAL\n"
+    )
+    main = '_NET_WM_NAME = ""\nWM_NAME = ""\n_NET_WM_STATE = \nWM_TRANSIENT_FOR:  not found.\n_NET_WM_WINDOW_TYPE:  not found.\n'
+    check(is_dialog(warning), warning)
+    check(not is_dialog(main), main)
+
+
+def test_reveal_moves_the_pointer_even_when_it_already_rests_on_the_point():
+    box = {"x": 1, "y": 22}
+    check(reveal_point(box, (718, 528)) == (11, 32), reveal_point(box, (718, 528)))
+    check(reveal_point(box, (11, 32)) == (15, 36), reveal_point(box, (11, 32)))
+    check(reveal_point(box, None) == (11, 32), reveal_point(box, None))
 
 
 if __name__ == "__main__":

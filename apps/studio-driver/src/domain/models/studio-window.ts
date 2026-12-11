@@ -5,6 +5,8 @@ export const StudioWindow = Schema.Struct({
 	title: Schema.String,
 	layer: Schema.Number,
 	is_on_screen: Schema.Boolean,
+	// The Linux helper marks a window that is transient for another, or typed as a dialog. The Mac leaves it out.
+	dialog: Schema.optionalKey(Schema.Boolean),
 	bounds: Schema.Struct({ width: Schema.Number, height: Schema.Number }),
 })
 export type StudioWindow = typeof StudioWindow.Type
@@ -23,8 +25,10 @@ const secondaryTitles = [
 
 const isMainCandidate = (window: StudioWindow) =>
 	window.layer === 0 &&
-	window.title.trim() !== "" &&
+	window.dialog !== true &&
 	!secondaryTitles.some((pattern) => pattern.test(window.title))
+
+const isTitled = (window: StudioWindow) => window.title.trim() !== ""
 
 const byOnScreenThenArea = Order.combine(
 	Order.mapInput(Order.flip(Order.Boolean), (window: StudioWindow) => window.is_on_screen),
@@ -37,8 +41,14 @@ const byOnScreenThenArea = Order.combine(
 // GTK's file chooser that Studio's File > Import > Import Configs opens on Linux.
 export const importChooserTitle = "Select profile to load:"
 
-export const pickMainWindow = (windows: ReadonlyArray<StudioWindow>) =>
-	Option.fromNullishOr(windows.filter(isMainCandidate).toSorted(byOnScreenThenArea)[0])
+// A titled candidate wins. After a load failed on Linux on 2026-12-11, Studio's main window had no title while its modal Warning had one, so an untitled window on screen is taken when no candidate has a title.
+export const pickMainWindow = (windows: ReadonlyArray<StudioWindow>) => {
+	const candidates = windows.filter(isMainCandidate)
+	const titled = candidates.filter(isTitled)
+	const pool = titled.length > 0 ? titled : candidates.filter((window) => window.is_on_screen)
+
+	return Option.fromNullishOr(pool.toSorted(byOnScreenThenArea)[0])
+}
 
 export const findInfoDialog = (windows: ReadonlyArray<StudioWindow>) =>
 	Option.fromNullishOr(

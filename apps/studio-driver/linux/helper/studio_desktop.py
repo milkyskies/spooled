@@ -27,7 +27,7 @@ from ax_tree import clean, tree_markdown  # noqa: E402
 from gi.repository import Atspi  # noqa: E402
 from menu_walk import Clock, MenuError, labelled_toggles, walk_menus  # noqa: E402
 from PIL import Image  # noqa: E402
-from window_frame import FrameError, close_box_point, parse_frame_extents  # noqa: E402
+from window_frame import FrameError, close_box_point, is_dialog, parse_frame_extents, reveal_point  # noqa: E402
 
 OFF_SCREEN = -2147483648
 LOGIN_TITLE = "Login"
@@ -116,11 +116,20 @@ def geometry(window_id):
 
 
 def window_info(window_id):
-    props = run(["xprop", "-id", str(window_id), "-notype", "_NET_WM_NAME", "WM_NAME", "_NET_WM_STATE"]).decode()
+    props = run(
+        ["xprop", "-id", str(window_id), "-notype", "_NET_WM_NAME", "WM_NAME", "_NET_WM_STATE", "WM_TRANSIENT_FOR", "_NET_WM_WINDOW_TYPE"]
+    ).decode()
     title = property_string(props, "_NET_WM_NAME") or property_string(props, "WM_NAME") or ""
     hidden = "_NET_WM_STATE_HIDDEN" in props
     box = geometry(window_id)
-    return {"window_id": window_id, "title": title, "box": box, "hidden": hidden, "on_screen": box["viewable"] and not hidden}
+    return {
+        "window_id": window_id,
+        "title": title,
+        "box": box,
+        "hidden": hidden,
+        "on_screen": box["viewable"] and not hidden,
+        "dialog": is_dialog(props),
+    }
 
 
 def list_windows():
@@ -195,7 +204,14 @@ def named_windows(title):
 def reveal(window):
     """Wakes a window Studio has mapped but not painted: activates it and rests the pointer in its empty top-left margin. Clicks nothing."""
     activate(window["window_id"])
-    xdotool("mousemove", "--window", window["window_id"], "--sync", 10, 10)
+    xdotool("mousemove", *reveal_point(window["box"], pointer_location()))
+
+
+def pointer_location():
+    out = xdotool("getmouselocation").decode()
+    match = re.search(r"x:(-?\d+) y:(-?\d+)", out)
+    return (int(match.group(1)), int(match.group(2))) if match else None
+
 
 
 def close_box(window):
@@ -621,6 +637,7 @@ def handle(request, app_name):
                 "title": window["title"],
                 "layer": 0,
                 "is_on_screen": window["on_screen"],
+                "dialog": window["dialog"],
                 "bounds": {"width": window["box"]["width"], "height": window["box"]["height"]},
             }
             for window in list_windows()

@@ -2,6 +2,7 @@ import { Clock, Data, Duration, Effect, Option, Order } from "effect"
 import { type AxElement, findButton } from "../../domain/models/ax-element"
 import type { PrintCancel, PrintPrepare, PrintSend, SlotMapping } from "../../domain/models/command"
 import {
+	BadRequest,
 	badRequest,
 	type CommandError,
 	controlMissing,
@@ -25,7 +26,7 @@ import { IdGenerator, PreparedPrints } from "../../domain/repositories/command-s
 import { AppControls, type NamedWindow } from "../../domain/services/app-controls"
 import { CuaDriver, type Screenshot } from "../../domain/services/cua-driver"
 import { DriverTiming } from "../../domain/services/driver-timing"
-import { isHarmless } from "../../domain/services/harmless-dialogs"
+import { isHarmless, isLoadFailure } from "../../domain/services/harmless-dialogs"
 import { isDriverProject, OpenedProjects, projectName } from "../../domain/services/opened-project"
 import { PrintFiles } from "../../domain/services/print-file"
 import {
@@ -206,6 +207,29 @@ const withMainTitle = (error: DialogOpen, mainTitle: string) =>
 		detail: { ...error.detail, mainTitle },
 	})
 
+// Closes a load failure dialog and, after settle, the other one Studio shows after it, then fails. A dialog that will not close is left for the next command's clearing, which tries again.
+const failLoad = (
+	pid: number,
+	dialog: StudioWindow,
+	lines: ReadonlyArray<TextLine>,
+	main: StudioWindow,
+) =>
+	Effect.gen(function* () {
+		const timing = yield* DriverTiming
+		const text = `${dialog.title} ${dialogText(lines)}`.trim()
+
+		yield* closeHarmless(pid, dialog, lines).pipe(Effect.ignore)
+		yield* Effect.sleep(timing.settle)
+		yield* clearHarmlessDialogs(pid, main).pipe(Effect.ignore)
+
+		return yield* new BadRequest({
+			message: "Studio could not load the print file",
+			retry: "after-fix",
+			fix: "Make the print file again so that `bambu-studio --info` loads it, store it on the plate again, then send the command again",
+			detail: { dialog: text },
+		})
+	})
+
 // Answers one dialog Studio raises while it opens a file, on the Mac after --single-instance and on Linux after Open Project is clicked. The unsaved project prompt gets No when the open project is one the driver opened itself for a print, and Cancel plus a DialogOpen failure when it is anyone else's, so the owner's work is never thrown away. The driver never saves, and never ticks "Remember my choice.". "discarded" means No was clicked and the open goes on.
 export const answerOpenDialog = (pid: number, dialog: StudioWindow, main: StudioWindow) =>
 	Effect.gen(function* () {
@@ -218,8 +242,11 @@ export const answerOpenDialog = (pid: number, dialog: StudioWindow, main: Studio
 				onSome: (line) => clickLine(pid, dialog, line).pipe(Effect.as(true)),
 			})
 
+		// Studio could not read the file. The driver acknowledges the dialog, and the one that follows it, and fails: the file itself must be made again.
+		if (isLoadFailure(dialog.title, text)) return yield* failLoad(pid, dialog, lines, main)
+
 		// A dialog that only reports what already happened, such as a canceled task, is closed and the open goes on.
-		if (isHarmless(dialog.title, text) && (yield* closeHarmless(pid, dialog, text)))
+		if (isHarmless(dialog.title, text) && (yield* closeHarmless(pid, dialog, lines)))
 			return "answered" as const
 
 		if (/save$/iu.test(dialog.title) || /unsaved changes/iu.test(text)) {

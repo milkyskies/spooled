@@ -170,6 +170,10 @@ export const cancelPrintShot = shotFixture("linux/cancel-print")
 // The "Error" window Studio showed after the stop at 23:59 the same day: "The task was canceled.", no buttons.
 export const taskCanceledShot = shotFixture("linux/task-canceled")
 
+// Studio's two dialogs for a file it could not read, on 2026-12-11: "Bambu Studio error" with OK, then "Warning" with Yes.
+export const loadFailedShot = shotFixture("linux/load-failed")
+export const noGeometryShot = shotFixture("linux/no-geometry")
+
 // The unsaved project prompt of that day, painted (05:29) and black (00:00 the next day, when RapidOCR read nothing).
 export const unsavedPromptShot = shotFixture("linux/unsaved-prompt")
 export const unsavedPromptBlackShot = shotFixture("linux/unsaved-prompt-black")

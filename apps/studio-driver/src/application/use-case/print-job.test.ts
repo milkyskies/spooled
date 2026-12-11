@@ -13,9 +13,11 @@ import {
 	filamentGroupingShot,
 	groupingNoButtonsShot,
 	groupingNoOkShot,
+	loadFailedShot,
 	loadingWindowId,
 	mainWindowId,
 	makeFakeStudio,
+	noGeometryShot,
 	platerPrintLine,
 	platerSliceLine,
 	prepareTabTree,
@@ -1230,4 +1232,53 @@ describe("the harmless dialogs before print-prepare", () => {
 			}).pipe(Effect.provide(fakeStudioLayer(studio)))
 		},
 	)
+})
+
+const loadFailed: FakeDialog = {
+	title: "Bambu Studio error",
+	shot: loadFailedShot,
+	appearsAfter: "load",
+	closesOn: /^OK$/u,
+}
+const noGeometry: FakeDialog = {
+	title: "Warning",
+	shot: noGeometryShot,
+	appearsAfter: "load",
+	closesOn: /^Yes$/u,
+}
+
+describe("a print file Studio cannot load", () => {
+	it.live("acknowledges both dialogs and fails as BadRequest, leaving no dialog open", () => {
+		const studio = linuxStudio({ dialogs: [loadFailed, noGeometry] })
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(kindOf(status)).toBe("BadRequest")
+			expect(messageOf(status)).toBe("Studio could not load the print file")
+			expect(detailOf(status, "dialog")).toBe(
+				"Bambu Studio error Loading of a model file failed. OK",
+			)
+			expect(studio.shown).toEqual([])
+			expect(studio.keys).toEqual([])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
+
+	it.live("closes the dialogs a failed load left behind before the next print, and goes on", () => {
+		const studio = linuxStudio({
+			dialogs: [
+				{ ...loadFailed, appearsAfter: "start" },
+				{ ...noGeometry, appearsAfter: "start" },
+			],
+		})
+
+		return Effect.gen(function* () {
+			const status = yield* run(prepare)
+
+			expect(status.state).toBe("sent")
+			expect(studio.shown).toEqual([])
+			expect(studio.keys).toEqual([])
+			expect(studio.opened).toEqual([downloadedPath])
+		}).pipe(Effect.provide(fakeStudioLayer(studio)))
+	})
 })

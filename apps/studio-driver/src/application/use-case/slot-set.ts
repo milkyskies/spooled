@@ -112,13 +112,39 @@ export const rightOf = (lines: ReadonlyArray<TextLine>, label: TextLine) =>
 			.toSorted((a, b) => a.x - b.x)[0],
 	)
 
+// The Filament field's value: the line to the right of a "Filament" label, or the value part of one line when OCR joins the label and the value, as it read "Filament Generic PLA" on Linux on 2026-12-11. The joined line's value part is placed by its share of the characters.
+export const filamentField = (lines: ReadonlyArray<TextLine>) => {
+	const beside = lineMatching(lines, /^filament$/u).pipe(
+		Option.flatMap((label) => rightOf(lines, label)),
+	)
+
+	if (Option.isSome(beside)) return beside
+
+	return Option.fromNullishOr(
+		lines
+			.map((line) => ({ line, joined: /^(filament\s+)(\S.*)$/iu.exec(line.text.trim()) }))
+			.find(({ joined }) => joined !== null),
+	).pipe(
+		Option.map(({ line, joined }): TextLine => {
+			const whole = line.text.trim()
+			const start = (joined?.[1] ?? "").length / whole.length
+
+			return {
+				text: joined?.[2] ?? "",
+				x: line.x + line.width * start,
+				y: line.y,
+				width: line.width * (1 - start),
+				height: line.height,
+			}
+		}),
+	)
+}
+
 // Opens Select Filament from the Filament field, on the brand's list of presets. It opens on Filament Manager, whose search covers spools only, so the driver moves to System presets and the brand.
 const openBrand = (pid: number, setting: StudioWindow, vendor: string) =>
 	Effect.gen(function* () {
 		const { lines } = yield* readWindow(setting)
-		const field = lineMatching(lines, /^filament$/u).pipe(
-			Option.flatMap((label) => rightOf(lines, label)),
-		)
+		const field = filamentField(lines)
 
 		if (Option.isNone(field))
 			return yield* controlMissing(`Studio's ${settingTitle} shows no Filament field`, {
