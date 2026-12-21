@@ -44,7 +44,7 @@ const UpdateFilamentTool = Tool.make("UpdateFilament", {
 
 const UpdateProductTool = Tool.make("UpdateProduct", {
 	description:
-		"Record a change to an existing product, found by its SKU: its name, and a new SKU with newSku. Only the fields you pass change. Orders, listings, stock and prints stay attached, and the old SKU keeps finding the product. A listing on a shop keeps the old SKU until somebody changes it there.",
+		"Record a change to an existing product, found by its SKU: its name, its variant, and a new SKU with newSku. Only the fields you pass change. Orders, listings, stock and prints stay attached, and the old SKU keeps finding the product. A listing on a shop keeps the old SKU until somebody changes it there.",
 	parameters: UpdateProductInput,
 	success: Product,
 	failure: Failure,

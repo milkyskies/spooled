@@ -165,7 +165,11 @@ export const ProductRepositoryLive = Layer.effect(
 				return yield* products.first(
 					db
 						.update(productTable)
-						.set({ name: patch.name, updatedAt: sql`now()` })
+						.set({
+							name: patch.name,
+							variant: patch.variant && Option.getOrNull(patch.variant),
+							updatedAt: sql`now()`,
+						})
 						.where(eq(productTable.id, product.id))
 						.returning(),
 				)

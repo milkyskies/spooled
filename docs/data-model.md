@@ -37,7 +37,7 @@ One sellable variant of a design: a colour, size or bundle.
 
 - `id`, `designId` (FK design), `sku` (unique, such as `SHRIMP-HOTEL-MARBLE`), `name`, `variant` (nullable text, such as "marble grey"), `status`: `active | retired`.
 
-- `UpdateProduct` and `PATCH /api/products/:sku` change `name` and, with `newSku`, the SKU. Orders, stock, plates, listings and prints point at the product by `id`, so they follow. The old SKU is kept in `product_sku_alias` (`sku` primary key, `productId` FK product, cascade delete) and finds the product like the design's alias does. A SKU another product holds or has retired answers 409 `DuplicateProductSku`, on create and on rename. A product can take back its own old SKU. A listing on a shop keeps the old SKU in the shop until the owner changes it there.
+- `UpdateProduct` and `PATCH /api/products/:sku` change `name`, `variant` (null removes it) and, with `newSku`, the SKU. Orders, stock, plates, listings and prints point at the product by `id`, so they follow. The old SKU is kept in `product_sku_alias` (`sku` primary key, `productId` FK product, cascade delete) and finds the product like the design's alias does. A SKU another product holds or has retired answers 409 `DuplicateProductSku`, on create and on rename. A product can take back its own old SKU. A listing on a shop keeps the old SKU in the shop until the owner changes it there.
 
 ### filament
 A kind of filament, not a physical roll. Spooled owns every fact about a filament, and other tools read the facts from `GET /api/filaments`. `key` is the filament's lasting short name, lowercase with hyphens, such as `elegoo-rapid-petg-white`. Designs use the key to name a filament.
