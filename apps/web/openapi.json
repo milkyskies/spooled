@@ -3140,6 +3140,20 @@
 										"minLength": 1,
 										"maxLength": 200
 									},
+									"variant": {
+										"anyOf": [
+											{
+												"type": "string",
+												"pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+												"minLength": 1,
+												"maxLength": 200,
+												"description": "The colour, size or bundle, such as marble grey. Pass null to remove it. Omit to keep it."
+											},
+											{
+												"type": "null"
+											}
+										]
+									},
 									"newSku": {
 										"type": "string",
 										"pattern": "^[A-Z0-9]+(-[A-Z0-9]+)*$",

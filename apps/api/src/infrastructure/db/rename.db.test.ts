@@ -325,6 +325,22 @@ describe.skipIf(Option.isNone(testDatabaseUrl))(
 					}),
 			)
 
+			it.effect(
+				"changes a product's variant, keeps it when left out, and removes it with null",
+				() =>
+					Effect.gen(function* () {
+						yield* setUp
+
+						const changed = yield* changeProduct({ sku: "SHRIMP-HOTEL", variant: "marble grey" })
+						const renamed = yield* changeProduct({ sku: "SHRIMP-HOTEL", name: "Shrimp stones" })
+						const removed = yield* changeProduct({ sku: "SHRIMP-HOTEL", variant: null })
+
+						expect(changed.variant).toEqual(Option.some("marble grey"))
+						expect(renamed.variant).toEqual(Option.some("marble grey"))
+						expect(removed.variant).toEqual(Option.none())
+					}),
+			)
+
 			it.effect("refuses a SKU another product holds, and leaves an unknown SKU not found", () =>
 				Effect.gen(function* () {
 					yield* setUp

@@ -5387,6 +5387,7 @@ export type ProductsUpdateProductBody = {
      * @pattern ^\S[\s\S]*\S$|^\S$|^$
      */
   name?: string;
+  variant?: string | null;
   /**
      * The SKU the product gets. The old SKU keeps finding the product, so an order that still sends it lands. Listings on the shops keep the old SKU until somebody changes them there.
      * @maxLength 100

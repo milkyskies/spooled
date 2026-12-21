@@ -9,6 +9,14 @@ import { Transactor } from "../../domain/repositories/transactor"
 
 export const UpdateProductChanges = Schema.Struct({
 	name: Schema.optionalKey(Name),
+	variant: Schema.optionalKey(
+		Schema.OptionFromNullOr(
+			Name.annotate({
+				description:
+					"The colour, size or bundle, such as marble grey. Pass null to remove it. Omit to keep it.",
+			}),
+		),
+	),
 	newSku: Schema.optionalKey(
 		Sku.annotate({
 			description:

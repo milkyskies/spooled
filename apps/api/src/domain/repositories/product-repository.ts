@@ -12,6 +12,7 @@ export type NewProduct = Pick<
 
 export type ProductPatch = {
 	readonly name?: Product["name"] | undefined
+	readonly variant?: Product["variant"] | undefined
 	readonly sku?: Sku | undefined
 }
 
