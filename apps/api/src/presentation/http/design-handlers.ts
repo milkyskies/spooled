@@ -1,17 +1,22 @@
 import { Effect } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
+import { addDesignRender } from "../../application/use-case/add-design-render"
 import { createDesign } from "../../application/use-case/create-design"
 import { deleteDesignPicture } from "../../application/use-case/delete-design-picture"
 import { getDesignBySlug } from "../../application/use-case/get-design-by-slug"
 import { getDesignCosts } from "../../application/use-case/get-design-costs"
 import { getDesignPicture } from "../../application/use-case/get-design-picture"
+import { getDesignRenderFile } from "../../application/use-case/get-design-render-file"
 import { listDesignCosts } from "../../application/use-case/list-design-costs"
+import { listDesignRenders } from "../../application/use-case/list-design-renders"
 import { listDesignSizes } from "../../application/use-case/list-design-sizes"
 import { listDesigns } from "../../application/use-case/list-designs"
 import { putDesignPicture } from "../../application/use-case/put-design-picture"
+import { removeDesignRender } from "../../application/use-case/remove-design-render"
 import { setDesignSizes } from "../../application/use-case/set-design-sizes"
 import { updateDesign } from "../../application/use-case/update-design"
 import { maxPictureBytes } from "../../domain/models/design-picture"
+import { maxRenderBytes } from "../../domain/models/design-render"
 import { Api } from "./api"
 import { httpFailure } from "./http-failure"
 import { pictureResponse, readPicture } from "./picture-body"
@@ -40,6 +45,21 @@ export const DesignsHandlersLive = HttpApiBuilder.group(Api, "designs", (handler
 		)
 		.handle("deleteDesignPicture", ({ params }) =>
 			deleteDesignPicture(params).pipe(Effect.mapError(httpFailure)),
+		)
+		.handle("listDesignRenders", ({ params }) =>
+			listDesignRenders(params).pipe(Effect.mapError(httpFailure)),
+		)
+		.handleRaw("addDesignRender", ({ params, query, request }) =>
+			readPicture(request, maxRenderBytes).pipe(
+				Effect.flatMap((bytes) => addDesignRender({ ...params, ...query, bytes })),
+				Effect.mapError(httpFailure),
+			),
+		)
+		.handle("getDesignRenderFile", ({ params }) =>
+			getDesignRenderFile(params).pipe(Effect.map(pictureResponse), Effect.mapError(httpFailure)),
+		)
+		.handle("removeDesignRender", ({ params }) =>
+			removeDesignRender(params).pipe(Effect.mapError(httpFailure)),
 		)
 		.handle("listDesignSizes", ({ params }) =>
 			listDesignSizes(params).pipe(Effect.mapError(httpFailure)),

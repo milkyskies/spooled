@@ -1,9 +1,12 @@
+import { useState } from "react"
 import { AddImage } from "@/features/listings/components/add-image"
 import { FieldFindings } from "@/features/listings/components/field-findings"
 import { ImageRow } from "@/features/listings/components/image-row"
 import { moved } from "@/features/listings/image-file"
 import { countWording, imagesWording } from "@/features/listings/listing-wording"
+import { PictureViewer } from "@/features/shared/components/picture-viewer"
 import { problemText } from "@/features/shared/problem-text"
+import { listingPictures } from "@/features/shared/viewer-picture"
 import { cn } from "@/lib/utils"
 import type { Listing } from "@/models/listing"
 import { useReorderListingImages } from "@/services/api/listing/use-reorder-listing-images"
@@ -16,6 +19,9 @@ interface ListingImagesProps {
 export function ListingImages(props: ListingImagesProps) {
 	const { listing } = props
 	const reorder = useReorderListingImages()
+	const [viewing, setViewing] = useState<string>()
+	const pictures = listingPictures(listing)
+	const viewingIndex = pictures.findIndex((picture) => picture.key === viewing)
 	const limit = listing.rules.imageMax?.limit
 	const ids = listing.images.map((image) => image.id)
 
@@ -53,6 +59,7 @@ export function ListingImages(props: ListingImagesProps) {
 						position={position}
 						moving={reorder.isPending}
 						onMove={(to) => move(position, to)}
+						onOpen={() => setViewing(image.id)}
 					/>
 				))}
 			</ol>
@@ -62,6 +69,14 @@ export function ListingImages(props: ListingImagesProps) {
 				</p>
 			)}
 			<AddImage listing={listing} others={props.others} />
+			{viewingIndex >= 0 && (
+				<PictureViewer
+					pictures={pictures}
+					index={viewingIndex}
+					onIndex={(index) => setViewing(pictures[index]?.key)}
+					onClose={() => setViewing(undefined)}
+				/>
+			)}
 		</section>
 	)
 }

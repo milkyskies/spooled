@@ -8,6 +8,7 @@ import { ApiKeyRepositoryLive } from "./api-key-repository"
 import { BedRepositoryLive } from "./bed-repository"
 import { CompetitorSnapshotRepositoryLive } from "./competitor-snapshot-repository"
 import { DesignPictureRepositoryLive } from "./design-picture-repository"
+import { DesignRenderRepositoryLive } from "./design-render-repository"
 import { DesignRepositoryLive } from "./design-repository"
 import { DesignSizeRepositoryLive } from "./design-size-repository"
 import { ExpenseRepositoryLive } from "./expense-repository"
@@ -54,6 +55,7 @@ export const RepositoriesLive = Layer.mergeAll(
 	ApiKeyRepositoryLive,
 	DesignRepositoryLive,
 	DesignPictureRepositoryLive,
+	DesignRenderRepositoryLive,
 	ActionRepositoryLive,
 	SlicedFileRepositoryLive,
 	RunFileRepositoryLive,

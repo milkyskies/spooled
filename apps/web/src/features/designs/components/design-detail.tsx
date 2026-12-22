@@ -4,6 +4,7 @@ import { ChevronLeft, Maximize2 } from "lucide-react"
 import { WrittenBy } from "@/features/assistants/components/written-by"
 import { DesignCostSummary } from "@/features/designs/components/design-cost-summary"
 import { DesignCostsSection } from "@/features/designs/components/design-costs-section"
+import { DesignPictures } from "@/features/designs/components/design-pictures"
 import { DesignTasks } from "@/features/designs/components/design-tasks"
 import { PictureEditor } from "@/features/designs/components/picture-editor"
 import { RenameDesign } from "@/features/designs/components/rename-design"
@@ -101,6 +102,7 @@ export function DesignPage(props: DesignPageProps) {
 					<h1 className="px-3 pt-3 pb-2 type-sheet wrap-anywhere">{design.name}</h1>
 					<RenameDesign key={`${design.slug}-rename`} design={design} onRenamed={props.onRenamed} />
 					<PictureEditor key={design.slug} design={design} />
+					<DesignPictures key={`${design.slug}-pictures`} slug={design.slug} />
 					<DesignFacts design={design} />
 				</article>
 				<div className="min-w-0">
@@ -145,6 +147,7 @@ export function DesignPanel(props: DesignPanelProps) {
 				<RenameDesign design={design} onRenamed={props.onRenamed} />
 			</div>
 			<PictureEditor design={design} pictureClassName="aspect-[16/9]" />
+			<DesignPictures key={`${design.slug}-pictures`} slug={design.slug} />
 			<PanelBoundary>
 				<CostSummary design={design} />
 			</PanelBoundary>

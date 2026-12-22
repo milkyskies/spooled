@@ -1032,6 +1032,585 @@
 				}
 			}
 		},
+		"/api/designs/{slug}/renders": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.listDesignRenders",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"application/json": {
+								"schema": {
+									"type": "array",
+									"items": {
+										"$ref": "#/components/schemas/DesignRenderEncoded"
+									}
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			},
+			"post": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.addDesignRender",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					},
+					{
+						"name": "caption",
+						"in": "query",
+						"schema": {
+							"anyOf": [
+								{
+									"type": "string",
+									"enum": [
+										"null"
+									]
+								},
+								{
+									"type": "string",
+									"pattern": "\\S",
+									"maxLength": 200,
+									"description": "What the render shows, such as Front view or In the tank."
+								}
+							]
+						},
+						"required": false
+					}
+				],
+				"security": [],
+				"responses": {
+					"201": {
+						"description": "DesignRender",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/DesignRenderEncoded"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				},
+				"requestBody": {
+					"content": {
+						"image/*": {
+							"schema": {
+								"type": "string",
+								"format": "binary"
+							}
+						}
+					},
+					"required": true
+				}
+			}
+		},
+		"/api/designs/{slug}/renders/{renderId}/file": {
+			"get": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.getDesignRenderFile",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					},
+					{
+						"name": "renderId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"200": {
+						"description": "Success",
+						"content": {
+							"image/*": {
+								"schema": {
+									"type": "string",
+									"format": "binary"
+								}
+							}
+						}
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
+		"/api/designs/{slug}/renders/{renderId}": {
+			"delete": {
+				"tags": [
+					"designs"
+				],
+				"operationId": "designs.removeDesignRender",
+				"parameters": [
+					{
+						"name": "slug",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^[a-z0-9]+(-[a-z0-9]+)*$",
+							"maxLength": 100
+						},
+						"required": true
+					},
+					{
+						"name": "renderId",
+						"in": "path",
+						"schema": {
+							"type": "string",
+							"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+							"format": "uuid"
+						},
+						"required": true
+					}
+				],
+				"security": [],
+				"responses": {
+					"204": {
+						"description": "<No Content>"
+					},
+					"400": {
+						"description": "InvalidFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/InvalidFailureEncoded"
+								}
+							}
+						}
+					},
+					"403": {
+						"description": "ForbiddenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ForbiddenFailureEncoded"
+								}
+							}
+						}
+					},
+					"404": {
+						"description": "MissingFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/MissingFailureEncoded"
+								}
+							}
+						}
+					},
+					"409": {
+						"description": "ConflictFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/ConflictFailureEncoded"
+								}
+							}
+						}
+					},
+					"413": {
+						"description": "TooLargeFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/TooLargeFailureEncoded"
+								}
+							}
+						}
+					},
+					"415": {
+						"description": "UnsupportedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnsupportedFailureEncoded"
+								}
+							}
+						}
+					},
+					"422": {
+						"description": "RefusedFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/RefusedFailureEncoded"
+								}
+							}
+						}
+					},
+					"500": {
+						"description": "BrokenFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/BrokenFailureEncoded"
+								}
+							}
+						}
+					},
+					"502": {
+						"description": "UpstreamFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UpstreamFailureEncoded"
+								}
+							}
+						}
+					},
+					"503": {
+						"description": "UnavailableFailure",
+						"content": {
+							"application/json": {
+								"schema": {
+									"$ref": "#/components/schemas/UnavailableFailureEncoded"
+								}
+							}
+						}
+					}
+				}
+			}
+		},
 		"/api/designs/{slug}/sizes": {
 			"get": {
 				"tags": [
@@ -42345,6 +42924,52 @@
 					"spentYen",
 					"spentByPurpose",
 					"printsMissingRecords"
+				],
+				"additionalProperties": false
+			},
+			"DesignRenderEncoded": {
+				"type": "object",
+				"properties": {
+					"id": {
+						"type": "string",
+						"pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$",
+						"format": "uuid"
+					},
+					"caption": {
+						"anyOf": [
+							{
+								"type": "string",
+								"pattern": "\\S",
+								"maxLength": 200
+							},
+							{
+								"type": "null"
+							}
+						]
+					},
+					"contentType": {
+						"type": "string",
+						"enum": [
+							"image/jpeg",
+							"image/png",
+							"image/webp"
+						]
+					},
+					"byteCount": {
+						"type": "integer",
+						"minimum": -9007199254740991,
+						"maximum": 9007199254740991
+					},
+					"createdAt": {
+						"type": "string"
+					}
+				},
+				"required": [
+					"id",
+					"caption",
+					"contentType",
+					"byteCount",
+					"createdAt"
 				],
 				"additionalProperties": false
 			},

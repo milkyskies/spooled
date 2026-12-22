@@ -185,6 +185,19 @@
 		}
 	},
 	{
+		"status": 404,
+		"failure": {
+			"kind": "DesignRenderNotFound",
+			"message": "The design \"shrimp-hotel\" has no render with the id \"01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10\".",
+			"retry": "after-fix",
+			"fix": "Read the design's renders with ListDesignRenders for the right id",
+			"detail": {
+				"slug": "shrimp-hotel",
+				"renderId": "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10"
+			}
+		}
+	},
+	{
 		"status": 422,
 		"failure": {
 			"kind": "DueDateSetByOrder",
@@ -599,6 +612,18 @@
 			"retry": "after-fix",
 			"detail": {
 				"name": "Shrimp hotel"
+			}
+		}
+	},
+	{
+		"status": 400,
+		"failure": {
+			"kind": "PictureFileUnreadable",
+			"message": "spooled could not read a file at \"/home/me/renders/front.png\".",
+			"retry": "after-fix",
+			"fix": "Give the absolute path of a picture file on the machine spooled runs on",
+			"detail": {
+				"path": "/home/me/renders/front.png"
 			}
 		}
 	},

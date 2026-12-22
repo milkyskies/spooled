@@ -5060,6 +5060,28 @@ export interface DesignCostsEncoded {
   printsMissingRecords: number;
 }
 
+export type DesignRenderEncodedContentType = typeof DesignRenderEncodedContentType[keyof typeof DesignRenderEncodedContentType];
+
+
+export const DesignRenderEncodedContentType = {
+  'image/jpeg': 'image/jpeg',
+  'image/png': 'image/png',
+  'image/webp': 'image/webp',
+} as const;
+
+export interface DesignRenderEncoded {
+  /** @pattern ^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|[fF]{8}-[fF]{4}-[fF]{4}-[fF]{4}-[fF]{12})$ */
+  id: string;
+  caption: string | null;
+  contentType: DesignRenderEncodedContentType;
+  /**
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+  byteCount: number;
+  createdAt: string;
+}
+
 export type DesignEncodedStatus = typeof DesignEncodedStatus[keyof typeof DesignEncodedStatus];
 
 
@@ -5179,6 +5201,10 @@ export type DesignsUpdateDesignBody = {
   newSlug?: string;
   status?: DesignsUpdateDesignBodyStatus;
   notes?: string | null;
+};
+
+export type DesignsAddDesignRenderParams = {
+  caption?: 'null' | string;
 };
 
 export type DesignsListDesignSizes200Item = {
@@ -8311,6 +8337,104 @@ export const getDesignsDeleteDesignPictureUrl = (slug: string,) => {
 export const designsDeleteDesignPicture = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignEncoded> => {
 
   return apiFetch<DesignEncoded>(getDesignsDeleteDesignPictureUrl(slug),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+export const getDesignsListDesignRendersUrl = (slug: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/renders`
+}
+
+export const designsListDesignRenders = async (slug: string, options?: Parameters<typeof apiFetch>[1]): Promise<DesignRenderEncoded[]> => {
+
+  return apiFetch<DesignRenderEncoded[]>(getDesignsListDesignRendersUrl(slug),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getDesignsAddDesignRenderUrl = (slug: string,
+    params?: DesignsAddDesignRenderParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/designs/${slug}/renders?${stringifiedParams}` : `/api/designs/${slug}/renders`
+}
+
+export const designsAddDesignRender = async (slug: string,
+    designsAddDesignRenderBody: Blob,
+    params?: DesignsAddDesignRenderParams, options?: Parameters<typeof apiFetch>[1]): Promise<DesignRenderEncoded> => {
+
+  return apiFetch<DesignRenderEncoded>(getDesignsAddDesignRenderUrl(slug,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
+    body: designsAddDesignRenderBody
+  }
+);}
+
+
+
+export const getDesignsGetDesignRenderFileUrl = (slug: string,
+    renderId: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/renders/${renderId}/file`
+}
+
+export const designsGetDesignRenderFile = async (slug: string,
+    renderId: string, options?: Parameters<typeof apiFetch>[1]): Promise<Blob> => {
+
+  return apiFetch<Blob>(getDesignsGetDesignRenderFileUrl(slug,renderId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+export const getDesignsRemoveDesignRenderUrl = (slug: string,
+    renderId: string,) => {
+
+
+
+
+  return `/api/designs/${slug}/renders/${renderId}`
+}
+
+export const designsRemoveDesignRender = async (slug: string,
+    renderId: string, options?: Parameters<typeof apiFetch>[1]): Promise<void> => {
+
+  return apiFetch<void>(getDesignsRemoveDesignRenderUrl(slug,renderId),
   {
     ...options,
     method: 'DELETE'
