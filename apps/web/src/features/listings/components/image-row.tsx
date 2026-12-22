@@ -18,6 +18,7 @@ interface ImageRowProps {
 	position: number
 	moving: boolean
 	onMove: (to: number) => void
+	onOpen: () => void
 }
 
 interface RemoveImageProps {
@@ -77,7 +78,12 @@ export function ImageRow(props: ImageRowProps) {
 	return (
 		<li className="flex flex-col gap-3 border-t p-3">
 			<div className="flex gap-3">
-				<ImagePlace listingId={listing.id} image={image} className="w-28 self-start sm:w-36" />
+				<ImagePlace
+					listingId={listing.id}
+					image={image}
+					className="w-28 self-start sm:w-36"
+					onOpen={props.onOpen}
+				/>
 				<div className="flex min-w-0 flex-1 flex-col gap-1">
 					<h3
 						lang="ja"

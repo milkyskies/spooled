@@ -144,6 +144,26 @@ export const designPictureTable = pgTable(
 	],
 )
 
+// A design holds many renders, and the bytes stay out of every read of the designs.
+export const designRenderTable = pgTable(
+	"design_render",
+	{
+		id: uuid("id").primaryKey(),
+		designId: uuid("design_id")
+			.notNull()
+			.references(() => designTable.id, { onDelete: "cascade" }),
+		caption: text("caption"),
+		contentType: text("content_type").notNull(),
+		bytes: bytea("bytes").notNull(),
+		byteCount: integer("byte_count").notNull(),
+		...timestamps(),
+	},
+	(table) => [
+		index("design_render_design_id_created_at_idx").on(table.designId, table.createdAt),
+		check("design_render_content_type_check", isOneOf(table.contentType, PictureType.literals)),
+	],
+)
+
 // One copy for each distinct slice, found again by its fingerprint.
 export const slicedFileTable = pgTable("sliced_file", {
 	id: uuid("id").primaryKey(),

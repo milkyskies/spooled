@@ -6,6 +6,8 @@ interface ImagePlaceProps {
 	listingId: string
 	image: ListingImage
 	className?: string
+	// Given, a tap on a made picture calls it.
+	onOpen?: () => void
 }
 
 export function ImagePlace(props: ImagePlaceProps) {
@@ -30,6 +32,15 @@ export function ImagePlace(props: ImagePlaceProps) {
 					alt={props.image.job}
 					className="absolute inset-0 size-full object-contain"
 				/>
+			)}
+			{props.onOpen && props.image.file && (
+				<button
+					type="button"
+					onClick={props.onOpen}
+					className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+				>
+					<span className="sr-only">Open {props.image.job} full screen</span>
+				</button>
 			)}
 			{!props.image.file && (
 				<p className="p-2 text-center text-sm text-muted-foreground">Not made yet</p>

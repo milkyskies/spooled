@@ -1,7 +1,7 @@
 import { Download, Share } from "lucide-react"
 import { useState } from "react"
-import { canShare, downloadFile, imageFileName } from "@/features/listings/image-file"
 import { useListingFile } from "@/features/listings/use-listing-file"
+import { canShare, downloadFile, imageFileName } from "@/features/shared/picture-file"
 import { Button } from "@/features/shared/ui/button"
 import type { Listing, ListingImage } from "@/models/listing"
 

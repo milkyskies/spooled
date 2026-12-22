@@ -18,6 +18,7 @@ import { CompetitorSnapshotNotFound } from "./competitor-snapshot-not-found"
 import { DefectMustRemoveStock } from "./defect-must-remove-stock"
 import { DesignNotFound } from "./design-not-found"
 import { DesignPictureNotFound } from "./design-picture-not-found"
+import { DesignRenderNotFound } from "./design-render-not-found"
 import { DriverFailed } from "./driver-failure"
 import { DueDateSetByOrder } from "./due-date-set-by-order"
 import { DuplicateApiKeyName } from "./duplicate-api-key-name"
@@ -55,6 +56,7 @@ import { NozzleRetired } from "./nozzle-retired"
 import { OrderNotFound } from "./order-not-found"
 import { OutputsRequireSuccessfulJob } from "./outputs-require-successful-job"
 import { PackagingItemNotFound } from "./packaging-item-not-found"
+import { PictureFileUnreadable } from "./picture-file-unreadable"
 import { PictureTooLarge } from "./picture-too-large"
 import { PlateNotMarkedCleared } from "./plate-clearance"
 import { PlateHasPrintJobs } from "./plate-has-print-jobs"
@@ -146,6 +148,10 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	sample(DefectMustRemoveStock, "DefectMustRemoveStock", { quantity: 3 }),
 	sample(DesignNotFound, "DesignNotFound", { slug: "shrimp-hotel" }),
 	sample(DesignPictureNotFound, "DesignPictureNotFound", { slug: "shrimp-hotel" }),
+	sample(DesignRenderNotFound, "DesignRenderNotFound", {
+		slug: "shrimp-hotel",
+		renderId: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
+	}),
 	sample(DueDateSetByOrder, "DueDateSetByOrder", {
 		orderId: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10",
 	}),
@@ -226,6 +232,7 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	sample(OrderNotFound, "OrderNotFound", { id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10" }),
 	sample(OutputsRequireSuccessfulJob, "OutputsRequireSuccessfulJob", { outcome: "failed" }),
 	sample(PackagingItemNotFound, "PackagingItemNotFound", { name: "Shrimp hotel" }),
+	sample(PictureFileUnreadable, "PictureFileUnreadable", { path: "/home/me/renders/front.png" }),
 	sample(PictureTooLarge, "PictureTooLarge", { maxBytes: 8000000 }),
 	sample(PlateNotMarkedCleared, "PlateNotMarkedCleared", {}),
 	sample(PlateHasPrintJobs, "PlateHasPrintJobs", {

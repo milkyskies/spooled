@@ -1,5 +1,6 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
+import { AddDesignRenderDetails } from "../../application/use-case/add-design-render"
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AddShoppingItemInput } from "../../application/use-case/add-shopping-item"
@@ -95,6 +96,7 @@ import { ColourNames } from "../../domain/models/colour-names"
 import { CompetitorSnapshot } from "../../domain/models/competitor-snapshot"
 import { Design } from "../../domain/models/design"
 import { DesignCosts } from "../../domain/models/design-costs"
+import { DesignRender, DesignRenderId } from "../../domain/models/design-render"
 import { DesignSize } from "../../domain/models/design-size"
 import { Expense, ExpenseId } from "../../domain/models/expense"
 import { FailureRecord } from "../../domain/models/failure-record"
@@ -191,6 +193,24 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.delete("deleteDesignPicture", "/designs/:slug/picture", {
 		params: { slug: Slug },
 		success: Design,
+	}),
+	HttpApiEndpoint.get("listDesignRenders", "/designs/:slug/renders", {
+		params: { slug: Slug },
+		success: Schema.Array(DesignRender),
+	}),
+	HttpApiEndpoint.post("addDesignRender", "/designs/:slug/renders", {
+		params: { slug: Slug },
+		query: AddDesignRenderDetails,
+		payload: PictureBytes,
+		success: DesignRender.pipe(HttpApiSchema.status(201)),
+	}),
+	HttpApiEndpoint.get("getDesignRenderFile", "/designs/:slug/renders/:renderId/file", {
+		params: { slug: Slug, renderId: DesignRenderId },
+		success: PictureBytes,
+	}),
+	HttpApiEndpoint.delete("removeDesignRender", "/designs/:slug/renders/:renderId", {
+		params: { slug: Slug, renderId: DesignRenderId },
+		success: HttpApiSchema.NoContent,
 	}),
 	HttpApiEndpoint.get("listDesignSizes", "/designs/:slug/sizes", {
 		params: { slug: Slug },
