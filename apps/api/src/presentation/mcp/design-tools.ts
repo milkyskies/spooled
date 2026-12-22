@@ -1,9 +1,5 @@
 import { Effect, Schema } from "effect"
 import { Tool, Toolkit } from "effect/ai"
-import {
-	AddDesignRenderDetails,
-	addDesignRender,
-} from "../../application/use-case/add-design-render"
 import { CreateDesignInput, createDesign } from "../../application/use-case/create-design"
 import {
 	ListDesignRendersInput,
@@ -17,7 +13,7 @@ import {
 import { SetDesignSizesInput, setDesignSizes } from "../../application/use-case/set-design-sizes"
 import { UpdateDesignInput, updateDesign } from "../../application/use-case/update-design"
 import { Design } from "../../domain/models/design"
-import { DesignRender, maxRenderBytes } from "../../domain/models/design-render"
+import { DesignRender } from "../../domain/models/design-render"
 import { DesignSize } from "../../domain/models/design-size"
 import { Failure } from "../../domain/models/failure"
 import { Slug } from "../../domain/models/values"
@@ -26,7 +22,6 @@ import type { DesignRepository } from "../../domain/repositories/design-reposito
 import type { DesignSizeRepository } from "../../domain/repositories/design-size-repository"
 import type { Transactor } from "../../domain/repositories/transactor"
 import type { IdGenerator } from "../../domain/services/id-generator"
-import { readLocalPicture } from "./local-picture"
 import { answerTool } from "./tool-failure"
 
 const CreateDesignTool = Tool.make("CreateDesign", {
@@ -60,23 +55,9 @@ const ListDesignSizesTool = Tool.make("ListDesignSizes", {
 	failure: Failure,
 }).annotate(Tool.Readonly, true)
 
-const AddDesignRenderTool = Tool.make("AddDesignRender", {
-	description:
-		"Add a render, a picture of the model, to a design, found by its slug. spooled reads the picture from a file on the machine it runs on, so pass that file's absolute path (a JPEG, PNG or WebP of at most 5 MiB). A caption such as Front view is optional. A design holds many renders, and the design page shows them with the images of the design's listings.",
-	parameters: Schema.Struct({
-		slug: Slug.annotate({ description: "The slug of the design, from ListDesigns." }),
-		path: Schema.String.check(Schema.isNonEmpty()).annotate({
-			description: "The absolute path of the picture file on the machine spooled runs on.",
-		}),
-		...AddDesignRenderDetails.fields,
-	}),
-	success: DesignRender,
-	failure: Failure,
-})
-
 const ListDesignRendersTool = Tool.make("ListDesignRenders", {
 	description:
-		"Read the renders of a design, oldest first, each with its id, caption and size. Use an id with RemoveDesignRender.",
+		"Read the renders of a design, oldest first, each with its id, caption and size. Use an id with RemoveDesignRender. Renders are added over HTTP with POST /api/designs/:slug/renders, not through MCP.",
 	parameters: ListDesignRendersInput,
 	success: Schema.Struct({ renders: Schema.Array(DesignRender) }),
 	failure: Failure,
@@ -94,7 +75,6 @@ export const DesignsToolkit = Toolkit.make(
 	UpdateDesignTool,
 	SetDesignSizesTool,
 	ListDesignSizesTool,
-	AddDesignRenderTool,
 	ListDesignRendersTool,
 	RemoveDesignRenderTool,
 )
@@ -117,13 +97,6 @@ export const DesignsToolHandlersLive = DesignsToolkit.toLayer(
 			ListDesignSizes: (input) =>
 				listDesignSizes(input).pipe(
 					Effect.map((sizes) => ({ sizes })),
-					answerTool(services),
-				),
-			AddDesignRender: (input) =>
-				readLocalPicture(input.path, maxRenderBytes).pipe(
-					Effect.flatMap((bytes) =>
-						addDesignRender({ slug: input.slug, caption: input.caption, bytes }),
-					),
 					answerTool(services),
 				),
 			ListDesignRenders: (input) =>
