@@ -1182,27 +1182,6 @@
 							"maxLength": 100
 						},
 						"required": true
-					},
-					{
-						"name": "caption",
-						"in": "query",
-						"schema": {
-							"anyOf": [
-								{
-									"type": "string",
-									"enum": [
-										"null"
-									]
-								},
-								{
-									"type": "string",
-									"pattern": "\\S",
-									"maxLength": 200,
-									"description": "What the render shows, such as Front view or In the tank."
-								}
-							]
-						},
-						"required": false
 					}
 				],
 				"security": [],
@@ -1320,10 +1299,30 @@
 				},
 				"requestBody": {
 					"content": {
-						"image/*": {
+						"multipart/form-data": {
 							"schema": {
-								"type": "string",
-								"format": "binary"
+								"type": "object",
+								"properties": {
+									"file": {
+										"type": "string",
+										"format": "byte",
+										"contentEncoding": "base64"
+									},
+									"caption": {
+										"anyOf": [
+											{
+												"type": "string"
+											},
+											{
+												"type": "null"
+											}
+										]
+									}
+								},
+								"required": [
+									"file"
+								],
+								"additionalProperties": false
 							}
 						}
 					},

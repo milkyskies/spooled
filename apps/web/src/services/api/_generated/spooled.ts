@@ -5203,8 +5203,9 @@ export type DesignsUpdateDesignBody = {
   notes?: string | null;
 };
 
-export type DesignsAddDesignRenderParams = {
-  caption?: 'null' | string;
+export type DesignsAddDesignRenderBody = {
+  file: string;
+  caption?: string | null;
 };
 
 export type DesignsListDesignSizes200Item = {
@@ -8368,32 +8369,28 @@ export const designsListDesignRenders = async (slug: string, options?: Parameter
 
 
 
-export const getDesignsAddDesignRenderUrl = (slug: string,
-    params?: DesignsAddDesignRenderParams,) => {
-  const normalizedParams = new URLSearchParams();
+export const getDesignsAddDesignRenderUrl = (slug: string,) => {
 
-  Object.entries(params || {}).forEach(([key, value]) => {
 
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
 
-  const stringifiedParams = normalizedParams.toString();
 
-  return stringifiedParams.length > 0 ? `/api/designs/${slug}/renders?${stringifiedParams}` : `/api/designs/${slug}/renders`
+  return `/api/designs/${slug}/renders`
 }
 
 export const designsAddDesignRender = async (slug: string,
-    designsAddDesignRenderBody: Blob,
-    params?: DesignsAddDesignRenderParams, options?: Parameters<typeof apiFetch>[1]): Promise<DesignRenderEncoded> => {
+    designsAddDesignRenderBody: DesignsAddDesignRenderBody, options?: Parameters<typeof apiFetch>[1]): Promise<DesignRenderEncoded> => {
+    const formData = new FormData();
+formData.append(`file`, designsAddDesignRenderBody.file);
+if(designsAddDesignRenderBody.caption !== undefined && designsAddDesignRenderBody.caption !== null) {
+ formData.append(`caption`, designsAddDesignRenderBody.caption);
+ }
 
-  return apiFetch<DesignRenderEncoded>(getDesignsAddDesignRenderUrl(slug,params),
+  return apiFetch<DesignRenderEncoded>(getDesignsAddDesignRenderUrl(slug),
   {
     ...options,
-    method: 'POST',
-    headers: getHeaders({ 'Content-Type': 'image/*' }, options?.headers),
-    body: designsAddDesignRenderBody
+    method: 'POST'
+    ,
+    body: formData
   }
 );}
 

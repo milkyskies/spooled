@@ -1,6 +1,5 @@
 import { Schema } from "effect"
 import { HttpApi, HttpApiEndpoint, HttpApiGroup, HttpApiSchema } from "effect/http-api"
-import { AddDesignRenderDetails } from "../../application/use-case/add-design-render"
 import { AddListingImagesDetails } from "../../application/use-case/add-listing-images"
 import { AddQueueEntryInput } from "../../application/use-case/add-queue-entry"
 import { AddShoppingItemInput } from "../../application/use-case/add-shopping-item"
@@ -164,6 +163,12 @@ import { FailureResponses } from "./http-failure"
 // The server ignores the type a file claims, so one schema stands for a picture of any type.
 const PictureBytes = Schema.Uint8Array.pipe(HttpApiSchema.asUint8Array({ contentType: "image/*" }))
 
+// The handler reads the form itself, so this only describes it: a file part named file and an optional text part named caption.
+const MultipartPicture = Schema.Struct({
+	file: Schema.Uint8Array,
+	caption: Schema.optional(Schema.String),
+}).pipe(HttpApiSchema.asMultipart())
+
 const DesignsGroup = HttpApiGroup.make("designs").add(
 	HttpApiEndpoint.get("listDesigns", "/designs", {
 		success: Schema.Array(Design),
@@ -200,8 +205,7 @@ const DesignsGroup = HttpApiGroup.make("designs").add(
 	}),
 	HttpApiEndpoint.post("addDesignRender", "/designs/:slug/renders", {
 		params: { slug: Slug },
-		query: AddDesignRenderDetails,
-		payload: PictureBytes,
+		payload: MultipartPicture,
 		success: DesignRender.pipe(HttpApiSchema.status(201)),
 	}),
 	HttpApiEndpoint.get("getDesignRenderFile", "/designs/:slug/renders/:renderId/file", {

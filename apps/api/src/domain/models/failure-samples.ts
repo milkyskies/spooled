@@ -49,6 +49,7 @@ import { ListingNotFound } from "./listing-not-found"
 import { ListingNotLive } from "./listing-not-live"
 import { ListingNotReady } from "./listing-not-ready"
 import { ListingOfAnotherProduct } from "./listing-of-another-product"
+import { MultipartPictureInvalid } from "./multipart-picture-invalid"
 import { NetGramsBelowRemaining } from "./net-grams-below-remaining"
 import { NozzleDoesNotFit } from "./nozzle-does-not-fit"
 import { NozzleNotFound } from "./nozzle-not-found"
@@ -56,7 +57,6 @@ import { NozzleRetired } from "./nozzle-retired"
 import { OrderNotFound } from "./order-not-found"
 import { OutputsRequireSuccessfulJob } from "./outputs-require-successful-job"
 import { PackagingItemNotFound } from "./packaging-item-not-found"
-import { PictureFileUnreadable } from "./picture-file-unreadable"
 import { PictureTooLarge } from "./picture-too-large"
 import { PlateNotMarkedCleared } from "./plate-clearance"
 import { PlateHasPrintJobs } from "./plate-has-print-jobs"
@@ -232,7 +232,7 @@ export const failureSamples: ReadonlyArray<Failing> = [
 	sample(OrderNotFound, "OrderNotFound", { id: "01902d4e-7a1c-7c3f-bf2a-1e9d8c4a2b10" }),
 	sample(OutputsRequireSuccessfulJob, "OutputsRequireSuccessfulJob", { outcome: "failed" }),
 	sample(PackagingItemNotFound, "PackagingItemNotFound", { name: "Shrimp hotel" }),
-	sample(PictureFileUnreadable, "PictureFileUnreadable", { path: "/home/me/renders/front.png" }),
+	sample(MultipartPictureInvalid, "MultipartPictureInvalid", {}),
 	sample(PictureTooLarge, "PictureTooLarge", { maxBytes: 8000000 }),
 	sample(PlateNotMarkedCleared, "PlateNotMarkedCleared", {}),
 	sample(PlateHasPrintJobs, "PlateHasPrintJobs", {

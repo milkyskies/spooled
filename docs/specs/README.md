@@ -9,7 +9,7 @@ A spec is written like a decision record and holds no code. Someone can read it 
 ## Rules for a spec
 
 - One feature per file, in the folder of its group.
-- No code: no code blocks, payloads, table definitions, function names or type names. A file path appears only under Sources.
+- No code: no code blocks, payloads, table definitions, function names or type names. A file path appears only under Sources, except the one command an agent must run exactly, where the command is the contract.
 - Name the thing, then say what happens to it. Plain words, full sentences, no abbreviations.
 - A choice nobody has approved is a proposal. Only the owner's own decisions are written as decided.
 - A fact about the printer says where it comes from: seen on our X2D, read in Bambuddy's source, or not checked.

@@ -1,4 +1,4 @@
-import { Effect } from "effect"
+import { Effect, Option } from "effect"
 import { HttpApiBuilder } from "effect/http-api"
 import { addDesignRender } from "../../application/use-case/add-design-render"
 import { createDesign } from "../../application/use-case/create-design"
@@ -19,7 +19,7 @@ import { maxPictureBytes } from "../../domain/models/design-picture"
 import { maxRenderBytes } from "../../domain/models/design-render"
 import { Api } from "./api"
 import { httpFailure } from "./http-failure"
-import { pictureResponse, readPicture } from "./picture-body"
+import { pictureResponse, readMultipartPicture, readPicture } from "./picture-body"
 
 // DbError is infrastructure-only and absent from the API contract, so each handler turns it into a defect (500) here.
 export const DesignsHandlersLive = HttpApiBuilder.group(Api, "designs", (handlers) =>
@@ -49,9 +49,11 @@ export const DesignsHandlersLive = HttpApiBuilder.group(Api, "designs", (handler
 		.handle("listDesignRenders", ({ params }) =>
 			listDesignRenders(params).pipe(Effect.mapError(httpFailure)),
 		)
-		.handleRaw("addDesignRender", ({ params, query, request }) =>
-			readPicture(request, maxRenderBytes).pipe(
-				Effect.flatMap((bytes) => addDesignRender({ ...params, ...query, bytes })),
+		.handleRaw("addDesignRender", ({ params, request }) =>
+			readMultipartPicture(request, maxRenderBytes).pipe(
+				Effect.flatMap(({ bytes, caption }) =>
+					addDesignRender({ ...params, caption: Option.fromUndefinedOr(caption), bytes }),
+				),
 				Effect.mapError(httpFailure),
 			),
 		)

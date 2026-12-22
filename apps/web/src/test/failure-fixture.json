@@ -618,13 +618,10 @@
 	{
 		"status": 400,
 		"failure": {
-			"kind": "PictureFileUnreadable",
-			"message": "spooled could not read a file at \"/home/me/renders/front.png\".",
+			"kind": "MultipartPictureInvalid",
+			"message": "The request is not multipart form data with a file part named file.",
 			"retry": "after-fix",
-			"fix": "Give the absolute path of a picture file on the machine spooled runs on",
-			"detail": {
-				"path": "/home/me/renders/front.png"
-			}
+			"fix": "Send multipart/form-data with a file part named file and an optional text part named caption"
 		}
 	},
 	{

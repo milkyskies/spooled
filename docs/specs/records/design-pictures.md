@@ -8,7 +8,7 @@ Example from the shop: the kumiko-andon design has two renders and two listings,
 
 spooled today keeps one cover picture for each design and the images of each listing. It has no place for renders.
 
-**Status.** the owner decided the first five points under Decision on 2026-12-22, in fabian's room, and the work is issue 218 · **Owns.** the renders of a design, the Pictures section and the full-screen viewer · **Needs.** nothing · **Size.** medium
+**Status.** the owner decided the first five points under Decision on 2026-12-22, in fabian's room, and fabian decided the upload route on the same day. The work is issue 218 · **Owns.** the renders of a design, the Pictures section and the full-screen viewer · **Needs.** nothing · **Size.** medium
 
 ## Decision
 
@@ -18,14 +18,21 @@ Decided by the owner on 2026-12-22:
 2. The section shows every picture of the design in one grid, three to a row at phone width. The pictures are the renders of the design, and the images of every listing of the design, each tagged with its shop and its position in the listing, such as "minne #2".
 3. A tap on any picture opens a full-screen viewer. In it the owner swipes left and right to the next picture, zooms with two fingers, saves the picture to the phone and closes the viewer.
 4. On the listing page, a tap on an image thumbnail opens the same viewer, in the listing's image order.
-5. fabian adds renders through the MCP server when he makes them, so the MCP server has a tool to add a render to a design and a tool to remove one.
+5. Renders are listed and removed through the MCP server, and added over HTTP, as the next section says.
+
+Decided by fabian on 2026-12-22: **the way agents add a render** is an upload over HTTP with the same API key the MCP server accepts. Production spooled runs in a Docker container on ceres with no volume mounts, so a tool that reads a path on the server can never see fabian's files. There is no MCP tool that adds a render. The command, with the caption optional:
+
+```
+curl -H "Authorization: Bearer $SPOOLED_KEY" -F "file=@/path/to/render.png" -F "caption=Front view" https://<spooled address>/api/designs/<design slug>/renders
+```
+
+The file part is named file and the text part is named caption. spooled answers 201 with the render's id, caption, type and size. Without a key it answers 401. A form without a file part is refused with 400, a file over five megabytes with 413 and a file that is not a JPEG, PNG or WebP with 415. The renders of a design are read with ListDesignRenders, and a render is removed with RemoveDesignRender.
 
 Proposed, not yet approved:
 
 - A design holds any number of renders. Each has an optional caption. The grid shows renders first, oldest first, and then the listings' images, in the order the listings are shown and the images in the order of each listing.
-- The MCP tool takes the absolute path of a file on the machine spooled runs on, and spooled reads the file itself. The tool works because fabian runs on the same machine as spooled. If spooled ever runs on another machine, the tool says the file cannot be read, and the render goes up over HTTP instead, as listing image files do.
 - A render is a JPEG, PNG or WebP of at most five megabytes, the same limit as a listing image. The server checks the first bytes of the file and ignores the file's name.
-- Renders are added and removed through MCP only. The phone shows them and cannot change them.
+- The phone shows renders and cannot add or remove them.
 - The Save button downloads the file to the phone. On Android Chrome it lands in the Downloads folder. The share sheet stays on the listing page's Share button.
 - Only made listing images appear. An image that is not made yet has no picture to show.
 
@@ -60,10 +67,11 @@ Proposed, not yet approved:
 
 | Failure | What the owner or fabian is told | What is kept |
 |---|---|---|
-| The path names no file, or a file the server cannot read | The tool says spooled could not read a file at that path and to give the absolute path of a picture on its own machine | Nothing is stored |
-| The file is larger than five megabytes | The tool says the limit | Nothing is stored |
-| The file is not a JPEG, PNG or WebP | The tool says which types work | Nothing is stored |
-| The design is not found | The tool says no design has that slug | Nothing is stored |
+| The upload has no key, or a revoked one | The upload answers 401 and says to send a current key | Nothing is stored |
+| The upload is not a form with a file part, or the caption is over 200 characters | The upload answers 400 and says what the form needs | Nothing is stored |
+| The file is larger than five megabytes | The upload answers 413 and says the limit | Nothing is stored |
+| The file is not a JPEG, PNG or WebP | The upload answers 415 and says which types work | Nothing is stored |
+| The design is not found | The upload answers 404 and says no design has that slug | Nothing is stored |
 | The render id is not found on removal | The tool says the design has no render with that id and to read the ids with the list tool | Nothing changes |
 | The list of renders cannot load on the phone | The section says the pictures did not load | The listing images that did load stay |
 | The database refuses a write | The tool answers with a failure that names no cause the owner can fix, and the failure is logged | Nothing is stored |
@@ -73,7 +81,8 @@ Proposed, not yet approved:
 - **A separate gallery page.** The owner said no. One section on the design page keeps each picture beside the design it belongs to.
 - **Share the cover picture's single slot.** A design picture is one cover and cannot hold many renders.
 - **Store renders as files on disk.** A database backup would then miss them. Design pictures and listing files already live in the database.
-- **Send the bytes through MCP.** A render of several megabytes would pass through the assistant's own context. A path costs nothing there.
+- **Send the bytes through MCP.** A render of several megabytes would pass through the assistant's own context.
+- **An MCP tool that reads a path on the server.** It was built first and removed, because the server runs in a container that cannot see fabian's files.
 - **Zoom by the browser's own page zoom.** It zooms the whole page and the toolbar with it, and the owner cannot save from it. The viewer handles the gestures itself.
 
 ## Consequences
@@ -95,7 +104,7 @@ Proposed, not yet approved:
 - On Android Chrome at 400 pixels wide, the Pictures section shows the renders and every made listing image of the design, three to a row, each with its tag.
 - A tap opens the viewer. A swipe turns the picture, a pinch zooms it, a double tap zooms and unzooms, Save puts the file in Downloads and the close button returns to the page. This needs the phone, because the checks run on a computer cannot swipe with a thumb.
 - The tap on a listing page thumbnail opens the same viewer in the listing's image order.
-- The MCP tool adds a render from a file path, the list tool shows it with its caption, and the remove tool takes it away. A missing path, a text file and a file over the limit are refused and store nothing.
+- The curl command above adds a render with and without a caption, the list tool shows it, and the remove tool takes it away. A request without a key, a form without a file, a text file and a file over the limit are refused and store nothing.
 - The kumiko-andon design shows at least one uploaded render. This needs fabian to add one.
 
 ## Open
